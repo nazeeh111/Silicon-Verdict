@@ -30,3 +30,15 @@ Preserve the initial log, including any incomplete or erroneous transaction. A s
 ## Published image
 
 The [Linux build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/48972624197) produced the [configuration](probe-evidence/silicon-verdict-probe.bin) and [serial transcript](probe-evidence/frames.jsonl). The [five-file archive](https://github.com/nazeeh111/Silicon-Verdict/tree/d1e2f799c3d785d1249557317c5c30dc3e96fdcd) and [receipt](probe-evidence/summary.json) identify the exact hardware inputs. The tool estimates apply to the complete wrapper, including serial logic. It uses 1,135 of 5,280 logic cells. nextpnr reports 40.43 MHz and IceTime 40.71 MHz under a 12 MHz target. Both endpoints are estimates. The board has not been programmed in this study.
+
+## Cross-host replay and serial log integrity
+
+The [macOS arm64 record](../data/probe-macos/summary.json) uses the same seed, clock, pin contract, 1,135 logic cells, RTL and compiler inputs. Its binary differs. The timing tools estimate 40.56 and 40.30 MHz respectively. All twelve simulated exchanges agree byte for byte with the Linux record. This is a functional comparison within the same project.
+
+Run `python3 fpga/probe_audit.py` offline to compare both sets of artifacts to the arithmetic oracle. For a log from the operator procedure above use
+
+```sh
+python3 fpga/probe_audit.py --log build/board-probe.jsonl --device "$BOARD"
+```
+
+The recorder assumes the Linux image named above. Check that image against the actual programming log independently. The verifier rejects missing or additional frames, changed device labels, malformed replies, bad ordering, and incorrect answers even with a valid CRC. A report confirms the content of a log. It cannot verify the board, operator, running bitstream, time or origin of those bytes.

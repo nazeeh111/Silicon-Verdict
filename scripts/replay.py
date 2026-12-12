@@ -34,6 +34,7 @@ AUDITS = (
     ("competition", "benchmark/entry.py benchmark/example/entry.json"),
     ("board-image", "fpga/build.py --verify"),
     ("probe-image", "fpga/probe.py --verify"),
+    ("probe-hosts", "fpga/probe_audit.py"),
     ("uart", "fpga/workload.py"),
     ("extended", "fpga/workload.py --extended"),
     ("diagnostic", "fpga/workload.py --diagnostic"),
@@ -47,6 +48,8 @@ SUITES = (
     ("portable-controls", "scripts/test_portable.py -v"),
     ("cover-controls", "-m unittest characterization.exercise.test_scope -v"),
     ("uart-tests", "fpga/test_workload.py -v"),
+    ("pilot-serial", "fpga/test_demo.py -v"),
+    ("probe-serial", "fpga/test_probe_audit.py -v"),
 )
 
 
