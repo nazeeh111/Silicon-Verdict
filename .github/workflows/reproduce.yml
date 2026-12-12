@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, physical-study, interface, interface-live, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, physical-study, interface, interface-live, variations]
 permissions:
   contents: read
 jobs:
@@ -108,6 +108,18 @@ jobs:
             python3 scripts/transfer_audit.py --source build/transfer/data
           fi
           sha256sum build/transfer/data/*
+      - name: Recreate the legal recodings without routing
+        if: inputs.stage == 'recoding-prepare'
+        run: |
+          python3 benchmark/recoding/test_recoding.py -v
+          python3 -u benchmark/recoding/study.py prepare
+          sha256sum build/recoding/data/*
+      - name: Recompute the model decisions before routing the frozen recodings
+        if: inputs.stage == 'recoding-evaluate'
+        run: |
+          python3 benchmark/recoding/infer.py
+          python3 -u benchmark/recoding/study.py evaluate
+          sha256sum build/recoding/data/*
       - uses: actions/setup-node@v6
         if: startsWith(inputs.stage, 'interface')
         with:
@@ -139,6 +151,7 @@ jobs:
             build/sg13/cmos5l/*/study.gds
             build/sg13/cmos5l/*/study.spef
             build/transfer/data
+            build/recoding/data
             build/asic/summary.json
             build/fpga/summary.json
             build/fpga/route.json
