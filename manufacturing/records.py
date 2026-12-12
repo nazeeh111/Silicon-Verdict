@@ -170,7 +170,7 @@ def norm(name, content):
     return content
 
 
-def check(data, files, gate_count=15180, expected_fanout_faults=0):
+def check(data, files, gate_count=15180, expected_fanout_faults=0, *, gate_trials=276):
     ident = json.loads(files["submission/commit_id.json"])
     require(ident["commit"]==data["head_sha"] and ident["workflow_url"]==data["html_url"], "source mismatch")
     pdk = json.loads(files["submission/pdk.json"])
@@ -184,7 +184,7 @@ def check(data, files, gate_count=15180, expected_fanout_faults=0):
         require(doc.tag=="report-database" and not list(doc.iter("item")), "DRC markers present")
     report = files["reports/66-netgen-lvs/reports/lvs.netgen.rpt"].decode()
     require("Final result: Circuits match uniquely." in report and "black boxes" in report, "LVS scope")
-    require(f"PASS trials=276 checks={gate_count}".encode() in files["gatelevel/results.xml"], "gate regression")
+    require(f"PASS trials={gate_trials} checks={gate_count}".encode() in files["gatelevel/results.xml"], "gate regression")
     m = json.loads(files["final/metrics.json"])
     for name in ("flow__errors__count", "timing__unannotated_net_filtered__count",
                  "design__power_grid_violation__count", "design__max_slew_violation__count",
@@ -207,8 +207,9 @@ def check(data, files, gate_count=15180, expected_fanout_faults=0):
                 reported_warning_codes={k.split(":")[-1]:v for k,v in m.items() if k.startswith("flow__warnings__count:")})
 
 
-def compare(outputs, gate_count=15180):
-    record = [check(*result, gate_count=gate_count) for result in outputs]
+def compare(outputs, gate_count=15180, *, gate_trials=276, expected_fanout_faults=0):
+    record = [check(*result, gate_count=gate_count, gate_trials=gate_trials,
+                    expected_fanout_faults=expected_fanout_faults) for result in outputs]
     (_,first),(_,repeat) = outputs
     require(first.keys() == repeat.keys(), "output inventory changed")
     changed = sorted(k for k in first if first[k] != repeat[k])
