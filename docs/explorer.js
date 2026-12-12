@@ -290,7 +290,7 @@ function join(){
  <div class="gap"><button class="action" id="sample">Download example</button></div></section>
  <section><h2>Replicate a result</h2><p>Independently reproduce a timing estimate, test the FPGA design on an authorized board or offer a qualified measurement lab. Report a discrepancy even when a run fails.</p>
  <div class="gap"><a class="action" href="${repo}/issues/new?template=replication.yml">Open a replication issue ↗</a></div></section></div>
- <section class="section"><h2>What happens to an entry?</h2><p>Each eligible graph is checked against all 65,536 input pairs. The implementation track adds a formal proof and three FPGA routes. A future chip draw needs a verified layout, confirmed capacity and explicit fabrication approval.</p>
+ <section class="section"><h2>What happens to an entry?</h2><p>Each eligible graph is checked against all 65,536 input pairs. The implementation track adds a formal proof and three FPGA routes. The <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/vehicle.md">draw rehearsal</a> compiles entries into a paired macro. Physical selection needs a verified layout, capacity and explicit approval.</p>
  <p>The worked example is ineligible for ranking. No hardware slots are reserved. Physical forecasts remain pending until an eligible measurement is available.</p>
  <div class="gap"><a href="${repo}/blob/main/benchmark/standings.csv">View the standings ↗</a> · <a href="${repo}/issues/2">Open round ↗</a> · <a href="${repo}/issues/1">Replication call ↗</a></div></section>`;
  $("sample").onclick=()=>{

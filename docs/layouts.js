@@ -89,7 +89,7 @@ function layouts(){
  const endpoints=Object.fromEntries(Object.entries(actions).filter(([k])=>k in target.modes));
  if(!Object.hasOwn(endpoints,operation))operation="reg";
  const title=operation==="select"?"Select lead time":"Required period";
- $("screen").innerHTML=intro("ASIC timing","Which choices could a physical test distinguish?",`<button id="exportLayout" class="action">${downloadIcon} Export pairs</button>`)+
+ $("screen").innerHTML=intro("ASIC timing","Which pairs clear the static timing screen?",`<button id="exportLayout" class="action">${downloadIcon} Export pairs</button>`)+
   `<div class="controls layout-controls">
    <label>Macro<select id="macro">${options(Object.fromEntries(Object.keys(titles).filter(k=>k in D.matrix.modes).map(k=>[k,titles[k]])),buildID)}</select></label>
    <label>Endpoint<select id="operation">${options(endpoints,operation)}</select></label>
@@ -104,8 +104,10 @@ function layouts(){
     <label for="window" class="lineup gap">Uncertainty radius <output for="window" id="windowLabel"></output></label>
     <input type="range" id="window" min="0" max="150" step="1" value="${radius}">
     <div class="chart-foot slider-labels"><span>0 ps</span><span>150 ps</span></div>
-    <div class="gap" aria-live="polite"><strong id="qualified"></strong><span> comparisons remain distinguishable</span></div>
+    <div class="gap" aria-live="polite"><strong id="qualified"></strong><span> comparisons clear the static screen</span></div>
     <p id="screening-note"></p>
+    <p class="help">At ±25 ps, none of the four clocked comparisons across these layouts could exercise every limiting path with certified stable side inputs.</p>
+    <p><a href="decisions/index.html">Test the one-bit redesign →</a></p>
     <p class="help">Both copies must favor the same design. The pair and control gaps must each exceed twice the chosen radius at every corner. This is a hypothetical error bound.</p>
     <p class="help">${operation==="select"?"The injection experiment measures how early UI0 must change relative to the capture edge. This value cannot be converted into clock frequency.":operation==="held"?"Command 6 stays in broadcast for the launch and capture pair. This analysis fixes the control pins to that mode.":"This view includes register paths that may be inactive in a real trial. Use Held command to inspect the periodic experiment."}</p>
     <p class="gap"><a href="${target.run}">View hardening run ↗</a> · <a href="${repo}/tree/${target.tree}">Reports ↗</a></p>

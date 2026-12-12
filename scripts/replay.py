@@ -25,6 +25,8 @@ AUDITS = (
     ("eight-layouts", "-m manufacturing.comparison"),
     ("frozen", "-m manufacturing.freeze verify"),
     ("matched", "-m characterization.paired.audit"),
+    ("toggle", "-m characterization.toggle.audit"),
+    ("toggle-display", "-m characterization.toggle.export --check"),
     ("paths", "-m characterization.exercise.receipts"),
     ("path-display", "characterization/exercise/atlas.py --check"),
     ("external", "external/calibration.py"),

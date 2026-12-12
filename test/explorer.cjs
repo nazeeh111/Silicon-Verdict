@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js']){
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/trial.js']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
@@ -130,7 +130,7 @@ const assert=require('node:assert/strict');
   }
   await size(1440,1000);
   await page.locator('[data-tab="layouts"]').click();
-  await page.locator('a[href="exercise/index.html"]').click();
+  await page.locator('a[href="exercise/index.html"]').first().click();
   await page.locator('#matrix button').first().waitFor();
   assert.equal(await page.locator('#matrix button').count(),96);
   assert.equal(await page.locator('#matrix button.lim').count(),12);
@@ -161,6 +161,39 @@ const assert=require('node:assert/strict');
   for(const width of [1024,768,390,320]){
     await size(width,860);
     await screen('exercise-'+width);
+  }
+  await size(1440,970);
+  await page.locator('#parent').click();
+  await page.locator('a[href="decisions/index.html"]').first().click();
+  await page.locator('#comparisons .stage').first().waitFor();
+  const builds=await page.locator('#comparisons .stage').count();
+  assert.ok(builds===1||builds===2);
+  assert.match(await page.locator('#forecast').textContent(),/Skew/);
+  assert.match(await page.locator('#verdicts').textContent(),/126.420 ps/);
+  assert.equal(await page.locator('#bits .target').count(),4);
+  assert.match(await page.locator('#trace').textContent(),/ui_in/);
+  await screen('decisions');
+  await page.locator('#radius').fill('64');
+  assert.match(await page.locator('#verdicts .verdict').first().textContent(),/Gap too small/);
+  await page.locator('#arm').selectOption('fir_search');
+  await page.locator('#lane').selectOption('3');
+  await page.locator('#corner').selectOption('ss');
+  await page.reload();
+  assert.equal(await page.locator('#arm').inputValue(),'fir_search');
+  assert.equal(await page.locator('#corner').inputValue(),'ss');
+  assert.equal(await page.locator('#radius').inputValue(),'64');
+  assert.equal(await page.locator('#lane').inputValue(),'3');
+  assert.match(await page.locator('#forecast').textContent(),/Direct/);
+  const saveTrial=page.waitForEvent('download');
+  await page.locator('#export').click();
+  const csvTrial=await saveTrial;
+  await csvTrial.saveAs(resolve(folder,'toggle.csv'));
+  const table=readFileSync(resolve(folder,'toggle.csv'),'utf8').trim().split(/\r?\n/);
+  assert.ok([49,97].includes(table.length));
+  assert.ok(table.every(line=>line.split(',').length===19));
+  for(const width of [1024,768,390,320]){
+    await size(width,860);
+    await screen('decision-'+width);
   }
   assert.deepEqual(errors,[]);
   console.log('PASS isolated explorer, navigation, CSV, oracle, four responsive widths');

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One-bit decisions · Silicon Verdict</title>
+<meta name="description" content="Inspect frozen trials and their sensitivity to mapping, the instrument and its timing resolution.">
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="trial.css">
+<script src="data.js" defer></script>
+<script src="trial.js" defer></script>
+</head>
+<body>
+<header><div class="width line">
+<a class="brand" href="../index.html"><img src="../mark.svg" width="30" height="30" alt="">Silicon Verdict</a>
+<span class="status">Extracted ASIC timing · Device tests pending</span></div></header>
+<main class="width">
+<nav class="line" aria-label="Related results"><a href="../index.html#layouts">← ASIC layouts</a><a href="../exercise/index.html">Critical path coverage →</a></nav>
+<div class="line title"><h1>Will the choice transfer?</h1><button id="export">Export trials ↓</button></div>
+<p class="intro">Four predictions were fixed before changing the synthesis strategy. Each comparison flips one input bit, then checks the same result bit in four lanes.</p>
+<noscript><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/toggle">Open the static decision table</a></noscript>
+<div class="controls">
+<label>Comparison<select id="arm"><option value="add_draw">Addition · Skew</option><option value="add_search">Addition · Select</option><option value="fir_draw">FIR 3,5 · Select</option><option value="fir_search">FIR 3,5 · Split</option></select></label>
+<label>Library corner<select id="corner"><option value="tt">Typical · 25 °C</option><option value="ff">Fast · −40 °C</option><option value="ss">Slow · 125 °C</option></select></label>
+<label class="radius"><span>Uncertainty per path <output id="value" for="radius"></output></span><input id="radius" type="range" min="0" max="200" step="1" value="25"></label>
+</div>
+<div class="split">
+<section>
+ <div class="line"><h2>Required lead time</h2><span class="small">Shorter is better · ns</span></div>
+ <div class="legend"><span><i class="direct"></i>Direct</span><span><i class="other"></i><b id="alt"></b></span><span><i class="limit"></i>Control</span></div>
+ <div id="comparisons"></div>
+ <p class="caption">Each line joins the Direct lane to the alternative in the same copy. Shading extends by the selected radius on either side. A control that needs more lead can fail first.</p>
+</section>
+<section class="input">
+ <div class="line"><h2>Frozen input</h2><a id="commit" href="https://github.com/nazeeh111/Silicon-Verdict/commit/d86444cb305e6c91377eec662081f9557ed5c452">View lock ↗</a></div>
+ <div id="bits"></div>
+ <p class="caption" id="meaning"></p>
+ <div id="forecast" class="callout"></div>
+</section>
+</div>
+<section class="results">
+ <div class="line"><h2>Both copies, all three corners</h2><span class="small" id="test"></span></div>
+ <div id="verdicts" aria-live="polite"></div>
+ <p class="caption">To retain the forecast, all six pair gaps and all twelve gaps above the controls must exceed twice the chosen radius. The SDF margin comes from a separate envelope over delay-table entries. It can disagree with the conditional timing result. Changing the radius is a hypothetical sensitivity test. No equipment resolution is assumed.</p>
+</section>
+<section class="paths">
+ <div class="line"><h2>Trace the selected route</h2><label>Lane <select id="lane"></select></label></div>
+ <div id="trace"></div>
+ <p class="caption">Each arrow marks the direction at the two ends of one routed net. Stable side inputs were constrained while evaluating the conditional timing path. A file-wide SDF envelope tests a more conservative criterion.</p>
+</section>
+<footer>
+ <p>This test measures modeled input lead before a single capture edge. It cannot predict a continuous clock frequency. Conditions refer to cell libraries and give no operating instructions.</p>
+ <div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/toggle.md">Protocol ↗</a>
+ <a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/toggle">Raw records ↗</a>
+ <a href="../index.html#join">Enter the benchmark →</a></div>
+</footer>
+</main>
+</body>
+</html>
