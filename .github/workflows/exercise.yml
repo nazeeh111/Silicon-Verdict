@@ -35,7 +35,13 @@ jobs:
           python3 -u -m characterization.exercise.polarity --sta build/timing-tools/bin/sta --fetch
       - name: Enumerate stimuli and verify every selected pin chain on the uncut gates
         run: |
-          python3 -u -m characterization.exercise.analyze --simulate --write
+          python3 -u -m characterization.exercise.analyze --simulate
+          git diff --exit-code
+      - name: Cross-check the unrestricted ordered pair search with independent solvers
+        run: |
+          z3 --version
+          yices-smt2 --version
+          python3 -u -m characterization.exercise.unrestricted --write
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         with:
@@ -45,5 +51,7 @@ jobs:
             build/exercise/paths.csv
             build/exercise/summary.json
             build/exercise/gates.json
+            build/exercise/all-pairs.json
+            build/exercise/all-pairs.csv
           retention-days: 5
           if-no-files-found: error

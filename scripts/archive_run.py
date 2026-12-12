@@ -157,7 +157,8 @@ def publish(run_id):
         count = 0
         for dest, content in collect(a, kit):
             if run["path"] == EXERCISE and dest not in {
-                    "audit/polarity.json", "audit/summary.json", "audit/paths.csv", "audit/gates.json"}:
+                    "audit/polarity.json", "audit/summary.json", "audit/paths.csv", "audit/gates.json",
+                    "audit/all-pairs.json", "audit/all-pairs.csv"}:
                 raise ValueError("unexpected path audit output")
             if dest in meta["files"]:
                 raise ValueError("duplicate destination")
