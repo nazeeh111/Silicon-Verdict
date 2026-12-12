@@ -1,6 +1,8 @@
-# Three checks with other researchers’ measurements
+# Four checks with other researchers’ measurements
 
 **These are external records.** None of these projects measured a Silicon Verdict design. The results do not enter a project forecast, the competition, or the learner for paired die measurements. They illustrate how to test a decision rule and how a readout can mislead it.
+
+**[Ordering ten external oscillators](darus/README.md)** uses the V1 files of Tim Strobel's [DaRUS data](https://doi.org/10.18419/DARUS-5866), CC BY 4.0. Five devices were reserved for held-out ordering after calibration. The 3,400 primary comparisons share those five devices. The simplest central forecast was sensitive to one particular pair.
 
 **[USB power on other FPGA boards](power.md)** is a separate historical check. It replays 253 pair decisions with complete supplier groups held out. Reproducing the raw calculation needs a pinned external spreadsheet. The two earlier studies below use included data.
 

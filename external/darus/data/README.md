@@ -1,0 +1,7 @@
+# Data credit and record map
+
+Measured values are excerpts from Tim Strobel, 2026, [Ring Oscillator Characterization under Supply Voltage and Body Bias Variation in 22nm FDSOI Technology](https://doi.org/10.18419/DARUS-5866), DaRUS V1. The source and these derived data are available under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). No endorsement is implied. Cite the original author and DOI when reusing them. These data are separate from the Apache-2.0 code license.
+
+The [catalog](../inputs.json) gives the public file identifiers and publisher checksums. `files.json` adds file sizes and SHA-256 digests. The only measured response retained here is frequency. `fit.csv` contains the five development files' selected rows, masking nonempty status flags, and 25 calibration readings on the evaluation devices. `test.csv` contains 354 evaluation settings for each of five devices. The setting labels were multiplied by 100 and checked for rounding error. They are identifiers for historical measurements, not electrical limits.
+
+Project-derived records include the log predictions in `forecasts.csv`, two job receipts, a source lock, decisions, aggregate scores and a second numerical check. In `decisions.csv` the sign is +1 when DUT i has the larger frequency, −1 for DUT j and 0 for a tie. Loss is a fraction of the best recorded period. The summary reports percentages and differences in percentage points. The [protocol](../plan.md) fixes ties and exclusions.
