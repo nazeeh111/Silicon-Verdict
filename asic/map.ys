@@ -1,0 +1,11 @@
+read_verilog ../../src/project.v
+hierarchy -check -top tt_um_silicon_verdict
+synth -flatten -top tt_um_silicon_verdict -noabc
+dfflibmap -liberty ../../work/pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+abc -liberty ../../work/pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+clean
+read_liberty -lib -ignore_miss_func ../../work/pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+check -assert
+stat -liberty ../../work/pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+write_json map.json
+write_verilog -noattr -noexpr mapped.v
