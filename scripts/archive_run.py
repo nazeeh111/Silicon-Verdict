@@ -25,6 +25,7 @@ TOGGLE = ".github/workflows/stimulus.yml"
 CROSSMAP = ".github/workflows/crossmap.yml"
 CONTROLCASE = ".github/workflows/controlcase.yml"
 DEVICES = ".github/workflows/devices.yml"
+BLOCK = ".github/workflows/block-drc.yml"
 PROBE = ".github/workflows/probe.yml"
 TIMING = ".github/workflows/timing.yml"
 CHIP = "tt_um_silicon_verdict"
@@ -135,7 +136,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, TOGGLE, CROSSMAP, CONTROLCASE, DEVICES, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, TOGGLE, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -161,6 +162,7 @@ def publish(run_id):
                 or run["path"] == PROBE and a["name"] != "probe-demo-" + run["head_sha"]
                 or run["path"] == CONTROLCASE and a["name"] != "audit-references-" + run["head_sha"]
                 or run["path"] == DEVICES and a["name"] != "audit-devices-" + run["head_sha"]
+                or run["path"] == BLOCK and a["name"] != "audit-drc-" + run["head_sha"]
                 or run["path"] == CROSSMAP and a["name"] != "audit-crossmap-" + run["head_sha"]
                 or run["path"] == TOGGLE and a["name"] != "audit-toggle-" + run["head_sha"]
                 or run["path"] == PAIRED and a["name"] != "audit-paired-" + run["head_sha"]
@@ -173,6 +175,9 @@ def publish(run_id):
         receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
         count = 0
         for dest, content in collect(a, kit):
+            if run["path"] == BLOCK and not re.fullmatch(
+                    r"audit/(?:sv1|counter_two|dual|toggle_area|toggle_delay|practice|plain|ring|phase_two|phase_four_area|phase_four)\.json",dest):
+                raise ValueError("unexpected block comparison file")
             if run["path"] == DEVICES and dest not in {
                     "audit/sv1/labels.json","audit/top_labels/flat.json","audit/top_labels/inventory.json"
                     } and not re.fullmatch(
