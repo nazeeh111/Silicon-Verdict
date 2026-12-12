@@ -1,0 +1,40 @@
+name: Audit timing path exercise across eight implementations
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  directions:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install timing dependencies
+        run: |
+          python3 characterization/library.py --fetch
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get install -y autoconf automake libtool flex libfl-dev bison swig tcl-dev libeigen3-dev libfmt-dev ninja-build libgtest-dev
+      - name: Restore the pinned timing checker
+        id: sta
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: build/timing-tools/bin
+          key: sta-ubuntu-2404-${{ hashFiles('characterization/build_sta.sh') }}
+      - name: Build OpenSTA and CUDD from fixed revisions
+        if: steps.sta.outputs.cache-hit != 'true'
+        run: bash characterization/build_sta.sh
+      - name: Reproduce all held-command paths and bind data directions
+        run: |
+          build/timing-tools/bin/sta -version
+          python3 -u -m characterization.exercise.polarity --sta build/timing-tools/bin/sta --fetch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: audit-exercise-${{ github.sha }}
+          path: build/exercise/polarity.json
+          retention-days: 5
+          if-no-files-found: error
