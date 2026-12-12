@@ -28,6 +28,12 @@ import stage_phase
 
 # Evidence and unmodified source-kit commits are pinned separately.
 EXPERIMENTS = {
+    "plain": ("48945883912","b068fa99d12d18191baae1f34374f1ab28a4bb26",
+              "659cf8ac328d4e3900d3ec6f97227db2468a7a10","1x2","area"),
+    "ring": ("48945889774","7d5ff6944f419a393f1635ff8ff3a8c6f6f3157a",
+             "35590e975cf5accdd239e61cec307984e838a479","1x2","area"),
+    "dual": ("48945894384","7c02a5bd04c66896125f74b181ba5cc64ebb7f92",
+             "2cde82eba61a9fb1a7ca442b515929bef595aaeb","1x2","area"),
     "reference": ("48936182704","2c162310f78ade9ed62de24ebaae37e77a7d4113",
                   "05f49faa05832a10335cfe633c3331abd09b37a1","1x2","delay"),
     "counter_two": ("48941617128","cbd138c427e9ea5fd33a6e81393f86092d452195",
