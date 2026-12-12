@@ -1,0 +1,35 @@
+name: SG13CMOS5L device comparison
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: IHP-GmbH/IHP-Open-PDK
+          ref: e73adb4045731ddec21634146d536380057f6a26
+          persist-credentials: false
+          path: build/ihp
+          sparse-checkout: |
+            ihp-sg13cmos5l/libs.tech/klayout/tech/lvs
+            ihp-sg13g2/libs.tech/klayout/tech/lvs
+            ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/spice
+      - name: Check PDK worktree, vendor digest and package metadata before running a tool
+        run: |
+          git -C build/ihp rev-parse HEAD
+          git -C build/ihp diff --exit-code
+          sha256sum build/ihp/ihp-sg13cmos5l/libs.tech/klayout/tech/lvs/sg13cmos5l.lvs
+          sha256sum build/ihp/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/spice/sg13cmos5l_stdcell.spice
+          cd build
+          curl -fsSL --retry 2 --max-time 180 https://www.klayout.org/downloads/Ubuntu-24/klayout_0.30.14-1_amd64.deb -o klayout.deb
+          echo "d9010fdb4000ed32766710160d0886be  klayout.deb" | md5sum -c
+          sha256sum klayout.deb
+          dpkg-deb -f klayout.deb Package Architecture Version Depends
+          ar t klayout.deb
