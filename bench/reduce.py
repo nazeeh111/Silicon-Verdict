@@ -5,7 +5,7 @@ import math
 from dataclasses import dataclass, field
 
 from .archive import inputs, metadata, replay
-from .model import LANES, POWER, require
+from .model import LANES, POWER, require, loads, screened_lanes, digest
 
 
 @dataclass
@@ -50,6 +50,9 @@ def summarize(root, frozen, energy=False):
     """Require a complete replay including post-controls and end seal before emitting."""
     plan, setup = inputs(root / "plan.json", root / "setup.json", frozen)
     meta = metadata(root, frozen)
+    forecast = frozen.read_bytes()
+    require(digest(forecast) == meta["prediction_sha256"], "changed forecast")
+    blocked = screened_lanes(loads(forecast))
     levels = {t: Level() for t in plan["sweep_ps"]}
     invalid = 0
     guard_min = math.inf
@@ -94,6 +97,8 @@ def summarize(root, frozen, energy=False):
         status, lower, upper = boundary(ordered, lane, invalid)
         if not invalid and guard_min <= ordered[-1].upper:
             status, lower, upper = "unresolved", None, None
+        if not invalid and lane in blocked:
+            status, lower, upper = "control_censored", None, None
         rows.append(dict(**meta, lane=lane, status=status, fail_lower_ps=lower,
                          pass_upper_ps=upper, trials=sum(x.trials for x in ordered),
                          errors=sum(x.counts.get(lane, 0) for x in ordered),

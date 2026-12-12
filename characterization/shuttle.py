@@ -3,11 +3,10 @@
 from collections import Counter
 from hashlib import sha256
 import json
-from pathlib import Path
 import re
 import shutil
 
-from library import HERE, ROOT, FIVE
+from library import ROOT, FIVE
 
 TOP = "tt_um_silicon_verdict"
 REVISION = "2cad3b5ef0466ac8a673bc683526af39f390d2d0"

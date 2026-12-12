@@ -1,0 +1,33 @@
+name: Replay routed observations and forecasts
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  vectors:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify archived inputs to the independent analysis
+        run: |
+          python3 characterization/receipts.py --fetch
+          python3 characterization/library.py --fetch
+          python3 -m pip install klayout==0.30.14
+          bash scripts/ci-toolchain.sh
+      - name: Verify paths and all three timing views
+        run: |
+          python3 characterization/stream_audit.py
+          python3 characterization/test_routed.py
+          python3 characterization/transitions.py
+          python3 characterization/check_vectors.py
+          python3 characterization/forecast.py
+          python3 characterization/portability.py
+          python3 -m unittest discover -s bench -t . -v
+          git diff --exit-code
+          sha256sum characterization/results/{transitions,routed,forecast,witness-check}.json

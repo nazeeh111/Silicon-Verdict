@@ -1,13 +1,11 @@
 """Check all register endpoints of the counterbalanced experimental layouts with OpenSTA."""
 
 import argparse
-from collections import Counter
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import re
 import math
 
 from library import CMOS, HERE, LIB, verify

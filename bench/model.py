@@ -11,6 +11,23 @@ BROADCAST = -1
 POWER = ("active", "quiet")
 TOP = "tt_um_silicon_verdict"
 
+# These three boundaries cross the static control limit at all three corners.
+# Retain the veto through acquisition, independent replay and model fitting.
+# See characterization/results/routed.json for the exact 20 ns shuttle build.
+CONTROL_SCREEN = {
+    "2420f5979e00ac5a9b0017930103a6115a1c62b1ce7df2fee0bcdacdedb97b31":
+        frozenset((10, 11, 13))
+}
+
+
+def screened_lanes(frozen):
+    flags = frozen.get("controls", {})
+    require(type(flags) is dict and set(flags) <= set(map(str, LANES)),
+            "unknown control screen")
+    require(all(type(v) is list and v and all(type(x) is str and x for x in v)
+                for v in flags.values()), "malformed control reasons")
+    return CONTROL_SCREEN.get(frozen.get("gds_sha256"), frozenset()) | frozenset(map(int, flags))
+
 
 def require(ok, message):
     if not ok:
@@ -96,6 +113,7 @@ def check_plan(p):
 def check_prediction(frozen, evidence):
     physical = evidence == "asic_silicon"
     require(physical or evidence == "fixture", "unknown evidence tier")
+    screened_lanes(frozen)
     require(frozen["schema"] == ("sv-physical-v1" if physical else "sv-fixture-v1")
             and frozen["evidence"] == ("asic_prediction" if physical else "fixture"),
             "incompatible prediction evidence")
@@ -126,6 +144,9 @@ def check_setup(s, p, frozen, plan_sha, prediction_sha):
         if name.endswith("_sha256"):
             require(re.fullmatch("[0-9a-f]{64}", value), "invalid hash " + name)
     check_prediction(frozen, s["evidence"])
+    if "plans" in frozen:
+        require(type(frozen["plans"]) is list and plan_sha in frozen["plans"],
+                "plan is outside the frozen campaign")
     require(s["plan_sha256"] == plan_sha and s["prediction_sha256"] == prediction_sha and
             s["gds_sha256"] == frozen["gds_sha256"] and s["run_id"] == frozen["run_id"],
             "plan, GDS, run or prediction mismatch")

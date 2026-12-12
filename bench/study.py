@@ -13,6 +13,7 @@ from statistics import mean
 from .model import (LANES, check_prediction, dumps, label, loads, number,
                     positive, require, sha)
 from .reduce import summarize
+from .model import screened_lanes
 
 # The same order is reversed in each bank. Do not choose a copy after looking.
 BANKS = (((2, 7), (3, 6), (4, 5)), ((8, 13), (9, 12), (10, 11)))
@@ -157,6 +158,7 @@ def load_campaign(frozen,runs):
 
 
 def evaluate(f,records):
+    blocked = screened_lanes(f)
     predictions={"extracted":{int(i):v for i,v in f["periods_ps"].items()}}
     if f.get("role")=="prospective":
         require(set(f.get("corrected_ps",{}))==set(map(str,LANES)) and
@@ -168,9 +170,12 @@ def evaluate(f,records):
             t=f["task"][str(bank[0][0])]
             for arm,pair in zip(ARMS[1:],bank[1:]):
                 for name,pred in predictions.items():
-                    score=compare(pred,r["observed"],bank[0],pair)
+                    obs={k:(None if k in blocked else v) for k,v in r["observed"].items()}
+                    score=compare(pred,obs,bank[0],pair)
                     score.update(die_id=r["die_id"],lab=r["lab"],condition=r["condition"],
-                                 run_sha256=r["run_sha256"],status_by_lane=r["status"])
+                                 run_sha256=r["run_sha256"],status_by_lane={
+                                     k:("control_censored" if k in blocked else v)
+                                     for k,v in r["status"].items()})
                     by_group[(name,t,arm)].append(score)
     return [{"rule":name,"task":task,"arm":arm,"pairs":rows,"summary":aggregate(rows)}
             for (name,task,arm),rows in sorted(by_group.items())]
@@ -191,10 +196,11 @@ def train(f,records):
     require(f["role"]=="calibration","not a calibration campaign")
     require(len({r["die_id"] for r in records})>=3,"need three distinct calibration dies")
     observations=defaultdict(list)
+    blocked = screened_lanes(f)
     for r in records:
         for bank in BANKS:
             # No imputed endpoints or selective survival of one copy of an implementation.
-            if not all(good(r["observed"][k]) for pair in bank for k in pair):
+            if not all(k not in blocked and good(r["observed"][k]) for pair in bank for k in pair):
                 continue
             for pair in bank:
                 for k in pair:

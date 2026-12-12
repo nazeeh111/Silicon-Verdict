@@ -13,7 +13,6 @@ import itertools
 import json
 import re
 import subprocess
-from pathlib import Path
 
 from library import HERE, LIB, verify
 from map_cells import TASKS, METHODS, MODES, OUT, render, miter, sha

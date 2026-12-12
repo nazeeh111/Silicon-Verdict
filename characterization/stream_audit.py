@@ -3,12 +3,10 @@
 import argparse
 from collections import Counter
 import json
-import re
 from xml.etree import ElementTree as ET
-from pathlib import Path
 
 import klayout.db as db
-from library import ROOT, HERE
+from library import HERE
 from shuttle import SHUTTLE, TOP, FILES, validate
 from guard import strict
 
