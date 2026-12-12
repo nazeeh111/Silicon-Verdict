@@ -190,6 +190,8 @@ The checks folder identifies the roster, build artifact hashes and extracted
 timing estimates. They include control-limited lanes. The design has never
 been submitted for manufacturing or tested on a physical device.
 """).encode()
+    from .devices.review import attach
+    attach(body)
     body["SHA256SUMS"]="".join(f"{digest(b)}  {n}\n" for n,b in sorted(body.items())).encode()
     blob=archive(body)
     require(from_zip(blob)==body,"failed package round trip")

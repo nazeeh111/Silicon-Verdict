@@ -21,6 +21,18 @@ from .schematic import CDL, DEFAULT, FAULTS, HERE, PLAN, PORTS, SPICE
 from .sources import MODELS, acquire, binding, prepare
 
 LOCK = {
+    "drc": (
+        "49023336198",
+        "fb425075072a6a716098f35c1593a14c5f46ffc5",
+        "40a4d3b5da2b01b237d14c396573952a631110a2",
+        "5bbab63b3ec51017a95481b978384b56b939f2d344c827c103b7bde4b9ef7a2d",
+    ),
+    "drc_first": (
+        "49021761500",
+        "3e811b3b893cab33c2a9a00a8d6b78a31230b147",
+        "0d7ebb893271a9fda61151173bd85ebd57049cf0",
+        "905f472ee416701a14d010e7fcabd2ee0b0e76e0761695236dd8b7df25a1709d",
+    ),
     "sv1": (
         "49018866436",
         "655b702b0a8b883c154dc04196dcc74a294cabea",
@@ -49,9 +61,10 @@ def records(name, raw=False, fetch=False):
     data = (folder / "manifest.json").read_bytes()
     require(digest(data) == pin, "report manifest changed")
     manifest = json.loads(data)
+    flow = "block-drc" if name.startswith("drc") else "devices"
     require(
         manifest["head_sha"] == source
-        and manifest["path"] == ".github/workflows/devices.yml"
+        and manifest["path"] == f".github/workflows/{flow}.yml"
         and manifest["html_url"] == REPOSITORY + "/actions/runs/" + run
         and manifest["conclusion"] == "success",
         "report origin",
@@ -313,7 +326,9 @@ def audit(raw=False, fetch=False, rebuild=False, library=DEFAULT):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--raw", action="store_true", help="also verify the three evidence branches"
+        "--raw",
+        action="store_true",
+        help="also verify the comparison evidence branches",
     )
     parser.add_argument(
         "--fetch", action="store_true", help="obtain the public git objects first"

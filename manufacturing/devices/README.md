@@ -45,3 +45,18 @@ python3 -m manufacturing.devices.audit --fetch --rebuild
 With the complete offline Git bundle and the two original PDK files already cached, use `--raw --rebuild` in place of `--fetch --rebuild`. To re-extract devices, run [devices.yml](../../.github/workflows/devices.yml) in a fresh Linux checkout with design `all` and mode `deep`. It compares each regenerated JSON file against its immutable receipt. Use another fresh checkout with `sv1` and `labels` to reproduce the flat diagnosis. Mode `flat` by itself is expected to fail on original SV1. The [design-rule protocol](drc-plan.md) is a separate test. Recheck fill, ports, extraction, timing, power and physical rules on the final integrated die.
 
 The executable [audit](audit.py) pins the [first run](sv1/manifest.json), [eleven-layout set](suite/manifest.json) and [flat diagnosis](flat/manifest.json). The pin includes the run, original source revision, archive commit and SHA-256 of each inventory of files. The [KLayout LVS overview](https://www.klayout.de/doc/manual/lvs_overview.html) explains extraction and netlist comparison.
+
+## Full standalone design rules
+
+The [Tiny Tapeout precheck](https://github.com/TinyTapeout/tt-support-tools/blob/a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd/precheck/precheck.py#L186-L191) and the [full public IHP runner](https://github.com/IHP-GmbH/IHP-Open-PDK/blob/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.tech/klayout/tech/drc/run_drc.py#L751-L790) have different scope. The latter calls the additional density, antenna and maximal decks. The [first SV1 check](drc_first/sv1.json) and the next two SV1 invocations agree. In the [first extended run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49022254490) the maximal command on the counter block exited with status 11. No complete result for that block was available from that invocation.
+
+With a single KLayout worker and no rule changes, the [complete rerun](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49023336198) produced 579 category entries per report and **44 density markers in eleven layouts**. Each standalone layout returned exit 1. Exactly one marker per layer reported low global density on M2, M3, M4 and TM1. The separate [one-tile AREA design](../../asic/accumulator/silicon-checks/area/drc.json) has the same four. A successful inventory workflow means the reports were complete, including their failures. We applied no waivers.
+
+[Each report](drc/) records the layout and tool identities, rule counts, marker digest and original exit status. The macro has no top-level die context. Ask the integrator to confirm how fill, block boundary checks and ports are handled. Repeat full-chip signoff including parasitics and timing after integration. The [drawing-grid calculation](../density/) rules out a particular class of block-local rectangular-fill repairs for three layouts. It cannot reject an assembled shuttle die.
+
+```sh
+python3 -m manufacturing.density.audit
+python3 -m unittest manufacturing.density.test_density -v
+```
+
+The first command verifies hashes and decisions offline. Use `--raw` to compare the [SV1](https://github.com/nazeeh111/Silicon-Verdict/tree/3e811b3b893cab33c2a9a00a8d6b78a31230b147) and [eleven-design](https://github.com/nazeeh111/Silicon-Verdict/tree/fb425075072a6a716098f35c1593a14c5f46ffc5) Git evidence, or `--fetch` to retrieve it first. To rerun the tools, dispatch [block-drc.yml](../../.github/workflows/block-drc.yml) with design `all` and comparison enabled. The [device repeat](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49024402812) also re-extracted all eleven original streams and matched all 22 JSON files byte for byte.

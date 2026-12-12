@@ -4,7 +4,7 @@
 
 [One-bit probe](probe/) · [Three original review kits](candidates/) · [Eight-layout comparison](comparison/) · [Pre-bench forecasts](predictions/) · [Which paths can switch?](../characterization/exercise/)
 
-The [additional device and rule checks](devices/) match eleven original layouts hierarchically and reject 22 deliberate schematic faults. SV1 still fails flat port recognition and reports four standalone density markers with the broader IHP rule set. The original TT archives remain unchanged.
+The [additional device and rule checks](devices/) match eleven original layouts hierarchically and reject 22 deliberate schematic faults. SV1 still fails flat port recognition. The broader IHP rule set reports four standalone density markers on each of the eleven blocks. [Metal fill bounds](density/) explain why three layouts cannot reach the isolated M2 threshold by rectangular fill alone. The original TT archives remain unchanged.
 
 ## Reference design
 

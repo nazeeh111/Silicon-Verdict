@@ -147,6 +147,8 @@ from the full repository. A separate operating procedure, qualified equipment
 and physical forecast freeze are still required. No hardware testing or
 submission is authorized by this package.
 """.encode()
+    from .devices.review import attach
+    attach(body)
     body["SHA256SUMS"]="".join(f"{digest(b)}  {k}\n" for k,b in sorted(body.items())).encode()
     return body
 

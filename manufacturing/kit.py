@@ -106,6 +106,8 @@ A top-level path summary can miss register paths in the presence of slow I/O. Re
 
 The original [hardening run]({rec['run']}) and its [archived evidence]({meta['archived_files']}) record the complete input identity. A fresh layout changes the identity and needs a new review. Confirm compatibility with the shuttle's current requirements before any submission. A closed block is not a padframed standalone chip.
 """).encode()
+    from .devices.review import attach
+    attach(result)
     result["SHA256SUMS"]="".join(f"{digest(v)}  {k}\n" for k,v in sorted(result.items())).encode()
     return result
 

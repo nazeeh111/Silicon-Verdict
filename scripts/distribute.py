@@ -126,7 +126,18 @@ def kit(path):
             "unexpected review ZIP",
         )
         parts = {n: z.read(n) for n in z.namelist()}
-    return parts, validate(parts)
+    identity = validate(parts)
+    original = {
+        "reference-review", "counter_two-review", "dual-review",
+        "toggle-area-review", "open01-practice",
+    }
+    if path.name in {"silicon-verdict-" + tag + ".zip" for tag in original}:
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from manufacturing.devices.review import verify_package
+
+        verify_package(parts)
+    return parts, identity
 
 
 def exercise(path, expected, work):
