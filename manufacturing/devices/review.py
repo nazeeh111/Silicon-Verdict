@@ -4,6 +4,7 @@ import json
 
 from manufacturing.density.audit import audit as screens
 from manufacturing.density.compute import HERE as COVERAGE
+from manufacturing.density.compute import TARGET
 from manufacturing.records import TOP, digest, formatted, from_zip, require
 
 from .audit import records, validate
@@ -15,6 +16,7 @@ PACKAGES = {
     "dual": "dual",
     "toggle_area": "toggle_area",
     "practice": "practice",
+    "accumulator": "accumulator_area",
 }
 PREFIX = "checks/devices/"
 
@@ -22,9 +24,29 @@ PREFIX = "checks/devices/"
 def evidence(target, stream):
     require(target in PACKAGES, "unknown review kit")
     label = PACKAGES[target]
-    inventory = records("suite")
-    inv = inventory[label + "/inventory.json"]
-    report = inventory[label + "/deep.json"]
+    if label == "accumulator_area":
+        root = TARGET.with_suffix("")
+        original = (root / "manifest.json").read_bytes()
+        pins = json.loads(original)["files"]
+        inputs = {
+            key: (root / key).read_bytes()
+            for key in ("inventory.json", "deep.json", "drc.json")
+        }
+        require(
+            all(digest(data) == pins["audit/" + key] for key, data in inputs.items()),
+            "one-tile device record changed",
+        )
+        inv = json.loads(inputs["inventory.json"])
+        report = json.loads(inputs["deep.json"])
+        rules = inputs["drc.json"]
+        rule_index = original
+    else:
+        inventory = records("suite")
+        inv = inventory[label + "/inventory.json"]
+        report = inventory[label + "/deep.json"]
+        original = (HERE / "suite/manifest.json").read_bytes()
+        rules = (HERE / "drc" / (label + ".json")).read_bytes()
+        rule_index = (HERE / "drc/manifest.json").read_bytes()
     result = validate(label, inv, report)
     coverage = screens()[label]
     require(
@@ -35,9 +57,9 @@ def evidence(target, stream):
     files = {
         "inventory.json": formatted(inv),
         "deep.json": formatted(report),
-        "device-manifest.json": (HERE / "suite/manifest.json").read_bytes(),
-        "drc.json": (HERE / "drc" / (label + ".json")).read_bytes(),
-        "drc-manifest.json": (HERE / "drc/manifest.json").read_bytes(),
+        "device-manifest.json": original,
+        "drc.json": rules,
+        "drc-manifest.json": rule_index,
         "bound.json": formatted(coverage),
         "bound-manifest.json": (COVERAGE / "records/manifest.json").read_bytes(),
         "protocol.md": (HERE / "protocol.md").read_bytes(),

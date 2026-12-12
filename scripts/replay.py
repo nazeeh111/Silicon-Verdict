@@ -36,6 +36,7 @@ AUDITS = (
     ("one-tile-fpga", "fpga/accumulator.py --verify"),
     ("device-lvs", "-m manufacturing.devices.audit"),
     ("block-rules", "-m manufacturing.density.audit"),
+    ("original-metal", "-m manufacturing.density.strips"),
     ("charge-archive", "-m characterization.charge.audit"),
     ("charge-score", "-m characterization.charge.run"),
     ("absolute-grid", "-m bench.reach"),

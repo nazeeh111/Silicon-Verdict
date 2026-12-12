@@ -181,6 +181,9 @@ python3 -m bench.accumulator compile example.json > commands.jsonl
 Read the [full project](https://github.com/nazeeh111/Silicon-Verdict) for the
 provenance of every view, integration constraints and measurement procedure.
 """.encode()
+    from .devices.review import attach
+
+    attach(products)
     products["SHA256SUMS"] = "".join(
         f"{digest(raw)}  {name}\n" for name, raw in sorted(products.items())
     ).encode()
@@ -189,6 +192,9 @@ provenance of every view, integration constraints and measurement procedure.
 
 
 def verify_package(parts):
+    from .devices.review import verify_package as verify_devices
+
+    verify_devices(parts)
     info = json.loads(parts["review.json"])
     prefix = "operator/asic/accumulator/"
     drc = json.loads(parts[prefix + "silicon-checks/area/drc.json"])

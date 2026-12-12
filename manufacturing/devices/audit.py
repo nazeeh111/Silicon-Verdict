@@ -139,7 +139,18 @@ def identity(inv, report, mode):
 
 def validate(label, inv, report):
     identity(inv, report, "deep")
-    source = binding(label)[1]
+    if label == "accumulator_area":
+        source = json.loads(
+            (HERE.parents[1] / "asic/accumulator/area/design.json").read_bytes()
+        )
+        require(
+            source["electrically_eligible"] is True
+            and source["physical"] is source["approved_for_submission"] is False
+            and source["process"]["PDK_VERSION"] == REV,
+            "incorrect one-tile scope",
+        )
+    else:
+        source = binding(label)[1]
     require(
         inv["gds_sha256"] == source["gds_sha256"] and "diagnostic_only" not in inv,
         "different stream",
