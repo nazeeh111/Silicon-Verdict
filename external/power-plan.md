@@ -17,3 +17,9 @@ For every unordered pair, which has lower incremental supply power per register 
 * Repeat the sign and excess summaries for each raw input reading treated as perturbed over a hypothetical box of ±0.005 V, ±0.0005 A, ±0.0005 W reset. Hold predictor decisions at their point values and classify 100 MHz truth only when the resulting target ranges are disjoint. These numerical assumptions are a stress test, with no instrument calibration or confidence level implied. Report the denominator.
 
 The [original ODS file](https://github.com/targeted/fpga-reg-power/blob/77b3bfb326b52d0519eed9092876e3aeb6ea2b88/docs/power_data.ods) has SHA-256 `3f6b7f8c5a71bbbe61ca420a0f347c39ecde1f9618cdcc16bff51643c716b264`. Keep the original upstream. Publish only an independent parser and aggregates. The experiment does not supply a training set for Silicon Verdict timing.
+
+## Missing source values before model fitting
+
+The strict import stopped at source board 14, Nandland Go Board. Its 10 and 100 MHz input readings and corresponding computed cells are empty. Inspection of all other numerical cells found no other missing blocks or stored-result discrepancies at the stated tolerance. This was discovered after commit [9da61d7](https://github.com/nazeeh111/Silicon-Verdict/commit/9da61d7f98d48459f13d3120d2ca4557950d3bb2), before fitting or scoring.
+
+Omit this board from both training and evaluation, keeping 23 complete boards and 253 unordered pairs. Preserve the original group indices and all statistical rules. This exclusion also removes the only iCE40 entry, so even family-specific comparisons to the prototype would have no basis. Do not infer the missing results from a different frequency or an upstream rank table.
