@@ -44,6 +44,8 @@ AUDITS = (
     ("device-lvs", "-m manufacturing.devices.audit"),
     ("block-rules", "-m manufacturing.density.audit"),
     ("original-metal", "-m manufacturing.density.strips"),
+    ("scratch-fill", "-m manufacturing.density.diagnostic_audit"),
+    ("extractor-response", "-m manufacturing.extraction.audit"),
     ("charging-display", "-m characterization.charge.export"),
     ("charge-archive", "-m characterization.charge.audit"),
     ("charge-score", "-m characterization.charge.run"),

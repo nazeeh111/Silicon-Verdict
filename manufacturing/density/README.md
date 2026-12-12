@@ -2,7 +2,7 @@
 
 **Three of twelve fixed layouts cannot attain 35% Metal2 coverage in their own extents with this class of rectangles.** The remaining nine upper bounds do not decide feasibility. A shared shuttle die has a different extent. These are conditional geometric bounds and confer no clearance for fabrication.
 
-[Question and scope](plan.md) · [IHP rule results](../devices/drc/) · [Initial Linux sweep](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49025961874) · [Exact counters](records/manifest.json)
+[Filled copies and controls](diagnostics.md) · [Question and scope](plan.md) · [IHP rule results](../devices/drc/) · [Initial Linux sweep](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49025961874) · [Exact counters](records/manifest.json)
 
 All figures in the table are percentages of each block. The first four columns measure the GDS conductor union. No layout uses TopMetal1. The last numeric column rounds an upper bound **up** to four decimal places. Each decision uses integer areas before rounding. The cap accounts for geometry and the filler size and spacing rules. We have not clipped it at the separate 60% maximum global density limit.
 
