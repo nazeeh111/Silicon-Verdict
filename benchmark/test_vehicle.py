@@ -2,6 +2,8 @@ import copy
 import json
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 import unittest
 
 import entry
@@ -43,6 +45,28 @@ class Vehicle(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "payload"):
                 v.build(*args, t/"bad")
 
+    def test_new_task_host(self):
+        (ROOT/"build").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=ROOT/"build", ignore_cleanup_errors=True) as tmp:
+            folder=Path(tmp)
+            project=folder/"chip"
+            roster=folder/"roster"
+            receipt=v.prepare([EX/"sub.json",EX/"fir57.json"], ["sub","fir57"],
+                              "uniform", True, "practice seed", roster)
+            v.build(roster,receipt,SEED,project)
+            command=[sys.executable,"chip_score.py","self-test"]
+            data=json.loads(subprocess.check_output(command,cwd=project))
+            self.assertFalse(data["hardware_accessed"])
+            self.assertEqual(data["tasks"],["sub","fir57"])
+            self.assertEqual(data["inputs"],65536)
+            self.assertEqual(data["lane_map"]["vehicle_sha256"],v.sha((project/"vehicle.json").read_bytes()))
+            self.assertEqual(json.loads((project/"src/config.json").read_bytes())["SYNTH_STRATEGY"],"AREA 0")
+            with (project/"oracle.json").open("ab") as f:
+                f.write(b" ")
+            trial=subprocess.run(command,cwd=project,capture_output=True)
+            self.assertNotEqual(trial.returncode,0)
+            self.assertIn(b"changed input oracle.json",trial.stderr)
+
     def test_draw_and_oracle(self):
         for n in [1, 2, 3, 7, 14]:
             self.assertEqual(set(range(n)), {v.index(str(i).encode(), n) for i in range(400)})
@@ -51,6 +75,9 @@ class Vehicle(unittest.TestCase):
                 if t == u:
                     continue
                 files = v.harness([t, u])
+                generated = v.host([t,u])
+                compile(generated["bench/model.py"],"bench/model.py","exec")
+                self.assertIn("check_physical(frozen)",generated["bench/model.py"])
                 self.assertIn(v.reference(t), files["test/tb.sv"])
                 self.assertIn(v.reference(u), files["test/tb.sv"])
                 self.assertNotIn(" a ", files["test/protocol.v"].split("address<8 ?")[-1])

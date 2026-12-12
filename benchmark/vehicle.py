@@ -19,7 +19,13 @@ from designs import EXPERT, TASKS, SEEDS, reference, render, sha
 import chip
 import screen
 
-SOURCES = ("scripts/chip.py", "scripts/designs.py", "scripts/screen.py",
+BENCH = ("bench/__init__.py","bench/__main__.py","bench/archive.py","bench/fixture.py",
+         "bench/manual_adapter.py","bench/model.py","bench/reduce.py","bench/rig.py",
+         "bench/rtl.py","bench/study.py","bench/trace.py","bench/protocol.md",
+         "firmware/sv_board.py")
+
+SOURCES = BENCH + ("benchmark/chip_score.py","benchmark/bench-guide.md",
+           "scripts/chip.py", "scripts/designs.py", "scripts/screen.py",
            "benchmark/entry.py", "benchmark/rounds.py", "benchmark/vehicle.py",
            "test/protocol.v", "test/tb.sv", "test/Makefile", "test/xunit.py",
            "test/verify.py", "info.yaml", "src/config.json", "docs/info.md",
@@ -210,8 +216,27 @@ def harness(tasks):
         "In address order expect the following decimal bytes.\n\n"
         + "`"+str(oracle(tasks, 255, 1))+"`\n\n"
         + "Use the generated oracle and testbench for these tasks. "
-          "The original SV1 firmware assumes a fixed task pair.\n\n") + guide[guide.index("## External hardware"):]
+          "The included host code is specific to this task pair.\n\n") + guide[guide.index("## External hardware"):]
     return {"test/protocol.v":protocol, "test/tb.sv":tb, "docs/info.md":guide}
+
+
+def host(tasks):
+    """Copy the reviewed period instrument and specialize only the numeric oracle."""
+    validate = set(tasks)
+    require(len(tasks)==len(validate)==2 and validate<=set(entry.COLLECTION),"two known tasks")
+    files={name:(ROOT/name).read_text() for name in BENCH}
+    files["chip_score.py"]=(ROOT/"benchmark/chip_score.py").read_text()
+    files["bench/README.md"]=(ROOT/"benchmark/bench-guide.md").read_text()
+    terms=[f"({x} * a + ({y}) * b) % 256" for x,y in map(TASKS.get,tasks)]
+    text=exactly(files["bench/model.py"],
+                 "[(a + b) % 256] * 6 + [(3 * a + 5 * b) % 256] * 6",
+                 f"[{terms[0]}] * 6 + [{terms[1]}] * 6")
+    files["bench/model.py"]=exactly(text,"    screened_lanes(frozen)\n",
+        "    screened_lanes(frozen)\n    if physical:\n"
+        "        from chip_score import check_physical\n        check_physical(frozen)\n")
+    files["bench/study.py"]=exactly(files["bench/study.py"],
+        'ARMS = ("direct","sampled","enriched")','ARMS = ("direct","conventional","graph")')
+    return files
 
 
 def build(folder, commitment, beacon, out):
@@ -242,10 +267,13 @@ def build(folder, commitment, beacon, out):
     chosen = draw(roster, commitment, beacon)
     dut, info = emit(chosen, [code[c["entry"]["payload_sha256"]] for c in chosen])
     require(not out.exists(), "use a fresh directory")
-    files = {"src/project.v":dut, **harness(roster["tasks"])}
+    files = {"src/project.v":dut, **harness(roster["tasks"]), **host(roster["tasks"])}
     for name in [".github/workflows/gds.yaml","test/verify.py","test/Makefile","test/xunit.py",
                  "LICENSE","NOTICE","info.yaml","src/config.json"]:
         files[name] = (ROOT/name).read_text()
+    config = json.loads(files["src/config.json"])
+    config["SYNTH_STRATEGY"] = "AREA 0"
+    files["src/config.json"] = dump(config).decode()
     # Generated projects are always opt-in, even if pushed directly to main.
     key = ".github/workflows/gds.yaml"
     files[key] = files[key].split("  push:", 1)[0]+"permissions:"+files[key].split("permissions:", 1)[1]

@@ -22,23 +22,36 @@ jobs:
           python3 -m unittest discover -s benchmark -v
       - name: Install pinned tools
         run: bash scripts/ci-toolchain.sh
-      - name: Rebuild, prove and simulate two practice vehicles
+      - name: Rebuild, prove and simulate three practice vehicles
         run: |
           set -eo pipefail
-          for mode in uniform mixed; do
+          for trial_type in uniform mixed new; do
+            mode="$trial_type"
+            tasks=(add fir35)
+            entry=add
             graph=factor
+            if [ "$trial_type" = new ]; then
+              tasks=(sub fir57)
+              entry=sub
+              graph=fir57
+              mode=uniform
+            fi
             if [ "$mode" = mixed ]; then graph=fir; fi
-            dest="build/$mode"
+            dest="build/$trial_type"
             mkdir "$dest"
-            python3 benchmark/vehicle.py prepare --mode "$mode" --tasks add fir35 \
+            python3 benchmark/vehicle.py prepare --mode "$mode" --tasks "${tasks[@]}" \
               --source "rehearsal seed only" --out "$dest/roster" \
-              --practice benchmark/example/add.json "benchmark/example/$graph.json" > "$dest/receipt.txt"
+              --practice "benchmark/example/$entry.json" "benchmark/example/$graph.json" > "$dest/receipt.txt"
             for trial in original copy; do
               python3 benchmark/vehicle.py build --roster "$dest/roster" \
                 --commitment "$(cat "$dest/receipt.txt")" --beacon "$(printf '%064d' 15)" --out "$dest/$trial"
             done
             diff -r "$dest/original" "$dest/copy"
             (cd "$dest/original" && python3 -u test/verify.py --full && make -C test)
+            (cd "$dest/original" && python3 chip_score.py self-test && python3 -m bench.rtl &&
+              python3 -m bench rehearse build/virtual &&
+              python3 -m bench summarize build/virtual/run --frozen build/virtual/prediction.json > timing.csv &&
+              python3 -m bench energy build/virtual/run --frozen build/virtual/prediction.json > energy.csv)
           done
           git diff --exit-code
       - uses: actions/upload-artifact@v7
