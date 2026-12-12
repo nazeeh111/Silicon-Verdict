@@ -80,6 +80,46 @@ class WorkloadTest(unittest.TestCase):
         ):
             w.stimuli()
 
+    def test_extended_identity_and_wrap(self):
+        rows = [json.loads(r) for r in w.EXTENDED.read_text().splitlines()]
+        self.assertEqual(len(rows), 387)
+        self.assertEqual(len({tuple(x["vector"]) for x in rows}), 387)
+        self.assertEqual(
+            [(x["request_hex"], x["reply_hex"]) for x in rows[:33]],
+            [(x["request_hex"], x["reply_hex"]) for x in self.rows],
+        )
+        self.assertEqual([r["tag"] for r in rows[254:258]], [254, 255, 0, 1])
+        self.assertEqual([r["vector"] for r in rows[-4:]], w.stimuli(True)[-4:])
+        self.assertEqual(
+            w.digest(w.EXTENDED),
+            "77d3e8c5c151d55e8b9c6cf86f4fef68b53b4baff5376c3e177b22f6c76714f2",
+        )
+        with redirect_stdout(io.StringIO()):
+            w.verify(w.EXTENDED, "fpga_simulation", True)
+        with self.assertRaisesRegex(ValueError, "wrong number of frames"):
+            w.verify(w.EXTENDED, "fpga_simulation")
+
+    def test_tag_wrap_cannot_mask_replay(self):
+        rows = w.EXTENDED.read_text().splitlines()
+        # Both damage patterns preserve tag continuity, CRC and arithmetic.
+        self.path.write_text("\n".join(rows[256:]) + "\n")
+        self.assertEqual(demo.check_log(self.path)["verified_replies"], 131)
+        with self.assertRaisesRegex(ValueError, "wrong number of frames"):
+            w.verify(self.path, "fpga_simulation", True)
+        rows[0], rows[256] = rows[256], rows[0]
+        self.path.write_text("\n".join(rows) + "\n")
+        self.assertEqual(demo.check_log(self.path)["verified_replies"], 387)
+        with self.assertRaisesRegex(ValueError, "wrong request"):
+            w.verify(self.path, "fpga_simulation", True)
+
+    def test_extended_source_drift(self):
+        self.path.write_bytes(w.SUPPLEMENT.read_bytes() + b" ")
+        with (
+            patch.object(w, "SUPPLEMENT", self.path),
+            self.assertRaisesRegex(ValueError, "sources changed"),
+        ):
+            w.stimuli(True)
+
     def test_virtual_uart(self):
         # Feed real simulator responses back to the capture CLI in a temporary
         # directory. Virtual bytes cannot authenticate hardware or measure it.

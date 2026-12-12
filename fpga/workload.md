@@ -19,6 +19,20 @@ The frozen transition file binds the operand order and the primed and final lane
 
 The test suite alters one input while preserving a valid arithmetic result and checksum, corrupts a response with a repaired checksum, reorders and removes records, swaps evidence types and modifies source digests. A private pseudo-terminal test feeds the captured simulator replies through the same host code as a laboratory run. Its temporary files are discarded. These controls verify the recorder and parser only.
 
+## Full serial sequence and tag rollover
+
+The [extended transcript](extended-frames.jsonl) includes the [383 original pairs](../manufacturing/predictions/workload.json) followed by the four [additional single-bit trials](../characterization/exercise/supplement.json) in the published order. The first 33 request/reply pairs equal the separate directed transcript exactly. Count those only once. The 387-pair schedule is for checking the interface. It leaves the registered test frame unchanged.
+
+```sh
+python3 fpga/workload.py --extended
+python3 fpga/workload.py --extended --simulate
+python3 fpga/test_workload.py -v
+```
+
+The [RTL and decoded-image run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/48963892117) agreed on all 387 requests, or 6,192 returned lane and monitor bytes per implementation. The 8-bit tag passes from 255 back to 0. A second cycle of tags cannot by itself detect replay. The negative tests exchange two valid equal-tag frames and remove 256 frames. The schedule checker catches both. Its stimulus commitment is the SHA-256 of four bytes per pair, in A0, B0, A1, B1 order. The transcript has SHA-256 `77d3e8c5c151d55e8b9c6cf86f4fef68b53b4baff5376c3e177b22f6c76714f2`.
+
+The FPGA runs the original logic at its controller clock. A trial selected from another ASIC layout checks the corresponding operand transaction only. The FPGA cannot reproduce those other gate placements or isolate their critical paths.
+
 ## After board access and programming authorization
 
 Follow [bring-up](README.md#bring-up-after-board-access) first. Substitute an explicit serial path and board identifier. Use a new, private file on every run.
@@ -28,4 +42,4 @@ python3 fpga/workload.py --port "$PORT" --device-id "$BOARD" --out build/board-d
 python3 fpga/workload.py --check-board build/board-directed.jsonl
 ```
 
-Stop on any discrepancy. Preserve the original bytes and identify the responsible layer before repeating. Record programming method, bitstream digest, reset history, board revision, power and temperature separately. The checker can reject inconsistent evidence and a different claimed image. It cannot authenticate a device or a serial log. A clean replay remains separate from physical ASIC measurements and the prospective die study.
+For a separate full-sequence capture add `--extended` to both commands and use a different fresh file. Stop on any discrepancy. Preserve the original bytes and identify the responsible layer before repeating. Record programming method, bitstream digest, reset history, board revision, power and temperature separately. The checker can reject inconsistent evidence and a different claimed image. It cannot authenticate a device or a serial log. A clean replay remains separate from physical ASIC measurements and the prospective die study.
