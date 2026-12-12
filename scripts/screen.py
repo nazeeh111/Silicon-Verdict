@@ -23,7 +23,7 @@ CIRCUIT = "; design -reset; ".join("read_verilog dut.v; " + stage for stage in (
 def run(cmd, folder, logfile):
     with (folder / logfile).open("wb") as log:
         subprocess.run(cmd, cwd=folder, stdout=log, stderr=subprocess.STDOUT,
-                       check=True, timeout=180)
+                       check=True, timeout=1800)
 
 
 def transitions():
@@ -132,14 +132,22 @@ class Logic:
         return settled
 
 
-def build(task_method):
+def build(task_method, resume=False):
     task, method = task_method
     folder = BUILD / task / method
     folder.mkdir(exist_ok=True, parents=True)
     rtl = render(task,method)
-    (folder / "dut.v").write_text(rtl + miter(task) + WRAP)
+    source = rtl + miter(task) + WRAP
+    design, log = folder/"dut.v", folder/"yosys.log"
+    cached = (resume and design.exists() and log.exists() and design.read_text()==source
+              and "End of script. Logfile hash:" in log.read_text()
+              and CIRCUIT in log.read_text()
+              and all((folder/f).is_file() and (folder/f).stat().st_size
+                      for f in ("simple.json","mapped.json","ice.json")))
     (folder / "pins.pcf").write_text(PCF)
-    run(["yosys", "-p", CIRCUIT], folder, "yosys.log")
+    if not cached:
+        design.write_text(source)
+        run(["yosys", "-p", CIRCUIT], folder, "yosys.log")
     if "SAT proof finished - no model found: SUCCESS" not in (folder/"yosys.log").read_text():
         raise RuntimeError(f"missing SAT proof {folder}")
     logic = Logic(folder / "simple.json")

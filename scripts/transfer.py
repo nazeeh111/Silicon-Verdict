@@ -104,6 +104,7 @@ def score(folder):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("phase",choices=["prepare","route","score"])
+    p.add_argument("--resume",action="store_true",help="reuse only locally completed synthesis in a trusted working directory")
     p.add_argument("--jobs",type=int,default=2)
     p.add_argument("--out",type=Path,default=ROOT/"data")
     args=p.parse_args()
@@ -119,7 +120,7 @@ def main():
         if args.phase=="prepare":
             if (out/"freeze.json").exists():
                 raise SystemExit("refusing to overwrite transfer commitment")
-            results=list(pool.map(screen.build,[(t,m) for t in cases for m in METHODS]))
+            results=list(pool.map(lambda tm:screen.build(tm,args.resume),[(t,m) for t in cases for m in METHODS]))
             rows=[r[0] for r in results]
             for r in rows:
                 r["netlist_sha256"]=sha((ROOT/r["task"]/r["method"]/"ice.json").read_bytes())
