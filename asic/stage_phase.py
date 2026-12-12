@@ -31,7 +31,9 @@ ADDITIONAL = """
 """
 
 
-def stage(size, out):
+def stage(size, out, strategy="delay"):
+    if strategy not in ("area", "delay"):
+        raise ValueError("unrecognized mapping strategy")
     if size not in ("1x2", "2x2"):
         raise ValueError("unknown block")
     info = Path("info.yaml").read_text()
@@ -52,6 +54,12 @@ def stage(size, out):
                         'Separate select-to-capture and launch-to-capture timing experiment')
     files = {"src/project.v":variant(Path("src/project.v").read_text()),
              "info.yaml":info, "test/tb.sv":tb, "test/xunit.py":run}
+    config = Path("src/config.json").read_text()
+    if strategy == "area":
+        settings = json.loads(config)
+        settings["SYNTH_STRATEGY"] = "AREA 0"
+        config = json.dumps(settings, indent=2) + "\n"
+    files["src/config.json"] = config
     digests = {}
     for path, content in files.items():
         name = out/path
@@ -60,7 +68,7 @@ def stage(size, out):
         name.parent.mkdir(parents=True, exist_ok=True)
         name.write_text(content)
         digests[path] = hashlib.sha256(name.read_bytes()).hexdigest()
-    receipt = dict(variant="select_to_capture", tiles=size, submitted=False, files=digests)
+    receipt = dict(variant="select_to_capture", tiles=size, strategy=strategy, submitted=False, files=digests)
     (out/"variant.json").write_text(json.dumps(receipt, indent=2, sort_keys=True)+"\n")
     print((out/"variant.json").read_text())
 
@@ -68,5 +76,6 @@ def stage(size, out):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--tiles", choices=("1x2","2x2"), required=True)
+    p.add_argument("--strategy", choices=("area", "delay"), default="delay")
     args = p.parse_args()
-    stage(args.tiles, Path("build/phase-stage")/args.tiles)
+    stage(args.tiles, Path("build/phase-stage")/args.tiles/args.strategy, args.strategy)

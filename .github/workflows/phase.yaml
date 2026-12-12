@@ -7,6 +7,11 @@ on:
         required: true
         type: choice
         options: ['1x2', '2x2']
+      strategy:
+        description: Map using the baseline or area-oriented ABC script
+        type: choice
+        required: true
+        options: ['delay', 'area']
 permissions:
   contents: read
 concurrency:
@@ -25,10 +30,11 @@ jobs:
       - name: Stage experimental RTL and scoreboard in the isolated CI checkout
         env:
           TILES: ${{ inputs.tiles }}
+          STRATEGY: ${{ inputs.strategy }}
         run: |
-          python3 asic/stage_phase.py --tiles "$TILES"
-          for f in src/project.v info.yaml test/tb.sv test/xunit.py; do
-            cp "build/phase-stage/$TILES/$f" "$f"
+          python3 asic/stage_phase.py --tiles "$TILES" --strategy "$STRATEGY"
+          for f in src/project.v src/config.json info.yaml test/tb.sv test/xunit.py; do
+            cp "build/phase-stage/$TILES/$STRATEGY/$f" "$f"
           done
       - name: Build SG13CMOS5L macro
         uses: TinyTapeout/tt-gds-action@715292c32fb10dbb8efe8e4378e66828e6977c05
@@ -59,9 +65,10 @@ jobs:
       - name: Stage experimental RTL and scoreboard in the isolated CI checkout
         env:
           TILES: ${{ inputs.tiles }}
+          STRATEGY: ${{ inputs.strategy }}
         run: |
-          python3 asic/stage_phase.py --tiles "$TILES"
-          for f in src/project.v info.yaml test/tb.sv test/xunit.py; do
-            cp "build/phase-stage/$TILES/$f" "$f"
+          python3 asic/stage_phase.py --tiles "$TILES" --strategy "$STRATEGY"
+          for f in src/project.v src/config.json info.yaml test/tb.sv test/xunit.py; do
+            cp "build/phase-stage/$TILES/$STRATEGY/$f" "$f"
           done
       - uses: TinyTapeout/tt-gds-action/gl_test@715292c32fb10dbb8efe8e4378e66828e6977c05
