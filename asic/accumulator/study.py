@@ -17,7 +17,8 @@ from .evidence import PLAN, record
 from .gates import simulate, testbench
 from .paths import frame, Network, summary
 from .proof import FAULTS, harness, mapping, prove
-from .stage import BASE, ROOT, STRATEGY, stage
+from .stage import BASE, ROOT
+from .policies import STRATEGY, stage, EXTENSION, check as check_extension
 from .timing import requests, summarize, tcl, view
 
 FILES = ("design", "trials", "paths", "reports", "selection")
@@ -98,9 +99,12 @@ def prior(mode):
         return None
     lock = registration()
     require(
-        formatted(lock) == (BASE / "lock.json").read_bytes() and mode == "delay",
+        formatted(lock) == (BASE / "lock.json").read_bytes()
+        and (mode == "delay" or mode in EXTENSION),
         "unregistered evaluation",
     )
+    if mode in EXTENSION:
+        check_extension()
     return lock["trials"]
 
 

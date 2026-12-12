@@ -10,7 +10,8 @@ from manufacturing.devices import drc, run, schematic as sc
 from manufacturing.devices.sources import GDS, GATES, PNL, compare_logic
 from manufacturing.records import REV, digest, formatted, require
 from .evidence import inputs, record
-from .stage import BASE, OUT, STRATEGY
+from .stage import BASE, OUT
+from .policies import STRATEGY
 
 
 def view(mode, fetch=False, initial=False):

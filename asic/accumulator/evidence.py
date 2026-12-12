@@ -14,7 +14,8 @@ from manufacturing.records import (
     require,
     tree,
 )
-from .stage import BASE, OUT, STRATEGY, TOP, project
+from .stage import BASE, OUT, TOP
+from .policies import STRATEGY, project
 
 INPUT = BASE / "input"
 PLAN = BASE / "plan.md"
