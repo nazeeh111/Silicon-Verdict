@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, physical-study, interface]
+        options: [pilot, transfer-prepare, transfer-evaluate, physical-study, interface, interface-live]
 permissions:
   contents: read
 jobs:
@@ -22,10 +22,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Get pinned open EDA tools
-        if: inputs.stage != 'interface'
+        if: startsWith(inputs.stage, 'interface') == false
         run: bash scripts/ci-toolchain.sh
       - name: Tool versions
-        if: inputs.stage != 'interface'
+        if: startsWith(inputs.stage, 'interface') == false
         run: |
           yosys -V
           nextpnr-ice40 --version
@@ -49,11 +49,7 @@ jobs:
           python3 -m unittest discover -s bench -t . -v
           python3 -m unittest discover -s benchmark -v
           sha256sum build/fpga/silicon-verdict.bin fpga/evidence/silicon-verdict.bin
-          diff -u data/train.csv build/screen/data/train.csv
-          diff -u data/test.csv build/screen/data/test.csv
-          diff -u data/freeze.json build/screen/data/freeze.json
-          diff -u data/summary.json build/report/summary.json
-          cmp fpga/evidence/silicon-verdict.bin build/fpga/silicon-verdict.bin
+          python3 scripts/hosts.py --build build
       - name: Characterize mapped implementations and both placements
         if: inputs.stage == 'physical-study'
         run: |
@@ -85,17 +81,18 @@ jobs:
           python3 scripts/transfer.py score
           sha256sum build/transfer/data/*
       - uses: actions/setup-node@v6
-        if: inputs.stage == 'interface'
+        if: startsWith(inputs.stage, 'interface')
         with:
           node-version: 24
-      - name: Navigate the offline explorer
-        if: inputs.stage == 'interface'
+      - name: Check explorer navigation and exports
+        if: startsWith(inputs.stage, 'interface')
         run: |
           python3 scripts/export.py --check
           npm install --prefix "$RUNNER_TEMP/app-test" --ignore-scripts --no-package-lock --no-save playwright@1.56.1
           export NODE_PATH="$RUNNER_TEMP/app-test/node_modules"
           export SV_CHROMIUM="$(command -v google-chrome)"
           node test/explorer.cjs
+          if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/explorer.cjs --live; fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:

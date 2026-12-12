@@ -1,21 +1,34 @@
-// Offline component tests. Launch an isolated headless test instance only.
+// Isolated offline replay or checks against the public GitHub Pages deployment.
 const { chromium }=require('playwright');
 const { resolve }=require('node:path');
 const { pathToFileURL }=require('node:url');
-const { mkdirSync }=require('node:fs');
+const { readFileSync, mkdirSync }=require('node:fs');
 const assert=require('node:assert/strict');
 (async()=>{
  const folder=resolve('build/ui');
  mkdirSync(folder,{recursive:true});
  const browser=await chromium.launch({headless:true,timeout:360000,executablePath:process.env.SV_CHROMIUM});
  try{
-  const ctx=await browser.newContext({offline:true,viewport:{width:1440,height:1000},acceptDownloads:true});
+  const live=process.argv.includes('--live');
+  const ctx=await browser.newContext({offline:!live,viewport:{width:1440,height:1000},acceptDownloads:true});
   const page=await ctx.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
   page.setDefaultTimeout(120000);
-  await page.goto(pathToFileURL(resolve('docs/index.html')).href);
+  if(live){
+   const origin='https://nazeeh111.github.io/Silicon-Verdict/';
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg']){
+    const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
+    assert.equal(file.status(),200,name);
+    assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
+   }
+   const response=await page.goto(origin);
+   assert.equal(response.status(),200);
+   console.log('Verified public landing page and five files against',process.env.GITHUB_SHA);
+  }else{
+   await page.goto(pathToFileURL(resolve('docs/index.html')).href);
+  }
   const size=async(width,height)=>page.setViewportSize({width,height});
   const screen=async(name)=>{
    await page.screenshot({path:resolve(folder,name+'.png'),fullPage:true});
