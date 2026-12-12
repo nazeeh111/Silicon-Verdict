@@ -79,6 +79,9 @@ jobs:
           cmp data/transfer/freeze.json build/transfer/data/freeze.json
           python3 scripts/transfer.py route --jobs 3
           python3 scripts/transfer.py score
+          if test -f data/transfer/receipt.json; then
+            python3 scripts/transfer_audit.py --source build/transfer/data
+          fi
           sha256sum build/transfer/data/*
       - uses: actions/setup-node@v6
         if: startsWith(inputs.stage, 'interface')

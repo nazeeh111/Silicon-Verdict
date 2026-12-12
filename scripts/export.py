@@ -29,7 +29,7 @@ def bundle():
     result={"groups":groups,"tasks":TASKS,"methods":METHODS,"summary":read_json(D/"summary.json"),
             "pairs":rows(D/"pairs.csv"),"losses":rows(D/"regret.csv"),"map":read_json(D/"asic/map.json"),
             "lanes":mapping(read_json(D/"selection.json")),"verify":read_json(D/"verification.json"),
-            "draw":read_json(D/"selection.json"),"freeze":read_json(D/"freeze.json"),
+            "hosts":read_json(D/"linux-x64/contrast.json"),"draw":read_json(D/"selection.json"),"freeze":read_json(D/"freeze.json"),
             "trace":rows(trace),"example":read_json(ROOT/"benchmark/example/entry.json")}
     if (D/"transfer/summary.json").exists():
         result["transfer"]={"summary":read_json(D/"transfer/summary.json"),
