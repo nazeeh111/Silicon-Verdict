@@ -1,4 +1,4 @@
-"""Extract held-command data directions from full OpenSTA reports tied to prior paths."""
+"""Bind data directions to the exact archived path selected by a held-command STA."""
 
 import argparse
 import hashlib
@@ -129,44 +129,47 @@ def candidates(report, groups):
     return selected
 
 
-def directions(raw_text, paths):
-    """Match data pins only. The clock transition is not a data transition."""
-    chunks = {}
-    # A combinational gate can also have a fourth input named D. Accept
-    # only the exact capture flop pins from the matching JSON report.
-    eligible = {r["endpoint"] for r in paths}
-    require(len(eligible) == len(paths), "repeated JSON endpoint")
+def annotated(data, prior, groups):
+    raw = b"".join(
+        line
+        for line in data.splitlines(keepends=True)
+        if not line.lstrip().startswith(b'"sv_transition":')
+    )
+    require(raw == prior, "original held timing changed")
+    output = {}
+    for row in candidates(data, groups):
+        marks = [SENSE[p["sv_transition"]] for p in row["source_path"]]
+        require(marks[::2] == marks[1::2], "opposite edge on one wire")
+        output[row["endpoint"]] = "".join(marks[::2])
+    return output
+
+
+def cross_check(raw_text, paths, annotated_paths):
+    """Corroborate when the second query returns the same complete pin path."""
+    expected = {r["endpoint"]: r for r in paths}
+    seen = set()
+    differences = []
     for block in re.split(r"(?m)^Startpoint:\s*", raw_text)[1:]:
         marks = re.findall(r"(?m)\s(\^|v|r|f|rise|fall)\s+(\w+/\w+)\s", block)
-        by_pin = [p for _, p in marks]
-        dest = [p for p in by_pin if p in eligible]
+        pins = [p for _, p in marks]
+        dest = [p for p in pins if p in expected]
         if not dest:
             continue
-        if len(dest) != 1 or dest[0] in chunks:
-            print(block[:4000], dest)
-            raise ValueError("duplicate printed capture")
-        chunks[dest[0]] = (marks, block)
-    output = []
-    for path in paths:
-        name = path["endpoint"]
-        if name not in chunks:
-            print(raw_text[:2200])
-            raise ValueError("no detailed report for " + name)
-        marks, block = chunks[name]
-        items = [p["pin"] for p in path["source_path"]]
-        pins = [p for _, p in marks]
-        start = pins.index(path["startpoint"])
-        stop = pins.index(name) + 1
-        if pins[start:stop] != items:
-            print(items, pins, block[:2800])
-            raise ValueError("different pin chain " + name)
-        edges = "".join(SENSE[e] for e, p in marks[start:stop])
-        require(
-            len(edges) == len(items) and edges[::2] == edges[1::2],
-            "wire changes polarity",
-        )
-        output.append(edges[::2])
-    return output
+        require(len(dest) == 1 and dest[0] not in seen, "duplicate printed capture")
+        name = dest[0]
+        seen.add(name)
+        items = [p["pin"] for p in expected[name]["source_path"]]
+        end = pins.index(name) + 1
+        start = end - len(items)
+        if start < 0 or pins[start:end] != items:
+            differences.append([name, "sequence"])
+            continue
+        edges = "".join(SENSE[e] for e, p in marks[start:end])
+        require(edges[::2] == edges[1::2], "printed wire polarity differs")
+        if edges[::2] != annotated_paths[name]:
+            differences.append([name, "direction"])
+    require(seen == set(expected), "missing printed captures")
+    return sorted(differences)
 
 
 def capture(sta, label, record, signed):
@@ -207,14 +210,19 @@ def capture(sta, label, record, signed):
             print(proc.stdout[-2000:].decode(errors="replace"))
             raise ValueError("timing failed")
         actual = (work / "held_max.json").read_bytes()
-        require(actual == prior, "held timing changed " + label + " " + c)
+        bound = annotated(actual, prior, groups)
+        paths = candidates(prior, groups)
+        bits = [bound[row["endpoint"]] for row in paths]
         detailed = (work / "held.rpt").read_bytes()
-        bits = directions(detailed.decode(), candidates(prior, groups))
+        changes = cross_check(detailed.decode(), paths, bound)
         output[c] = {
             "json_sha256": sha(prior),
+            "instrumented_sha256": sha(actual),
             "text_sha256": sha(detailed),
+            "second_report_differences": changes,
             "edges": bits,
         }
+        print("SECOND_REPORT_DIFFERENCES", label, c, changes[:8], len(changes))
         print("PIN_ORDER_OK", label, c, len(bits), sum(map(len, bits)), sha(prior))
     return output
 
@@ -229,7 +237,7 @@ def main():
     readings = {k: capture(a.sta, k, r, signed) for k, r in records.items()}
     artifact = formatted(
         {
-            "schema": "path-directions-1",
+            "schema": "path-directions-2",
             "manifest_sha256": MANIFEST,
             "inputs": AUDIT,
             "script_sha256": sha(EXTRA.read_bytes() + b"\n" + REPORT.encode()),

@@ -17,6 +17,7 @@ REPO = "nazeeh111/Silicon-Verdict"
 BUILD = {".github/workflows/gds.yaml", ".github/workflows/phase.yaml",
          ".github/workflows/counter.yaml", ".github/workflows/matrix.yaml"}
 AUDIT = ".github/workflows/reproduce.yml"
+EXERCISE = ".github/workflows/exercise.yml"
 TIMING = ".github/workflows/timing.yml"
 CHIP = "tt_um_silicon_verdict"
 LIMIT = 64 * 1024 * 1024
@@ -123,7 +124,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -146,6 +147,7 @@ def publish(run_id):
         if (run["path"] in BUILD and a["name"] not in {
                 "tt_submission", "GDS_logs", "gds_render", "precheck_reports", "gatelevel_test_results"}
                 or run["path"] == TIMING and a["name"] != "timing-diagnostics"
+                or run["path"] == EXERCISE and a["name"] != "audit-exercise-" + run["head_sha"]
                 or run["path"] == AUDIT and not re.fullmatch(
                     r"audit-[a-z-]+-" + run["head_sha"], a["name"])):
             continue
@@ -154,6 +156,9 @@ def publish(run_id):
         receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
         count = 0
         for dest, content in collect(a, kit):
+            if run["path"] == EXERCISE and dest not in {
+                    "audit/polarity.json", "audit/summary.json", "audit/paths.csv", "audit/gates.json"}:
+                raise ValueError("unexpected path audit output")
             if dest in meta["files"]:
                 raise ValueError("duplicate destination")
             insert(dest, content)
