@@ -46,3 +46,9 @@ jobs:
           sha256sum build/sg13/cmos5l/{chip.json,chip.v,audit.json}
           cmp characterization/results/macro.json build/sg13/cmos5l/audit.json
           git diff --exit-code
+      - name: Check the common and supplemental vectors across UART tag wraparound
+        run: |
+          python3 fpga/workload.py --extended --simulate --record --emit
+          sha256sum fpga/extended-frames.jsonl
+          python3 fpga/workload.py --extended
+          git diff --exit-code

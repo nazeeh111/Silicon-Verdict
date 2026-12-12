@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Exercise the 33 fixed ASIC stimulus pairs on the iCEBreaker functional prototype.
+"""Exercise the fixed 33 pairs or a 387-pair extended sequence on the iCEBreaker design.
 
 By default, verify the recorded simulation only. --simulate decodes the published
 bitstream. --port is an explicit, separate lab operation and never programs a board.
@@ -34,7 +34,15 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def stimuli():
+COMMON = ROOT / "manufacturing/predictions/workload.json"
+SUPPLEMENT = ROOT / "characterization/exercise/supplement.json"
+EXTENDED = ROOT / "fpga/extended-frames.jsonl"
+COMMON_SHA = "150c74f3d438824861d8437394bf37db71af945f874eb1e98760a2c0e1eb0074"
+SUPPLEMENT_SHA = "7a49af43036b9844055012785721fc94879bbaff76ab51cbf084577607f6dccd"
+EXTENDED_SHA = "031e195e714ec7eb5bc8e43eeb3eb9b59846f2832973db2652a2f69ee1c4abbe"
+
+
+def stimuli(extended=False):
     require(digest(SOURCE) == SHA, "directed vectors changed")
     expected = json.loads(IMAGE.with_name("summary.json").read_text())
     require(
@@ -53,19 +61,40 @@ def stimuli():
             and demo.expected(demo.BROADCAST, [c, d, a, b]) == r["primed"] + [8],
             "host oracle mismatch",
         )
-    return [r["inputs"] for r in records]
+    directed = [r["inputs"] for r in records]
+    if not extended:
+        return directed
+    require(
+        digest(COMMON) == COMMON_SHA and digest(SUPPLEMENT) == SUPPLEMENT_SHA,
+        "extended sources changed",
+    )
+    more = json.loads(SUPPLEMENT.read_text())
+    require(
+        more["schedule_sha256"] == COMMON_SHA and more["physical"] is False,
+        "incompatible supplement",
+    )
+    pairs = json.loads(COMMON.read_text())
+    require(len(pairs) == 383 and pairs[:33] == directed, "base schedule drift")
+    pairs.extend(list(bytes.fromhex(t)) for t in more["single"]["added_hex"])
+    require(
+        len(pairs) == len({tuple(t) for t in pairs}) == 387
+        and sha256(b"".join(bytes(t) for t in pairs)).hexdigest() == EXTENDED_SHA,
+        "bad extended input stream",
+    )
+    return pairs
 
 
-def verify(path, source):
+def verify(path, source, extended=False):
+    commitment = EXTENDED_SHA if extended else SHA
     require(source in {"fpga_simulation", "fpga_uart"}, "unsupported source")
     receipt = demo.check_log(path)
     require(receipt["evidence"] == source, "wrong medium")
     lines = path.read_text().splitlines()
-    vectors = stimuli()
+    vectors = stimuli(extended)
     require(len(lines) == len(vectors), "wrong number of frames")
     for i, (line, vector) in enumerate(zip(lines, vectors, strict=True)):
         row = json.loads(line)
-        expected = demo.request(i, demo.BROADCAST, vector)
+        expected = demo.request(i % 256, demo.BROADCAST, vector)
         require(
             bytes.fromhex(row["request_hex"]) == expected,
             "missing, reordered or wrong request",
@@ -79,7 +108,7 @@ def verify(path, source):
         else:
             require(
                 row.get("image_sha256") == IMAGE_SHA
-                and row.get("stimulus_sha256") == SHA,
+                and row.get("stimulus_sha256") == commitment,
                 "evidence drift",
             )
             require(
@@ -88,7 +117,8 @@ def verify(path, source):
             )
     print(
         json.dumps(
-            {**receipt, "workload": SHA, "frames_sha256": digest(path)}, sort_keys=True
+            {**receipt, "workload": commitment, "frames_sha256": digest(path)},
+            sort_keys=True,
         )
     )
 
@@ -99,15 +129,15 @@ def generate(vectors):
     require(source.count(start) == 1, "unexpected UART testbench")
     parts = [
         source.split(start)[0],
-        """    initial begin
-        repeat (2_000_000) @(posedge clk);
+        f"""    initial begin
+        repeat ({max(2_000_000, 40000 * len(vectors))}) @(posedge clk);
         $fatal(1,"timed out");
     end
     initial begin
         button_reset();""",
     ]
     for i, v in enumerate(vectors):
-        parts.append(f"        exchange({i},16,32'h{bytes(v).hex()});")
+        parts.append(f"        exchange({i % 256},16,32'h{bytes(v).hex()});")
     parts += [
         '        $display("PASS %0d directed requests",frame_count);',
         "        $finish;",
@@ -119,8 +149,7 @@ def generate(vectors):
     return "\n".join(parts)
 
 
-def replay(tag, files, trace):
-    root = OUT
+def replay(tag, files, trace, root, count, commitment):
     obj = root / (tag + ".vvp")
     cmd = ["iverilog", "-g2012", "-s", "tb_uart"]
     if trace:
@@ -132,7 +161,7 @@ def replay(tag, files, trace):
             ["vvp", "-i", obj], stdout=s, stderr=subprocess.STDOUT, check=True
         )
     lines = log.read_text().splitlines()
-    require("PASS 33 directed requests" in lines, "incomplete serial test")
+    require(f"PASS {count} directed requests" in lines, "incomplete serial test")
     rows = []
     for line in lines:
         if line.startswith("FRAME "):
@@ -144,20 +173,23 @@ def replay(tag, files, trace):
                     parsed,
                     evidence="fpga_simulation",
                     image_sha256=IMAGE_SHA,
-                    stimulus_sha256=SHA,
+                    stimulus_sha256=commitment,
                 )
             )
-    require(len(rows) == 33, "wrong number of accepted frames")
+    require(len(rows) == count, "wrong number of accepted frames")
     return rows
 
 
-def simulate(record, emit):
-    vectors = stimuli()
-    OUT.mkdir(exist_ok=True, parents=True)
+def simulate(record, emit, extended=False):
+    vectors = stimuli(extended)
+    folder = OUT / "extended" if extended else OUT
+    published = EXTENDED if extended else RECORD
+    commitment = EXTENDED_SHA if extended else SHA
+    folder.mkdir(exist_ok=True, parents=True)
     subprocess.run([sys.executable, "fpga/build.py", "--verify"], cwd=ROOT, check=True)
-    (OUT / "workload.sv").write_text(generate(vectors))
-    asc = OUT / "board.asc"
-    verilog = OUT / "packed.v"
+    (folder / "workload.sv").write_text(generate(vectors))
+    asc = folder / "board.asc"
+    verilog = folder / "packed.v"
     subprocess.run(["iceunpack", IMAGE, asc], check=True)
     with verilog.open("w") as f:
         subprocess.run(
@@ -180,21 +212,35 @@ def simulate(record, emit):
         "rtl",
         [ROOT / "src/project.v", ROOT / "fpga/bridge.v", ROOT / "fpga/uart.v"],
         True,
+        folder,
+        len(vectors),
+        commitment,
     )
-    packed = replay("packed", [build.compatible_netlist(verilog)], False)
+    packed = replay(
+        "packed",
+        [build.compatible_netlist(verilog)],
+        False,
+        folder,
+        len(vectors),
+        commitment,
+    )
     require(rtl == packed, "serial stream differs after packing")
-    path = OUT / "frames.jsonl"
+    path = folder / "frames.jsonl"
     path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in packed))
-    verify(path, "fpga_simulation")
+    verify(path, "fpga_simulation", extended)
     if record:
-        RECORD.write_bytes(path.read_bytes())
+        published.write_bytes(path.read_bytes())
     else:
         require(
-            path.read_bytes() == RECORD.read_bytes(), "published simulation changed"
+            path.read_bytes() == published.read_bytes(), "published simulation changed"
         )
     if emit:
         for r in packed:
-            print("VERIFIED_FRAME", r["request_hex"], r["reply_hex"])
+            print(
+                "EXTENDED_FRAME" if extended else "VERIFIED_FRAME",
+                r["request_hex"],
+                r["reply_hex"],
+            )
 
 
 def board(args):
@@ -212,14 +258,19 @@ def board(args):
         "--out",
         args.out,
     ]
-    for v in stimuli():
+    for v in stimuli(args.extended):
         command.extend(["--vector", *map(str, v)])
     subprocess.run(command, check=True)
-    verify(args.out, "fpga_uart")
+    verify(args.out, "fpga_uart", args.extended)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "--extended",
+        action="store_true",
+        help="run the frozen 383 followed by the four separate supplement pairs",
+    )
     g = p.add_mutually_exclusive_group()
     g.add_argument("--simulate", action="store_true")
     g.add_argument("--port", help="run on a verified programmed board only")
@@ -240,11 +291,11 @@ def main():
     if args.port:
         board(args)
     elif args.simulate:
-        simulate(args.record, args.emit)
+        simulate(args.record, args.emit, args.extended)
     elif args.check_board:
-        verify(args.check_board, "fpga_uart")
+        verify(args.check_board, "fpga_uart", args.extended)
     else:
-        verify(RECORD, "fpga_simulation")
+        verify(EXTENDED if args.extended else RECORD, "fpga_simulation", args.extended)
 
 
 if __name__ == "__main__":
