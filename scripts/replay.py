@@ -35,6 +35,7 @@ AUDITS = (
     ("paths", "-m characterization.exercise.receipts"),
     ("path-display", "characterization/exercise/atlas.py --check"),
     ("external-oscillators", "external/darus/report.py"),
+    ("oscillator-display", "external/darus/export.py --check"),
     ("oscillator-decimal", "external/darus/independent.py"),
     ("external", "external/calibration.py"),
     ("competition", "benchmark/entry.py benchmark/example/entry.json"),

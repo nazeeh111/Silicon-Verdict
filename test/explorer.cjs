@@ -18,14 +18,14 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js']){
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
    }
    const response=await page.goto(origin);
    assert.equal(response.status(),200);
-   console.log('Verified public landing page and twenty-two files against',process.env.GITHUB_SHA);
+   console.log('Verified public landing page and twenty-six files against',process.env.GITHUB_SHA);
   }else{
    await page.goto(pathToFileURL(resolve('docs/index.html')).href);
   }
@@ -229,6 +229,7 @@ const assert=require('node:assert/strict');
     await size(width,860);
     await screen('decision-'+width);
   }
+  await size(1440,970);
   await page.locator('a[href="../index.html#join"]').click();
   await page.locator('a[href="studio/index.html"]').first().click();
   await page.locator('#program').waitFor();
@@ -280,6 +281,62 @@ const assert=require('node:assert/strict');
   for(const width of [1024,768,390,320]){
    await size(width,860);
    await screen('studio-'+width);
+  }
+  await size(1440,970);
+  await page.locator('.brand').first().click();
+  await page.locator('a[href="oscillators/index.html"]').first().click();
+  await page.locator('#rules button').first().waitFor();
+  const stats=JSON.parse(readFileSync('external/darus/data/report.json','utf8')).panels;
+  const browserStats=await page.evaluate(()=>{
+    const results=[];
+    for(const group of ['biased','zero'])for(const gap of [0,.001,.01])for(const omit of [0,6,7,8,9,10]){
+      const items=rows(group,omit,gap);
+      results.push({group,gap,omit,values:[0,1,2,3].map(k=>score(items,k))});
+    }
+    return results;
+  });
+  for(const item of browserStats){
+    const panel=stats[item.group];
+    for(const [k,name] of ['central','nearest','additive','learned'].entries()){
+      const {n,rate,wrong}=item.values[k];
+      const target=item.gap?panel.sensitivity[String(item.gap)][name]:panel.rules[name];
+      if(!item.omit){
+       assert.equal(n,target.eligible);
+       assert.equal(wrong,target.reversals);
+       if(n)assert.ok(Math.abs(rate*100-target.mean_regret_pct)<1e-8);
+      }else if(!item.gap){
+       const shift=(rate-item.values[0].rate)*100;
+       assert.ok(Math.abs(shift-target.excluding_dut_difference_pp[item.omit])<1e-8);
+      }
+    }
+  }
+  assert.equal(await page.locator('#pairs button').count(),10);
+  assert.equal(await page.locator('#chart .point-wrong').count(),83);
+  await page.locator('#index').fill('42');
+  await screen('external');
+  await page.locator('#omit').selectOption('7');
+  assert.equal(await page.locator('#pairs button').count(),6);
+  assert.match(await page.locator('#result').textContent(),/central reading has less/);
+  await page.locator('#omit').selectOption('all');
+  await page.locator('[data-rule="1"]').click();
+  await page.locator('[data-pair="07-09"]').click();
+  await page.locator('#cut').selectOption('10');
+  await page.reload();
+  assert.equal(await page.locator('#cut').inputValue(),'10');
+  assert.equal(await page.locator('#chart .point-wrong').count(),10);
+  const [historyCSV]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
+  await historyCSV.saveAs(resolve(folder,'external.csv'));
+  const historyRows=readFileSync(resolve(folder,'external.csv'),'utf8').trim().split(/\r?\n/);
+  assert.equal(historyRows.length,2807);
+  assert.ok(historyRows.slice(1).every(r=>r.startsWith("external_historical_reanalysis,")));
+  await page.locator('#group').selectOption('zero');
+  assert.equal(await page.locator('#chart .point-wrong').count(),0);
+  await page.locator('#group').selectOption('biased');
+  await page.locator('#cut').selectOption('0');
+  await page.locator('[data-pair="07-09"]').click();
+  for(const width of [1024,768,390,320]){
+    await size(width,860);
+    await screen('external-'+width);
   }
   await size(1440,970);
   assert.deepEqual(errors,[]);

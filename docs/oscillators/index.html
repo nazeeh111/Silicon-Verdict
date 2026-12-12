@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Device ordering · External study · Silicon Verdict</title>
+<meta name="description" content="Explore a separate historical reanalysis of oscillator readings and see how one pair affects a pooled estimate.">
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="../decisions/trial.css">
+<link rel="stylesheet" href="device.css">
+<script defer src="data.js"></script>
+<script defer src="device.js"></script>
+</head>
+<body>
+<header><div class="width line"><a class="brand" href="../index.html"><img src="../mark.svg" width="30" height="30" alt="">Silicon Verdict</a><span class="source">External measurements · 22 nm FDSOI</span></div></header>
+<main class="width">
+<nav class="line"><a href="../index.html#holdout">← FPGA routing study</a><a href="https://doi.org/10.18419/DARUS-5866">Source data ↗</a></nav>
+<div class="line title"><h1>When does the faster device change?</h1><button id="export">Export decisions ↓</button></div>
+<p class="intro">We used five calibration readings to predict which oscillator would be faster at another setting. Every reading comes from <a href="https://doi.org/10.18419/DARUS-5866">Tim Strobel’s 2026 study</a>. Silicon Verdict has no device measurements.</p>
+<noscript><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/external/darus">Read the results table</a></noscript>
+<div class="controls">
+<label>Operating settings<select id="group"><option value="biased">340 with body bias</option><option value="zero">14 at zero body bias</option></select></label>
+<label>Device sensitivity<select id="omit"><option value="all">Keep all five devices</option><option value="6">Omit DUT 06</option><option value="7">Omit DUT 07</option><option value="8">Omit DUT 08</option><option value="9">Omit DUT 09</option><option value="10">Omit DUT 10</option></select></label>
+<label>Recorded gap<select id="cut"><option value="0">Keep all gaps</option><option value="1">Above 0.1%</option><option value="10">Above 1%</option></select></label>
+</div>
+<section class="upper">
+<div>
+ <h2>Cost of choosing the slower device</h2>
+ <p class="caption">Lower is better. Select a rule to see where it failed.</p>
+ <div class="row labels"><span>Rule</span><span>Wrong</span><span>Mean excess period</span></div>
+ <div id="rules"></div>
+</div>
+<div>
+ <h2>How much does one device matter?</h2>
+ <p id="result" aria-live="polite"></p>
+ <p id="coverage" class="caption"></p>
+ <p class="caption">The central rule uses one setting. Nearest uses the closest calibration setting. The additive rule combines shifts along three axes. The fitted rule learns a correction from four other devices.</p>
+</div>
+</section>
+<section class="lower">
+ <div>
+  <h2>Errors by device pair</h2>
+  <p class="caption">Each mark counts a wrong order at one setting.</p>
+  <div id="pairs" aria-label="Select one pair"></div>
+ </div>
+ <div class="detail">
+  <div class="line"><h2 id="pairName"></h2><span id="policy"></span></div>
+  <div class="keys"><span>● Correct</span><span>◆ Wrong</span></div>
+  <div id="chart"></div>
+  <label for="index">Inspect setting <output id="position"></output></label>
+  <input type="range" min="0" id="index" value="0">
+  <div id="readout" aria-live="polite"></div>
+  <p class="caption">Move the slider or use the arrow keys. Points show the signed frequency difference as a percentage of the lower reading. A positive value favors the first device. Supply and bias values are labels from the source files.</p>
+ </div>
+</section>
+<footer>
+ <p>The device pairs overlap. Each setting has one reading per device. A gap filter changes the questions retained, without estimating instrument uncertainty. These historical results cannot qualify a Silicon Verdict layout.</p>
+ <p>Derived from Tim Strobel, <a href="https://doi.org/10.18419/DARUS-5866">DaRUS V1</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We sampled settings, excluded flagged readings, fitted calibration rules and scored the held-out devices.</p>
+ <div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/external/darus">Analysis and raw subset ↗</a><a href="https://github.com/nazeeh111/Silicon-Verdict/commit/a4b879c5dcfc8cacf1129e623497d944e5927251">Frozen forecasts ↗</a></div>
+</footer>
+</main>
+</body></html>
