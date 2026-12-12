@@ -1,0 +1,25 @@
+name: Validate public circuit graph
+on:
+  pull_request:
+    paths: ['entries/**']
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          sparse-checkout: entries
+          path: candidate
+          persist-credentials: false
+      - name: Inspect data with the base-commit validator
+        run: python3 benchmark/check_pr.py candidate/entries
