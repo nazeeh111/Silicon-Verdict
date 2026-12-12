@@ -75,7 +75,12 @@ def record(label, pdk, fetch, *, delivered=None):
             "unexpected one-tile record",
         )
     require(digest(gds) == source["gds_sha256"], "GDS changed")
-    path = top / "original.gds"
+    return run_deck(label, pdk, top, source["run"], gds)
+
+
+def run_deck(label, pdk, top, source_run, gds, *, diagnostic=False):
+    """Use identical flags on original records and explicitly separated diagnostics."""
+    path = top / ("diagnostic.gds" if diagnostic else "original.gds")
     path.write_bytes(gds)
     runner = pdk / "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/run_drc.py"
     require(
@@ -161,7 +166,7 @@ def record(label, pdk, fetch, *, delivered=None):
         tool=TOOL,
         revision=REV,
         design=label,
-        run=source["run"],
+        run=source_run,
         runner_exit=proc.returncode,
         decision="HOLD",
         physical=False,
@@ -170,6 +175,8 @@ def record(label, pdk, fetch, *, delivered=None):
         checks=["main", "antenna", "density", "sg13cmos5l_maximal"],
         protocol=digest((HERE / "drc-plan.md").read_bytes()),
     )
+    if diagnostic:
+        result["diagnostic_only"] = True
     return result
 
 
