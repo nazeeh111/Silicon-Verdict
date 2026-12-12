@@ -1,7 +1,7 @@
 """Publish verified CI outputs in independent, append-only Git trees.
 
 Only dispatch from the public project's trusted main branch. No build outputs
-are executed or unpacked on disk. No PR jobs, uploaded logs or shell scripts.
+are executed or unpacked on disk. No PR jobs or raw build logs.
 """
 import hashlib
 import io
@@ -72,7 +72,7 @@ def select(name, path):
     return None
 
 
-def collect(artifact):
+def collect(artifact, kit=False):
     name = artifact["name"]
     if not 0 < artifact["size_in_bytes"] <= LIMIT or artifact["expired"]:
         raise ValueError("artifact unavailable")
@@ -85,7 +85,18 @@ def collect(artifact):
         for item in z.infolist():
             if item.is_dir():
                 continue
-            dest = select(name, item.filename)
+            if kit:
+                path = key(item.filename)
+                if not (name == "tt_submission" and
+                        (path in {"LICENSE", "info.yaml"} or
+                         path.startswith(("src/", "tt_submission/", "docs/"))) and
+                        (path == "LICENSE" or PurePosixPath(path).suffix in {
+                          ".json", ".csv", ".txt", ".gds", ".oas", ".v", ".lef", ".spef",
+                          ".md", ".html", ".css", ".js", ".svg", ".png", ".yaml", ".sdc"})):
+                    raise ValueError("unexpected file in official submission archive " + path)
+                dest = path
+            else:
+                dest = select(name, item.filename)
             if not dest:
                 continue
             total += item.file_size
@@ -96,7 +107,13 @@ def collect(artifact):
             if re.search(rb"gh[pousr]_[A-Za-z0-9]{32,}|github_pat_|-----BEGIN [A-Z ]*PRIVATE KEY|"
                          rb"https?://[^\s]+[?&]sig=|x-access-token:", data):
                 raise ValueError("unexpected sensitive content")
-            yield dest, data
+            if not kit:
+                yield dest, data
+        if kit:
+            if not {"tt_submission/" + CHIP + ".gds", "src/project.v", "docs/info.md",
+                    "info.yaml", "LICENSE"} <= set(z.namelist()):
+                raise ValueError("missing project inputs")
+            yield "tt_submission.zip", raw
 
 
 def publish(run_id):
@@ -108,6 +125,9 @@ def publish(run_id):
             and run["path"] in BUILD | {AUDIT, TIMING} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
+    kit = os.environ.get("KIT_ONLY") == "true"
+    if kit and run["path"] not in BUILD:
+        raise ValueError("kits require physical verification")
     meta = {k: run[k] for k in ("html_url", "head_sha", "path", "run_attempt", "conclusion",
                                 "created_at", "updated_at")}
     meta.update(artifacts=[], files={})
@@ -128,9 +148,11 @@ def publish(run_id):
                 or run["path"] == AUDIT and not re.fullmatch(
                     r"audit-[a-z-]+-" + run["head_sha"], a["name"])):
             continue
+        if kit and a["name"] != "tt_submission":
+            continue
         receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
         count = 0
-        for dest, content in collect(a):
+        for dest, content in collect(a, kit):
             if dest in meta["files"]:
                 raise ValueError("duplicate destination")
             insert(dest, content)
@@ -138,7 +160,7 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
-    if not meta["files"] or (run["path"] in BUILD and "submission/" + CHIP + ".gds" not in meta["files"]):
+    if not meta["files"] or (not kit and run["path"] in BUILD and "submission/" + CHIP + ".gds" not in meta["files"]):
         raise ValueError("required artifacts absent")
     insert("manifest.json", (json.dumps(meta, indent=2, sort_keys=True) + "\n").encode())
     insert("README.md", ("# Silicon Verdict build record\n\n[Original workflow](" +
@@ -150,7 +172,8 @@ def publish(run_id):
     tree = execute("git", "write-tree").decode().strip()
     commit = execute("git", "commit-tree", tree, "-m", "Archive outputs of build " + run_id).decode().strip()
     # Parentless commit and ordinary push. An existing branch cannot be overwritten.
-    execute("git", "push", "origin", commit + ":refs/heads/codex/evidence-" + run_id)
+    prefix = "kit-" if kit else "evidence-"
+    execute("git", "push", "origin", commit + ":refs/heads/codex/" + prefix + run_id)
     print(run_id, commit, flush=True)
 
 

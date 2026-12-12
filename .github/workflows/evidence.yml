@@ -6,6 +6,11 @@ on:
         description: Space-separated public main build run IDs from this repository
         required: true
         type: string
+      kit_only:
+        description: Preserve the exact public Tiny Tapeout archive, including the project sources
+        type: boolean
+        required: false
+        default: false
 permissions: {}
 jobs:
   archive:
@@ -20,6 +25,7 @@ jobs:
       - name: Check origins and digests, publish only selected outputs on new evidence branches
         env:
           GH_TOKEN: ${{ github.token }}
+          KIT_ONLY: ${{ inputs.kit_only }}
           RUN_IDS: ${{ inputs.run_ids }}
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_AUTHOR_NAME: github-actions[bot]
