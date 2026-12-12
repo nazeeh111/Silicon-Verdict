@@ -4,6 +4,8 @@
 
 [One-bit probe](probe/) · [Three original review kits](candidates/) · [Eight-layout comparison](comparison/) · [Pre-bench forecasts](predictions/) · [Which paths can switch?](../characterization/exercise/)
 
+The [additional device and rule checks](devices/) match eleven original layouts hierarchically and reject 22 deliberate schematic faults. SV1 still fails flat port recognition and reports four standalone density markers with the broader IHP rule set. The original TT archives remain unchanged.
+
 ## Reference design
 
 [Primary TT archive](sv1/tt_submission.zip) · [Repeat TT archive](sv1/repeat.zip) · [Machine comparison](sv1/reproduction.json) · [Combined reports](sv1/reports.zip)

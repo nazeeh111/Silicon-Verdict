@@ -29,6 +29,7 @@ AUDITS = (
     ("toggle", "-m characterization.toggle.audit"),
     ("common-choices", "-m characterization.crossmap.audit"),
     ("reference-timing", "-m characterization.controlcase.audit"),
+    ("device-lvs", "-m manufacturing.devices.audit"),
     ("charge-archive", "-m characterization.charge.audit"),
     ("charge-score", "-m characterization.charge.run"),
     ("absolute-grid", "-m bench.reach"),

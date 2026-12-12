@@ -8,7 +8,7 @@ from collections import Counter
 
 from manufacturing.records import REPOSITORY, REV, TOP, digest, formatted, require, tree
 
-from .schematic import BASE, DEFAULT, HERE, library, netlist, stage
+from .schematic import BASE, CDL, DEFAULT, HERE, SPICE, library, netlist, stage
 
 CURRENT = HERE.parents[1]
 MODELS = (
@@ -131,6 +131,24 @@ def original(label, fetch):
     return payload
 
 
+def acquire():
+    """Only two checked library views are necessary for a schematic rebuild."""
+    from characterization.library import CMOS, FIVE, check_files
+
+    require(FIVE["commit"] == REV, "different PDK")
+    check_files(
+        dict(
+            FIVE,
+            files={
+                "cdl/sg13cmos5l_stdcell.cdl": CDL,
+                "spice/sg13cmos5l_stdcell.spice": SPICE,
+            },
+        ),
+        True,
+        CMOS,
+    )
+
+
 def prepare(label, lib=DEFAULT, fetch=False):
     files = original(label, fetch)
     raw = lib.read_bytes()
@@ -155,5 +173,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--fetch", action="store_true")
     opt = p.parse_args()
+    if opt.fetch:
+        acquire()
     for v in MODELS:
         prepare(v, fetch=opt.fetch)

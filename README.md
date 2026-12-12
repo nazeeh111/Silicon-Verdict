@@ -20,6 +20,8 @@ For bring-up, an [11-pair diagnostic](fpga/workload.md#compact-diagnostic) reach
 
 In a [second chip experiment](characterization/toggle/README.md), **zero of four** frozen one-bit tests transferred between two mappings of the same RTL. One predicted order reversed at both copies and all three corners. A [follow-up search](characterization/crossmap/README.md) tested every eligible input and bit across the two disclosed layouts. Ignoring reference timing would admit 156,400 combinations. Including it leaves none, even with no added uncertainty. [Explore the four predictions](https://nazeeh111.github.io/Silicon-Verdict/decisions/).
 
+The [transistor comparison](manufacturing/devices/) matches all eleven original GDS layouts hierarchically and rejects 22 deliberate faults. The reference block still fails flat port recognition and four standalone density checks. Fabrication remains on hold.
+
 ## What changed the choice?
 
 For the two-tap filter `(3a + 5b) mod 256`, Split had a shallower generic gate graph than Direct. With fixed iCE40 pins the routed estimate favored Direct by 0.477 ns. [All seeds](data/train.csv) and [pairwise deltas](data/pairs.csv) are public.

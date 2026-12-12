@@ -65,6 +65,13 @@ jobs:
           else
             build/db-reader/bin/python -u -m manufacturing.devices.run --fetch --mode "$HIERARCHY" --design "$DESIGN"
           fi
+          if [ "$HIERARCHY" = deep ] && [ "$DESIGN" = all ]; then
+            python3 -m manufacturing.devices.audit
+            for record in build/devices/cdl/*/*.json; do
+              cmp "$record" "manufacturing/devices/suite/${record#build/devices/cdl/}"
+            done
+            test "$(find build/devices/cdl -name '*.json' | wc -l)" = 22
+          fi
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: always()
