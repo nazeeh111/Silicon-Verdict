@@ -33,6 +33,17 @@ The [RTL and decoded-image run](https://github.com/nazeeh111/Silicon-Verdict/act
 
 The FPGA runs the original logic at its controller clock. A trial selected from another ASIC layout checks the corresponding operand transaction only. The FPGA cannot reproduce those other gate placements or isolate their critical paths.
 
+## Compact diagnostic
+
+The [minimum diagnostic](../characterization/exercise/README.md#a-separate-minimum-for-bring-up) uses eleven single-bit operand changes. It checks communication and arithmetic on a deliberate subset. It does not estimate delay or stand in for the full experiment. A [clean Linux replay](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/48966518583) agreed for the RTL and decoded image on all eleven frames and the [published transcript](diagnostic-frames.jsonl), SHA-256 `127128270f4932ee2e6b7a1f7d9d56f8c089eb710c0981b736d83b085f07c549`. The stimulus digest is bound to the proof file. A truncated prefix from another valid run fails this check.
+
+```sh
+python3 fpga/workload.py --diagnostic
+python3 fpga/workload.py --diagnostic --simulate --emit
+```
+
+Use the first command to verify the record without external tools. The second requires the same pinned toolchain as the directed simulation.
+
 ## After board access and programming authorization
 
 Follow [bring-up](README.md#bring-up-after-board-access) first. Substitute an explicit serial path and board identifier. Use a new, private file on every run.
@@ -42,4 +53,4 @@ python3 fpga/workload.py --port "$PORT" --device-id "$BOARD" --out build/board-d
 python3 fpga/workload.py --check-board build/board-directed.jsonl
 ```
 
-For a separate full-sequence capture add `--extended` to both commands and use a different fresh file. Stop on any discrepancy. Preserve the original bytes and identify the responsible layer before repeating. Record programming method, bitstream digest, reset history, board revision, power and temperature separately. The checker can reject inconsistent evidence and a different claimed image. It cannot authenticate a device or a serial log. A clean replay remains separate from physical ASIC measurements and the prospective die study.
+For a different schedule, add `--diagnostic` or `--extended` to both commands and use a fresh file for each run. Stop on any discrepancy. Preserve the original bytes and identify the responsible layer before repeating. Record programming method, bitstream digest, reset history, board revision, power and temperature separately. The checker can reject inconsistent evidence and a different claimed image. It cannot authenticate a device or a serial log. A clean replay remains separate from physical ASIC measurements and the prospective die study.

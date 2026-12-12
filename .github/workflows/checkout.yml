@@ -1,0 +1,32 @@
+name: Clean evidence and controls
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Prepare Icarus from the pinned toolchain
+        run: bash scripts/ci-toolchain.sh
+      - name: Verify the checkout and run every control offline
+        run: |
+          python3 scripts/replay.py --tests
+          cat build/replays/*/replay.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          receipt, = Path("build/replays").glob("*/replay.json")
+          result = json.loads(receipt.read_text())
+          assert result["tests_skipped"] == 0 and result["tests_run"] > 0
+          assert not result["device_tested"] and not result["approves_fabrication"]
+          PY
+          git diff --exit-code
+          test -z "$(git status --porcelain)"

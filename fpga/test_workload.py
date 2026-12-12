@@ -112,6 +112,31 @@ class WorkloadTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "wrong request"):
             w.verify(self.path, "fpga_simulation", "extended")
 
+    def test_diagnostic_is_distinct_and_bound_to_proof(self):
+        with redirect_stdout(io.StringIO()):
+            w.verify(w.DIAGNOSTIC, "fpga_simulation", "diagnostic")
+        self.assertEqual(
+            w.digest(w.DIAGNOSTIC),
+            "127128270f4932ee2e6b7a1f7d9d56f8c089eb710c0981b736d83b085f07c549",
+        )
+        small = w.stimuli("diagnostic")
+        self.assertEqual(len(small), 11)
+        self.assertTrue(all(x in small for x in w.stimuli("extended")[-4:]))
+        raw = w.DIAGNOSTIC.read_text().splitlines()
+        self.assertEqual([json.loads(x)["vector"] for x in raw], small)
+        with self.assertRaisesRegex(ValueError, "wrong number of frames"):
+            w.verify(w.DIAGNOSTIC, "fpga_simulation", "extended")
+        # A valid 11-row prefix from another run must not pass as the diagnostic.
+        self.path.write_text("\n".join(w.RECORD.read_text().splitlines()[:11]) + "\n")
+        with self.assertRaisesRegex(ValueError, "wrong request|evidence drift"):
+            w.verify(self.path, "fpga_simulation", "diagnostic")
+        self.path.write_bytes(w.PROOF.read_bytes() + b" ")
+        with (
+            patch.object(w, "PROOF", self.path),
+            self.assertRaisesRegex(ValueError, "diagnostic proof changed"),
+        ):
+            w.stimuli("diagnostic")
+
     def test_extended_source_drift(self):
         self.path.write_bytes(w.SUPPLEMENT.read_bytes() + b" ")
         with (

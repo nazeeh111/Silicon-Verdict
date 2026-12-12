@@ -1,0 +1,180 @@
+"""Check the published evidence offline. No device access or fabrication operations."""
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+# Only replay evidence. Do not invoke --write, --record, --snapshot, --fetch,
+# board commands, programming, or any executable selected by a submission.
+AUDITS = (
+    ("pilot", "scripts/report.py"),
+    ("pilot-hosts", "scripts/hosts.py"),
+    ("transfer", "scripts/transfer_audit.py"),
+    ("transfer-hosts", "scripts/transfer_hosts.py"),
+    ("mapped-logic", "characterization/packed.py --selected"),
+    ("mapped", "characterization/compare.py"),
+    ("routed", "-m manufacturing.records"),
+    ("repeated", "-m manufacturing.rebuild"),
+    ("eight-layouts", "-m manufacturing.comparison"),
+    ("frozen", "-m manufacturing.freeze verify"),
+    ("matched", "-m characterization.paired.audit"),
+    ("paths", "-m characterization.exercise.receipts"),
+    ("path-display", "characterization/exercise/atlas.py --check"),
+    ("external", "external/calibration.py"),
+    ("competition", "benchmark/entry.py benchmark/example/entry.json"),
+    ("board-image", "fpga/build.py --verify"),
+    ("uart", "fpga/workload.py"),
+    ("extended", "fpga/workload.py --extended"),
+    ("diagnostic", "fpga/workload.py --diagnostic"),
+    ("explorer", "scripts/export.py --check"),
+)
+SUITES = (
+    ("submissions", "-m unittest discover -s benchmark -v"),
+    ("acquisition", "-m unittest discover -s bench -t . -v"),
+    ("manufacturing", "-m unittest discover -s manufacturing -t . -v"),
+    ("other-chips", "-m unittest discover -s external -v"),
+    ("cover-controls", "-m unittest characterization.exercise.test_scope -v"),
+    ("uart-tests", "fpga/test_workload.py -v"),
+)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def paper():
+    """Check that the bundled sources match the checkout and BBL covers its citations."""
+    base = ROOT / "paper"
+    archive = base / "silicon-verdict-source.tar.gz"
+    pdf = ROOT / "output/pdf/silicon-verdict.pdf"
+    with tarfile.open(archive, "r:gz") as bundle:
+        entries = bundle.getmembers()
+        names = [m.name for m in entries]
+        require(
+            len(names) == len(set(names))
+            and all(
+                m.isfile()
+                and re.fullmatch(r"[a-zA-Z0-9_-]+\.(tex|bib|bbl|png)", m.name)
+                for m in entries
+            ),
+            "unexpected archive entry",
+        )
+        require(
+            {"main.tex", "references.bib", "main.bbl"} <= set(names), "incomplete paper"
+        )
+        content = {m.name: bundle.extractfile(m).read() for m in entries}
+        for name, data in content.items():
+            if name != "main.bbl":
+                require(
+                    (base / name).read_bytes() == data, "paper source mismatch " + name
+                )
+        sources = "\n".join(
+            v.decode() for k, v in content.items() if k.endswith(".tex")
+        )
+        refs = {
+            k.strip()
+            for group in re.findall(r"\\cite\{([^}]+)\}", sources)
+            for k in group.split(",")
+        }
+        cited = set(re.findall(r"\\bibitem\{([^}]+)\}", content["main.bbl"].decode()))
+        entries = set(re.findall(r"@\w+\{([^,]+),", content["references.bib"].decode()))
+        require(refs and refs == cited and refs <= entries, "bibliographic coverage")
+        needed = set(re.findall(r"\\input\{([^}]+)\}", sources))
+        require(needed <= set(names), "absent TeX file")
+    require(pdf.read_bytes().startswith(b"%PDF-"), "missing manuscript")
+    return {
+        "citations": len(refs),
+        "source_sha256": sha(archive),
+        "pdf_sha256": sha(pdf),
+    }
+
+
+def execute(name, task, out):
+    path = out / (name + ".log")
+    command = [sys.executable, "-B", *task.split()]
+    with path.open("wb") as log:
+        result = subprocess.run(
+            command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False
+        )
+    if result.returncode:
+        print(path.read_text(errors="replace")[-1500:], file=sys.stderr)
+        raise RuntimeError(f"{name} failed, see {path.relative_to(ROOT)}")
+    record = {
+        "check": name,
+        "command": "python3 " + task,
+        "exit_code": result.returncode,
+    }
+    text = path.read_text(errors="replace")
+    if name == "paths":
+        record["coverage"] = json.loads(text.strip().splitlines()[-1])
+    if name in {"uart", "extended", "diagnostic"}:
+        proof = json.loads(text.strip().splitlines()[-1])
+        require(
+            proof["evidence"] == "fpga_simulation"
+            and proof["board_authenticated"] is False,
+            "confused hardware and simulation",
+        )
+        record["simulated_frames"] = proof["verified_replies"]
+    if name in dict(SUITES):
+        n = re.search(r"Ran (\d+) tests? in ", text)
+        require(n and int(n[1]) > 0, "no tests ran")
+        record["tests"] = int(n[1])
+        skipped = re.search(r"skipped=(\d+)", text)
+        record["skipped"] = int(skipped[1]) if skipped else 0
+    print(f"PASS {name}", flush=True)
+    return record
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--tests",
+        action="store_true",
+        help="also run the POSIX negative and fixture tests",
+    )
+    args = parser.parse_args()
+    require(sys.version_info >= (3, 12), "use Python 3.12 or newer")
+    if not __debug__:
+        raise RuntimeError("rerun without -O or PYTHONOPTIMIZE")
+    root = ROOT / "build" / "replays"
+    root.mkdir(parents=True, exist_ok=True)
+    out = Path(tempfile.mkdtemp(dir=root, prefix="run-"))
+    print("Logs in", out.relative_to(ROOT), flush=True)
+    jobs = AUDITS + SUITES if args.tests else AUDITS
+    results = [execute(name, cmd, out) for name, cmd in jobs]
+    archive = paper()
+    skipped = sum(x.get("skipped", 0) for x in results)
+    tests = sum(x.get("tests", 0) for x in results)
+    summary = {
+        "schema": "sv-evidence-replay-1",
+        "device_tested": False,
+        "approves_fabrication": False,
+        "results": results,
+        "manuscript": archive,
+        "suites_requested": args.tests,
+        "tests_run": tests - skipped,
+        "tests_skipped": skipped,
+    }
+    print("PASS paper sources and", archive["citations"], "citation keys")
+    report = out / "replay.json"
+    report.write_text(json.dumps(summary, sort_keys=True, indent=2) + "\n")
+    print(
+        f"{len(jobs)} checks. {tests - skipped} tests ran. {skipped} skipped. No hardware accessed."
+    )
+    print("Record", report.relative_to(ROOT))
+
+
+if __name__ == "__main__":
+    main()

@@ -12,9 +12,11 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 The [eight-layout comparison](manufacturing/comparison/README.md) found four held-command period contrasts at an assumed 25 ps error radius. **None passes the added requirement that every limiting path can be exercised** in both copies at all three corners. Two solvers checked all possible ordered operand pairs. The result applies to the specified pin changes and stable side inputs. A different path could still determine the first physical failure.
 
-[Inspect 2,304 paths](https://nazeeh111.github.io/Silicon-Verdict/exercise/) · [See a placed circuit](https://nazeeh111.github.io/Silicon-Verdict/paths/) · [Reproduce the proof and four-trial minimum](characterization/exercise/README.md)
+[Inspect 2,304 paths](https://nazeeh111.github.io/Silicon-Verdict/exercise/) · [See a placed circuit](https://nazeeh111.github.io/Silicon-Verdict/paths/) · [Reproduce both minimum workloads](characterization/exercise/README.md)
 
 The seven electrically eligible layouts have 252 limiting paths. Of these, 77 meet the stability rule. The original 383 transitions cover 57. Four additional trials are necessary and sufficient to cover the remaining 20. The [supplement](characterization/exercise/supplement.json) is separate from the [frozen workload](manufacturing/predictions/).
+
+For bring-up, an [11-pair diagnostic](fpga/workload.md#compact-diagnostic) reaches all 77 supported paths from scratch. An independent gate evaluator found eleven mutually incompatible cases. The [FPGA simulation](fpga/diagnostic-frames.jsonl) checks the operand transactions. Physical path delays remain unmeasured.
 
 ## What changed the choice?
 
@@ -34,7 +36,13 @@ On [24 new functions](docs/transfer.md) the refitted selector incurred 3.82% mea
 
 ## Reproduce
 
-Clone this repository and open [docs/index.html](docs/index.html) in a browser for an offline explorer. The first four commands use only Python 3.12+ and checked-in data.
+Clone this repository and open [docs/index.html](docs/index.html) in a browser for an offline explorer. Run the offline evidence audit with Python 3.12+ and checked-in data.
+
+```sh
+python3 scripts/replay.py
+```
+
+The [replication guide](docs/replicate.md) explains how to add the fault tests, inspect individual logs or repeat full tool runs. To check just one area, choose one of these commands.
 
 ```sh
 python3 scripts/report.py
