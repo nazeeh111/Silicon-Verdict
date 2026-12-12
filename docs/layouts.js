@@ -113,7 +113,7 @@ function layouts(){
    <section class="section"><div class="lineup"><h2>Compare implementations</h2><span class="muted small">SG13CMOS5L · ${title}</span></div>
    <button class="wideToggle" aria-controls="buildTable" aria-expanded="false">Show all columns</button><div id="buildTable" class="scroll collapse-table" tabindex="0" aria-label="Physical design comparison"><table><thead><tr><th>Layout</th><th>Tiles</th><th>Registers</th><th>Cells</th><th>Hold · ns</th><th>Min. control gap · ps</th><th>Clear</th></tr></thead><tbody id="comparisonBody"></tbody></table></div>
    <p class="help">Choose a layout to inspect it. The control gap is the minimum across all lanes and library corners. A negative value flags a potential control failure. Cell counts exclude fill. Voltages and temperatures describe library views only.</p>
-   <p><a href="paths/index.html">Inspect SV1 paths and vectors →</a> · <a href="${repo}/tree/main/manufacturing">Manufacturing records ↗</a></p></section>
+   <p><a href="exercise/index.html">Check path coverage →</a> · <a href="paths/index.html">Inspect SV1 paths and vectors →</a> · <a href="${repo}/tree/main/manufacturing">Manufacturing records ↗</a></p></section>
    <section class="section"><div class="lineup"><h2>Before layout · 672 modeled cases</h2>
    <button class="action" id="exportLib">${downloadIcon} Export cases</button></div>
    <p>These separate SG13G2 estimates use isolated cell delays under assumed wire loads. None is a measurement or a layout of the CMOS5L macro.</p>

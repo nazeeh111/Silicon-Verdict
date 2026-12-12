@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Inspect the input pairs and pin changes behind 2,304 reported timing paths. Pre-silicon evidence only.">
+<title>Path coverage · Silicon Verdict</title>
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="coverage.css">
+<script src="data.js" defer></script>
+<script src="coverage.js" defer></script>
+</head>
+<body>
+<header><div class="bar width">
+<a class="brand" href="../index.html"><img src="../mark.svg" width="29" alt="">Silicon Verdict</a>
+<span>Extracted models and digital simulation</span>
+</div></header>
+<main class="width">
+<nav aria-label="Related work"><a id="parent" href="../index.html#layouts">← ASIC layouts</a><a href="../paths/index.html">SV1 cell placement ↗</a></nav>
+<div class="heading">
+<div><h1>Can the inputs exercise the path?</h1>
+<p>The timing tool reports one path per output bit. Pick a square to see which operand change drives its pins through the predicted transitions.</p></div>
+<button type="button" id="export">Export 96 paths ↓</button></div>
+<noscript>Enable JavaScript or download the <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/exercise/paths.csv">path table</a>.</noscript>
+<div class="filters">
+<label>Layout<select id="layout"></select></label>
+<label>Timing corner<select id="corner"><option value="tt">Typical · 25 °C</option><option value="ff">Fast · −40 °C</option><option value="ss">Slow · 125 °C</option></select></label>
+<label>Operand transitions<select id="population"><option value="common">383 frozen pairs</option><option value="single">All one-bit changes</option><option value="free">Any pair of words</option></select></label>
+</div>
+<p id="excluded" hidden>Electrical exception on this layout. The failing fanout check keeps it out of the comparison.</p>
+<div class="split">
+<section class="panel">
+<div class="caption"><h2>Capture registers</h2><span id="fraction"></span></div>
+<div class="legend"><span><i class="hit">✓</i> Exercised</span><span><i class="miss">–</i> Uncovered</span><span><i class="lim"></i> Limiting bit</span></div>
+<div id="matrix"></div>
+<p class="helper">The triangle marks each lane’s largest reported period. Repeated rows are separate physical copies. Select any bit, or use the arrow keys.</p>
+</section>
+<section id="details" class="panel" aria-live="polite" aria-atomic="true"></section>
+</div>
+<section class="decision">
+<div class="label">Decision at 25 ps per path</div>
+<h2 id="outcome"></h2><p id="reason"></p>
+</section>
+<section class="context"><h2>What the test establishes</h2>
+<p>A check requires every on-path pin to switch in the reported direction. Other inputs at each gate must remain stable in a conservative Boolean model. A dash leaves the path uncovered by that test. Hazards, unreported paths, measurement error and different control sequences can affect a physical result.</p>
+<p>The 383 pairs are common to all layouts. The expanded searches allow a different pair for each path. Across all 2,304 cases, permitting any pair recovered the same 1,281 paths as changing one input bit. Full-table data include the electrically excluded layout.</p>
+<p>Seven layouts cleared the electrical screen. Among their 77 limiting paths with stable witnesses, the common workload covers 57. Adding <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/exercise/supplement.json">four trials</a> covers the other 20. This separate schedule keeps the original forecast unchanged.</p>
+<div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/exercise">Methods and reproducible evidence ↗</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/exercise/all-pairs.csv">Solver decisions ↗</a></div>
+</section>
+</main>
+</body>
+</html>

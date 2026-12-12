@@ -18,14 +18,14 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css']){
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
    }
    const response=await page.goto(origin);
    assert.equal(response.status(),200);
-   console.log('Verified public landing page and ten files against',process.env.GITHUB_SHA);
+   console.log('Verified public landing page and fourteen files against',process.env.GITHUB_SHA);
   }else{
    await page.goto(pathToFileURL(resolve('docs/index.html')).href);
   }
@@ -127,6 +127,40 @@ const assert=require('node:assert/strict');
    await size(width,860);
    await page.waitForFunction(w=>document.documentElement.clientWidth===w, width);
    await screen('rankings-'+width);
+  }
+  await size(1440,1000);
+  await page.locator('[data-tab="layouts"]').click();
+  await page.locator('a[href="exercise/index.html"]').click();
+  await page.locator('#matrix button').first().waitFor();
+  assert.equal(await page.locator('#matrix button').count(),96);
+  assert.equal(await page.locator('#matrix button.lim').count(),12);
+  assert.equal(await page.locator('#layout').inputValue(),'counter_two');
+  assert.match(await page.locator('#details').textContent(),/at least one other gate input/);
+  await screen('path-coverage');
+  await page.locator('[data-bit="0"]').click();
+  assert.match(await page.locator('#details').textContent(),/First match in the frozen workload/);
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('[data-bit="1"]').getAttribute('aria-pressed'),'true');
+  await page.locator('#population').selectOption('free');
+  await page.locator('#layout').selectOption('phase_four');
+  assert.ok(await page.locator('#excluded').isVisible());
+  await page.locator('#layout').selectOption('phase_two');
+  await page.locator('#corner').selectOption('ff');
+  await page.locator('[data-bit="32"]').click();
+  assert.match(await page.locator('#details').textContent(),/second timing query/);
+  await page.reload();
+  await page.locator('#matrix button').first().waitFor();
+  assert.equal(await page.locator('#population').inputValue(),'free');
+  assert.equal(await page.locator('[data-bit="32"]').getAttribute('aria-pressed'),'true');
+  const [sheet]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
+  assert.equal(sheet.suggestedFilename(),'phase_two-ff-paths.csv');
+  await sheet.saveAs(resolve(folder,'exercise.csv'));
+  const entries=readFileSync(resolve(folder,'exercise.csv'),'utf8').trim().split(/\r?\n/);
+  assert.equal(entries.length,97);
+  assert.ok(entries.every(x=>x.split(',').length===17));
+  for(const width of [1024,768,390,320]){
+    await size(width,860);
+    await screen('exercise-'+width);
   }
   assert.deepEqual(errors,[]);
   console.log('PASS isolated explorer, navigation, CSV, oracle, four responsive widths');
