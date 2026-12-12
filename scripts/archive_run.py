@@ -21,6 +21,7 @@ AUDIT = ".github/workflows/reproduce.yml"
 EXERCISE = ".github/workflows/exercise.yml"
 PAIRED = ".github/workflows/paired.yml"
 TOGGLE = ".github/workflows/stimulus.yml"
+PROBE = ".github/workflows/probe.yml"
 TIMING = ".github/workflows/timing.yml"
 CHIP = "tt_um_silicon_verdict"
 LIMIT = 64 * 1024 * 1024
@@ -48,6 +49,9 @@ def select(name, path):
     suffix = p.suffix.lower()
     if name == "timing-diagnostics" and suffix in {".json", ".rpt", ".csv"}:
         return key("timing/" + path)
+    if name.startswith("probe-demo-") and path in {
+            "summary.json", "route.json", "frames.jsonl", "icetime.rpt", "silicon-verdict-probe.bin"}:
+        return key("demo/"+path)
     if name.startswith("audit-"):
         if suffix in {".csv", ".json", ".bin", ".png", ".spef", ".gds", ".rpt"}:
             return key("audit/" + path)
@@ -127,7 +131,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, TOGGLE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, TOGGLE, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -150,6 +154,7 @@ def publish(run_id):
         if (run["path"] in BUILD and a["name"] not in {
                 "tt_submission", "GDS_logs", "gds_render", "precheck_reports", "gatelevel_test_results"}
                 or run["path"] == TIMING and a["name"] != "timing-diagnostics"
+                or run["path"] == PROBE and a["name"] != "probe-demo-" + run["head_sha"]
                 or run["path"] == TOGGLE and a["name"] != "audit-toggle-" + run["head_sha"]
                 or run["path"] == PAIRED and a["name"] != "audit-paired-" + run["head_sha"]
                 or run["path"] == EXERCISE and a["name"] != "audit-exercise-" + run["head_sha"]
@@ -178,6 +183,8 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
+    if run["path"] == PROBE and len(meta["files"]) != 5:
+        raise ValueError("probe demo incomplete")
     if not meta["files"] or (not kit and run["path"] in BUILD and "submission/" + CHIP + ".gds" not in meta["files"]):
         raise ValueError("required artifacts absent")
     insert("manifest.json", (json.dumps(meta, indent=2, sort_keys=True) + "\n").encode())
