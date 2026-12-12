@@ -120,7 +120,7 @@ def read_net(mode):
     return raw.decode()
 
 
-def evaluate(mode, issued):
+def evaluate(mode, issued, *, controls=False):
     text = read_net(mode)
     drivers = {}
     endpoints = {}
@@ -199,10 +199,18 @@ def evaluate(mode, issued):
         return result
 
     allowed = {}
-    for i, j in product(range(2, 14), range(8)):
+    lanes = (0, 1, 14) if controls else range(2, 14)
+    for i, j in product(lanes, range(8)):
         _, wire = endpoints[f"lane_{i}.sampled[{j}]"]
         s = value(wire)
-        expect((s.before, s.after) == reference(i >= 8, j), "arithmetic mismatch")
+        if controls:
+            a = population(j).before
+            b = population(j + 8).before
+            start = a if i == 0 else a ^ b
+            expected = start, start ^ (FULL if j == 0 else 0)
+        else:
+            expected = reference(i >= 8, j)
+        expect((s.before, s.after) == expected, "arithmetic mismatch")
         allowed[i, j] = admits(wire)
     answers = {}
     for code, row in issued.items():

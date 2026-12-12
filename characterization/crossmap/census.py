@@ -120,7 +120,7 @@ def labels(routes, net, lanes, bit, block, paths):
     return out
 
 
-def census(files):
+def census(files, masks=None):
     paths = {key: {} for key in MODES}
     generators = [enumeration(files[key][1], files[key][-1]) for key in MODES]
     groups = []
@@ -147,6 +147,10 @@ def census(files):
                 for block in refine(common, conditions):
                     require(not block & used, "overlapping classes")
                     used |= block
+                    if masks is not None:
+                        identity = (arm, bit, first(block))
+                        require(identity not in masks, "nonunique stimulus")
+                        masks[identity] = block
                     rows.append(
                         {
                             "word": first(block),

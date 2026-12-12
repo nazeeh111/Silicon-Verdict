@@ -84,6 +84,12 @@ def tests(kind, layout):
             i = row["lane"]
             delta = expected(a,b,6)[i] ^ expected(c,d,8)[i]
             require(delta & (1<<s["target"]) and row["output"] == s["target"], "unchanged bit")
+        if "control_paths" in s:
+            extra = s["control_paths"]
+            require(select and a^c == 1 and b == d and
+                    [(r["lane"], r["output"]) for r in extra] == [(0,0), (1,0), (14,0)],
+                    "wrong reference lanes or input change")
+            paths = paths + extra
         for late in ([False, True] if select else [False]):
             code.append(f"""tests=tests+1; rst_n=0;rise(0,0,0,0);rst_n=1;
               rise(1,{a},1,0);rise(2,{b},1,0);rise(3,{c},1,0);rise(4,{d},1,0);
@@ -106,7 +112,7 @@ def tests(kind, layout):
     return "\n".join(code)+"\n", {"trials":checks//38, "byte_checks":checks, "pin_checks":pins}
 
 
-def simulate(kind, d, net, dest):
+def simulate(kind, d, net, dest, *, false_pin=None):
     dest.mkdir(parents=True, exist_ok=True)
     (dest/"chip.v").write_bytes(net)
     body, receipt = tests(kind,d)
@@ -123,11 +129,18 @@ def simulate(kind, d, net, dest):
     p = play("replay",body)
     mark = f"PASS trials={receipt['trials']} checks={receipt['byte_checks']}"
     require(p.returncode == 0 and mark in p.stdout.splitlines(), p.stdout[-400:])
-    wrong, count = re.subn(r"!==1'b([01])\) \$fatal\(1,\"pin mismatch",
+    pattern = r"!==1'b([01])\) \$fatal\(1,\"pin mismatch"
+    if false_pin is not None:
+        reference(false_pin)
+        pattern += " " + re.escape(false_pin) + '"'
+    wrong, count = re.subn(pattern,
                            lambda m:m[0].replace("1'b"+m[1],"1'b"+str(1-int(m[1]))), body, count=1)
     require(count == 1, "no mutation")
     first = play("negative",wrong)
     require(first.returncode != 0 and "pin mismatch" in first.stdout, "undetected pin error")
+    if false_pin is not None:
+        require("pin mismatch " + false_pin in first.stdout, "wrong mutation")
+        receipt["false_pin"] = false_pin
     return dict(**receipt, test_sha256=digest(body.encode()), netlist_sha256=digest(net),
                 false_pin_rejected=True, physical=False)
 
