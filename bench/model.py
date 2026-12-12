@@ -144,6 +144,8 @@ def check_setup(s, p, frozen, plan_sha, prediction_sha):
         if name.endswith("_sha256"):
             require(re.fullmatch("[0-9a-f]{64}", value), "invalid hash " + name)
     check_prediction(frozen, s["evidence"])
+    if "procedure_sha256" in frozen:
+        require(s["procedure_sha256"] == frozen["procedure_sha256"], "procedure differs from forecast")
     if "plans" in frozen:
         require(type(frozen["plans"]) is list and plan_sha in frozen["plans"],
                 "plan is outside the frozen campaign")

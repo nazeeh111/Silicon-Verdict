@@ -142,7 +142,10 @@ def compile_table(records):
 
 
 def read_table(root):
-    m=json.loads((root/"manifest.json").read_bytes())
+    raw=(root/"manifest.json").read_bytes()
+    require(digest(raw)=="ea7ecd2398adcf9b335e2e14223d090b88609c1120fa5dd84413f5b04bbc8741",
+            "archived output set has changed")
+    m=json.loads(raw)
     data={}
     for name in m["files"]:
         if name.endswith("/record.json") and name.startswith("audit/experiments/"):
