@@ -5,7 +5,7 @@ on:
       mode:
         description: IHP extraction hierarchy
         type: choice
-        options: [deep, flat]
+        options: [deep, flat, labels]
         default: deep
       design:
         description: Existing implementations to check
@@ -59,7 +59,12 @@ jobs:
           HIERARCHY: ${{ inputs.mode }}
           DESIGN: ${{ inputs.design }}
         run: |
-          build/db-reader/bin/python -u -m manufacturing.devices.run --fetch --mode "$HIERARCHY" --design "$DESIGN"
+          if [ "$HIERARCHY" = labels ]; then
+            test "$DESIGN" = sv1
+            build/db-reader/bin/python -u -m manufacturing.devices.labels
+          else
+            build/db-reader/bin/python -u -m manufacturing.devices.run --fetch --mode "$HIERARCHY" --design "$DESIGN"
+          fi
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: always()
