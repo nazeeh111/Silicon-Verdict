@@ -3,7 +3,7 @@
 set -euo pipefail
 mode=$1
 case "$mode" in
-  pilot|train|prepare) ;;
+  pilot|train|prepare|evaluate) ;;
   *) echo 'unknown comparison phase' >&2; exit 2 ;;
 esac
 image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07

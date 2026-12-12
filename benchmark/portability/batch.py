@@ -1,10 +1,10 @@
-"""Only the published SV3 training arm may cross placement in this phase."""
+"""Compare the published SV3 cohort or enforce the freeze before held-out placement."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import traceback
 
-from flow import (BUILD, ORIENT, OUT, analyze, archive, encoded, hashfile, layout,
+from flow import (BUILD, BASE, ORIENT, OUT, analyze, archive, encoded, hashfile, layout,
                   mapped, pdk, require)
 from candidates import PHASES, census, inputs
 from reader import inspect
@@ -58,7 +58,7 @@ def batch(group, stage):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=["train","prepare"])
+    p.add_argument("stage",choices=["train","prepare","evaluate"])
     args=p.parse_args()
     pdk(False)
     OUT.mkdir(exist_ok=True,parents=True)
@@ -66,10 +66,27 @@ def main():
     fpga = inputs(group,OUT/"fpga.csv" if group=="test" else None)
     before = batch(group,"map")
     require(all(a["rtl_sha256"]==b["rtl"] for a,b in zip(fpga,before["panel"])), "graph digest")
-    if group=="train":
+    if args.stage=="evaluate":
+        from forecast import verify
+        from binding import check_offline
+        for label in ("train","prepare"):
+            check_offline(label)
+        print("Verified public forecast before any held-out ASIC placement",
+              verify(OUT/"map.json",OUT/"fpga.csv"),flush=True)
+    if args.stage!="prepare":
         after = batch(group,"physical")
         require([dict((k,v) for k,v in row.items() if k!="routes") for row in after["panel"]]
                 ==before["panel"],"placement altered pre-placement evidence")
+        if args.stage=="evaluate":
+            from outcome import evaluate
+            result = evaluate(OUT,OUT)
+            print("Timing eligibility",result["primary_available"],result["eligible"],flush=True)
+            print("Planned comparisons",result["contrasts"],flush=True)
+            print("All selectors",result["selectors"],flush=True)
+            for name in ("physical.json","periods.csv","pairs.csv","decisions.csv","summary.json"):
+                reference = BASE/"records"/name
+                if reference.exists():
+                    require(reference.read_bytes()==(OUT/name).read_bytes(), "reproduction drift "+name)
     else:
         print("Preparation only. No held-out ASIC placement requested.")
 
