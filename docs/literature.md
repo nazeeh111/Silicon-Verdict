@@ -52,6 +52,8 @@ No variation percentages, supply limits or guardbands transfer automatically acr
 
 **Independent data.** [Li et al.](https://bpb-us-w2.wpmucdn.com/sites.brown.edu/dist/c/328/files/2024/07/2024IEEE-SSCMv16p39.pdf) (`cryo`) report measured open silicon down to cryogenic conditions. The [SKY130 data repository](https://github.com/google/skywater-pdk-sky130-raw-data) describes test-tile data and [NIST](https://catalog.data.gov/dataset/cmos-sky130-primitives-measured-at-cryogenic-temperatures) publishes device characterization. [Strobel's dataset](https://darus.uni-stuttgart.de/dataset.xhtml?persistentId=doi:10.18419/DARUS-5866) (`strobel`, CC BY 4.0) records frequency, jitter and current for ten oscillator devices in 22 nm FDSOI. These can guide instrument metadata and external calibration exercises. None measures Silicon Verdict's lanes.
 
+[Two separate instrument checks](../external/README.md) replay the public JNW-TEMP chamber summaries and ASICONE oscillator readbacks. They demonstrate held-out temperature calibration and a potentially misleading pad frequency. The analysis excludes these devices from the project’s physical rankings and training data.
+
 ## How to judge the optimizer
 
 [Model-discrepancy theory](https://www.tonyohagan.co.uk/academic/pdf/simmach.pdf) (`discrepancy`) explains why a fitted correction can confound model error and physical parameters. [Elmachtoub and Grigas](https://arxiv.org/abs/1710.08005v5) (`spo`) motivate evaluating a prediction by the decision it induces. These references motivate the experimental design without implying that either paper's algorithm is implemented.

@@ -78,7 +78,7 @@ def reconstruct(net):
     return graph, "\n".join(lines) + "\n"
 
 
-def components(folder, prove=True):
+def components(folder, prove=True, timeout=None):
     folder.mkdir(exist_ok=True, parents=True)
     script = []
     graphs = []
@@ -104,7 +104,7 @@ def components(folder, prove=True):
                 check=True,
                 stdout=s,
                 stderr=subprocess.STDOUT,
-                timeout=5400,
+                timeout=timeout,
             )
         if (folder / "proof.log").read_text().count(
             "SAT proof finished - no model found: SUCCESS!"
@@ -143,10 +143,18 @@ def curves(graphs):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--timing-only", action="store_true", help="skip the 112 SAT calls")
+    p.add_argument(
+        "--proof-timeout",
+        type=int,
+        metavar="SECONDS",
+        help="optional solver wall-clock limit for resource-constrained runs",
+    )
     args = p.parse_args()
+    if args.proof_timeout is not None and args.proof_timeout < 1:
+        p.error("proof timeout must be positive")
     verify()
     work = OUT / "logic-replay"
-    rows = curves(components(work, not args.timing_only))
+    rows = curves(components(work, not args.timing_only, args.proof_timeout))
     (work / "corners.csv").write_bytes(rows)
     if rows != (RESULTS / "corners.csv").read_bytes():
         raise ValueError("exact-graph timing diverged")
