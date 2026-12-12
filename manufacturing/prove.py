@@ -29,6 +29,9 @@ def state_map(text, ring):
         p = dict(re.findall(r"\.(\w+)\(([^()]*)\)",block))
         require(set(p)=={"CLK","RESET_B","D","Q"} and inst not in pins, "register format or duplicate")
         q = p["Q"].strip().lstrip("\\")
+        if ring:
+            # The top bit of each decoded nibble is the last ring flop itself.
+            q = {"edges[3]":"monitor.lo[7]","edges[7]":"monitor.hi[7]"}.get(q,q)
         require(q in lookup, "unexpected or merged output "+q)
         pins[inst] = (lookup.pop(q),p)
         word = q.split("[")[0]
