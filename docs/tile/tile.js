@@ -31,10 +31,13 @@ function test(l,a){
  if(!r.available)return {...r,mark:'—',result:'No shared path',pass:false};
  const source=$('model').value==='sta'?'':'sdf_';
  const pair=r[source+'pair_fs']??r.gap_fs, guard=r[source+'guard_fs'];
- const margin=Math.min(pair,guard),pass=margin>2000*Number($('radius').value);
+ const threshold=2000*Number($('radius').value);
+ const margin=Math.min(pair,guard),pass=margin>threshold;
+ const opposite=r.status==='opposite_sign'?Math.min(...Object.values(r.leads_fs).flatMap(
+   t=>[0,1].map(i=>Math.abs(t[i+2]-t[i])))):0;
  return {...r,margin,pair,guard,pass,mark:symbol(margin),result:pass?'Clears both margins':
    guard<=2000*Number($('radius').value)?'Control clearance fails':
-   source?'Delay envelope overlaps':r.status==='opposite_sign'?'Order reversed':
+   source?'Delay envelope overlaps':r.status==='opposite_sign'?(opposite>threshold?'Opposite order clears':'Signs reversed, gap unresolved'):
    r.status==='sign_conflict'?'Copies disagree':'Pair gap too small'};
 }
 function table(){
@@ -42,7 +45,7 @@ function table(){
  let s='<div class="matrix-row"><span>Layout</span>'+arms.map(a=>`<span>${a.startsWith('add')?'Add':'FIR'}<small>${other(a)}</small></span>`).join('')+'</div>';
  let passed=0,missing=0,clock=0;
  for(const k of layouts){
-  s+=`<div class="matrix-row"><span>${label(k)}<small>${k==='area'?'Reference':k==='clock35'?'Same map':'New map'}</small></span>`;
+  s+=`<div class="matrix-row"><span>${label(k)}<small>${k==='area'?'Reference':k==='clock35'?'AREA 0':'New map'}</small></span>`;
   for(const a of arms){
    const v=test(k,a);
    if(k==='clock35')clock+=+v.pass;
@@ -58,7 +61,7 @@ function table(){
     layout=b.dataset.k;arm=b.dataset.a;draw();t.querySelector('[aria-pressed=true]').focus({preventScroll:true});
  });
  if(refocus)t.querySelector('[aria-pressed=true]').focus({preventScroll:true});
- $('tally').innerHTML=`<strong>${passed} of 12</strong> clear across the three new mappings. ${missing} lack a shared path. Changing only the clock setting clears <strong>${clock} of 4</strong>.`;
+ $('tally').innerHTML=`<strong>${passed} of 12</strong> meet the rule across three new mappings. ${missing} lack a shared path. The clock adjustment retains <strong>${clock} of 4</strong>.`;
  $('cut').textContent=(+$('radius').value*2)+' ps';
  $('placement').innerHTML=`<a href="${D.untimed.url}">DELAY 4 ↗</a> stopped at 105.512% utilization. It has no timing score. Clock 35 uses AREA 0 with 35 µm spacing instead of 45 µm.`;
 }

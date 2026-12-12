@@ -347,7 +347,11 @@ const assert=require('node:assert/strict');
   assert.equal(await page.locator('#matrix button').count(),20);
   assert.match(await page.locator('#tally').textContent(),/1 of 12.*8 lack.*4 of 4/);
   assert.match(await page.locator('#interpretation').textContent(),/396.034 ps/);
+  assert.match(await page.locator('#interpretation').textContent(),/Signs reversed, gap unresolved/);
   await screen('tile');
+  await page.locator('#radius').fill('3');
+  assert.match(await page.locator('#interpretation').textContent(),/Opposite order clears/);
+  await page.locator('#radius').fill('25');
   for(const setName of ['carry','frozen']){
     await page.locator('#question').selectOption(setName);
     for(const model of ['sta','sdf']){
