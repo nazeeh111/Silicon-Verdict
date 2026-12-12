@@ -6,7 +6,15 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **Pre-silicon pilot.** No chip has been submitted or fabricated. No board has been tested. The public challenge accepts entries for reproducible evaluation. Physical selection depends on signoff, funding, equipment and explicit approval.
 
-[Enter SV Open 01](benchmark/README.md) · [Read the paper](output/pdf/silicon-verdict.pdf) · [Inspect the evidence](data/) · [Replicate a result](docs/replicate.md)
+[Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Enter SV Open 01](benchmark/README.md) · [Paper](output/pdf/silicon-verdict.pdf) · [LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
+
+## Can the chip test the prediction?
+
+The [eight-layout comparison](manufacturing/comparison/README.md) found four held-command period contrasts at an assumed 25 ps error radius. **None passes the added requirement that every limiting path can be exercised** in both copies at all three corners. Two solvers checked all possible ordered operand pairs. The result applies to the specified pin changes and stable side inputs. A different path could still determine the first physical failure.
+
+[Inspect 2,304 paths](https://nazeeh111.github.io/Silicon-Verdict/exercise/) · [See a placed circuit](https://nazeeh111.github.io/Silicon-Verdict/paths/) · [Reproduce the proof and four-trial minimum](characterization/exercise/README.md)
+
+The seven electrically eligible layouts have 252 limiting paths. Of these, 77 meet the stability rule. The original 383 transitions cover 57. Four additional trials are necessary and sufficient to cover the remaining 20. The [supplement](characterization/exercise/supplement.json) is separate from the [frozen workload](manufacturing/predictions/).
 
 ## What changed the choice?
 
@@ -21,6 +29,8 @@ For the two-tap filter `(3a + 5b) mod 256`, Split had a shallower generic gate g
 The eight tasks share seven recipes. The 168 pairs overlap. The reference sample and the deliberate disagreement search have [different denominators](data/summary.json). These comparisons cannot establish how often fabrication reverses a ranking.
 
 The first residual model chose the wrong circuit on one of two withheld functions. Its mean excess period was **12.32%**, while direct synthesis chose the best median both times. See the [prediction commit](https://github.com/nazeeh111/Silicon-Verdict/commit/931d224384d97a0623743351ab230df3c34ac538), [scored decisions](data/regret.csv) and [second test protocol](docs/transfer.md). The first freeze was local, and publication came later.
+
+On [24 new functions](docs/transfer.md) the refitted selector incurred 3.82% mean regret and direct synthesis 4.78%. The 95% paired interval for the difference was −4.49 to +2.77 percentage points. This test establishes no improvement. The [external calibration study](external/README.md) uses previously published recordings from other devices and keeps them outside the Silicon Verdict trial.
 
 ## Reproduce
 
@@ -55,7 +65,8 @@ The first command checks 65,556 trials, a deliberate counter fault, a bounded pr
 | Candidate generator | [Recipes and provenance](cases/provenance.md) · [Generator](scripts/designs.py) · [Model interchange](benchmark/propose.py) |
 | Experiment design | [Pilot protocol](docs/study.md) · [Prior work](docs/literature.md) · [Inference](docs/inference.md) |
 | ASIC | [RTL](src/project.v) · [Pins and transaction](docs/info.md) · [IHP mapping](data/asic/map.json) · [Physical design study](characterization/physical.md) |
-| Hardware prototype | [FPGA demonstration](fpga/README.md) · [Build record](fpga/evidence/summary.json) |
+| Fabrication files | [IHP packages, DRC, LVS and replays](manufacturing/README.md) · [Implementation review](characterization/routed.md) |
+| Hardware prototype | [FPGA demonstration](fpga/README.md) · [33 directed pairs](fpga/workload.md) · [Build record](fpga/evidence/summary.json) |
 | Measurement | [MicroPython firmware](firmware/sv_board.py) · [Raw traces and replay](bench/README.md) · [Separate phase experiment](bench/phase.md) |
 | Model correction | [Interval-aware fitting and unseen-design evaluation](docs/learning.md) |
 | Execution | [Fabrication and Virginia Tech facilities](characterization/access-and-cost.md) · [IHP workflow](.github/workflows/gds.yaml) |
@@ -65,6 +76,6 @@ Two independent launch and capture banks per recipe allow paired observations. R
 
 ## Contribute
 
-Send one small graph and forecast by [pull request](benchmark/README.md), or report an independent [replication](docs/replicate.md). Submissions are data only. The [standings](benchmark/standings.csv) have no sample entries. A second build by the maintainers does not count as independent adoption.
+The [open call](https://github.com/nazeeh111/Silicon-Verdict/issues/2) accepts one graph and forecast per [pull request](benchmark/README.md). A [working example](benchmark/vehicle.md) compiles a selected roster into a test macro. Independent teams can use the [replication call](https://github.com/nazeeh111/Silicon-Verdict/issues/1) to compare results. Submissions are data only. The [standings](benchmark/standings.csv) have no sample entries. A second build by the maintainers does not count as independent adoption.
 
 [Apache-2.0](LICENSE) · [Third-party provenance](NOTICE) · [Contributing](CONTRIBUTING.md)
