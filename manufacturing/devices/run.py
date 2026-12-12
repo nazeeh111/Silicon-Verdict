@@ -132,7 +132,9 @@ def compare(deck, directory, mode, variant):
     mismatch = "ERROR : Netlists don't match" in log
     require(match != mismatch, "no explicit comparison")
     require(
-        "Selected IGNORE_TOP_PORTS_MISMATCH option: false" in log
+        "flag_missing_ports enabled: missing/mislabeled top-level ports are treated as errors."
+        in log
+        and "Selected IGNORE_TOP_PORTS_MISMATCH option: true" not in log
         and "Selected DISABLE_TAP_EXTRACTION option: false" in log
         and "Selected IMPLICIT_NETS option: (none)" in log
         and "Selected NET_ONLY option: false" in log,

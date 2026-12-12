@@ -8,7 +8,8 @@ from pathlib import Path
 from manufacturing.records import REV, TOP, digest, formatted, require, verify
 
 HERE = Path(__file__).resolve().parent
-BASE = HERE.parents[1] / "build/devices"
+BASE = HERE.parents[1] / "build/devices/cdl"
+CDL = "6354feb07a2e5a0f51ea44d782b8c8adc2dd477ca7fe3b0876f1a54717a66203"
 SPICE = "7dd7f87104bf1c539be47a7dc2510166bc82e060fc0139d97d8617cdf8f4c5da"
 PLAN = "d7a147172eeb4d83a821dffc7dca03d1dc173b7f852f27260d37fad454a06926"
 DEFAULT = HERE.parents[1] / ".work/cmos/spice/sg13cmos5l_stdcell.spice"
@@ -49,6 +50,49 @@ def library(raw):
         cells[name] = (pins, parts, body.strip())
     require(len(cells) == raw.count(b".subckt ") == 84, "partial library")
     return cells
+
+
+def schematic_library(spice, cdl):
+    """IHP uses X model calls in its simulation library, M/D primitives in CDL."""
+    source = library(spice)
+    require(digest(cdl) == CDL, "different CDL library")
+
+    def signature(text):
+        result = {}
+        for line in text.splitlines()[1:-1]:
+            if line and not line.startswith("*"):
+                tokens = line.split()
+                key = tokens[0][1:]
+                require(key not in result, "duplicate primitive")
+                params = dict(t.split("=", 1) for t in tokens if "=" in t)
+                result[key] = (
+                    [t for t in tokens[1:] if "=" not in t],
+                    {k: params[k] for k in ("w", "l", "m", "ng") if k in params},
+                )
+        return result
+
+    destination = {}
+    for item in re.findall(
+        r"^\.SUBCKT .*?^\.ENDS\s*$", cdl.decode(), re.MULTILINE | re.DOTALL
+    ):
+        name, *pins = item.splitlines()[0].split()[1:]
+        require(
+            name not in destination and pins == source[name][0], "different pin order"
+        )
+        require(
+            signature(item.strip()) == signature(source[name][2]),
+            "CDL structure mismatch " + name,
+        )
+        require(
+            all(
+                line.startswith(("M", "D", "*"))
+                for line in item.strip().splitlines()[1:-1]
+            ),
+            "CDL contains non-primitive devices",
+        )
+        destination[name] = (pins, source[name][1], item.strip())
+    require(destination.keys() == source.keys(), "CDL inventory")
+    return destination
 
 
 def netlist(raw, cells):
@@ -157,13 +201,13 @@ def serialize(cells, instances, names, variant):
         sub = cells[kind][2]
         if variant == "width" and kind == width:
             sub, n = re.subn(
-                r"(?m)^XN0 Y B1 VSS VSS sg13_lv_nmos w=740\.00n ",
-                "XN0 Y B1 VSS VSS sg13_lv_nmos w=370.00n ",
+                r"(?m)^MN0 Y B1 VSS VSS sg13_lv_nmos m=1 w=740\.00n ",
+                "MN0 Y B1 VSS VSS sg13_lv_nmos m=1 w=370.00n ",
                 sub,
                 count=1,
             )
             require(n == 1, "wrong MOS mutation target")
-            fault = kind + "/XN0 w=740nm to 370nm"
+            fault = kind + "/MN0 w=740nm to 370nm"
         lines.append(sub)
     lines.append(".subckt " + TOP + " " + " ".join(PORTS))
     for label, (typ, pins) in instances.items():
@@ -183,10 +227,10 @@ def serialize(cells, instances, names, variant):
     return "\n".join(lines).encode(), fault
 
 
-def stage(pnl, gds, spice, dest):
+def stage(pnl, gds, spice, cdl, dest):
     require(digest((HERE / "protocol.md").read_bytes()) == PLAN, "protocol changed")
     dest.mkdir(exist_ok=True, parents=True)
-    cells = library(spice)
+    cells = schematic_library(spice, cdl)
     instances, names, opens = netlist(pnl, cells)
     types = Counter(t for t, _ in instances.values())
     placed = Counter()
@@ -205,6 +249,7 @@ def stage(pnl, gds, spice, dest):
         "plan": PLAN,
         "revision": REV,
         "library_sha256": SPICE,
+        "cdl_sha256": CDL,
         "pnl_sha256": digest(pnl),
         "gds_sha256": digest(gds),
         "instances": len(instances),
@@ -237,7 +282,8 @@ def sv1(lib=DEFAULT, dest=BASE / "sv1"):
     (_, files), _ = verify()
     pnl = files[f"final/pnl/{TOP}.pnl.v"]
     gds = files[f"submission/{TOP}.gds"]
-    result = stage(pnl, gds, lib.read_bytes(), dest)
+    cdl = lib.parents[1] / "cdl/sg13cmos5l_stdcell.cdl"
+    result = stage(pnl, gds, lib.read_bytes(), cdl.read_bytes(), dest)
     require(
         result["instances"] == 5147
         and len(result["by_type"]) == 41
