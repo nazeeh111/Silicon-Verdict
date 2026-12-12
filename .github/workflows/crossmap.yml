@@ -42,6 +42,10 @@ jobs:
           flags=()
           if [ "$CHECK" = true ]; then flags+=(--check); fi
           python3 -u -m characterization.crossmap.search --fetch --sta build/timing-tools/bin/sta --jobs 3 "${flags[@]}"
+          if [ "$CHECK" = true ]; then
+            python3 -m characterization.crossmap.audit --fetch --gates
+            python3 -m unittest characterization.crossmap.test_crossmap -v
+          fi
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: always()

@@ -18,6 +18,8 @@ The seven electrically eligible layouts have 252 limiting paths. Of these, 77 me
 
 For bring-up, an [11-pair diagnostic](fpga/workload.md#compact-diagnostic) reaches all 77 supported paths from scratch. An independent gate evaluator found eleven mutually incompatible cases. The [FPGA simulation](fpga/diagnostic-frames.jsonl) checks the operand transactions. Physical path delays remain unmeasured.
 
+In a [second chip experiment](characterization/toggle/README.md), **zero of four** frozen one-bit tests transferred between two mappings of the same RTL. One predicted order reversed at both copies and all three corners. A [follow-up search](characterization/crossmap/README.md) tested every eligible input and bit across the two disclosed layouts. Ignoring reference timing would admit 156,400 combinations. Including it leaves none, even with no added uncertainty. [Explore the four predictions](https://nazeeh111.github.io/Silicon-Verdict/decisions/).
+
 ## What changed the choice?
 
 For the two-tap filter `(3a + 5b) mod 256`, Split had a shallower generic gate graph than Direct. With fixed iCE40 pins the routed estimate favored Direct by 0.477 ns. [All seeds](data/train.csv) and [pairwise deltas](data/pairs.csv) are public.
