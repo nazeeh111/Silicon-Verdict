@@ -101,7 +101,7 @@ def collect(artifact, kit=False):
             if not dest:
                 continue
             total += item.file_size
-            if (item.file_size > LIMIT or total > LIMIT * 4 or
+            if (item.file_size > LIMIT or total > LIMIT * 7 or
                     stat.S_ISLNK(item.external_attr >> 16)):
                 raise ValueError("invalid size or link")
             data = z.read(item)

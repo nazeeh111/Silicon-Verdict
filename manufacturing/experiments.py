@@ -16,12 +16,14 @@ import sys
 
 from .records import HERE, REPOSITORY, TOP, digest, formatted, require, tree, check, from_zip
 from .prove import prove, state_map
+from .features import extract
 from characterization.library import CMOS, LIB, verify
 
 ROOT = HERE.parent
 OUT = ROOT/"build"/"experiments"
 sys.path.insert(0, str(ROOT/"asic"))
 import stage_counter
+import stage_factorial
 import stage_phase
 
 # Evidence and unmodified source-kit commits are pinned separately.
@@ -37,6 +39,14 @@ EXPERIMENTS = {
     "phase_four": ("48940259623","fc42b50ec5831515cc0b7d2129913c6b5205d352",
                    "3f9d40eccdacb88ae40ee0b463b1f096d1143349","2x2","delay"),
 }
+
+
+def is_phase(label):
+    return label.startswith("phase") or label=="dual"
+
+
+def is_ring(label):
+    return label.startswith("counter") or label in ("ring","dual")
 
 
 def validate(label, fetch):
@@ -56,9 +66,14 @@ def validate(label, fetch):
             require(files["tt_"+k]==archive[k], "kit differs from evidence")
     dest = OUT/label
     dest.mkdir(exist_ok=True, parents=True)
-    phase = label.startswith("phase")
-    ring = label.startswith("counter")
-    if phase:
+    phase = is_phase(label)
+    ring = is_ring(label)
+    if label in stage_factorial.MODES:
+        staged=stage_factorial.stage(label)
+        extra,total={"plain":("PASS trials=276",15180),
+                     "ring":("EDGE PASS cycles=512 added=1537",16717),
+                     "dual":("PHASE PASS combinations=512 checks=8192",24909)}[label]
+    elif phase:
         staged = dest/"staged"
         stage_phase.stage(size, staged, mode)
         extra, total = "PHASE PASS combinations=512 checks=8192",23372
@@ -85,7 +100,10 @@ def validate(label, fetch):
     require(b"-period 20.0000" in sdc and b"set_clock_uncertainty 0.2500" in sdc and
             b"set_input_delay 4.0000 -clock [get_clocks {clk}] -add_delay [get_ports {ui_in[0]}]" in sdc,
             "timing definitions changed")
+    require(metrics["design__instance__count"]-metrics["design__instance__count__class:fill_cell"]==
+            metrics["design__instance__count__stdcell"], "cell count includes fill")
     stats.update(id=label, tiles=size, strategy=mode, registers=len(groups),
+                 logic_cells=metrics["design__instance__count__stdcell"],
                  gate_checks=total, stdcell_utilization=metrics["design__instance__utilization__stdcell"],
                  netlist=digest(net.encode()), kit=digest(blob), tree=evidence, kit_tree=source,
                  evidence="asic_implementation", physical=False)
@@ -146,14 +164,14 @@ def endpoints(folder, tag, groups):
                 possible_veto=veto, comparisons=signs, endpoint="select_lead" if tag=="select" else "register_period")
 
 
-def timing(sta,label,corner,net,spef,sdc,groups):
+def timing(sta,label,corner,net,spef,sdc,groups,force_held=False):
     folder = OUT/label/corner
     folder.mkdir(exist_ok=True,parents=True)
     for name,raw in [("chip.v",net.encode()),("chip.spef",spef),("chip.sdc",sdc)]:
         (folder/name).write_bytes(raw)
     lib=CMOS/"lib"/LIB[corner].name.replace("sg13g2","sg13cmos5l")
     shutil.copyfile(lib,folder/"cells.lib")
-    phase=label.startswith("phase")
+    phase=is_phase(label) and not force_held
     proc=subprocess.run([str(sta.resolve()),"-no_init","-no_splash","-exit",str(HERE/"extra.tcl")],
                         cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                         env={**os.environ,"SV_PHASE":"yes" if phase else "no"}, timeout=360)
@@ -179,6 +197,15 @@ def timing(sta,label,corner,net,spef,sdc,groups):
     result = dict(corner=corner, library_sha256=digest(lib.read_bytes()), dummy_outputs=missing, fanout_report=violations,
                   reg=endpoints(folder,"reg",groups))
     result[mode] = endpoints(folder,mode,groups)
+    if phase:
+        # The first process sets constant 0xff for input setup. The second
+        # starts from a pristine constraint state and holds 0xd0 for the pair.
+        companion=timing(sta,label,corner,net,spef,sdc,groups,force_held=True)
+        require(companion["reg"]==result["reg"],"unrestricted STA replay differs")
+        result["held"]=companion["held"]
+    if corner=="tt":
+        result["held_features"]=extract((folder/"held_max.json").read_bytes(),net,groups,
+                                         result["held"]["paths_ps"])
     print(label, corner, result["reg"]["possible_veto"], mode, result[mode]["possible_veto"])
     return result
 
@@ -199,7 +226,7 @@ def main():
             stats["timing"]={k:timing(args.sta,label,k,net,spef,sdc,groups) for k in LIB}
         if args.prove:
             lib=CMOS/"lib"/"sg13cmos5l_stdcell_typ_1p20V_25C.lib"
-            stats["transition"],_=prove(OUT/label/"formal",net,lib,label.startswith("counter"),label.startswith("phase"))
+            stats["transition"],_=prove(OUT/label/"formal",net,lib,is_ring(label),is_phase(label))
         (OUT/label/"record.json").write_bytes(formatted(stats))
 
 
