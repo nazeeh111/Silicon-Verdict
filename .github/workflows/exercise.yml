@@ -17,6 +17,7 @@ jobs:
       - name: Install timing dependencies
         run: |
           python3 characterization/library.py --fetch
+          bash scripts/ci-toolchain.sh
           sudo apt-get -o Acquire::Retries=3 update -q
           sudo apt-get install -y autoconf automake libtool flex libfl-dev bison swig tcl-dev libeigen3-dev libfmt-dev ninja-build libgtest-dev
       - name: Restore the pinned timing checker
@@ -32,9 +33,17 @@ jobs:
         run: |
           build/timing-tools/bin/sta -version
           python3 -u -m characterization.exercise.polarity --sta build/timing-tools/bin/sta --fetch
+      - name: Enumerate stimuli and verify every selected pin chain on the uncut gates
+        run: |
+          python3 -u -m characterization.exercise.analyze --simulate --write
+          git diff --exit-code
       - uses: actions/upload-artifact@v7
         with:
           name: audit-exercise-${{ github.sha }}
-          path: build/exercise/polarity.json
+          path: |
+            build/exercise/polarity.json
+            build/exercise/paths.csv
+            build/exercise/summary.json
+            build/exercise/gates.json
           retention-days: 5
           if-no-files-found: error
