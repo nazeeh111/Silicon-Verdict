@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, charging, practice-layout, variations]
 permissions:
   contents: read
 jobs:
@@ -22,10 +22,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Get pinned open EDA tools
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-')
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && inputs.stage != 'port-pilot'
         run: bash scripts/ci-toolchain.sh
       - name: Tool versions
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-')
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && inputs.stage != 'port-pilot'
         run: |
           yosys -V
           nextpnr-ice40 --version
@@ -143,6 +143,9 @@ jobs:
           python3 benchmark/recoding/infer.py
           python3 -u benchmark/recoding/study.py evaluate
           sha256sum build/recoding/data/*
+      - name: Exercise the registered SG13 block on a disclosed training case
+        if: inputs.stage == 'port-pilot'
+        run: bash benchmark/portability/engine.sh pilot
       - name: Cache only the public CC BY 4.0 V1 oscillator measurements
         if: startsWith(inputs.stage, 'process-')
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
@@ -188,6 +191,7 @@ jobs:
             build/sg13/cmos5l/*/study.spef
             build/transfer/data
             build/recoding/data
+            build/sv4/records
             build/fpga-accumulator/silicon-verdict-accumulator.bin
             build/fpga-accumulator/summary.json
             build/fpga-accumulator/frames.jsonl
