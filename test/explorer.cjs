@@ -18,14 +18,14 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js']){
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js','research.css','tile/index.html','tile/data.js','tile/tile.css','tile/tile.js','charging/index.html','charging/data.js','charging/charge.css','charging/charge.js']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
    }
    const response=await page.goto(origin);
    assert.equal(response.status(),200);
-   console.log('Verified public landing page and twenty-six files against',process.env.GITHUB_SHA);
+   console.log('Verified public landing page and all named assets against',process.env.GITHUB_SHA);
   }else{
    await page.goto(pathToFileURL(resolve('docs/index.html')).href);
   }
@@ -337,6 +337,92 @@ const assert=require('node:assert/strict');
   for(const width of [1024,768,390,320]){
     await size(width,860);
     await screen('external-'+width);
+  }
+  await size(1440,970);
+  await page.locator('a.brand').first().click();
+  await page.locator('a[href="tile/index.html"]').first().click();
+  await page.locator('#matrix button').first().waitFor();
+  const panelOutcomes=readFileSync('asic/accumulator/outcomes.csv','utf8').trim().split('\n').slice(1).map(s=>s.split(','));
+  assert.equal(panelOutcomes.length,40);
+  assert.equal(await page.locator('#matrix button').count(),20);
+  assert.match(await page.locator('#tally').textContent(),/1 of 12.*8 lack.*4 of 4/);
+  assert.match(await page.locator('#interpretation').textContent(),/396.034 ps/);
+  await screen('tile');
+  for(const setName of ['carry','frozen']){
+    await page.locator('#question').selectOption(setName);
+    for(const model of ['sta','sdf']){
+      await page.locator('#model').selectOption(model);
+      for(const row of panelOutcomes.filter(r=>r[2]===setName)){
+        const cell=page.locator(`[data-k="${row[1]}"][data-a="${row[3]}"]`);
+        const expectedPass=Number(row[model==='sta'?11:14])===1;
+        assert.equal(await cell.evaluate(n=>n.classList.contains('pass')),expectedPass);
+        assert.equal(await cell.textContent()==='—',row[12]==='');
+      }
+    }
+  }
+  await page.locator('#model').selectOption('sta');
+  await page.locator('[data-k=area2][data-a=add_search]').click();
+  assert.match(await page.locator('#interpretation').textContent(),/Pair gap too small/);
+  await page.locator('#radius').fill('1');
+  assert.match(await page.locator('#interpretation').textContent(),/Clears both/);
+  await page.locator('[data-k=area1][data-a=fir_search]').click();
+  await page.reload();
+  assert.equal(await page.locator('#radius').inputValue(),'1');
+  assert.match(await page.locator('#interpretation').textContent(),/No shared path/);
+  assert.doesNotMatch(await page.locator('#interpretation').textContent(),/234\.996/);
+  await page.locator('#focus').selectOption('clock');
+  assert.match(await page.locator('#key').textContent(),/Clock buffers/);
+  await screen('tile-missing');
+  await page.locator('#focus').selectOption('paths');
+  await page.locator('#radius').fill('25');
+  await page.locator('[data-k=area3][data-a=add_search]').click();
+  const [tileFile]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
+  await tileFile.saveAs(resolve(folder,'tile.csv'));
+  const tileCSV=readFileSync(resolve(folder,'tile.csv'),'utf8').trim().split('\n').slice(1);
+  assert.equal(tileCSV.length,20);
+  assert.equal(tileCSV.filter(row=>row.includes('No shared path,,,0,')).length,8);
+  for(const width of [1024,768,390,320]){
+    await size(width,860);await screen('tile-'+width);
+  }
+  await size(1440,970);
+  await page.locator('a[href="../charging/index.html"]').first().click();
+  await page.locator('#scatter svg').waitFor();
+  assert.match(await page.locator('#verdict').textContent(),/Select has/);
+  await screen('charging');
+  await page.locator('#error').fill('21');
+  assert.match(await page.locator('#verdict').textContent(),/Unresolved/);
+  await page.locator('#arm').selectOption('add_search');
+  assert.match(await page.locator('#verdict').textContent(),/Copies disagree/);
+  await page.locator('#load').selectOption('grounded');
+  await page.locator('#error').fill('1');
+  assert.match(await page.locator('#verdict').textContent(),/Select has/);
+  await page.locator('#layout').selectOption('dual');
+  await page.locator('#copy').selectOption('1');
+  await page.locator('#vector').fill('150');
+  await page.reload();
+  assert.equal(await page.locator('#vector').inputValue(),'150');
+  assert.equal(await page.locator('#load').inputValue(),'grounded');
+  assert.equal(await page.locator('#scatter circle').count(),384);
+  assert.equal(await page.locator('#eventNumber').textContent(),'151 of 383');
+  const [pairedFile]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
+  await pairedFile.saveAs(resolve(folder,'charging.csv'));
+  const chargeCSV=readFileSync(resolve(folder,'charging.csv'),'utf8').trim().split('\n').slice(1).map(x=>x.split(','));
+  assert.equal(chargeCSV.length,766);
+  const inputCSV=readFileSync('characterization/charge/data/contrasts.csv','utf8').trim().split('\n').slice(1);
+  const sourceValues=new Map(inputCSV.map(x=>{const [l,k,i,...values]=x.split(',');return [[l,k,i].join(' '),values.map(Number)]}));
+  for(const [e,l,a,c,k,i,...numbers] of chargeCSV){
+   assert.equal(e,'zero_delay_switching_model');
+   assert.equal(l,'dual');assert.ok(k==='7'||k==='5');assert.equal(c,'2');
+   assert.deepEqual(numbers.slice(4).map(Number),sourceValues.get([l,k,i].join(' ')));
+  }
+  await page.locator('#layout').selectOption('reference');
+  await page.locator('#load').selectOption('reported');
+  await page.locator('#arm').selectOption('fir_draw');
+  await page.locator('#error').fill('5');
+  const dims=await page.locator('#scatter svg').boundingBox();
+  await page.mouse.click(dims.x+dims.width/2,dims.y+dims.height/2);
+  for(const width of [1024,768,390,320]){
+    await size(width,860);await screen('charging-'+width);
   }
   await size(1440,970);
   assert.deepEqual(errors,[]);

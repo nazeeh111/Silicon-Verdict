@@ -38,6 +38,7 @@ AUDITS = (
     ("device-lvs", "-m manufacturing.devices.audit"),
     ("block-rules", "-m manufacturing.density.audit"),
     ("original-metal", "-m manufacturing.density.strips"),
+    ("charging-display", "-m characterization.charge.export"),
     ("charge-archive", "-m characterization.charge.audit"),
     ("charge-score", "-m characterization.charge.run"),
     ("absolute-grid", "-m bench.reach"),

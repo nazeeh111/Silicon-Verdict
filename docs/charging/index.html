@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where does the charge go? · Silicon Verdict</title>
+<meta name="description" content="Compare ideal charging in 18,384 paired windows across four chip layouts. Inspect the clock overhead and each input transition.">
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="../research.css">
+<link rel="stylesheet" href="charge.css">
+<script defer src="data.js"></script>
+<script defer src="charge.js"></script>
+</head>
+<body>
+<header><div class="width line">
+ <a class="brand" href="../index.html"><img src="../mark.svg" width="32" height="32" alt="">Silicon Verdict</a>
+ <span>Settled switching model · No rail measurements</span>
+</div></header>
+<main class="width">
+<nav class="line"><a href="../index.html#chip">← Test chip</a><a href="../tile/index.html">One-tile study →</a></nav>
+<div class="line"><h1>Where does the charge go?</h1><button id="export">Export paired windows ↓</button></div>
+<p class="intro">The test chip clocks hundreds of registers to compare a few gates. Subtract a quiet transaction to see how much of the remaining change comes from the selected logic.</p>
+<noscript><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/charge">View static results</a></noscript>
+<div class="tools">
+ <label>Two-tile layout<select id="layout">
+  <option value="reference">SV1 reference</option><option value="counter_two">Johnson monitor</option><option value="dual">Johnson + selector</option><option value="toggle_area">Bit probe · AREA 0</option>
+ </select></label>
+ <label>Direct against<select id="arm">
+  <option value="add_draw">Addition · Skew</option><option value="add_search">Addition · Select</option><option value="fir_draw">Filter · Select</option><option value="fir_search">Filter · Split</option>
+ </select></label>
+ <label>Copy<select id="copy"><option value="0">First</option><option value="1">Second</option></select></label>
+</div>
+<div class="large">
+ <section>
+  <div class="line"><h2>A two-pulse transaction</h2><span class="note">Mean over 383 transitions</span></div>
+  <div class="key"><span><i></i>Clock tree</span><span><i class="other"></i>Other nets</span></div>
+  <div id="gross"></div>
+  <p class="note" id="clock"></p>
+  <h3>Active minus quiet</h3>
+  <div class="key"><span><i class="other"></i>Capture cone</span><span><i class="outside"></i>Outside the cone</span></div>
+  <div id="residual"></div>
+  <p class="note" id="fraction"></p>
+ </section>
+ <section>
+  <h2>Which contrast is smaller?</h2>
+  <div class="settings">
+   <label>Wire capacitance<select id="load"><option value="reported">SPEF total</option><option value="grounded">Ground terms only</option></select></label>
+   <label><span class="line">Error per window <output id="uncertainty" for="error">±5 fJ</output></span><input type="range" id="error" min="0" max="50" step="0.5" value="5"></label>
+  </div>
+  <p class="note" id="compare"></p>
+  <div id="deltas"></div>
+  <div class="decision" aria-live="polite"><h3 id="verdict"></h3><p class="note" id="why"></p></div>
+  <p class="note">Each comparison uses four windows. A common order needs both copies to agree and both gaps to exceed four times the chosen error. This is a hypothetical bound.</p>
+ </section>
+</div>
+<section class="review">
+ <div class="line"><h2>All 383 input transitions</h2><span class="note">One point per matched contrast, in fJ</span></div>
+ <div class="reading">
+  <div>
+   <div id="scatter"></div>
+   <p class="note" id="count"></p>
+  </div>
+  <div id="event">
+   <label><span class="line">Transition <output id="eventNumber" for="vector"></output></span><input type="range" id="vector" min="0" max="382" value="0"></label>
+   <div id="sample"></div>
+   <p class="note">The quiet window reloads the initial operands. The active window switches to the second pair. The chart updates with the wire convention.</p>
+  </div>
+ </div>
+</section>
+<section class="fine">
+ <h2>What the model leaves out</h2>
+ <p class="note">The charge estimate sums C × V² for each settled rise at the library’s 1.2 V convention. Both wire choices include input pin loads. Neither bounds actual coupling. The model omits glitches, internal dissipation, leakage, analog transitions, board and package losses. No supply measurements were taken.</p>
+ <div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/charge">Method and raw records ↗</a><a href="https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49019437945">Simulation run ↗</a><a href="../studio/index.html">Enter the benchmark →</a></div>
+</section>
+</main>
+</body>
+</html>

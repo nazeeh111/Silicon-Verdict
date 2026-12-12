@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>One tile, five layouts · Silicon Verdict</title>
+  <meta name="description" content="Inspect the original forecast, the two copies of each arithmetic circuit and the exact cell placement on each IHP layout.">
+  <link rel="icon" href="../mark.svg">
+  <link rel="stylesheet" href="../research.css">
+  <link rel="stylesheet" href="tile.css">
+  <script defer src="data.js"></script>
+  <script defer src="tile.js"></script>
+</head>
+<body>
+<header><div class="width line">
+ <a class="brand" href="../index.html"><img src="../mark.svg" width="32" height="32" alt="">Silicon Verdict</a>
+ <span>Extracted ASIC timing · Fabrication on hold</span>
+</div></header>
+<main class="width">
+<nav class="line" aria-label="Other experiments"><a href="../index.html#layouts">← All chip experiments</a><a href="../decisions/index.html">Two-tile comparison →</a></nav>
+<div class="line"><h1>One tile, five layouts</h1><button id="export">Export comparisons ↓</button></div>
+<p class="intro">Change the mapping or clock tree and test the same prediction again. The result depends on which bit changes, where the cells land and how much timing error is allowed.</p>
+<noscript><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/asic/accumulator">Open the study without JavaScript</a></noscript>
+<div class="tools">
+ <label>Test set<select id="question"><option value="frozen">One-tile forecasts</option><option value="carry">Earlier two-tile choices</option></select></label>
+ <label>Timing calculation<select id="model"><option value="sta">Conditional static timing</option><option value="sdf">Delay file envelope</option></select></label>
+ <label><span class="line">Allowance per path <output for="radius" id="bound">±25 ps</output></span><input type="range" id="radius" min="0" max="200" step="1" value="25"></label>
+</div>
+<div class="large">
+ <section>
+  <h2>Which choices carry over?</h2>
+  <p id="tally" class="callout" aria-live="polite"></p>
+  <div id="matrix" aria-label="Comparison by layout"></div>
+  <div class="key"><span><i class="good"></i>Clears</span><span><i class="lost"></i>Fails</span><span>— No shared path</span></div>
+  <p class="note">Select a cell to inspect its lanes. Each number is the smaller of the signed pair gap and the control clearance across both copies and all three corners, in ps. It must exceed <strong id="cut"></strong>.</p>
+  <p class="note" id="placement"></p>
+ </section>
+ <section>
+  <div class="line"><h2 id="mapName">Cell placement</h2><label class="compact">Show<select id="focus"><option value="paths">Test path</option><option value="logic">All lane logic</option><option value="clock">Clock network</option></select></label></div>
+  <div id="map"></div>
+  <div class="key" id="key"></div>
+  <p class="note" id="mapText"></p>
+ </section>
+</div>
+<section class="review">
+ <div class="line"><h2 id="selection">Selected prediction</h2><a id="lock" href="#">View commitment ↗</a></div>
+ <p id="condition"></p>
+ <div class="reading">
+  <div>
+   <h3>Lead of UI0 before capture</h3>
+   <p class="note">Conditional static timing in ps. Shorter is better. Each line joins one pair on the same layout.</p>
+   <div id="plot"></div>
+  </div>
+  <div id="interpretation" aria-live="polite"></div>
+ </div>
+</section>
+<section class="fine">
+ <h2>What would still block fabrication?</h2>
+ <p id="hold"></p>
+ <p class="note">The layout comparison uses three cell libraries and nominal extracted interconnect. The indicated error is an assumed bound. It has no probability attached. These input leads include the shared pin network and capture overhead. They cannot establish a maximum clock frequency.</p>
+ <div class="links" id="records"></div>
+</section>
+</main>
+<footer class="width links">
+ <a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/asic/accumulator">Study and raw data ↗</a>
+ <a href="../charging/index.html">Charging estimates →</a><a href="../studio/index.html">Enter the benchmark →</a>
+</footer>
+</body>
+</html>

@@ -107,7 +107,7 @@ function layouts(){
     <div class="gap" aria-live="polite"><strong id="qualified"></strong><span> comparisons clear the static screen</span></div>
     <p id="screening-note"></p>
     <p class="help">At ±25 ps, none of the four clocked comparisons across these layouts could exercise every limiting path with certified stable side inputs.</p>
-    <p><a href="decisions/index.html">Test the one-bit redesign →</a></p>
+    <p><a href="decisions/index.html">Test the one-bit redesign →</a> · <a href="tile/index.html">Inspect the one-tile study →</a></p>
     <p class="help">Both copies must favor the same design. The pair and control gaps must each exceed twice the chosen radius at every corner. This is a hypothetical error bound.</p>
     <p class="help">${operation==="select"?"The injection experiment measures how early UI0 must change relative to the capture edge. This value cannot be converted into clock frequency.":operation==="held"?"Command 6 stays in broadcast for the launch and capture pair. This analysis fixes the control pins to that mode.":"This view includes register paths that may be inactive in a real trial. Use Held command to inspect the periodic experiment."}</p>
     <p class="gap"><a href="${target.run}">View hardening run ↗</a> · <a href="${repo}/tree/${target.tree}">Reports ↗</a></p>
