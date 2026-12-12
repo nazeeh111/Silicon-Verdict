@@ -10,7 +10,7 @@ const corners={tt:"Typical",ff:"Fast",ss:"Slow"};
 const actions={held:"Held command · period",reg:"Unrestricted · period",select:"Select lead time"};
 const pairNames={add_draw:"Add · Skew",add_search:"Add · Select",fir_draw:"FIR 3, 5 · Select",fir_search:"FIR 3, 5 · Split"};
 const cases={add_draw:[2,7,3,6],add_search:[2,7,4,5],fir_draw:[8,13,9,12],fir_search:[8,13,10,11]};
-let buildID="reference", operation="reg", point="tt", radius=25, libTask="fir35", mapper="standard", libraryCorner="tt", loadFF="0";
+let buildID="reference", operation="held", point="tt", radius=25, libTask="fir35", mapper="standard", libraryCorner="tt", loadFF="0";
 function readLayoutState(parts){
  const [id,what,where,bound]=parts;
  if(Object.hasOwn(D.matrix.modes,id)){
@@ -65,7 +65,7 @@ function layoutRows(){
  const n=countChoices(detail,radius);
  $("qualified").textContent=n+" / 4";
  $("screening-note").textContent=(selected.electrical_exceptions.max_fanout?"This mapping fails the independent fanout check. ":"")+
-  "The "+corners[point].toLowerCase()+" view is plotted. The ruling uses all three corners and both copies. "+(control.possible_veto.length?"The control may fail first for lanes "+control.possible_veto.join(", ")+".":"No lane crosses this control at zero uncertainty in this view.");
+  "The "+corners[point].toLowerCase()+" view is plotted. The result uses all three corners and both copies. "+(control.possible_veto.length?"The control may fail first for lanes "+control.possible_veto.join(", ")+".":"No lane crosses this control at zero uncertainty in this view.");
  $("comparisonBody").innerHTML=Object.entries(D.matrix.modes).filter(([id,b])=>b.modes[operation]).map(([id,b])=>{
   const m=b.modes[operation], n=countChoices(m,radius);
   return `<tr class="${id===buildID?"selected":""}"><td><button data-build="${id}">${titles[id]}</button></td>
@@ -103,15 +103,15 @@ function layouts(){
     <h2>Measurement sensitivity</h2>
     <label for="window" class="lineup gap">Uncertainty radius <output for="window" id="windowLabel"></output></label>
     <input type="range" id="window" min="0" max="150" step="1" value="${radius}">
-    <div class="chart-foot"><span>0 ps</span><span>150 ps</span></div>
-    <div class="gap" aria-live="polite"><strong id="qualified"></strong><span> contrasts clear the screen</span></div>
+    <div class="chart-foot slider-labels"><span>0 ps</span><span>150 ps</span></div>
+    <div class="gap" aria-live="polite"><strong id="qualified"></strong><span> comparisons remain distinguishable</span></div>
     <p id="screening-note"></p>
     <p class="help">Both copies must favor the same design. The pair and control gaps must each exceed twice the chosen radius at every corner. This is a hypothetical error bound.</p>
-    <p class="help">${operation==="select"?"The injection experiment measures how early UI0 must change relative to the capture edge. This value cannot be converted into clock frequency.":operation==="held"?"Command 6 stays in broadcast for the launch and capture pair. This analysis fixes the control pins to that mode.":"The unconstrained command bits allow every clocked register path. A control can set the limit."}</p>
+    <p class="help">${operation==="select"?"The injection experiment measures how early UI0 must change relative to the capture edge. This value cannot be converted into clock frequency.":operation==="held"?"Command 6 stays in broadcast for the launch and capture pair. This analysis fixes the control pins to that mode.":"This view includes register paths that may be inactive in a real trial. Use Held command to inspect the periodic experiment."}</p>
     <p class="gap"><a href="${target.run}">View hardening run ↗</a> · <a href="${repo}/tree/${target.tree}">Reports ↗</a></p>
    </section></div>
    <section class="section"><div class="lineup"><h2>Compare implementations</h2><span class="muted small">SG13CMOS5L · ${title}</span></div>
-   <div class="scroll" tabindex="0" aria-label="Physical design comparison"><table><thead><tr><th>Layout</th><th>Tiles</th><th>Registers</th><th>Cells</th><th>Hold · ns</th><th>Min. control gap · ps</th><th>Clear</th></tr></thead><tbody id="comparisonBody"></tbody></table></div>
+   <button class="wideToggle" aria-controls="buildTable" aria-expanded="false">Show all columns</button><div id="buildTable" class="scroll collapse-table" tabindex="0" aria-label="Physical design comparison"><table><thead><tr><th>Layout</th><th>Tiles</th><th>Registers</th><th>Cells</th><th>Hold · ns</th><th>Min. control gap · ps</th><th>Clear</th></tr></thead><tbody id="comparisonBody"></tbody></table></div>
    <p class="help">Choose a layout to inspect it. The control gap is the minimum across all lanes and library corners. A negative value flags a potential control failure. Cell counts exclude fill. Voltages and temperatures describe library views only.</p>
    <p><a href="paths/index.html">Inspect SV1 paths and vectors →</a> · <a href="${repo}/tree/main/manufacturing">Manufacturing records ↗</a></p></section>
    <section class="section"><div class="lineup"><h2>Before layout · 672 modeled cases</h2>
@@ -121,7 +121,7 @@ function layouts(){
    <label>Mapper<select id="mapper">${options({standard:"Standard",fast:"Fast"},mapper)}</select></label>
    <label>Corner<select id="libCorner">${options(corners,libraryCorner)}</select></label>
    <label>Wire load<select id="loadFF">${options({"0":"Pins only","3":"+3 fF / net"},loadFF)}</select></label></div>
-   <div class="scroll" tabindex="0" aria-label="Isolated gate model"><table><thead><tr><th>Recipe</th><th>Area · µm²</th><th>Cells</th><th>Setup · ns</th><th>Hold · ns</th><th>Clipping</th></tr></thead><tbody id="libRows"></tbody></table></div>
+   <button class="wideToggle" aria-controls="gateTable" aria-expanded="false">Show all columns</button><div id="gateTable" class="scroll collapse-table" tabindex="0" aria-label="Isolated gate model"><table><thead><tr><th>Recipe</th><th>Area · µm²</th><th>Cells</th><th>Setup · ns</th><th>Hold · ns</th><th>Clipping</th></tr></thead><tbody id="libRows"></tbody></table></div>
    <p class="help" id="lib-message"></p><p><a href="${repo}/tree/main/characterization">Read model assumptions ↗</a></p></section>`;
  for(const [id,setter] of Object.entries({macro:v=>buildID=v,operation:v=>operation=v,point:v=>point=v})){
   bind(id,v=>{setter(v);renderKeep(id);rememberLayout();});
@@ -132,5 +132,10 @@ function layouts(){
  $("window").oninput=e=>{radius=Number(e.target.value);layoutRows();rememberLayout();};
  $("exportLayout").onclick=()=>download(D.contrasts,"routed-contrasts");
  $("exportLib").onclick=()=>download(D.library,"mapped-cases");
+ document.querySelectorAll(".wideToggle").forEach(el=>el.onclick=()=>{
+   const opened=$(el.getAttribute("aria-controls")).classList.toggle("expanded");
+   el.setAttribute("aria-expanded",String(opened));
+   el.textContent=opened?"Compact columns":"Show all columns";
+ });
  layoutRows(); libraryRows();
 }
