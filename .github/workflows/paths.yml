@@ -6,7 +6,7 @@ jobs:
   vectors:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -48,6 +48,7 @@ jobs:
           git diff --exit-code
       - name: Replay the frozen pre-placement macro independently of the routed trial
         run: |
+          python3 characterization/packed.py --selected --library
           python3 characterization/macro.py --frozen --exhaustive
           sha256sum build/sg13/cmos5l/{chip.json,chip.v,audit.json}
           cmp characterization/results/macro.json build/sg13/cmos5l/audit.json

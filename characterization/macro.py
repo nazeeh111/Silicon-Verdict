@@ -4,14 +4,14 @@ import argparse
 import gzip
 import hashlib
 import json
-from collections import Counter, defaultdict
-from pathlib import Path
 import subprocess
 import sys
+from collections import Counter, defaultdict
+from pathlib import Path
 
-from library import CMOS, HERE, ROOT, LIB, verify
-from timing import REG, design, evaluate, shapes, view
+from library import CMOS, HERE, LIB, ROOT, verify
 from map_cells import OUT
+from timing import REG, design, evaluate, shapes, view
 
 sys.path.insert(1, str(ROOT / "scripts"))
 from chip import mapping
@@ -230,17 +230,19 @@ def audit(module):
         if 2 <= i <= 13 and module["cells"][n]["type"] != REG
     }
     all_area = area(module["cells"])
-    return dict(
-        domain="mapped_cmos5l_functional",
-        cells=sum(counts.values()),
-        flops=counts[REG],
-        total_um2=all_area,
-        liberty_area_um2=round(sum(view("tt", k)[0] * n for k, n in counts.items()), 5),
-        competing_combinational_um2=area(logic),
-        remaining_um2=round(all_area - area(logic), 4),
-        independent_registers=len(groups) - sum(r["logic"] for r in records),
-        lanes=records,
-    ), groups
+    return {
+        "domain": "mapped_cmos5l_functional",
+        "cells": sum(counts.values()),
+        "flops": counts[REG],
+        "total_um2": all_area,
+        "liberty_area_um2": round(
+            sum(view("tt", k)[0] * n for k, n in counts.items()), 5
+        ),
+        "competing_combinational_um2": area(logic),
+        "remaining_um2": round(all_area - area(logic), 4),
+        "independent_registers": len(groups) - sum(r["logic"] for r in records),
+        "lanes": records,
+    }, groups
 
 
 def sha(p):
@@ -251,17 +253,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exhaustive", action="store_true")
     parser.add_argument(
+        "--simulation-timeout",
+        type=int,
+        metavar="SECONDS",
+        help="optional positive wall limit for vvp. The HDL has its own time limit",
+    )
+    parser.add_argument(
         "--frozen",
         action="store_true",
         help="restore and simulate the exact published mapping",
     )
     parser.add_argument("--out", type=Path, default=CHIP / "audit.json")
     a = parser.parse_args()
+    if a.simulation_timeout is not None and a.simulation_timeout < 1:
+        parser.error("--simulation-timeout requires a positive number of seconds")
     verify()
     synthesize(a.frozen)
     result, _ = audit(standard_cells())
     n = 65536 if a.exhaustive else 256
-    log = run(["vvp", "gate.vvp", f"+n={n}"], "simulation.log", 21600)
+    log = run(
+        ["vvp", "-i", "gate.vvp", f"+n={n}"], "simulation.log", a.simulation_timeout
+    )
     if f"PASS trials={n + 20} checks={(n + 20) * 55}" not in log:
         raise ValueError("incomplete gate scoreboard")
     result.update(

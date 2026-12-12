@@ -13,6 +13,22 @@ python3 characterization/macro.py --frozen --exhaustive
 cmp characterization/results/macro.json build/sg13/cmos5l/audit.json
 ```
 
+The HDL has a simulation-time watchdog. On a slow machine set an optional positive wall-time budget in seconds with `--simulation-timeout`. An expired run is incomplete and earns no credit. Compare only a fresh successful output.
+
+### Independent bit-parallel gate replay
+
+Use `python3 characterization/packed.py` without the cell libraries. This evaluates the pinned 2,139-cell Yosys graph one gate at a time over many independent trials in parallel. The [full receipt](results/packed.json) also includes the result for **every final operand word on each of 16 addresses** with broadcast off. Address 15 selects no candidate. For a complete run use these commands.
+
+```sh
+python3 characterization/packed.py --selected
+python3 characterization/library.py --fetch
+python3 characterization/packed.py --selected --library
+```
+
+The second replay compares all 194 combinational truth rows with the pinned typical Liberty view. The functional models agree on the original 20 controls and 65,536 broadcast trials. Each sweep covers every 16-bit second operand word once using the same deterministic first word as [the HDL bench](../test/tb.sv). The selected sweeps add 1,048,576 trials. This samples only a fraction of the ordered word pairs. The count of 61,277,260 read checks includes 55 row-wise comparisons per trial of the three output buses. The SHA-256 input is the sequence of returned bit columns, low bit first per bus, in bus order `uo_out`, `uio_out`, `uio_oe`, with each column stored little-endian. The final byte is zero-padded when necessary.
+
+The check also reconstructs 392 state bits on each of ten rising edges from the expected experiment sequence. The sampling registers have no reset mux. They sample the previous lane value on reset and when the enable input is low. All other registers clear on reset. The explicit prefix is repeated with all-zero and all-one starting states and the same readback is required. Four separate stuck-low fault injections must be detected. Counts exclude the repeated prefix and negative tests. This is two-valued logic without timing. It cannot predict the response to metastability or determine an operating frequency.
+
 ## Reproduction
 
 The [tool and mapping instructions](README.md) describe dependencies. A full physical replay also requires the KLayout Python module (0.30.14 used here). Install it in an isolated virtual environment. Use the same Python throughout and put the OSS CAD Suite tools on PATH.
