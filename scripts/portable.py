@@ -42,7 +42,11 @@ def digest(path):
 def refs(raw):
     out = {}
     for line in raw.decode("utf-8").splitlines():
-        commit, name = line.split("\t")
+        # ls-remote uses tabs. show-ref uses a space. Neither permits
+        # whitespace in a refname. Reject malformed records before filtering.
+        cols = line.split()
+        require(len(cols) == 2, "malformed public reference")
+        commit, name = cols
         if name != MAIN and not PATTERN.fullmatch(name):
             continue
         require(

@@ -26,6 +26,13 @@ class IndexControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             refs(catalog([MAIN]))
 
+    def test_local_and_remote_git_delimiters(self):
+        names = [MAIN, "refs/heads/codex/evidence-123456789"]
+        remote = "".join("8" * 40 + "\t" + s + "\n" for s in names).encode()
+        self.assertEqual(refs(remote), refs(remote.replace(b"\t", b" ")))
+        with self.assertRaisesRegex(ValueError, "malformed"):
+            refs(remote + b"123 invalid space\n")
+
     def test_run_and_file_identity(self):
         desc = {
             "head_sha": "b" * 40,
