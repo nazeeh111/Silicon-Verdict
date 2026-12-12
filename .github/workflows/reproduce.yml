@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, physical-study, interface, interface-live, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, process-fit, process-test, physical-study, interface, interface-live, variations]
 permissions:
   contents: read
 jobs:
@@ -22,10 +22,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Get pinned open EDA tools
-        if: startsWith(inputs.stage, 'interface') == false
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-')
         run: bash scripts/ci-toolchain.sh
       - name: Tool versions
-        if: startsWith(inputs.stage, 'interface') == false
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-')
         run: |
           yosys -V
           nextpnr-ice40 --version
@@ -120,6 +120,18 @@ jobs:
           python3 benchmark/recoding/infer.py
           python3 -u benchmark/recoding/study.py evaluate
           sha256sum build/recoding/data/*
+      - name: Cache only the public CC BY 4.0 V1 oscillator measurements
+        if: startsWith(inputs.stage, 'process-')
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: build/darus/dut-5-*
+          key: darus-5866-voltage-v1-${{ hashFiles('external/darus/inputs.json') }}
+      - name: Extract only development readings and calibration anchors
+        if: inputs.stage == 'process-fit'
+        run: python3 -u external/darus/experiment.py fit
+      - name: Verify all published predictions first, then extract evaluation rows
+        if: inputs.stage == 'process-test'
+        run: python3 -u external/darus/experiment.py test
       - uses: actions/setup-node@v6
         if: startsWith(inputs.stage, 'interface')
         with:
@@ -153,6 +165,7 @@ jobs:
             build/sg13/cmos5l/*/study.spef
             build/transfer/data
             build/recoding/data
+            build/darus/report
             build/asic/summary.json
             build/fpga/summary.json
             build/fpga/route.json
