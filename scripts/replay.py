@@ -30,7 +30,7 @@ AUDITS = (
     ("common-choices", "-m characterization.crossmap.audit"),
     ("reference-timing", "-m characterization.controlcase.audit"),
     ("one-tile-clock", "-m asic.accumulator.exclusion"),
-    ("one-tile-decision", "-m asic.accumulator.study area"),
+    ("one-tile-decision", "-m asic.accumulator.panel --deep"),
     ("one-tile-kit", "-m manufacturing.accumulator"),
     ("one-tile-commands", "-m bench.accumulator_demo"),
     ("one-tile-hosts", "fpga/feedback_audit.py"),
