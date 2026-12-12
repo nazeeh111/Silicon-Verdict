@@ -1,0 +1,28 @@
+name: Preserve public build evidence
+on:
+  workflow_dispatch:
+    inputs:
+      run_ids:
+        description: Space-separated public main build run IDs from this repository
+        required: true
+        type: string
+permissions: {}
+jobs:
+  archive:
+    if: github.actor == 'nazeeh111' && github.repository == 'nazeeh111/Silicon-Verdict' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Check origins and digests, publish only selected outputs on new evidence branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_IDS: ${{ inputs.run_ids }}
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+        run: python3 scripts/archive_run.py

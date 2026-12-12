@@ -1,0 +1,158 @@
+"""Publish verified CI outputs in independent, append-only Git trees.
+
+Only dispatch from the public project's trusted main branch. No build outputs
+are executed or unpacked on disk. No PR jobs, uploaded logs or shell scripts.
+"""
+import hashlib
+import io
+import json
+import os
+from pathlib import PurePosixPath
+import re
+import stat
+import subprocess
+import zipfile
+
+REPO = "nazeeh111/Silicon-Verdict"
+BUILD = ".github/workflows/gds.yaml"
+AUDIT = ".github/workflows/reproduce.yml"
+CHIP = "tt_um_silicon_verdict"
+LIMIT = 64 * 1024 * 1024
+
+
+def execute(*argv, src=None):
+    return subprocess.run(argv, input=src, stdout=subprocess.PIPE, check=True).stdout
+
+
+def api(path):
+    return execute("gh", "api", "repos/" + REPO + "/actions/" + path)
+
+
+def key(path):
+    if (not re.fullmatch(r"[A-Za-z0-9_,+@=-][A-Za-z0-9_. /+,=@-]*", path)
+            or any(p.startswith(".") or not p or p.endswith(" ") for p in path.split("/"))
+            or len(path) > 300):
+        raise ValueError("unsafe output path")
+    return path
+
+
+def select(name, path):
+    """Returns destination or None. Zip paths may have a common prefix."""
+    p = PurePosixPath(path)
+    suffix = p.suffix.lower()
+    if name.startswith("audit-"):
+        if suffix in {".csv", ".json", ".bin", ".png", ".spef", ".gds", ".rpt"}:
+            return key("audit/" + path)
+    if name == "tt_submission":
+        tail = path.removeprefix("tt_submission/")
+        if tail in {"commit_id.json", "pdk.json", "resolved.json",
+                    "stats/metrics.csv", "stats/synthesis-stats.txt",
+                    *(CHIP + ext for ext in (".gds", ".oas", ".v", ".lef", ".nom.spef"))}:
+            return key("submission/" + tail)
+    if name == "precheck_reports" and suffix in {".xml", ".rpt", ".txt", ".lyrdb", ".json"}:
+        return key("precheck/" + path)
+    if name == "gds_render" and suffix == ".png":
+        return key("render/" + path)
+    if name == "gatelevel_test_results" and suffix == ".xml":
+        return key("gatelevel/" + path)
+    if name == "GDS_logs":
+        rel = path.removeprefix("runs/wokwi/").removeprefix("wokwi/")
+        if rel.startswith("final/") and suffix in {
+                ".def", ".sdc", ".lib", ".sdf", ".json", ".v", ".spice", ".odb"}:
+            return key(rel)
+        if re.match(r"^\d+-(openroad-stapostpnr|netgen-lvs|magic-drc|klayout-drc|"
+                    r"openroad-checkantennas|openroad-irdropreport|"
+                    r"openroad-detailedrouting|openroad-rcx)/", rel):
+            if suffix in {".rpt", ".sdc", ".lyrdb", ".csv"} or p.name in {
+                    "lvs.netgen.json", "lvs.netgen.txt", "metrics.json"}:
+                return key("reports/" + rel)
+    return None
+
+
+def collect(artifact):
+    name = artifact["name"]
+    if not 0 < artifact["size_in_bytes"] <= LIMIT or artifact["expired"]:
+        raise ValueError("artifact unavailable")
+    raw = api("artifacts/%d/zip" % artifact["id"])
+    if ("sha256:" + hashlib.sha256(raw).hexdigest() != artifact["digest"]
+            or len(raw) != artifact["size_in_bytes"]):
+        raise ValueError("archive integrity failure")
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        total = 0
+        for item in z.infolist():
+            if item.is_dir():
+                continue
+            dest = select(name, item.filename)
+            if not dest:
+                continue
+            total += item.file_size
+            if (item.file_size > LIMIT or total > LIMIT * 4 or
+                    stat.S_ISLNK(item.external_attr >> 16)):
+                raise ValueError("invalid size or link")
+            data = z.read(item)
+            if re.search(rb"gh[pousr]_[A-Za-z0-9]{32,}|github_pat_|-----BEGIN [A-Z ]*PRIVATE KEY|"
+                         rb"https?://[^\s]+[?&]sig=|x-access-token:", data):
+                raise ValueError("unexpected sensitive content")
+            yield dest, data
+
+
+def publish(run_id):
+    base = "runs/" + run_id
+    run = json.loads(api(base))
+    if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
+            and run["head_branch"] == "main" and run["status"] == "completed"
+            and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
+            and run["path"] in {BUILD, AUDIT} and not run["repository"]["private"]
+            and (run["path"] == AUDIT or run["conclusion"] == "success")):
+        raise ValueError("not a completed trusted build")
+    meta = {k: run[k] for k in ("html_url", "head_sha", "path", "run_attempt", "conclusion",
+                                "created_at", "updated_at")}
+    meta.update(artifacts=[], files={})
+    index = os.path.join(os.environ["RUNNER_TEMP"], "sv-index-" + run_id)
+    os.environ["GIT_INDEX_FILE"] = index
+    execute("git", "read-tree", "--empty")
+
+    def insert(dest, data):
+        oid = execute("git", "hash-object", "-w", "--stdin", src=data).decode().strip()
+        execute("git", "update-index", "--add", "--cacheinfo", "100644", oid, dest)
+
+    for a in json.loads(api(base + "/artifacts"))["artifacts"]:
+        if a["workflow_run"]["head_sha"] != run["head_sha"]:
+            raise ValueError("wrong commit")
+        if (run["path"] == BUILD and a["name"] not in {
+                "tt_submission", "GDS_logs", "gds_render", "precheck_reports", "gatelevel_test_results"}
+                or run["path"] == AUDIT and not re.fullmatch(
+                    r"audit-[a-z-]+-" + run["head_sha"], a["name"])):
+            continue
+        receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
+        count = 0
+        for dest, content in collect(a):
+            if dest in meta["files"]:
+                raise ValueError("duplicate destination")
+            insert(dest, content)
+            meta["files"][dest] = hashlib.sha256(content).hexdigest()
+            count += 1
+        print(a["name"], count, "files", flush=True)
+        meta["artifacts"].append(dict(receipt, selected=count))
+    if not meta["files"] or (run["path"] == BUILD and "submission/" + CHIP + ".gds" not in meta["files"]):
+        raise ValueError("required artifacts absent")
+    insert("manifest.json", (json.dumps(meta, indent=2, sort_keys=True) + "\n").encode())
+    insert("README.md", ("# Silicon Verdict build record\n\n[Original workflow](" +
+                         run["html_url"] + ") concluded **" + run["conclusion"] +
+                         "**. Check manifest.json for provenance and hashes. "
+                         "No fabricated device or hardware measurements are implied. "
+                         "[Sources, license and notices](https://github.com/" + REPO +
+                         "/tree/" + run["head_sha"] + ").\n").encode())
+    tree = execute("git", "write-tree").decode().strip()
+    commit = execute("git", "commit-tree", tree, "-m", "Archive outputs of build " + run_id).decode().strip()
+    # Parentless commit and ordinary push. An existing branch cannot be overwritten.
+    execute("git", "push", "origin", commit + ":refs/heads/codex/evidence-" + run_id)
+    print(run_id, commit, flush=True)
+
+
+if __name__ == "__main__":
+    ids = os.environ["RUN_IDS"].split()
+    if len(ids) not in range(1, 9) or any(not re.fullmatch(r"\d{8,14}", i) for i in ids):
+        raise SystemExit("invalid run IDs")
+    for identifier in ids:
+        publish(identifier)
