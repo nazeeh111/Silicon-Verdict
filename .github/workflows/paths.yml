@@ -6,7 +6,7 @@ jobs:
   vectors:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -34,3 +34,15 @@ jobs:
           python3 -m unittest discover -s bench -t . -v
           git diff --exit-code
           sha256sum characterization/results/{transitions,routed,forecast,witness-check}.json
+      - name: Drive all directed pairs through the RTL and decoded prototype image
+        run: |
+          python3 fpga/workload.py --simulate --record --emit
+          python3 fpga/test_workload.py -v
+          sha256sum fpga/transition-frames.jsonl
+          git diff --exit-code
+      - name: Replay the frozen pre-placement macro independently of the routed trial
+        run: |
+          python3 characterization/macro.py --frozen --exhaustive
+          sha256sum build/sg13/cmos5l/{chip.json,chip.v,audit.json}
+          cat build/sg13/cmos5l/audit.json
+          git diff --exit-code

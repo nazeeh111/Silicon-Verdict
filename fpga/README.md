@@ -4,6 +4,8 @@ Send two operand pairs over the board's USB serial port, run the [chip RTL](../s
 
 The [build record](evidence/summary.json), [packed image](evidence/silicon-verdict.bin), [timing paths](evidence/route.json), [IceTime report](evidence/icetime.rpt) and [UART transcript](evidence/frames.jsonl) cover FPGA implementation and digital simulation. No board run or fabricated ASIC measurement is represented by those files.
 
+The [directed replay](workload.md) adds all 33 unique stimulus pairs selected by tracing the routed ASIC. It uses the same packed image and includes an offline checker for a future run on a programmed board.
+
 | Implementation result | Value |
 | --- | ---: |
 | Logic cells | 1,239 / 5,280 |
