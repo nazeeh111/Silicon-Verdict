@@ -77,14 +77,15 @@ def compare_db(path):
 
 
 def command(deck, directory, mode, variant):
+    out = directory / mode / variant
     flags = {
         "run_mode": mode,
         "topcell": TOP,
         "input": directory / "layout.gds",
         "schematic": directory / (variant + ".cir"),
-        "target_netlist": Path("extracted.cir"),
-        "report": Path("layout.lvsdb"),
-        "log": Path("rule.log"),
+        "target_netlist": out / "extracted.cir",
+        "report": out / "layout.lvsdb",
+        "log": out / "rule.log",
     }
     return ["klayout", "-b", "-r", str(deck)] + [
         arg for k, v in flags.items() for arg in ("-rd", f"{k}={v}")
