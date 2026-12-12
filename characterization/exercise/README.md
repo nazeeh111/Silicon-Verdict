@@ -58,6 +58,16 @@ $$
 
 Sorting the unsigned words removes permutations without eliminating a solution. Both engines found the formula unsatisfiable for 1, 2 and 3 and satisfiable for 4. Both rechecked the explicit four assignments. [The uncut simulation](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/48959147996) verified the credited internal and external values. This minimizes additions to the fixed workload. The result leaves the 175 unsupported limiters untouched and supplies no new ranking claim. A diagnostic allowing the faster lane its entire static upper score also retained none of the four contrasts. Its numerical ranges concern a finite table of model scores only.
 
+### A separate minimum for bring-up
+
+The [preregistered diagnostic](short-plan.md) asks how few operand pairs exercise all 77 supported limiting cases without requiring any of the 383 original pairs. The answer is **eleven** for a shared suite across the seven eligible layouts. [Inspect the exact inputs and all 77 assignments](diagnostic.json). Each pair changes a single bit. Allowing several bits to change does not reduce the minimum.
+
+To check the lower bound, take any set of cases exercised together. Hold each changing bit that launches none of those cases at its final value. First-word storage has no direct input into the relevant cones. The same stability argument therefore preserves every chosen direction and constant side input. Only A0, A1, B0 and B1 serve as sources. It suffices to test their 15 nonempty change sets on all 65,536 starting words. A test may cover more cases after this reduction, which is harmless for a minimum cover. Zero changes can cover no directed transition.
+
+The [optimizer](short.py) groups all 983,040 representatives by covered cases. It discards strict subsets and minimizes over the remaining sets by branching on one uncovered case. In the zero-based target order in the receipt, cases 8, 70, 2, 3, 15, 36, 44, 0, 43, 23 and 1 are mutually incompatible. The [independent evaluator](independent.py) re-reads the actual netlists and checks disjointness for all 15 change sets across layouts. The subset 2, 3, 15 and 43 also proves the supplement lower bound independently of either SMT engine. Run [small exhaustive controls](test_scope.py) to see a case where a matching set of incompatible cases does not exist.
+
+These eleven pairs are for a circuit diagnostic. They replace neither the benchmark sample nor its uncertainty analysis. The 175 electrically eligible limiting cases without a stable witness remain unresolved.
+
 ### Simulation and reproducibility
 
 Every chosen baseline witness was exercised on the actual routed, uncut functional gate model. The [receipt](gates.json) covers 351 per-layout sequences, 2,111 path claims, 16,848 value comparisons, 10,690 switching pins and 4,420 side-pin checks after grouping duplicate observations. In each layout a deliberately incorrect expected polarity caused failure. The intermediate Johnson monitor is 16 bits. These checks have no annotated propagation delay or analog effects. The first CSV rounded some times directly to femtoseconds. The current version follows the archive's picosecond rounding before unit conversion. Fifteen rows changed by one femtosecond, including four limiters. All 288 limiting values match the archive. No direction or classification changed.
@@ -70,6 +80,9 @@ python3 -m characterization.exercise.analyze --fetch --simulate
 python3 characterization/exercise/independent.py
 python3 -m characterization.exercise.unrestricted
 python3 -m characterization.exercise.supplement
+python3 -m characterization.exercise.short
+python3 -m characterization.exercise.receipts
+python3 -m unittest characterization.exercise.test_scope -v
 python3 characterization/exercise/atlas.py --check
 ```
 

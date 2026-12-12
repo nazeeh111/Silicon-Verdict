@@ -167,7 +167,105 @@ arms = {
 totals = collections.Counter()
 
 
-def verify_design(name):
+def read_short():
+    """Tie each certificate index and explicit upper witness to the archived population."""
+    raw = (root / "diagnostic.json").read_bytes()
+    assert (
+        sha(raw) == "3989223a07343630c36b35139d09a1662b6cd78e390583c012d69dd7d5e62ff0"
+    )
+    data = json.loads(raw)
+    assert data["hardware"] is False and data["authorization"] is False
+    assert data["paths_sha256"] == sha((root / "paths.csv").read_bytes())
+    cases = [
+        r
+        for r in rows
+        if int(r["limiting"])
+        and r["single_witness"]
+        and not results[r["layout"]]["faults"]
+    ]
+    keys = ("layout", "corner", "lane", "output_bit", "endpoint")
+    assert data["targets"] == [{k: r[k] for k in keys} for r in cases]
+    gaps = [i for i, r in enumerate(cases) if not r["common_witness"]]
+    assert len(cases) == 77 and len(gaps) == 20 and data["supplemental_indices"] == gaps
+    assert {int(r["source_bit"]) for r in cases} == {0, 1, 8, 9}
+    packs = []
+    for title, size, scope in (("diagnostic", 11, range(77)), ("supplement", 4, gaps)):
+        solution = data[title]["any_pair"]
+        assert all(
+            solution[k] == data[title]["one_bit"][k]
+            for k in ("minimum", "hex", "coverage", "incompatible_indices")
+        )
+        suite = solution["hex"]
+        assert size == solution["minimum"] == len(set(suite)) == len(suite)
+        for h in suite:
+            b = bytes.fromhex(h)
+            assert (
+                len(b) == 4
+                and (
+                    int.from_bytes(b[:2], "little") ^ int.from_bytes(b[2:], "little")
+                ).bit_count()
+                == 1
+            )
+        for i, where in zip(scope, solution["coverage"], strict=True):
+            assert where == [suite.index(cases[i]["single_witness"])]
+        pack = solution["incompatible_indices"]
+        assert len(pack) == len(set(pack)) == size and set(pack) <= set(scope)
+        packs.append(set(pack))
+    assert packs[1] <= packs[0]
+    return {
+        (cases[i]["layout"], cases[i]["corner"], cases[i]["endpoint"]) for i in packs[0]
+    }
+
+
+def check_packing(chosen, drive, resolve, driver):
+    # Holding unused launch changes at their final values can only narrow
+    # side ranges. Check that no other path into the cone uses the first
+    # operand store, and that all cones are driven by the declared inputs.
+    leaves = set()
+
+    @functools.cache
+    def walk(w):
+        if w in driver:
+            for v in driver[w][1].values():
+                walk(v)
+        else:
+            leaves.add(w)
+
+    for bit, wires, side, _ in chosen:
+        for w in side | {v for v, _ in wires}:
+            walk(w)
+    assert not any(re.fullmatch(r"[ab]0\[.\]", w) for w in leaves)
+    witness = {}
+    for delta in (a | b << 8 for a in range(4) for b in range(4) if a or b):
+        new = [~v if (delta >> i) & 1 else v for i, v in enumerate(base)]
+        before = drive(base, new, 0xD0, [0] * 8, -1)
+        after = drive(new, new, 0xD0, [0] * 8, -1)
+        assert leaves <= before.keys()
+        left = resolve(before)
+        right = resolve(after)
+        bounds = resolve(
+            {w: Range(v & after[w], v | after[w]) for w, v in before.items()}
+        )
+        used = 0
+        for bit, wires, side, r in chosen:
+            if not delta >> bit & 1:
+                continue
+            ok = (1 << 65536) - 1
+            for w, fall in wires:
+                ok &= (left(w) & ~right(w)) if fall else (right(w) & ~left(w))
+            for w in side:
+                v = bounds(w)
+                if isinstance(v, Range):
+                    ok &= ~(v.low ^ v.high)
+            assert not (ok & used), ("within-layout collision", delta, r)
+            used |= ok
+        witness[delta] = used
+        for f in [left, right, bounds]:
+            f.cache_clear()
+    return witness
+
+
+def verify_design(name, pack):
     prefix = "audit/experiments/" + name + "/"
     rec = json.loads(read(prefix + "record.json"))
     raw = git(rec["tree"], "submission/tt_um_silicon_verdict.v")
@@ -191,6 +289,7 @@ def verify_design(name):
             pinout[instance] = q
         cells[instance] = kind, pins
     assert len(ff) == rec["registers"]
+    assert bool(rec["electrical_exceptions"]) == bool(results[name]["faults"])
 
     def resolve(inputs):
         @functools.cache
@@ -467,8 +566,13 @@ def verify_design(name):
     tick(0xD0)
     check_bytes(1)
     print("  integrated netlist drove held pins and readback", flush=True)
+    chosen = [t for t in tasks if (name, t[-1]["corner"], t[-1]["endpoint"]) in pack]
+    return len(chosen), check_packing(chosen, drive, resolve, driver)
 
 
+packing = read_short()
+seen = collections.Counter()
+checked = 0
 for name in [
     "phase_four",
     "reference",
@@ -479,7 +583,18 @@ for name in [
     "ring",
     "plain",
 ]:
-    verify_design(name)
+    count, masks = verify_design(name, packing)
+    checked += count
+    for delta, covered in masks.items():
+        assert not (seen[delta] & covered), ("cross-layout collision", delta, name)
+        seen[delta] |= covered
+
+assert checked == 11 and len(seen) == 15
+print(
+    "No two packed cases share a pair over",
+    len(seen) * 65536,
+    "representatives. Minima 11 and 4.",
+)
 
 assert totals == {
     "single": 95,

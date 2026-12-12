@@ -17,6 +17,70 @@ def read(name):
     return json.loads((HERE / name).read_bytes())
 
 
+def check_suite(data, common, rows):
+    """Reconstruct the scope and upper witnesses. The independent netlist
+    evaluator checks disjointness for the lower-bound sets on real gates."""
+    keys = ("layout", "corner", "lane", "output_bit", "endpoint")
+    eligible = [
+        r
+        for r in rows
+        if int(r["limiting"])
+        and r["single_witness"]
+        and not common[r["layout"]]["faults"]
+    ]
+    require(
+        data["hardware"] is False
+        and data["authorization"] is False
+        and data["domain"] == "digital_smoke_test_only"
+        and data["paths_sha256"] == sha((HERE / "paths.csv").read_bytes()),
+        "wrong diagnostic scope",
+    )
+    require(
+        len(eligible) == 77
+        and data["targets"] == [{k: r[k] for k in keys} for r in eligible],
+        "wrong diagnostic targets",
+    )
+    indices = [i for i, r in enumerate(eligible) if not r["common_witness"]]
+    require(
+        len(indices) == 20 and indices == data["supplemental_indices"],
+        "wrong supplement targets",
+    )
+    sources = {int(r["source_bit"]) for r in eligible}
+    subsets = [s["changes"] for s in data["partitions"]]
+    require(
+        sources == {0, 1, 8, 9}
+        and len(subsets) == len({tuple(s) for s in subsets}) == 15
+        and all(s and s == sorted(set(s)) and set(s) <= sources for s in subsets)
+        and data["represented_transitions"] == 15 * 65536,
+        "invalid projection",
+    )
+    for mode in ("one_bit", "any_pair"):
+        for name, size, scope in (
+            ("diagnostic", 11, range(77)),
+            ("supplement", 4, indices),
+        ):
+            check = data[name][mode]
+            suite = check["hex"]
+            require(
+                len(suite) == len(set(suite)) == check["minimum"] == size,
+                "wrong suite length",
+            )
+            pack = check["incompatible_indices"]
+            require(
+                len(set(pack)) == len(pack) == size and set(pack) <= set(scope),
+                "invalid packing indices",
+            )
+            for i, where in zip(scope, check["coverage"], strict=True):
+                require(
+                    len(where) == 1
+                    and type(where[0]) is int
+                    and 0 <= where[0] < size
+                    and suite[where[0]] == eligible[i]["single_witness"],
+                    "wrong diagnostic witness",
+                )
+    return data["diagnostic"]["any_pair"]["minimum"]
+
+
 def verify():
     grid = validated()
     targets, common, rows = read_tables()
@@ -128,8 +192,17 @@ def verify():
         == extra["partial_order"],
         "wrong partial-order result",
     )
+    diagnostic = read("diagnostic.json")
+    total["diagnostic_pairs"] = check_suite(diagnostic, common, rows)
+    require(
+        sha((HERE / "diagnostic.json").read_bytes())
+        == "3989223a07343630c36b35139d09a1662b6cd78e390583c012d69dd7d5e62ff0",
+        "changed diagnostic receipt",
+    )
     receipts = read("gates.json")["results"]
-    for g in chain(receipts.values(), extra["gates"].values()):
+    for g in chain(
+        receipts.values(), extra["gates"].values(), diagnostic["gates"].values()
+    ):
         require(
             g["vectors"] * 48 == g["value_checks"]
             and g["deliberate_polarity_fault"] == "detected",
