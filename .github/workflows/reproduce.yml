@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, process-fit, process-test, physical-study, interface, interface-live, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, charging, practice-layout, variations]
 permissions:
   contents: read
 jobs:
@@ -57,6 +57,16 @@ jobs:
         if: inputs.stage == 'practice-layout'
         run: |
           python3 -u -m manufacturing.contest --fetch --sta build/timing-tools/bin/sta
+          git diff --exit-code
+      - name: Exercise the one-tile design before and after decoding the iCE40 image
+        if: inputs.stage == 'accumulator-board'
+        run: |
+          python3 -u fpga/accumulator.py --build
+          cat build/fpga-accumulator/{summary.json,frames.jsonl}
+          if test -f fpga/accumulator-evidence/frames.jsonl; then
+            python3 fpga/accumulator.py --verify
+            cmp fpga/accumulator-evidence/frames.jsonl build/fpga-accumulator/frames.jsonl
+          fi
           git diff --exit-code
       - name: Replay settled charging proxies on four complete gate models
         if: inputs.stage == 'charging'
@@ -178,6 +188,11 @@ jobs:
             build/sg13/cmos5l/*/study.spef
             build/transfer/data
             build/recoding/data
+            build/fpga-accumulator/silicon-verdict-accumulator.bin
+            build/fpga-accumulator/summary.json
+            build/fpga-accumulator/frames.jsonl
+            build/fpga-accumulator/route.json
+            build/fpga-accumulator/icetime.rpt
             build/darus/report
             build/contest/reports
             build/charge/records

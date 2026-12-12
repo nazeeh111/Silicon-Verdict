@@ -58,6 +58,8 @@ def select(name, path):
     if name.startswith("probe-demo-") and path in {
             "summary.json", "route.json", "frames.jsonl", "icetime.rpt", "silicon-verdict-probe.bin"}:
         return key("demo/"+path)
+    if name.startswith("audit-accumulator-board-") and path=="fpga-accumulator/frames.jsonl":
+        return key("audit/"+path)
     if name.startswith("audit-"):
         if suffix in {".csv", ".json", ".bin", ".png", ".spef", ".gds", ".rpt"}:
             return key("audit/" + path)
