@@ -11,23 +11,23 @@ from manufacturing.records import require
 from .compute import BUILD, apply, compile_grid
 
 
-def alternative(w, h, rect):
+def alternative(w, h, rect, minimum=200, gap=84):
     # Indices refer to 5 nm cells. Use squared physical distances in nm.
     field = [bytearray(w) for _ in range(h)]
     feasible = 0
-    for x in range(w - 199):
-        for y in range(h - 199):
+    for x in range(w - minimum + 1):
+        for y in range(h - minimum + 1):
 
             def away(z, x=x, y=y):
                 a, b, c, d = z
-                dx = max(0, a - x - 200, x - c)
-                dy = max(0, b - y - 200, y - d)
+                dx = max(0, a - x - minimum, x - c)
+                dy = max(0, b - y - minimum, y - d)
                 return (5 * dx) ** 2 + (5 * dy) ** 2 >= 420**2
 
             if all(away(q) for q in rect):
                 feasible += 1
-                for row in field[y : y + 200]:
-                    row[x : x + 200] = b"\x01" * 200
+                for row in field[y : y + minimum]:
+                    row[x : x + minimum] = b"\x01" * minimum
 
     def capacity(row):
         total = 0
@@ -38,9 +38,9 @@ def alternative(w, h, rect):
                 total += max(
                     [0]
                     + [
-                        min(k * 1000, length - 84 * (k - 1))
-                        for k in range(1, 1 + length // 200)
-                        if k * 200 + 84 * (k - 1) <= length
+                        min(k * 1000, length - gap * (k - 1))
+                        for k in range(1, 1 + length // minimum)
+                        if k * minimum + gap * (k - 1) <= length
                     ]
                 )
         return total

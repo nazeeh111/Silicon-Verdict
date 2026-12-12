@@ -2,6 +2,10 @@ name: Reconstruct rectangular metal fill bounds
 on:
   workflow_dispatch:
     inputs:
+      conservative:
+        description: Use the 2 micrometre, 600 nm sensitivity assumptions
+        type: boolean
+        default: false
       check:
         description: Compare with stored computations
         type: boolean
@@ -17,6 +21,16 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: inputs.conservative
+        with:
+          repository: IHP-GmbH/IHP-Open-PDK
+          ref: e73adb4045731ddec21634146d536380057f6a26
+          path: build/ihp
+          persist-credentials: false
+          sparse-checkout: |
+            ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks
+            ihp-sg13cmos5l/libs.tech/klayout/python/sg13cmos5l_pycell_lib
       - name: Install pinned independent layout reader
         run: |
           python3 -m venv build/layout
@@ -24,13 +38,21 @@ jobs:
           c++ --version
       - name: Compare brute force, GDS readers and complete grid sweeps
         env:
+          STRICT: ${{ inputs.conservative }}
           CHECK: ${{ inputs.check }}
         run: |
           build/layout/bin/python -m manufacturing.density.fixtures
-          build/layout/bin/python -m manufacturing.density.strips --sweep
           args=()
           if [ "$CHECK" = true ]; then args+=(--check); fi
-          build/layout/bin/python -u -m manufacturing.density.compute --fetch "${args[@]}"
+          if [ "$STRICT" = true ]; then
+            mkdir -p build/params
+            base=build/ihp/ihp-sg13cmos5l/libs.tech/klayout
+            cp "$base"/tech/drc/rule_decks/sg13cmos5l_tech_default.json "$base"/python/sg13cmos5l_pycell_lib/sg13cmos5l_tech{,_mod}.json build/params/
+            build/layout/bin/python -u -m manufacturing.density.conservative --params build/params --fetch "${args[@]}"
+          else
+            build/layout/bin/python -m manufacturing.density.strips --sweep
+            build/layout/bin/python -u -m manufacturing.density.compute --fetch "${args[@]}"
+          fi
           sha256sum build/density/*.json
           git diff --exit-code
       - uses: actions/upload-artifact@v7

@@ -94,7 +94,7 @@ def project(key, raw, where):
     }, sorted(rect)
 
 
-def compile_grid(work):
+def compile_grid(work, strict=False):
     exe = work / "grid"
     subprocess.run(
         [
@@ -104,6 +104,7 @@ def compile_grid(work):
             "-Wall",
             "-Wextra",
             "-Werror",
+            *(["-DSV_STRICT_FILL"] if strict else []),
             str(HERE / "grid.cpp"),
             "-o",
             str(exe),

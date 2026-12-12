@@ -8,7 +8,12 @@
 #include <vector>
 
 using Count = std::int64_t;
-constexpr int pitch = 5, min_side = 200, max_side = 1000, space = 84;
+constexpr int pitch = 5, max_side = 1000, space = 84;  // conductor clearance
+#ifdef SV_STRICT_FILL
+constexpr int min_side = 400, between = 120;
+#else
+constexpr int min_side = 200, between = 84;
+#endif
 struct Box {int x, y, right, top;};
 struct Event {int start, stop, delta;};
 
@@ -26,12 +31,12 @@ int coordinate() {
     return nm / pitch;
 }
 // For k nonempty intervals in a run of length n, their total is at most
-// min(k * max_side, n - (k - 1) * space). The upper envelope over k occurs
+// min(k * max_side, n - (k - 1) * between). The upper envelope over k occurs
 // on either side of the crossing of these two affine functions.
 int cap(int n) {
     if (n < min_side) return 0;
-    int k = (n + space) / (max_side + space);
-    return std::max(k * max_side, n - k * space);
+    int k = (n + between) / (max_side + between);
+    return std::max(k * max_side, n - k * between);
 }
 int main() try {
     const int w=coordinate(), h=coordinate(), n=read(100000);
