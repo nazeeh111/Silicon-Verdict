@@ -9,7 +9,7 @@ import subprocess
 import sys
 from library import ROOT, LIB, verify
 
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(1, str(ROOT / "scripts"))
 from designs import METHODS, TASKS, render, miter
 
 OUT = ROOT / "build" / "sg13"

@@ -68,6 +68,9 @@ def routes(label, search):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--reroute", action="store_true")
+    p.add_argument(
+        "--frozen", action="store_true", help="use the archived integrated cell netlist"
+    )
     p.add_argument("--layout", choices=["paired", "swapped", "both"], default="both")
     p.add_argument(
         "--assembly-only",
@@ -75,13 +78,15 @@ def main():
         help="expect a freshly checked mapped chip from macro.py",
     )
     args = p.parse_args()
+    if args.frozen and args.assembly_only:
+        p.error("--frozen and --assembly-only select different netlist inputs")
     verify()
 
     def run(name, *flags):
         subprocess.run([sys.executable, str(HERE / name), *flags], check=True, cwd=ROOT)
 
     if not args.assembly_only:
-        run("macro.py")
+        run("macro.py", *(["--frozen"] if args.frozen else []))
     certificate = json.loads((CHIP / "audit.json").read_text())
     if (
         certificate["source_sha256"] != digest(ROOT / "src/project.v")
@@ -109,6 +114,13 @@ def main():
         routes(label, args.reroute)
         run("parasitics.py", label, "--rebuild")
         verify_frozen(label, d)
+        if strict((d / "parasitics.json").read_text()) != strict(
+            (RECORDS / (label + "-rc.json")).read_text()
+        ):
+            raise ValueError("parasitic summary mismatch")
+        expected = strict((RECORDS / "spef.json").read_text())
+        if digest(d / "study.spef") != expected[label]:
+            raise ValueError("parasitic network mismatch")
         if (d / "lanes.csv").read_bytes() != (
             RECORDS / (label + "-lanes.csv")
         ).read_bytes():

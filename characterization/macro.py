@@ -1,6 +1,7 @@
 """Map the whole chip for SG13CMOS5L, audit lane identity and run the gate scoreboard."""
 
 import argparse
+import gzip
 import hashlib
 import json
 from collections import Counter, defaultdict
@@ -12,7 +13,7 @@ from library import CMOS, HERE, ROOT, LIB, verify
 from timing import REG, design, evaluate, shapes, view
 from map_cells import OUT
 
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(1, str(ROOT / "scripts"))
 from chip import mapping
 
 CHIP = OUT / "cmos5l"
@@ -43,10 +44,29 @@ def run(cmd, log, timeout):
     return (CHIP / log).read_text()
 
 
-def synthesize():
+def synthesize(frozen=False):
     CHIP.mkdir(parents=True, exist_ok=True)
     (CHIP / "flow.ys").write_text(FLOW)
-    run(["yosys", "-s", "flow.ys"], "flow.log", 600)
+    if frozen:
+        receipts = [
+            json.loads((HERE / "results" / f"{layout}.json").read_text())["inputs"]
+            for layout in ("paired", "swapped")
+        ]
+        for path in (
+            ROOT / "src/project.v",
+            HERE / "cmos5l.json",
+            ROOT / "data/selection.json",
+        ):
+            if any(sha(path) != r[path.name] for r in receipts):
+                raise ValueError("stale frozen graph input " + path.name)
+        for name in ("chip.v", "chip.json"):
+            with gzip.open(HERE / "results" / (name + ".gz")) as stream:
+                raw = stream.read(2_000_000)
+            if any(hashlib.sha256(raw).hexdigest() != r[name] for r in receipts):
+                raise ValueError("frozen mapping mismatch " + name)
+            (CHIP / name).write_bytes(raw)
+    else:
+        run(["yosys", "-s", "flow.ys"], "flow.log", 600)
     # Use the supplied cell truth tables and UDPs unmodified. No SDF annotation.
     model = CMOS / "verilog"
     run(
@@ -230,16 +250,22 @@ def sha(p):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exhaustive", action="store_true")
+    parser.add_argument(
+        "--frozen",
+        action="store_true",
+        help="restore and simulate the exact published mapping",
+    )
     parser.add_argument("--out", type=Path, default=CHIP / "audit.json")
     a = parser.parse_args()
     verify()
-    synthesize()
+    synthesize(a.frozen)
     result, _ = audit(standard_cells())
     n = 65536 if a.exhaustive else 256
     log = run(["vvp", "gate.vvp", f"+n={n}"], "simulation.log", 21600)
     if f"PASS trials={n + 20} checks={(n + 20) * 55}" not in log:
         raise ValueError("incomplete gate scoreboard")
     result.update(
+        mapping_source="replayed" if a.frozen else "resynthesized",
         trials=n + 20,
         checks=(n + 20) * 55,
         source_sha256=sha(ROOT / "src/project.v"),

@@ -63,9 +63,11 @@ jobs:
           python3 characterization/compare.py
           python3 characterization/map_cells.py --jobs 3
           python3 characterization/report.py
-          diff -u characterization/results/corners.csv build/sg13/results/corners.csv
+          diff -u characterization/results/corners-linux-x64.csv build/sg13/results/corners.csv
+          python3 characterization/replay_logic.py
           python3 characterization/priming.py
-          python3 characterization/replay.py
+          cmp characterization/results/priming.json build/priming/receipt.json
+          python3 characterization/replay.py --frozen
           python3 paper/figures.py --layouts build/sg13/cmos5l --check
           sha256sum build/sg13/cmos5l/*/{study.gds,study.spef,lanes.csv}
       - name: Recreate the new task frame without routing
