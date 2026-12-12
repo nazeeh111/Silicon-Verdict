@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build an entry · Silicon Verdict</title>
+<meta name="description" content="Write a byte circuit, check all 65,536 input pairs locally and export a forecast for SV Open 01.">
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="studio.css">
+<script defer src="studio.js"></script>
+</head>
+<body>
+<header><div class="width line"><a class="brand" href="../index.html"><img src="../mark.svg" width="30" height="30" alt="">Silicon Verdict</a><span>SV Open 01 · Local checker</span></div></header>
+<main class="width">
+<nav class="line"><a href="../index.html#join">← Open challenge</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/README.md">Read the rules ↗</a></nav>
+<h1>Build an entry</h1>
+<p class="intro">Try a rewrite, inspect each byte and check every input pair before you predict the winner. All calculations stay in this browser.</p>
+<noscript><p>Enable JavaScript or use the <a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/benchmark">Python validator</a>.</p></noscript>
+<div class="setup">
+<label>Target function<select id="target">
+<option value="add">A + B</option><option value="sub">A − B</option>
+<option value="fir35" selected>3A + 5B</option><option value="fir57">5A + 7B</option><option value="fir93">9A + 3B</option>
+<option value="fir117">11A + 7B</option><option value="fir1311">13A + 11B</option><option value="fir197">19A + 7B</option>
+</select></label>
+<label>Input A<input id="a" value="125" inputmode="numeric" maxlength="3"></label>
+<label>Input B<input id="b" value="1" inputmode="numeric" maxlength="3"></label>
+<div id="values" aria-live="polite"></div>
+</div>
+<div class="split">
+<section class="editor">
+<div class="line"><h2>Byte program</h2><button id="reset" type="button">Load example</button></div>
+<p class="note" id="syntax">Inputs A and B are 0 and 1. Start at node 2. Each line gives one operation and two arguments. Return the last byte.</p>
+<div class="code"><pre aria-hidden="true" id="numbering"></pre><textarea id="program" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Operations, one per line" aria-describedby="syntax" maxlength="4096">add 0 1
+shl 2 2
+sub 0 1
+sub 3 4</textarea></div>
+<p class="note">Use <code>add sub and or xor</code> with two earlier nodes. For <code>shl shr</code> use a node and a literal shift of 1 to 7. Each step wraps at 256. Use every node and both inputs.</p>
+<div id="check" role="status"></div><button id="jump" hidden type="button">Trace this mismatch</button>
+</section>
+<section class="inspector">
+<div class="line"><h2>Byte trace</h2><small id="depth"></small></div>
+<p class="note">Choose a row to highlight its inputs. The most significant bit is on the left. Blue squares represent ones.</p>
+<div class="thead"><span>Node</span><span>Expression</span><span>Bits 7 – 0</span><span>Value</span></div>
+<div id="trace" aria-label="Byte results"></div>
+</section>
+</div>
+<section class="forecasts">
+<div class="line"><h2>Forecast the comparison</h2><small>Lower period wins</small></div>
+<p class="note" id="stageInfo"></p>
+<div class="grid">
+<label>Evidence track<select id="stage"><option value="ice40_route">FPGA route estimate</option><option value="ihp_extracted">Extracted IHP timing</option><option value="die_pair">Fabricated pair</option></select></label>
+<label>Your period · ps<input id="period" inputmode="numeric" maxlength="8" placeholder="1 to 10,000,000"></label>
+<label>Direct period · ps<input id="direct" inputmode="numeric" maxlength="8" placeholder="1 to 10,000,000"></label>
+<label>Strict win chance · %<input id="prob" inputmode="decimal" maxlength="8" placeholder="0 to 100"></label>
+</div>
+<div class="grid">
+<label>Entry ID<input id="identity" maxlength="63" placeholder="my-rewrite" autocomplete="off"></label>
+<label>Public creator handle<input id="creator" maxlength="63" autocomplete="off" placeholder="Public alias"></label>
+<label>Version<input id="version" maxlength="63" autocomplete="off" placeholder="v1"></label>
+<label>Design source<select id="source"><option value="">Choose a source</option><option value="human">Human</option><option value="hybrid">Human + AI</option><option value="model">AI model</option><option value="conventional">Conventional</option></select></label>
+</div>
+<p class="note">Use letters, digits, dots, underscores or hyphens in public IDs. Start with a letter or digit. Submit only original work you can license under Apache-2.0. The example is for practice and cannot enter the standings.</p>
+<div class="ending"><button type="button" id="download" disabled>Download JSON ↓</button><span id="message" aria-live="polite">Complete the forecast and identity fields.</span></div>
+</section>
+<footer>
+<h2>Submit through GitHub</h2>
+<p class="note">Place the file in <code>entries/</code>. Run the Python check in your checkout, then open a pull request adding only that file. Describe any AI assistance and prior access to timing results. Nothing is submitted by this page.</p>
+<pre id="command">python3 benchmark/entry.py entries/YOUR-ID.json</pre>
+<div class="line"><a href="https://github.com/nazeeh111/Silicon-Verdict/issues/2">Public call ↗</a><a href="https://github.com/nazeeh111/Silicon-Verdict/compare">Compare changes ↗</a></div>
+</footer>
+</main></body>
+</html>

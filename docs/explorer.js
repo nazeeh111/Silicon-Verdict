@@ -283,11 +283,11 @@ function chip(){
  sample();
 }
 function join(){
- $("screen").innerHTML=intro("Submit a circuit","SV Open 01 accepts byte-wide arithmetic graphs and forecasts through GitHub.",`<a class="action primary" href="${repo}/blob/main/benchmark/README.md">Read rules ↗</a>`)+
+ $("screen").innerHTML=intro("Submit a circuit","SV Open 01 accepts byte-wide arithmetic graphs and forecasts through GitHub.",`<a class="action primary" href="studio/index.html">Build an entry →</a>`)+
  `<div class="steps"><section><h2>Try the example</h2>
  <p>This example implements the two-tap filter as 4(a + b) − (a − b). Download the example and run the validator at the project root.</p>
  <pre>python3 benchmark/entry.py example.json</pre>
- <div class="gap"><button class="action" id="sample">Download example</button></div></section>
+ <div class="gap"><button class="action" id="sample">Download example</button> <a href="${repo}/blob/main/benchmark/README.md">View rules ↗</a></div></section>
  <section><h2>Replicate a result</h2><p>Independently reproduce a timing estimate, test the FPGA design on an authorized board or offer a qualified measurement lab. Report a discrepancy even when a run fails.</p>
  <div class="gap"><a class="action" href="${repo}/issues/new?template=replication.yml">Open a replication issue ↗</a></div></section></div>
  <section class="section"><h2>What happens to an entry?</h2><p>Each eligible graph is checked against all 65,536 input pairs. The implementation track adds a formal proof and three FPGA routes. The <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/vehicle.md">draw rehearsal</a> compiles entries into a paired macro. Physical selection needs a verified layout, capacity and explicit approval.</p>
