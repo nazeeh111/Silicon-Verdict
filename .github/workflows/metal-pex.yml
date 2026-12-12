@@ -1,0 +1,60 @@
+name: Measure extractor response to floating fill
+on:
+  workflow_dispatch:
+    inputs:
+      check:
+        description: Check the frozen responses
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  scope:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: IHP-GmbH/IHP-Open-PDK
+          ref: e73adb4045731ddec21634146d536380057f6a26
+          path: build/ihp
+          persist-credentials: false
+          sparse-checkout: |
+            ihp-sg13cmos5l/libs.tech/magic
+            ihp-sg13g2/libs.tech/magic
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: RTimothyEdwards/magic
+          ref: 2d29aa6a8c54efd5b146f0a47826a9c10341e43c
+          path: build/tool
+          persist-credentials: false
+      - name: Build pinned layout extractor
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get install --no-install-recommends -y build-essential m4 tcsh tcl-dev tk-dev libcairo2-dev libx11-dev libxext-dev libxrender-dev libglu1-mesa-dev libncurses-dev zlib1g-dev
+          cd build/tool
+          test "$(cat VERSION)" = 8.3.715
+          ./configure --prefix="$GITHUB_WORKSPACE/build/local" --with-tcl --without-opengl
+          make -j 3 > ../compile.log 2>&1 || { tail -50 ../compile.log; exit 1; }
+          make install > ../install.log 2>&1 || { tail -50 ../install.log; exit 1; }
+          test -x "$GITHUB_WORKSPACE/build/local/bin/magic"
+          echo "$GITHUB_WORKSPACE/build/local/bin" >> "$GITHUB_PATH"
+      - name: Measure bare, filler and conductor controls
+        env:
+          CHECK: ${{ inputs.check }}
+        run: |
+          args=()
+          if [ "$CHECK" = true ]; then args+=(--check); fi
+          python3 -u -m manufacturing.extraction.probe "${args[@]}"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-data-${{ github.sha }}
+          path: build/pex/probe.json
+          if-no-files-found: warn
+          retention-days: 7
