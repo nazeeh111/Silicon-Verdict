@@ -82,9 +82,11 @@ def verilog():
     return "\n".join(sections)
 
 
-def project(mode):
+def project(mode, *, first=False):
     config = json.loads((ROOT / "src/config.json").read_bytes())
     config["SYNTH_STRATEGY"] = STRATEGY[mode]
+    if not first:
+        config["CTS_DISTANCE_BETWEEN_BUFFERS"] = 45
     info = (
         (ROOT / "info.yaml")
         .read_text()
@@ -123,9 +125,9 @@ def project(mode):
     }
 
 
-def stage(mode):
-    dest = OUT / mode
-    for name, s in project(mode).items():
+def stage(mode, *, first=False):
+    dest = OUT / ("first" if first else mode)
+    for name, s in project(mode, first=first).items():
         f = dest / name
         f.parent.mkdir(exist_ok=True, parents=True)
         f.write_bytes(s.encode())
@@ -135,4 +137,6 @@ def stage(mode):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=STRATEGY)
-    print(stage(parser.parse_args().mode))
+    parser.add_argument("--first", action="store_true")
+    args = parser.parse_args()
+    print(stage(args.mode, first=args.first))
