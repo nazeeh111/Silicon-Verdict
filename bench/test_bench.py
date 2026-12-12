@@ -79,6 +79,16 @@ class Archive(Case):
             c.add(Pair(1400, 1500, None), set(), vector)
         self.assertEqual(boundary([a, b, c], 2, 0), ("nonmonotonic", None, None))
 
+    def test_inconsistent_repeats(self):
+        levels = []
+        for q,n in zip((907,1025,1046,1154), (2,1,2,0)):
+            level = Level()
+            for i in range(2):
+                level.add(Pair(q-1, q+1, None), {2} if i<n else set(), 0)
+            levels.append(level)
+        self.assertEqual(boundary(levels,2,0), ("nonmonotonic",None,None))
+        self.assertEqual(boundary(levels,3,0)[0], "left_censored")
+
     def test_unobserved_energy(self):
         self.p["energy_lanes"] = []
         self.s["calibration"]["energy"] = None

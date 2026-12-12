@@ -144,6 +144,16 @@ class Phase(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "calibration interval"):
             phase.validate(self.freeze, self.raw)
 
+    def test_masked_repeat_contradiction(self):
+        for counts in ((2,1,2,0), (2,0,2,0)):
+            groups = [[(q-1,q+1,{2} if i<n else set()) for i in range(2)]
+                      for q,n in zip((907,1025,1046,1154), counts)]
+            self.assertEqual(phase._bracket(groups,2), ["nonmonotonic", None, None])
+            self.assertEqual(phase._bracket(groups,3)[0], "left_censored")
+        # A contradiction within a single level is also evidence.
+        self.assertTrue(phase.contradictory([[(2,3,{2}),(0,1,set())]],2))
+        self.assertFalse(phase.contradictory([[(1,3,{2}),(0,1,set())]],2))
+
     def test_flags(self):
         fail = [(0, 10, {2})]
         ok = [(20, 30, set())]

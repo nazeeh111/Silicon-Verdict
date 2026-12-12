@@ -76,3 +76,7 @@ The controller must start isolated. On each transaction, `begin()` confirms excl
 Preserve the original digitizer captures and the exact controller file. Export one observation per event using the schema above, without a header or final seal. Supply pseudonymous IDs. The sealer verifies the procedure digest for a real campaign, checks order, preserves every original observation byte, adds the prescribed header and trailer, and replays the result. It rejects an existing destination, including one from a failed run. A valid hash cannot prove that data came from an instrument. The independent operator should attest the source files, store calibration certificates and publish a timestamped receipt.
 
 No adapter has been qualified on a board. Do not connect the period controller and phase controller simultaneously. The phase firmware needs a separately reviewed configuration before it can own these pins.
+
+### Repeat-level veto
+
+Check every repeat of each endpoint on the same stimulus. A pass with upper lead U and a failure with lower lead L > U contradict a fixed monotone threshold even when another repeat failed at the earlier level. Equality alone need not be contradictory. Previously the grouped rule could report a bracket for failure counts 2, 1, 2, 0 at well separated levels. The reducer now returns nonmonotonic for that example. Separation of requested levels and the whole-word and target-bit checks still apply independently.

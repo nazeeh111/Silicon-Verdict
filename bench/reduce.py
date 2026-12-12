@@ -18,10 +18,19 @@ class Level:
 
     vectors_failed: dict = field(default_factory=dict)
 
+    # Preserve replicate evidence independently for each lane AND vector.
+    repeat_bounds: dict = field(default_factory=dict)
+
     def add(self, pulse, errors, vector=0):
         self.trials += 1
         self.lower = min(self.lower, pulse.lower_ps)
         self.upper = max(self.upper, pulse.upper_ps)
+        for lane in LANES:
+            band = self.repeat_bounds.setdefault(lane, {}).setdefault(vector, [-math.inf, math.inf])
+            if lane in errors:
+                band[0] = max(band[0], pulse.lower_ps)
+            else:
+                band[1] = min(band[1], pulse.upper_ps)
         for lane in errors:
             self.vectors_failed.setdefault(lane, set()).add(vector)
             self.fails[lane] = max(self.fails.get(lane, 0), pulse.lower_ps)
@@ -37,6 +46,13 @@ def boundary(levels, lane, invalid):
     if any(b.vectors_failed.get(lane, set()) - a.vectors_failed.get(lane, set())
            for a, b in zip(levels, levels[1:])):
         return "nonmonotonic", None, None
+    bounds = {}
+    for level in levels:
+        for vector, (lo, hi) in level.repeat_bounds.get(lane, {}).items():
+            old_lo, old_hi = bounds.get(vector, (-math.inf, math.inf))
+            bounds[vector] = max(lo,old_lo), min(hi,old_hi)
+            if bounds[vector][0] > bounds[vector][1]:
+                return "nonmonotonic", None, None
     failed = [lane in level.fails for level in levels]
     if not any(failed):
         return "left_censored", None, levels[0].upper

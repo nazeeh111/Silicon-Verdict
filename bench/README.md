@@ -78,7 +78,7 @@ For each of lanes 2–13, `trials` counts scheduled grid exposures, `errors` cou
 | `bracketed` | Largest lower bound of a failed trial at the last failing level, and largest upper bound among trials at the next all-pass level |
 | `left_censored` | All grid levels pass. Only an upper bound on required period is available |
 | `right_censored` | Every grid level fails. Only a lower grid bound is reported |
-| `nonmonotonic` | A vector passes at a shorter level and fails at a longer one |
+| `nonmonotonic` | For the same lane and vector, a failed trial has a lower bound above the upper bound of a pass, including within-level repeats |
 | `unresolved` | Level intervals overlap, including the slow guard |
 | `invalid` | At least one control or readback check failed |
 

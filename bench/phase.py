@@ -150,10 +150,29 @@ def readback(dut, vector, kind):
     return mismatch
 
 
+def contradictory(groups, lane):
+    """Return true only when no single threshold explains the repeats.
+
+    A failure at an unknown lead in [a,b] implies a <= threshold. A pass
+    implies threshold <= b. Both are possible exactly at the boundary.
+    Comparing only the set of failing levels loses within-level evidence.
+    """
+    greatest_failure, least_pass = float("-inf"), float("inf")
+    for group in groups:
+        for lo,hi,errors in group:
+            if lane in errors:
+                greatest_failure=max(greatest_failure,lo)
+            else:
+                least_pass=min(least_pass,hi)
+    return greatest_failure > least_pass
+
+
 def _bracket(groups, lane):
     if any(max(a[1] for a in first) >= min(b[0] for b in second)
            for first, second in zip(groups, groups[1:])):
         return ["unresolved", None, None]
+    if contradictory(groups, lane):
+        return ["nonmonotonic", None, None]
     fails = [[lo for lo, _, errors in group if lane in errors] for group in groups]
     if not any(fails):
         return ["left_censored", None, max(x[1] for x in groups[0])]
