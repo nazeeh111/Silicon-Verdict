@@ -1,0 +1,66 @@
+// Offline component tests. Launch an isolated headless test instance only.
+const { chromium }=require('playwright');
+const { resolve }=require('node:path');
+const { pathToFileURL }=require('node:url');
+const { mkdirSync }=require('node:fs');
+const assert=require('node:assert/strict');
+(async()=>{
+ const folder=resolve('build/ui');
+ mkdirSync(folder,{recursive:true});
+ const browser=await chromium.launch({headless:true,timeout:360000,executablePath:process.env.SV_CHROMIUM});
+ try{
+  const ctx=await browser.newContext({offline:true,viewport:{width:1440,height:1000},acceptDownloads:true});
+  const page=await ctx.newPage();
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
+  page.setDefaultTimeout(120000);
+  await page.goto(pathToFileURL(resolve('docs/index.html')).href);
+  const size=async(width,height)=>page.setViewportSize({width,height});
+  const screen=async(name)=>{
+   await page.screenshot({path:resolve(folder,name+'.png'),fullPage:true});
+   assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false,name);
+  };
+  await page.locator('#task').waitFor();
+  assert.equal(await page.locator('.result').textContent(),'The order reverses');
+  await screen('rankings');
+  const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#csv').click()]);
+  assert.equal(d.suggestedFilename(),'fir35-sv1.csv');
+  await d.saveAs(resolve(folder,'fir35.csv'));
+  await page.locator('#task').selectOption('add');
+  await page.locator('#challenger').selectOption('skew');
+  assert.match(await page.locator('.result').textContent(),/Tied/);
+  await page.locator('#lens').selectOption('ticks');
+  await page.locator('#filter').selectOption('sampled');
+  await page.locator('button[data-sort="gates"]').click();
+  await page.getByRole('button',{name:'Compare Select'}).click();
+  assert.equal(await page.locator('#challenger').inputValue(),'select');
+  await page.reload();
+  assert.equal(await page.locator('#challenger').inputValue(),'select');
+  await page.locator('[data-tab="holdout"]').click();
+  await page.locator('[data-policy="direct"]').waitFor();
+  await screen('holdout');
+  await page.locator('[data-policy="direct"]').click();
+  await page.locator('[data-tab="chip"]').click();
+  await page.locator('.lane').first().waitFor();
+  assert.equal(await page.locator('.lane b').nth(8).textContent(),'82');
+  await page.locator('#previous').click();
+  assert.equal(await page.locator('.lane b').nth(8).textContent(),'7F');
+  await page.locator('#capture').click();
+  await screen('chip');
+  await page.locator('#operand1').fill('580');
+  assert.equal(await page.locator('.lane').count(),0);
+  await page.locator('[data-tab="join"]').click();
+  await page.locator('#sample').waitFor();
+  await screen('join');
+  await page.locator('[data-tab="rankings"]').click();
+  await page.locator('#task').waitFor();
+  for(const width of [1024,768,390,320]){
+   await size(width,860);
+   await page.waitForFunction(w=>document.documentElement.clientWidth===w, width);
+   await screen('rankings-'+width);
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS isolated explorer, navigation, CSV, oracle, four responsive widths');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
