@@ -18,6 +18,8 @@ AUDITS = (
     ("pilot-hosts", "scripts/hosts.py"),
     ("transfer", "scripts/transfer_audit.py"),
     ("transfer-hosts", "scripts/transfer_hosts.py"),
+    ("recoding-score", "benchmark/recoding/study.py verify"),
+    ("recoding-decimal", "benchmark/recoding/audit.py"),
     ("mapped-logic", "characterization/packed.py --selected"),
     ("mapped", "characterization/compare.py"),
     ("routed", "-m manufacturing.records"),
@@ -62,6 +64,8 @@ AUDITS = (
 )
 SUITES = (
     ("submissions", "-m unittest discover -s benchmark -v"),
+    ("recoding-functions", "benchmark/recoding/test_recoding.py -v"),
+    ("recoding-controls", "benchmark/recoding/test_audit.py -v"),
     ("acquisition", "-m unittest discover -s bench -t . -v"),
     ("manufacturing", "-m unittest discover -s manufacturing -t . -v"),
     ("oscillator-controls", "external/darus/test_experiment.py -v"),
