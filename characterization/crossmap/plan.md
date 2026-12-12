@@ -1,0 +1,15 @@
+# Can changing only the stimulus rescue a comparison?
+
+This is a **post-transfer diagnostic**. Both layouts are now development data. The experiment in [the original lock](../toggle/transfer.md) scored zero successes out of four. Its complete outcome is public at [b14c41d](https://github.com/nazeeh111/Silicon-Verdict/commit/b14c41d475e0ee4410cfd8cad5570130fd5fd74c). On DELAY 4 the control ceiling rose, one order reversed, one comparison had conflicting copies and two lost the required common witness. The new exercise cannot revise any of those results or supply a prospective success rate.
+
+## Population and question
+
+Keep the two previously routed one-bit implementations, pin protocol, clocks, voltage and temperature corners, and four placement comparisons exactly as disclosed. Do not retrain a silicon predictor or change the RTL. In a single trial, choose an initial 16-bit word, raise UI0 to invert A0 under command 255, select one changed output bit and fix one predicted order. Can this same trial qualify on both AREA 0 and DELAY 4? Consider all 65,536 starting words, eight output bits and both directions in each comparison. Retain unreachable trials in the denominator.
+
+First require a directed path with stable side pins on each of the four lanes in each mapping. Use the same conservative Boolean model as the original study. For each surviving word and bit refine the path classes by **every constrained side-pin value** in each mapping. Two words may share a timing query only if they supply identical case constraints, requested endpoint and polarity, and identical expected directed pin sequence on that mapping. Keep separate timing queries per mapping and corner. Should a reported path diverge, withhold the corresponding joint certificate. Report any unfinished searches with the unknown mass.
+
+## Fixed objective
+
+For a given direction take the smallest of (a) the predicted loser's required lead minus that of the predicted winner at matched copy and corner, and (b) each lane's required lead minus the largest applicable static reference lead at that corner. Include both copies, all three corners and both mappings in the minimum. Use integer femtoseconds at the same precision as the earlier analysis. Maximize this minimum over all available choices, breaking ties by direct first, lower bit and lowest word. Primary qualification requires strictly more than 50 ps as in the ±25 ps screen. Also report zero-error eligibility, the limiting term, a version without the control constraint and the earlier SDF interval method as separate diagnostics. These are scores under declared abstractions, without a claim that conditional timing dominates all possible hazards.
+
+Check the common Boolean population independently, recompute the inputs and score accounting, compare with the four published choices at the identical words, and replay the strongest available choices on both uncut functional netlists. A passing result remains an engineering hypothesis. A failing result would limit what stimulus selection alone can accomplish under this rule. No physical measurement, test authorization or manufacturing approval follows.
