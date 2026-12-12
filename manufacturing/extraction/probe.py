@@ -130,7 +130,9 @@ def probe(rc, raw, dest, top, inspect=False):
         proc.returncode == 0
         and "PROCESS " + TECH in log
         and "COMPLETE " + top in log
-        and "8.3.715" in log,
+        and "Magic 8.3 revision 715 -" in log
+        and 'Extraction style is now "ngspice()"' in log
+        and "exttospice finished." in log,
         "incomplete extraction",
     )
     require((dest / "input.gds").read_bytes() == raw, "source mutation")
