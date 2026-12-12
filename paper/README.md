@@ -1,0 +1,14 @@
+# Paper and upload archive
+
+[Read the compiled paper](../output/pdf/silicon-verdict.pdf) or unpack [the TeX bundle](silicon-verdict-source.tar.gz). The source archive contains the LaTeX, paired placement plots, bibliography database and matching precompiled bibliography. It excludes build logs, the rendered PDF, trial records and intermediate files.
+
+From the repository root, with Tectonic and Poppler installed, use
+
+```sh
+python3 paper/figures.py --check
+python3 paper/build.py --from-package --render --strict
+```
+
+Omit `--from-package` to regenerate the archive first. Add `--offline` if the Tectonic cache already holds the required resources. The resulting PDF is compiled from the extracted package in a fresh directory. Logs and rendered pages are in `build/paper/`. Tectonic 0.17.0 was used locally. For a second engine try pdfLaTeX, BibTeX, then two further pdfLaTeX passes in an extracted copy. Figures are portable PNGs.
+
+The [reference ledger](../docs/literature.md) links source records. The manuscript uses a collective project byline so it does not assign an institutional affiliation or human authorship without confirmation. Before uploading, the responsible authors must review the claims, identify themselves, settle license and endorsement requirements and check the [arXiv TeX preview](https://info.arxiv.org/help/submit_tex.html). No paper submission is automated.

@@ -1,0 +1,22 @@
+\page{05b \quad Sensitivity analysis}{Mapping choices are part of the treatment}
+We additionally hold the arithmetic functions fixed and vary the technology mapping. Each of the 56 sources is mapped twice with Yosys and ABC, using the standard Liberty flow and a shorter script containing strashing, retiming and mapping. For the isolated comparison the target is SG13G2, a different standard-cell library from the integrated SG13CMOS5L vehicle. The nominal netlist is reused under fast, typical and slow views. We bracket the combinational block with a register model, take a 100 ps clock transition and add 100 ps setup uncertainty. Pin capacitances and a second load assumption adding 3 fF per driven net yield 672 cases. A table-driven timing calculation propagates the slew of the selected extreme arc. These are sensitivity scenarios, with no empirical probability assigned to a corner.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Contrast & Pairs & Tied & Reversed\\
+\midrule
+FPGA versus isolated typical SG13G2, standard & 168 & 4 & 57\\
+Typical pin load versus added load, both scripts & 728 & 4 & 53\\
+Same load contrast, all lookups within tables & 331 & 4 & 22\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 3a. The first row uses seven implementations per task. The other rows use fourteen source and script combinations per task. They include comparisons between scripts on the same source. The last row changes the eligible population.}
+
+Only 18 of the 53 load reversals have absolute differences larger than 1\% of the shorter period at both loads. Seven of these remain under the stricter no-clipping filter. Out-of-range table entries are clamped and flagged. The number of appearances of a ranking reversal consequently depends on the model's support and the size of the margin.
+
+\head{How much does the small chip leave out?}
+For each function selected for SV1, we ask which source wins at typical pin load under standard mapping. The best included implementation in each case is Select. Allowing all seven sources changes the minimum to Split for addition and Ripple for the weighted sum. The minimum among the three included sources costs 1.75\% and 3.50\%, respectively, against those alternatives. Allowing both mapping scripts increases the gaps to 28.06\% and 8.53\%. Prefix with the shorter script is then the minimum in both cases.
+
+These post hoc comparisons expose a limitation of disagreement-based selection. A vehicle designed to distinguish predictors need not contain the fastest circuit in a separate library. We keep the original selection unchanged. The next draw should reserve room for a tuned conventional implementation and report the resulting loss of random-sample capacity.
