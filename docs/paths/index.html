@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore individual register paths, the control limit and reproducible test inputs in the first IHP layout. Simulation and extraction only.">
+<title>Routed paths · Silicon Verdict</title>
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="paths.css">
+<script defer src="data.js"></script>
+<script defer src="paths.js"></script>
+</head>
+<body>
+<header><div class="wrap row"><a class="wordmark" href="../index.html#chip"><img src="../mark.svg" alt="">Silicon Verdict</a><span class="domain">Extracted model · Physical results pending</span></div></header>
+<main class="wrap">
+<div class="crumb"><a href="../index.html#chip">← Test chip</a> / IHP SG13CMOS5L / SV1</div>
+<div class="row title"><h1>Routed paths</h1><a class="download" href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/results/transitions.json">33 test vectors ↗</a></div>
+<p class="lead">Can a circuit fail before the clock counter does? Choose a lane to trace its gates and compare their predicted timing with the counter.</p>
+<div class="filters">
+<label>Function<select id="function"><option value="fir35">FIR · (3a + 5b) mod 256</option><option value="add">Add · (a + b) mod 256</option></select></label>
+<label>Library corner<select id="corner"><option value="tt">Typical · 1.20 V · 25 °C</option><option value="ff">Fast · 1.32 V · −40 °C</option><option value="ss">Slow · 1.08 V · 125 °C</option></select></label>
+<span class="note">These are cell library conditions. They do not specify device settings.</span>
+</div>
+<noscript>JavaScript is required to draw the cell positions. <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/results/routed.json">Read the static results</a>.</noscript>
+<div class="grid">
+<section class="compare">
+  <div class="row"><h2>Required period</h2><span class="unit">Shorter is faster · ns</span></div>
+  <div class="row key"><span><i class="tick"></i> Counter <strong id="limit"></strong></span><span><i class="dot"></i> Lane</span></div>
+  <div id="comparison" aria-label="Lane predictions"></div>
+  <div class="decision" role="status" id="decision"></div>
+  <div class="subhead"><h2 id="vec-title">Directed transition</h2>
+  <label><span class="sr">Score endpoint</span><select id="endpoint"><option value="1">Largest upper score</option><option value="0">Largest lower score</option></select></label></div>
+  <div id="stimulus"></div>
+  <p class="note" id="unresolved"></p>
+</section>
+<section class="layout">
+ <div class="row"><h2 id="lane-title">Cell positions</h2><span class="unit">202.08 × 313.74 µm</span></div>
+ <div class="toggle" role="group" aria-label="Trace type">
+ <button id="static" aria-pressed="true">Static critical path</button>
+ <button id="directed" aria-pressed="false">Directed path</button>
+ </div>
+ <div class="board"><canvas id="chip" width="1010" height="1568" role="img" aria-label="Cell placement from the routed design"></canvas></div>
+ <div class="row caption"><span id="cellLabel"></span><span id="cellCount"></span></div>
+ <input type="range" id="step" min="0" max="1" value="0" step="1" aria-label="Inspect each cell along the path">
+ <p class="note">The gold line joins placed cell centers in logic order. Metal routing is omitted. Use the slider to inspect each cell.</p>
+</section>
+</div>
+<section class="methods">
+<h2>How to interpret the paths</h2>
+<p>Static timing uses the extracted interconnect, propagated clocks and original constraints. The counter is the slowest modeled control at all three corners. A lane at or below its period is censored for this study. That rule stays in force even if a specific transition seems safe.</p>
+<p>Directed scores use tabulated delay ranges and a single input-bit change with stable side inputs. They trace only the changes that meet that test. The lower and upper maxima may use different words. They have no confidence level and cannot set a safe operating limit.</p>
+<p>The two copies of a strategy are separate mapped circuits. Compare them individually. This view contains no physical measurements.</p>
+<div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/routed.md">Methods and checks ↗</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/results/forecast.json">Frozen forecast ↗</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/2c162310f78ade9ed62de24ebaae37e77a7d4113">Build files ↗</a></div>
+</section>
+</main>
+</body></html>

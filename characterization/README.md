@@ -1,5 +1,9 @@
 # From equivalent source to a routed experiment
 
+[Explore the routed paths](https://nazeeh111.github.io/Silicon-Verdict/paths/) · [Read the control-limit study](routed.md) · [Inspect the timing forecast](results/forecast.json)
+
+The official shuttle build preserves 392 registers. Its gate model passed 3,605,580 checks. The predicted counter limit censors three lanes before interpreting a future two-edge trial. The 33 vector pairs are fixed for a potential replication. No operator has supplied an independent physical recording.
+
 This extension quantifies **how sensitive an implementation choice is to the mapper, the standard-cell corner, the load assumption and the placement of the same realized circuit**. It uses the [unchanged SV1 candidates](../cases/provenance.md) and [additional protocol](protocol.md). The measurement archive stays empty. Experimental streams cannot be submitted as manufacturing files.
 
 ## Check the evidence offline

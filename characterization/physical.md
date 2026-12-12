@@ -9,10 +9,13 @@ The [tool and mapping instructions](README.md) describe dependencies. A full phy
 ```sh
 python3 characterization/library.py --fetch
 python3 characterization/test_model.py
-python3 characterization/replay.py
+python3 characterization/replay_logic.py
+python3 characterization/replay.py --frozen
 ```
 
-The replay maps the top, simulates it against the independent byte oracle, recomputes placement and terminal access, verifies and restores the two published route trees, regenerates streams from the pinned GDS library, reconnects conductors from disk, checks geometry, then extracts wire estimates and computes lane comparisons. For a full search, use `python3 characterization/replay.py --reroute` with a C++17 compiler. Each search must reproduce the same tree. Keep output directories separate from signed submissions. Generated DEF, GDS, SPEF and lane tables are under `build/sg13/cmos5l/{paired,swapped}/`. The DEF records placement and net connectivity. Detailed experimental routing is in the separate tree and stream. Matching bytes establish computational repeatability only.
+The logic replay re-proves the 112 published cell graphs against independent arithmetic miters. The layout replay restores the exact integrated mapping, simulates it against the independent byte oracle, recomputes placement and terminal access, verifies and restores the two published route trees, regenerates streams from the pinned GDS library, reconnects conductors from disk, checks geometry, then extracts wire estimates and computes lane comparisons. Omit `--frozen` for a fresh mapping with the original host build. A changed cell network or generator header fails the exact replay. For a full search, add `--reroute` with a C++17 compiler. Each search must reproduce the same tree. Keep output directories separate from signed submissions. Generated DEF, GDS, SPEF and lane tables are under `build/sg13/cmos5l/{paired,swapped}/`. The DEF records placement and net connectivity. Detailed experimental routing is in the separate tree and stream. Matching bytes establish computational repeatability only.
+
+The [official IHP build and independent OpenSTA analysis](routed.md) are separate experiments. The official build passed its shuttle precheck. The experimental pair has negative interface hold slack under the exploratory timing assumptions. The swapped layout additionally has slow-corner slew violations. Neither experimental stream is eligible for fabrication.
 
 ## What varies
 

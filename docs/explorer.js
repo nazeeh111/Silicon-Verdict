@@ -243,7 +243,7 @@ function wave(){
  return `<div class="scroll" tabindex="0"><table><thead><tr><th>Before edge</th>${D.trace.map(r=>`<th>${+r.pre_edge===9?"Stopped":r.pre_edge}</th>`).join("")}</tr></thead><tbody>${lines.map(([label,m])=>`<tr class="${label==="Output"?"selected":""}"><td>${label}</td>${D.trace.map(r=>`<td class="${label!=="Phase"?"mono":""}">${m(r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function chip(){
- $("screen").innerHTML=intro("Test chip","Explore the byte-level oracle for the paired launch and capture experiment.",`<a class="action" href="${repo}/blob/main/src/project.v">Read RTL ↗</a>`)+
+ $("screen").innerHTML=intro("Test chip","Explore the byte-level oracle for the paired launch and capture experiment.",`<a class="action" href="paths/index.html">Explore routed paths →</a>`)+
  `<div class="metricstrip">${metric("Competing lanes","12","6 designs × 2 copies")+metric("Mapped registers",D.map.cells.sg13cmos5l_dfrbpq_1,"Includes measurement logic")+metric("IHP cell area",Math.round(D.map.lef_area_um2).toLocaleString("en-US")+" µm²","LEF sum before routing")}</div>
  <div class="lineup"><h2>Broadcast trial</h2><span class="muted subtle">Logical addresses · computed values</span></div>
  <div class="fields">${["A₀","B₀","A₁","B₁"].map((l,i)=>`<label>${l}<input id="operand${i}" type="number" min="0" max="255" value="${[126,1,127,1][i]}"></label>`).join("")}
@@ -254,7 +254,7 @@ function chip(){
  <section class="section"><div class="lineup"><h2>FPGA wrapper simulation · lane 8</h2><button id="trace" class="action">Export trace</button></div>${wave()}
  <p>The trace above is a saved RTL simulation. The first filter value is 0x11 and the captured byte is 0x45. A fixed-clock UART bridge replays the transaction for each lane. There is no board readout in this trace.</p></section>
  <section class="section"><h2>Evidence limits</h2><p>SV1 has a direct two-edge design and a separate experimental select-to-capture variant. Each has its own timing endpoint. No manufactured device has been measured. A result outside the qualified sweep range stays censored.</p>
- <div class="gap"><a class="action" href="${repo}/tree/main/bench">Measurement guide ↗</a></div></section>`;
+ <div class="gap"><a class="action" href="${repo}/tree/main/bench">Measurement guide ↗</a> <a class="action" href="${repo}/blob/main/src/project.v">Read RTL ↗</a></div></section>`;
  let picked=1;
  function sample(){
    let v=Array.from({length:4},(_,i)=>$("operand"+i).valueAsNumber);
