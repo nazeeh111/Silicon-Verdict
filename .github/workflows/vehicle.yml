@@ -1,0 +1,55 @@
+name: Rehearse a graph-to-chip draw
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Reproduce the pilot and validate roster checks
+        run: |
+          mkdir -p build
+          python3 scripts/chip.py --out build/reconstructed.v
+          cmp src/project.v build/reconstructed.v
+          python3 -m unittest discover -s benchmark -v
+      - name: Install pinned tools
+        run: bash scripts/ci-toolchain.sh
+      - name: Rebuild, prove and simulate two practice vehicles
+        run: |
+          set -eo pipefail
+          for mode in uniform mixed; do
+            graph=factor
+            if [ "$mode" = mixed ]; then graph=fir; fi
+            dest="build/$mode"
+            mkdir "$dest"
+            python3 benchmark/vehicle.py prepare --mode "$mode" --tasks add fir35 \
+              --source "rehearsal seed only" --out "$dest/roster" \
+              --practice benchmark/example/add.json "benchmark/example/$graph.json" > "$dest/receipt.txt"
+            for trial in original copy; do
+              python3 benchmark/vehicle.py build --roster "$dest/roster" \
+                --commitment "$(cat "$dest/receipt.txt")" --beacon "$(printf '%064d' 15)" --out "$dest/$trial"
+            done
+            diff -r "$dest/original" "$dest/copy"
+            (cd "$dest/original" && python3 -u test/verify.py --full && make -C test)
+          done
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        with:
+          name: practice-vehicles-${{ github.sha }}
+          path: |
+            build/*/receipt.txt
+            build/*/roster/*.json
+            build/*/original/vehicle.json
+            build/*/original/oracle.json
+            build/*/original/src/project.v
+            build/*/original/build/verify/verification.json
+          retention-days: 7
+          if-no-files-found: error

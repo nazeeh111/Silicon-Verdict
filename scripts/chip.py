@@ -75,7 +75,13 @@ def mapping(selection):
 
 
 def chip(selection):
-    lanes = mapping(selection)
+    return banks(mapping(selection), lambda tag: render(*tag.split("_"),name="sv_"+tag))
+
+
+def banks(lanes, emit):
+    """Only checkout-owned identifiers may appear in the bank and instance names."""
+    if len(lanes)!=16 or lanes[:2]!=["echo","xor"] or lanes[-2:]!=["xor","counter"]:
+        raise ValueError("incompatible lane map")
     sections = [HEAD]
     for k, tag in enumerate(lanes[:-1]):
         sections.append(f"""    sv_bank_{tag} lane_{k} (
@@ -112,7 +118,7 @@ module sv_bank_{tag}(
             sections.append(f"    sv_{tag} target(a_q, b_q, comb);")
         sections.append("endmodule")
         if tag not in ("echo","xor"):
-            sections.append(render(*tag.split("_"),name="sv_"+tag))
+            sections.append(emit(tag))
     sections.append("`default_nettype wire\n")
     return "\n".join(sections)
 

@@ -59,3 +59,7 @@ The practice result exercises the same compiler, solver, fixed pins, direct base
 For a public score, freeze the accepted files in Git before routing. Choose at most one version of a specific creator–model–task submission per stage. If a later correction is present, pass the eligible filenames explicitly after `--accepted` and record the exclusion reasons. The scoring group is creator and version. Verify authorship, duplicates and entry eligibility by review before publishing. An identifier alone cannot establish identity.
 
 The runner reports candidate and direct period errors separately. It uses candidate error for the tie break, only common strictly resolved tasks for ranking and all available decisions for coverage and regret. A resolved median with inconsistent seed signs keeps its score and a stability flag. The route track never assigns a score to physical or extracted forecasts. Their identifiers appear as postponed. An instrument result must pass a separate qualification and uncertainty review.
+
+## Build a paired test vehicle
+
+[Rehearse a draw and compile the chip](vehicle.md) from data-only submissions. Each task gets two copies each of Direct, a conventional control and the selected graph. This rehearsal is separate from scoring and from permission to fabricate.
