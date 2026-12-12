@@ -23,6 +23,7 @@ EXERCISE = ".github/workflows/exercise.yml"
 PAIRED = ".github/workflows/paired.yml"
 TOGGLE = ".github/workflows/stimulus.yml"
 ACCUMULATOR = ".github/workflows/accumulator-study.yml"
+CELL_AUDIT = ".github/workflows/accumulator-devices.yml"
 CROSSMAP = ".github/workflows/crossmap.yml"
 CONTROLCASE = ".github/workflows/controlcase.yml"
 DEVICES = ".github/workflows/devices.yml"
@@ -139,7 +140,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, TOGGLE, ACCUMULATOR, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -167,6 +168,7 @@ def publish(run_id):
                 or run["path"] == DEVICES and a["name"] != "audit-devices-" + run["head_sha"]
                 or run["path"] == BLOCK and a["name"] != "audit-drc-" + run["head_sha"]
                 or run["path"] == CROSSMAP and a["name"] != "audit-crossmap-" + run["head_sha"]
+                or run["path"] == CELL_AUDIT and a["name"] != "audit-accumulator-devices-" + run["head_sha"]
                 or run["path"] == ACCUMULATOR and a["name"] != "audit-accumulator-" + run["head_sha"]
                 or run["path"] == TOGGLE and a["name"] != "audit-toggle-" + run["head_sha"]
                 or run["path"] == PAIRED and a["name"] != "audit-paired-" + run["head_sha"]
@@ -193,6 +195,8 @@ def publish(run_id):
             if run["path"] == CROSSMAP and not re.fullmatch(
                     r"audit/((classes|summary|(area|delay)-(paths|measurements|reports-[0-9]{3}))\.json|scores\.csv)", dest):
                 raise ValueError("unexpected common-choice artifact")
+            if run["path"] == CELL_AUDIT and dest not in {"audit/inventory.json","audit/deep.json","audit/drc.json"}:
+                raise ValueError("unexpected one-tile LVS or DRC file")
             if run["path"] == ACCUMULATOR and not re.fullmatch(
                     r"audit/(design|trials|reports|selection|paths)\.json",dest):
                 raise ValueError("unexpected accumulator audit file")
@@ -214,6 +218,8 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
+    if run["path"] == CELL_AUDIT and len(meta["files"]) != 3:
+        raise ValueError("missing one-tile LVS or DRC result")
     if run["path"] == ACCUMULATOR and len(meta["files"]) != 5:
         raise ValueError("incomplete accumulator study")
     if run["path"] == CONTROLCASE and len(meta["files"]) != 3:

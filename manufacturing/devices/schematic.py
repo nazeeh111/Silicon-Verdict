@@ -172,11 +172,20 @@ def netlist(raw, cells):
                 "supply mismatch",
             )
             expected = set(cells[typ][0])
-            if re.fullmatch(r"clkload\d+", label) and expected - pins.keys() == {"X"}:
-                require(typ.startswith("sg13cmos5l_buf_"), "not a dummy buffer")
-                opens.append(label + "/X")
-                pins["X"] = "__floating_" + label
-                require(pins["X"] not in wires, "floating alias")
+            if re.fullmatch(r"clkload\d+", label) and expected != pins.keys():
+                # A balance load may be a noninverting buffer (X) or an
+                # inverter (Y). Neither open pin may be tied to a neighbor.
+                missing = expected - pins.keys()
+                out = "X" if typ.startswith("sg13cmos5l_buf_") else "Y"
+                require(
+                    re.fullmatch(r"sg13cmos5l_(?:buf|inv)_\d+", typ)
+                    and missing == {out}
+                    and set(pins) == {"A", "VDD", "VSS"},
+                    "not a single-ended dummy clock load",
+                )
+                opens.append(label + "/" + out)
+                pins[out] = "__floating_" + label
+                require(pins[out] not in wires, "floating alias")
             require(pins.keys() == expected, "pin inventory " + label)
             instances[label] = (typ, pins)
     require(
@@ -227,7 +236,7 @@ def serialize(cells, instances, names, variant):
     return "\n".join(lines).encode(), fault
 
 
-def stage(pnl, gds, spice, cdl, dest):
+def stage(pnl, gds, spice, cdl, dest, *, expected_counts=None):
     require(digest((HERE / "protocol.md").read_bytes()) == PLAN, "protocol changed")
     dest.mkdir(exist_ok=True, parents=True)
     cells = schematic_library(spice, cdl)
@@ -238,10 +247,19 @@ def stage(pnl, gds, spice, cdl, dest):
     for name, n in types.items():
         defs.update(cells[name][1])
         placed.update({k: v * n for k, v in cells[name][1].items()})
-    require(
-        placed["sg13_lv_nmos"] > 10000 and placed["sg13_lv_pmos"] > 10000,
-        "too few MOS devices",
-    )
+    if expected_counts is None:
+        require(
+            placed["sg13_lv_nmos"] > 10000 and placed["sg13_lv_pmos"] > 10000,
+            "too few MOS devices",
+        )
+    else:
+        # Smaller projects bind the two counts to their source inventories.
+        require(
+            set(expected_counts) == {"sg13_lv_nmos", "sg13_lv_pmos"}
+            and all(type(q) is int and q > 0 for q in expected_counts.values())
+            and dict(placed) == expected_counts,
+            "unexpected device inventory",
+        )
     inventory = {
         "schema": "sv-internal-devices-v1",
         "physical": False,

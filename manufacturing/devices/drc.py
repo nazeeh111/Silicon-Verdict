@@ -59,11 +59,21 @@ def inventory(raw):
     }
 
 
-def record(label, pdk, fetch):
+def record(label, pdk, fetch, *, delivered=None):
     top = OUT / label
     top.mkdir(parents=True, exist_ok=False)
-    source = binding(label)[1]
-    gds = verify()[0][1][GDS] if label == "sv1" else original(label, fetch)[GDS]
+    if delivered is None:
+        source = binding(label)[1]
+        gds = verify()[0][1][GDS] if label == "sv1" else original(label, fetch)[GDS]
+    else:
+        source, gds = delivered
+        require(
+            label == "accumulator_" + source["stage"]
+            and source["tiles"] == "1x1"
+            and source["physical"] is source["approved_for_submission"] is False
+            and source["process"]["PDK_VERSION"] == REV,
+            "unexpected one-tile record",
+        )
     require(digest(gds) == source["gds_sha256"], "GDS changed")
     path = top / "original.gds"
     path.write_bytes(gds)
