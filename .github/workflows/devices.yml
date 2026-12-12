@@ -1,12 +1,24 @@
 name: SG13CMOS5L device comparison
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: IHP extraction hierarchy
+        type: choice
+        options: [deep, flat]
+        default: deep
+      design:
+        description: Existing implementations to check
+        type: choice
+        options: [sv1, all, counter_two, dual, toggle_area, toggle_delay, practice, plain, ring, phase_two, phase_four_area, phase_four]
+        default: sv1
 permissions:
   contents: read
 jobs:
   compare:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -43,13 +55,16 @@ jobs:
           build/db-reader/bin/python -m pip install --only-binary=:all: klayout==0.30.14
           klayout -b -v
       - name: Compare actual device shapes with the independent schematic
+        env:
+          HIERARCHY: ${{ inputs.mode }}
+          DESIGN: ${{ inputs.design }}
         run: |
-          build/db-reader/bin/python -u -m manufacturing.devices.run
+          build/db-reader/bin/python -u -m manufacturing.devices.run --fetch --mode "$HIERARCHY" --design "$DESIGN"
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: audit-devices-${{ github.sha }}
-          path: build/devices/cdl/sv1/*.json
+          path: build/devices/cdl/*/*.json
           if-no-files-found: warn
           retention-days: 7

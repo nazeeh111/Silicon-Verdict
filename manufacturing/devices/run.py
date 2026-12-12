@@ -10,6 +10,7 @@ from pathlib import Path
 from manufacturing.records import REV, TOP, digest, formatted, require
 
 from .schematic import BASE, FAULTS, sv1
+from .sources import MODELS, prepare
 
 DECK = "0d91cb6e4c4aba974ffb07175614c183faab1cb8c6b7fab483e38d3cfcb5df5c"
 TOOL = "0.30.14"
@@ -158,10 +159,30 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--pdk", type=Path, default=DEFAULT)
     p.add_argument("--mode", choices=("deep", "flat"), default="deep")
+    p.add_argument("--design", choices=("all", *MODELS), default="sv1")
+    p.add_argument(
+        "--fetch", action="store_true", help="obtain routed files by immutable commit"
+    )
     opts = p.parse_args()
     deck, lib = setup(opts.pdk)
-    inventory = sv1(lib)
-    directory = (BASE / "sv1").resolve()
+    failed = []
+    for label in MODELS if opts.design == "all" else (opts.design,):
+        try:
+            print("Design", label, flush=True)
+            inventory = (
+                sv1(lib)
+                if label == opts.design == "sv1"
+                else prepare(label, lib, opts.fetch)
+            )
+            one(label, inventory, deck, opts.mode)
+        except (ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            failed.append(label)
+            print("FAILED", label, exc, flush=True)
+    require(not failed, "unverified designs " + repr(failed))
+
+
+def one(label, inventory, deck, mode):
+    directory = (BASE / label).resolve()
     print(
         "Schematic",
         inventory["devices_with_multiplicity"],
@@ -171,21 +192,21 @@ def main():
         "deck": DECK,
         "tool": TOOL,
         "pdk": REV,
-        "mode": opts.mode,
+        "mode": mode,
         "authorized": False,
         "physical": False,
         "inventory_sha256": digest(formatted(inventory)),
         "results": {},
     }
     for v in FAULTS:
-        r = compare(deck, directory, opts.mode, v)
+        r = compare(deck, directory, mode, v)
         out["results"][v] = r
         if v == "reference" and not r["match"]:
             print(
                 "Stock comparison failed. No negative control can establish sensitivity."
             )
             break
-    dest = directory / (opts.mode + ".json")
+    dest = directory / (mode + ".json")
     dest.write_bytes(formatted(out))
     print("Receipt", dest.name, digest(dest.read_bytes()), flush=True)
     require(

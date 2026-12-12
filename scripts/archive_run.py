@@ -173,7 +173,7 @@ def publish(run_id):
         count = 0
         for dest, content in collect(a, kit):
             if run["path"] == DEVICES and not re.fullmatch(
-                    r"audit/(?:(?:sv1|counter_two|dual|toggle_area|toggle_delay)/)?(?:inventory|deep|flat)\.json", dest):
+                    r"audit/(?:(?:sv1|counter_two|dual|toggle_area|toggle_delay|practice|plain|ring|phase_two|phase_four_area|phase_four)/)?(?:inventory|deep|flat)\.json", dest):
                 raise ValueError("unexpected device report")
             if run["path"] == CONTROLCASE and dest not in {
                     "audit/references.json", "audit/scores.csv", "audit/summary.json"}:
