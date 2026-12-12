@@ -2,6 +2,17 @@
 
 These are original experiments with a fixed pilot macro. **The submission gate is closed.** The generated streams are engineering studies. They have no foundry release, shuttle approval or measured calibration. Do not send them to fabrication. Final predictions must use the actual, separately approved hardening result and physical interface.
 
+## Exhaustive simulation of the mapping
+
+The [whole-macro record](results/macro.json) covers the exact pre-placement netlist restored from both layout receipts. It has 2,139 cells, including 392 flops. The [clean Linux run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/48947591392) completed 65,556 trials and 3,605,580 checks with the supplied primitive models and no propagation delays. It also recorded the physical cell footprint and register partitions. Keep this engineering graph separate from [the independently hardened shuttle](routed.md).
+
+After the library fetch, run the following to verify the full record.
+
+```sh
+python3 characterization/macro.py --frozen --exhaustive
+cmp characterization/results/macro.json build/sg13/cmos5l/audit.json
+```
+
 ## Reproduction
 
 The [tool and mapping instructions](README.md) describe dependencies. A full physical replay also requires the KLayout Python module (0.30.14 used here). Install it in an isolated virtual environment. Use the same Python throughout and put the OSS CAD Suite tools on PATH.

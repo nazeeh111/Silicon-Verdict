@@ -8,10 +8,9 @@ import pty
 import select
 import subprocess
 import sys
-import tempfile
 import unittest
+import uuid
 from contextlib import redirect_stdout
-from pathlib import Path
 from unittest.mock import patch
 
 import demo
@@ -21,9 +20,8 @@ import workload as w
 class WorkloadTest(unittest.TestCase):
     def setUp(self):
         w.OUT.mkdir(parents=True, exist_ok=True)
-        tmp = tempfile.TemporaryDirectory(dir=w.OUT)
-        self.addCleanup(tmp.cleanup)
-        self.path = Path(tmp.name) / "test.jsonl"
+        self.path = w.OUT / f"virtual-only-{uuid.uuid4().hex}.jsonl"
+        self.addCleanup(self.path.unlink, missing_ok=True)
         self.rows = [json.loads(line) for line in w.RECORD.read_text().splitlines()]
 
     def fail_check(self, reason, source="fpga_simulation"):
