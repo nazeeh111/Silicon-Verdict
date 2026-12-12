@@ -14,7 +14,7 @@ import subprocess
 import zipfile
 
 REPO = "nazeeh111/Silicon-Verdict"
-BUILD = ".github/workflows/gds.yaml"
+BUILD = {".github/workflows/gds.yaml", ".github/workflows/phase.yaml"}
 AUDIT = ".github/workflows/reproduce.yml"
 CHIP = "tt_um_silicon_verdict"
 LIMIT = 64 * 1024 * 1024
@@ -102,7 +102,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in {BUILD, AUDIT} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     meta = {k: run[k] for k in ("html_url", "head_sha", "path", "run_attempt", "conclusion",
@@ -119,7 +119,7 @@ def publish(run_id):
     for a in json.loads(api(base + "/artifacts"))["artifacts"]:
         if a["workflow_run"]["head_sha"] != run["head_sha"]:
             raise ValueError("wrong commit")
-        if (run["path"] == BUILD and a["name"] not in {
+        if (run["path"] in BUILD and a["name"] not in {
                 "tt_submission", "GDS_logs", "gds_render", "precheck_reports", "gatelevel_test_results"}
                 or run["path"] == AUDIT and not re.fullmatch(
                     r"audit-[a-z-]+-" + run["head_sha"], a["name"])):
@@ -134,7 +134,7 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
-    if not meta["files"] or (run["path"] == BUILD and "submission/" + CHIP + ".gds" not in meta["files"]):
+    if not meta["files"] or (run["path"] in BUILD and "submission/" + CHIP + ".gds" not in meta["files"]):
         raise ValueError("required artifacts absent")
     insert("manifest.json", (json.dumps(meta, indent=2, sort_keys=True) + "\n").encode())
     insert("README.md", ("# Silicon Verdict build record\n\n[Original workflow](" +
