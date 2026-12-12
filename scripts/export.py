@@ -34,6 +34,11 @@ def bundle():
     if (D/"transfer/summary.json").exists():
         result["transfer"]={"summary":read_json(D/"transfer/summary.json"),
                             "regret":rows(D/"transfer/regret.csv")}
+    rec=ROOT/"manufacturing/comparison"
+    result["matrix"]=read_json(rec/"sensitivity.json")
+    result["contrasts"]=rows(rec/"contrasts.csv")
+    result["library"]=rows(ROOT/"characterization/results/corners.csv")
+    result["macro"]=read_json(ROOT/"manufacturing/sv1/reproduction.json")
     return "window.SV="+json.dumps(result,separators=(",",":"),ensure_ascii=True,allow_nan=False)+";\n"
 
 

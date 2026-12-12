@@ -18,14 +18,14 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg']){
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
    }
    const response=await page.goto(origin);
    assert.equal(response.status(),200);
-   console.log('Verified public landing page and five files against',process.env.GITHUB_SHA);
+   console.log('Verified public landing page and ten files against',process.env.GITHUB_SHA);
   }else{
    await page.goto(pathToFileURL(resolve('docs/index.html')).href);
   }
@@ -62,6 +62,37 @@ const assert=require('node:assert/strict');
   await page.locator('#sv2rule').selectOption('guarded');
   assert.match(await page.locator('#sv2stats').textContent(),/0\.32/);
   await page.locator('[data-policy="direct"]').click();
+  await page.locator('[data-tab="layouts"]').click();
+  await page.locator('#windows').waitFor();
+  assert.equal(await page.locator('.copy-row').count(),8);
+  assert.equal(await page.locator('#libRows tr').count(),7);
+  await screen('layouts');
+  await page.locator('#macro').selectOption('counter_two');
+  await page.locator('#operation').selectOption('held');
+  await page.locator('#window').fill('0');
+  await page.locator('#point').selectOption('ss');
+  await page.reload();
+  assert.equal(await page.locator('#operation').inputValue(),'held');
+  assert.equal(await page.locator('#point').inputValue(),'ss');
+  await page.locator('#macro').selectOption('phase_four');
+  await page.locator('#operation').selectOption('select');
+  assert.match(await page.locator('#screening-note').textContent(),/fanout/);
+  assert.equal(await page.locator('#qualified').textContent(),'0 / 4');
+  await page.locator('#macro').selectOption('phase_two');
+  await page.locator('#point').selectOption('tt');
+  await page.locator('#window').fill('25');
+  await page.locator('#libTask').selectOption('sub');
+  await page.locator('#mapper').selectOption('fast');
+  await page.locator('#libCorner').selectOption('ff');
+  await page.locator('#loadFF').selectOption('3');
+  const [cases]=await Promise.all([page.waitForEvent('download'),page.locator('#exportLib').click()]);
+  await cases.saveAs(resolve(folder,'mapped.csv'));
+  assert.equal(readFileSync(resolve(folder,'mapped.csv'),'utf8').trim().split('\\n').length,673);
+  await size(390,860);
+  await screen('layouts-phone');
+  await size(320,860);
+  await screen('layouts-small');
+  await size(1440,1000);
   await page.locator('[data-tab="chip"]').click();
   await page.locator('.lane').first().waitFor();
   assert.equal(await page.locator('.lane b').nth(8).textContent(),'82');
@@ -69,6 +100,13 @@ const assert=require('node:assert/strict');
   assert.equal(await page.locator('.lane b').nth(8).textContent(),'7F');
   await page.locator('#capture').click();
   await screen('chip');
+  await page.locator('a[href="paths/index.html"]').first().click();
+  await page.locator('#comparison button').first().waitFor();
+  await screen('paths');
+  await page.locator('#corner').selectOption('ss');
+  await page.locator('#function').selectOption('add');
+  await page.locator('#comparison button').first().click();
+  await page.locator('.wordmark').click();
   await page.locator('#operand1').fill('580');
   assert.equal(await page.locator('.lane').count(),0);
   await page.locator('[data-tab="join"]').click();

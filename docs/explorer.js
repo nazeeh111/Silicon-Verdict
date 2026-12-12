@@ -8,7 +8,7 @@ for(const {task,method,field,linux_ps} of D.hosts.period_changes){
  byHost.linux[task][method][field]=linux_ps;
 }
 const $ = id => document.getElementById(id);
-const views = ["rankings","holdout","chip","join"];
+const views = ["rankings","holdout","chip","join","layouts"];
 const captions={direct:"Direct",ripple:"Ripple",prefix:"Prefix",select:"Select",skew:"Skew",compress:"Compress",split:"Split"};
 const sources={model:"Model proposal",textbook:"Textbook",synthesis:"Synthesis"};
 const labels = {ticks:"Unit delay",depth:"Mapped depth",route_ps:"FPGA route",lut:"LUTs",carry:"Carry cells",gates:"Gates"};
@@ -39,6 +39,7 @@ function restore(){
  if(m==="main")return;
  host=h==="linux"?"linux":"macos";
  mode=views.includes(m)?m:"rankings";
+ if(mode==="layouts")readLayoutState([t,a,b,l]);
  if(Object.hasOwn(D.tasks,t))task=t;
  if(D.methods.includes(a)&&D.methods.includes(b)&&a!==b){ref=a;alt=b;}
  if(["ticks","depth"].includes(l))lens=l;
@@ -61,8 +62,8 @@ function render(){
   if(a.dataset.tab===mode)a.setAttribute("aria-current","page");
   else a.removeAttribute("aria-current");
  });
- $("breadcrumb").textContent={rankings:"SV1  /  Arithmetic and DSP",holdout:"SV1 + SV2  /  Predictions",chip:"SV1  /  Measurement design",join:"SV Open 01  /  Submissions"}[mode];
- ({rankings,holdout,chip,join})[mode]();
+ $("breadcrumb").textContent={rankings:"SV1  /  Arithmetic and DSP",holdout:"SV1 + SV2  /  Predictions",chip:"SV1  /  Measurement design",layouts:"IHP  /  Extracted timing",join:"SV Open 01  /  Submissions"}[mode];
+ ({rankings,holdout,chip,join,layouts})[mode]();
  document.title="Silicon Verdict · "+$("screen").querySelector("h1").textContent;
 }
 function ordered(key){
@@ -250,9 +251,13 @@ function chip(){
  <button id="previous">Prime</button><button class="primary" id="capture">Capture</button><button id="reverse">Reverse</button></div>
  <p id="event" role="status"></p>
  <div id="lanes" class="lanegrid"></div>
- <p class="help">Values in hex. The launch and capture clocks are followed by stopped-clock readback. Identical logic in the same lane group provides a replication check. Physical location remains a separate question.</p>
+ <p class="help">Values in hex. The launch and capture clocks are followed by stopped-clock readback. Repeated source designs let us test whether the ranking survives a change of location and synthesis context.</p>
  <section class="section"><div class="lineup"><h2>FPGA wrapper simulation · lane 8</h2><button id="trace" class="action">Export trace</button></div>${wave()}
  <p>The trace above is a saved RTL simulation. The first filter value is 0x11 and the captured byte is 0x45. A fixed-clock UART bridge replays the transaction for each lane. There is no board readout in this trace.</p></section>
+ <section class="section"><div class="lineup"><h2>From RTL to a routed layout</h2><a href="#layouts/reference/reg/tt/25">Compare ASIC timing →</a></div>
+ <div class="metricstrip">${metric("Setup slack",D.macro.builds[0].setup_slack_ns.toFixed(3)+" ns","20 ns macro constraint")+metric("Hold slack",Math.round(1000*D.macro.builds[0].hold_slack_ns)+" ps","Worst of three library corners")+metric("Rebuilt outputs",D.macro.exact_files+" / "+D.macro.total_files,"Byte-identical files")}</div>
+ <p>The other 16 records match after accounting for dates, run metadata and tool runtimes. Magic and the separate KLayout precheck reported no geometry violations. Netgen found a unique macro-level match with standard cells treated as black boxes.</p>
+ <p class="gap"><a href="${repo}/tree/main/manufacturing">Archive and limits ↗</a> · <a href="${repo}/blob/main/characterization/results/forecast.json">Engineering forecasts ↗</a></p></section>
  <section class="section"><h2>Evidence limits</h2><p>SV1 has a direct two-edge design and a separate experimental select-to-capture variant. Each has its own timing endpoint. No manufactured device has been measured. A result outside the qualified sweep range stays censored.</p>
  <div class="gap"><a class="action" href="${repo}/tree/main/bench">Measurement guide ↗</a> <a class="action" href="${repo}/blob/main/src/project.v">Read RTL ↗</a></div></section>`;
  let picked=1;
@@ -286,8 +291,8 @@ function join(){
  <section><h2>Replicate a result</h2><p>Independently reproduce a timing estimate, test the FPGA design on an authorized board or offer a qualified measurement lab. Report a discrepancy even when a run fails.</p>
  <div class="gap"><a class="action" href="${repo}/issues/new?template=replication.yml">Open a replication issue ↗</a></div></section></div>
  <section class="section"><h2>What happens to an entry?</h2><p>Each eligible graph is checked against all 65,536 input pairs. The implementation track adds a formal proof and three FPGA routes. A future chip draw needs a verified layout, confirmed capacity and explicit fabrication approval.</p>
- <p>The example is ineligible for ranking. Physical evaluation is pending. Only the public standings can establish participation.</p>
- <div class="gap"><a href="${repo}/blob/main/benchmark/standings.csv">View the standings ↗</a></div></section>`;
+ <p>The worked example is ineligible for ranking. No hardware slots are reserved. Physical forecasts remain pending until an eligible measurement is available.</p>
+ <div class="gap"><a href="${repo}/blob/main/benchmark/standings.csv">View the standings ↗</a> · <a href="${repo}/issues/2">Open round ↗</a> · <a href="${repo}/issues/1">Replication call ↗</a></div></section>`;
  $("sample").onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(D.example,null,2)+"\n"],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download="example.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
