@@ -1,4 +1,4 @@
-"""Build the inert research distribution and exercise all five standalone projects.
+"""Build the inert research distribution and exercise all six standalone projects.
 
 Run from a clean checkout. Nothing is uploaded, ordered, programmed or submitted.
 Only freshly generated, locally checked files are passed to the simulation tools.
@@ -24,6 +24,7 @@ FIXED = (
     "paper/silicon-verdict-source.tar.gz",
     "fpga/evidence/silicon-verdict.bin",
     "fpga/probe-evidence/silicon-verdict-probe.bin",
+    "fpga/accumulator-evidence/silicon-verdict-accumulator.bin",
 )
 TESTS = {
     "reference-review": 15180,
@@ -31,6 +32,7 @@ TESTS = {
     "dual-review": 24909,
     "toggle-area-review": 29005,
     "open01-practice": 15180,
+    "accumulator-review": 8320,
 }
 PORTABLE = ("Silicon-Verdict.bundle", "Silicon-Verdict.zip", "public-history.json")
 INDEX = "release.json"
@@ -128,8 +130,11 @@ def kit(path):
         parts = {n: z.read(n) for n in z.namelist()}
     identity = validate(parts)
     original = {
-        "reference-review", "counter_two-review", "dual-review",
-        "toggle-area-review", "open01-practice",
+        "reference-review",
+        "counter_two-review",
+        "dual-review",
+        "toggle-area-review",
+        "open01-practice",
     }
     if path.name in {"silicon-verdict-" + tag + ".zip" for tag in original}:
         if str(ROOT) not in sys.path:
@@ -137,6 +142,12 @@ def kit(path):
         from manufacturing.devices.review import verify_package
 
         verify_package(parts)
+    if path.name == "silicon-verdict-accumulator-review.zip":
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from manufacturing.accumulator import verify_package as verify_feedback
+
+        verify_feedback(parts)
     return parts, identity
 
 
@@ -160,10 +171,31 @@ def exercise(path, expected, work):
                 stderr=subprocess.STDOUT,
             ).returncode
         text = log.read_text()
+        signature = (
+            "PASS trials=260 checks=8320 guards=37"
+            if "accumulator" in path.name
+            else f"PASS trials=276 checks={expected}"
+        )
         require(
-            rc == 0 and f"PASS trials=276 checks={expected}" in text,
+            rc == 0 and signature in text,
             "unexpected HDL result for " + path.name + " in " + str(log),
         )
+        if "accumulator" in path.name:
+            demo = subprocess.check_output(
+                [sys.executable, "-m", "bench.accumulator", "compile", "example.json"],
+                cwd=base / "operator",
+                timeout=120,
+                text=True,
+            )
+            actions = [json.loads(line) for line in demo.splitlines()]
+            require(
+                len(actions) == 40
+                and all(
+                    r["evidence"] == "accumulator_fixture" and r["index"] == i
+                    for i, r in enumerate(actions)
+                ),
+                "controller example mismatch",
+            )
         if "practice" in path.name:
             subprocess.run(
                 [sys.executable, "chip_score.py", "self-test"],
@@ -240,7 +272,7 @@ def package(dest, online, portable):
     dest.mkdir(parents=True, exist_ok=False)
     work = ROOT / "build/distribution-tests" / revision
     work.mkdir(parents=True, exist_ok=True)
-    for label in ("kit", "probe", "contest"):
+    for label in ("kit", "probe", "contest", "accumulator"):
         args = [sys.executable, "-m", "manufacturing." + label, "--out", dest]
         if label == "contest" and online:
             args.append("--fetch")

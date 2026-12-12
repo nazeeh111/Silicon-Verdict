@@ -14,9 +14,11 @@ paper:
 kits:
 	$(PYTHON) -m manufacturing.kit --out build/review
 	$(PYTHON) -m manufacturing.probe --out build/review
+	$(PYTHON) -m manufacturing.accumulator --out build/review
 
 reproduce: test
 	$(PYTHON) test/verify.py --full
 	$(PYTHON) -m bench.rtl
 	$(PYTHON) fpga/build.py
 	$(PYTHON) fpga/probe.py --build
+	$(PYTHON) fpga/accumulator.py --build
