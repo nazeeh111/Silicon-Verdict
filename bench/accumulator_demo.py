@@ -83,7 +83,7 @@ def decode(samples, data):
     return answer
 
 
-def capture(dest, fetch):
+def capture(dest, fetch, *, pattern=script, validate=decode):
     from asic.accumulator.evidence import record
     from asic.accumulator.stage import stage
     from characterization.library import CMOS, verify
@@ -91,7 +91,7 @@ def capture(dest, fetch):
     verify()
     design, net, *_ = record("area", fetch)
     dest.mkdir(parents=True, exist_ok=False)
-    samples, steps = script()
+    samples, steps = pattern()
     bench = TB.replace(
         'end else $display("SVBYTE %d", observed);',
         'end else if (tick == 0) $display("SVBYTE %d", observed);',
@@ -130,7 +130,7 @@ def capture(dest, fetch):
         data = bytes(
             int(x.split()[1]) for x in out.splitlines() if x.startswith("SVBYTE ")
         )
-        decode(samples, data)
+        validate(samples, data)
         frames.append(data)
     require(frames[0] == frames[1], "gate readback differs")
     return dict(

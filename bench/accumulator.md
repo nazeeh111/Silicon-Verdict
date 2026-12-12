@@ -1,5 +1,7 @@
 # Direct input measurement on the one-tile accumulator
 
+A [control-only pilot](scout/) can select one of several predeclared grids without reading post-edge arithmetic data. It has a separate file format, assumptions and repeat-level checks.
+
 **HOLD.** No instrument, FPGA board or device has been tested. This acquisition path is for the [direct-input AREA 0 macro](../asic/accumulator/) after its clock repair. A signed lead is the capture-clock crossing minus the UI0 crossing, referred to identified measurement planes. A smaller required lead is better. The result includes the shared A network, arithmetic, feedback mux, capture setup and clock. It does not give a clock frequency. The two-tile XOR-injection protocol is incompatible.
 
 ## Before running a sweep
