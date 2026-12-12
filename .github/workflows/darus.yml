@@ -11,5 +11,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Check the first public measurement file and describe its schema
-        run: python3 -u external/darus/source.py
+      - name: Reuse only the checked first development file
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: build/darus/dut-5-01
+          key: darus-5866-v1-9729b6856c1f730357a36
+      - name: Identify the acquisition grid without reading responses into the analysis
+        run: python3 -u external/darus/frame.py
