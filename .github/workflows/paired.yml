@@ -1,0 +1,47 @@
+name: Matched stimulus timing and gate replay
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  paired:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install timing dependencies
+        run: |
+          python3 characterization/library.py --fetch
+          bash scripts/ci-toolchain.sh
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get install -y autoconf automake libtool flex libfl-dev bison swig tcl-dev libeigen3-dev libfmt-dev ninja-build libgtest-dev
+      - name: Restore the pinned timing checker
+        id: sta
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: build/timing-tools/bin
+          key: sta-polarity-ubuntu-2404-${{ hashFiles('characterization/build_sta.sh','characterization/exercise/instrument.py') }}
+      - name: Build OpenSTA and CUDD from fixed revisions
+        if: steps.sta.outputs.cache-hit != 'true'
+        run: python3 characterization/exercise/instrument.py
+      - name: Recreate the sealed selections
+        run: |
+          python3 -u -m characterization.paired.search
+          python3 -u -m characterization.paired.search --select
+      - name: Verify controlled paths in the extracted implementation and uncut cell models
+        run: |
+          python3 -u -m characterization.paired.replay --gates --sta build/timing-tools/bin/sta
+          git diff --exit-code
+      - name: Recheck timing summary coverage for all eight earlier layouts
+        run: python3 -u -m manufacturing.coverage --fetch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: audit-paired-${{ github.sha }}
+          path: build/paired/records/
+          retention-days: 7
+          if-no-files-found: error
