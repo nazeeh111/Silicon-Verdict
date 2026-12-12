@@ -44,6 +44,7 @@ SUITES = (
     ("acquisition", "-m unittest discover -s bench -t . -v"),
     ("manufacturing", "-m unittest discover -s manufacturing -t . -v"),
     ("other-chips", "-m unittest discover -s external -v"),
+    ("portable-controls", "scripts/test_portable.py -v"),
     ("cover-controls", "-m unittest characterization.exercise.test_scope -v"),
     ("uart-tests", "fpga/test_workload.py -v"),
 )

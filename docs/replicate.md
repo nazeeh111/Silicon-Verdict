@@ -27,3 +27,25 @@ git diff --exit-code
 The second command adds POSIX virtual serial tests, negative controls for evidence and benchmark entry handling, the exhaustive small cover controls and manufacturing tests. Install Icarus Verilog for the HDL-backed tests. Read the skipped count. The [clean-run workflow](../.github/workflows/checkout.yml) requires zero skips. The gate replay uses bit-parallel Boolean evaluation of the checked-in pre-placement graph. Compare the separate [HDL and library replays](../characterization/physical.md). A paper check matches source files in the compressed submission and checks cited keys against the BBL. It does not compile TeX. [Build the manuscript](../paper/build.py) separately for a visual check.
 
 The 33 directed exchanges are a prefix of the 387-pair run. Four supplement trials also occur in the 11-pair diagnostic. Never add those denominators as independent observations. No verification in this section demonstrates board execution, measured energy, experimental rankings or authorization to manufacture.
+
+## Portable public evidence
+
+To carry the research to a disconnected machine, keep the archive, its index and checksums together. A standard source ZIP includes the software and derived evidence at one revision. The Git bundle additionally preserves the entire public main history and the original data-only workflow branches. No unpublished working files, local tags, other remotes, private observations or tool installations are packaged.
+
+With Git and Python 3.12+, build from the current published revision in a fresh output directory. This reads public GitHub data without issuing a write to GitHub. It can take several minutes. The command stops if local HEAD differs from public main or an approved data reference moves during capture.
+
+```sh
+python3 scripts/portable.py --build build/public-delivery
+cd build/public-delivery
+shasum -a 256 -c SHA256SUMS
+git clone --no-tags Silicon-Verdict.bundle replica
+cd replica
+git bundle verify ../Silicon-Verdict.bundle
+python3 scripts/portable.py --check ../public-history.json
+python3 scripts/replay.py --tests
+git status --porcelain
+```
+
+The four distributable files are `Silicon-Verdict.zip`, `Silicon-Verdict.bundle`, `public-history.json` and `SHA256SUMS`. The temporary bare Git repository stays in the build directory. The index lists each run, originating main commit, manifest digest, conclusion, and artifact file count. Branch counts include failed attempts and separate records of the same run. They are not independent experiment counts. The checker verifies file membership and SHA-256 against the stored manifests without running artifact code. It checks the identified source commit against the captured history. These checks do not verify an instrument, replace external authentication, or confer submission approval. Compare the revision against GitHub before relying on a copy from someone else.
+
+The offline replay needs no PDK. Deeper EDA replays still need the exact toolchain, cell libraries and upstream licenses. Fetch and verify those separately before disconnecting. Never pass this source repository or a study stream to the shuttle as an approved design.
