@@ -157,6 +157,14 @@ def load_campaign(frozen,runs):
     return f,records
 
 
+def usable_intervals(record,blocked):
+    """Require a measured bracket and an eligible status in every API."""
+    status = record["status"]
+    return {k:(record["observed"].get(k)
+               if k not in blocked and status.get(k) == "bracketed" else None)
+            for k in LANES}
+
+
 def evaluate(f,records):
     blocked = screened_lanes(f)
     predictions={"extracted":{int(i):v for i,v in f["periods_ps"].items()}}
@@ -166,11 +174,11 @@ def evaluate(f,records):
         predictions["corrected"]={int(i):v for i,v in f["corrected_ps"].items()}
     by_group=defaultdict(list)
     for r in records:
+        obs=usable_intervals(r,blocked)
         for bank in BANKS:
             t=f["task"][str(bank[0][0])]
             for arm,pair in zip(ARMS[1:],bank[1:]):
                 for name,pred in predictions.items():
-                    obs={k:(None if k in blocked else v) for k,v in r["observed"].items()}
                     score=compare(pred,obs,bank[0],pair)
                     score.update(die_id=r["die_id"],lab=r["lab"],condition=r["condition"],
                                  run_sha256=r["run_sha256"],status_by_lane={
@@ -198,14 +206,15 @@ def train(f,records):
     observations=defaultdict(list)
     blocked = screened_lanes(f)
     for r in records:
+        obs=usable_intervals(r,blocked)
         for bank in BANKS:
             # No imputed endpoints or selective survival of one copy of an implementation.
-            if not all(k not in blocked and good(r["observed"][k]) for pair in bank for k in pair):
+            if not all(good(obs[k]) for pair in bank for k in pair):
                 continue
             for pair in bank:
                 for k in pair:
                     prior=f["periods_ps"][str(k)]
-                    lo,hi=r["observed"][k]
+                    lo,hi=obs[k]
                     observations[r["die_id"]].append((vector(f,k),math.log(lo/prior),math.log(hi/prior)))
     require(len(observations)>=3,"insufficient complete calibration banks")
     n=sum(map(len,observations.values()))

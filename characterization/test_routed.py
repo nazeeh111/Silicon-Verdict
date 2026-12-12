@@ -111,7 +111,20 @@ class Freeze(unittest.TestCase):
                 self.assertEqual(arm["summary"]["regret_count"], 0)
         # Complete banks alone may enter fitting. No training on a blocked replica.
         alternate["role"] = "calibration"
+        # A stale numeric interval never overrides a censored or absent status.
         for row in rows:
+            row["status"][2] = "control_censored"
+        for arm in evaluate(alternate, rows):
+            self.assertIsNone(arm["summary"]["strict_fraction"])
+            self.assertEqual(arm["summary"]["regret_count"], 0)
+        with self.assertRaises(ValueError):
+            train(alternate, rows)
+        for row in rows:
+            del row["status"][2]
+        with self.assertRaises(ValueError):
+            train(alternate, rows)
+        for row in rows:
+            row["status"][2] = "bracketed"
             row["observed"][2] = None
         with self.assertRaises(ValueError):
             train(alternate, rows)

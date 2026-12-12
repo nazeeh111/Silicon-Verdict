@@ -64,7 +64,7 @@ class Paired(unittest.TestCase):
     def test_interval_selector(self):
         a=validate_freeze(design("before","calibration"))
         # These in-memory test values cannot be passed through the archive reader.
-        sample=[dict(die_id=f"d{i}",condition="fixture",lab="test",status={},run_sha256=str(i),
+        sample=[dict(die_id=f"d{i}",condition="fixture",lab="test",status={k:"bracketed" for k in LANES},run_sha256=str(i),
                      observed={k:(2500,2800) for k in LANES}) for i in range(3)]
         model=train(a,sample)
         old=deepcopy(a)

@@ -51,6 +51,23 @@ def make_testbench(raw, net):
         raise ValueError("need both endpoint witnesses in every view and lane")
     # Use the independent, already-tested transaction primitives.
     prefix = (ROOT / "test/tb.sv").read_text().split("  task automatic trial(")[0]
+    # An external address change between launch and capture would violate
+    # the two-edge experiment. Observe the simulated Q pins hierarchically.
+    qpins = {
+        p["Q"].lstrip("\\"): "dut." + n + ".Q" for n, p in pins.items() if "Q" in p
+    }
+    if len(qpins) != 392:
+        raise ValueError("register mapping")
+    prefix += """reg locked = 0;
+wire [7:0] sample_q [0:15];
+always @(uio or ui or rst_n or ena)
+  if (locked && (uio!==8'hd0 || ui!==0 || rst_n!==1 || ena!==1))
+    $fatal(1,"pair bus changed");
+"""
+    for k in range(16):
+        key = "edges" if k == 15 else f"lane_{k}.sampled"
+        bits = ",".join(qpins[f"{key}[{j}]"] for j in range(7, -1, -1))
+        prefix += f"assign sample_q[{k}] = {{{bits}}};\n"
     body = []
     claims = fixed = 0
     for v in vectors:
@@ -62,7 +79,7 @@ def make_testbench(raw, net):
             f"rise(1,{a},0,0); rise(2,{b},0,0); rise(3,{c},0,0); rise(4,{d},0,0);",
             "rise(5,0,1,0); rise(5,0,1,0);",
             f"for(k=0;k<15;k=k+1) check_byte(k,oracle(k,{a},{b}));",
-            "check_byte(15,6); uio=8'hd0; ui=0; #30;",
+            "check_byte(15,6); uio=8'hd0; ui=0; #30; locked=1;",
         ]
         switches = {}
         others = set()
@@ -116,8 +133,11 @@ def make_testbench(raw, net):
                 f"if ((saved[{j}]===1'bx)||(saved[{j}]===1'bz)||({pin}!==saved[{j}])) $fatal(1,\"side {pin}\");"
             )
         body += [
-            f"for(k=0;k<15;k=k+1) check_byte(k,oracle(k,{a},{b}));",
-            "check_byte(15,7); rise(6,0,1,0);",
+            "for(k=0;k<16;k=k+1) begin",
+            "checks=checks+1;",
+            f'if (sample_q[k] !== ((k==15) ? 7 : oracle(k,{a},{b}))) $fatal(1,"intermediate register");',
+            "end",
+            "clk=1; #30; clk=0; #30; locked=0;",
             f"for(k=0;k<15;k=k+1) check_byte(k,oracle(k,{c},{d}));",
             "check_byte(15,8);",
         ]
@@ -139,6 +159,8 @@ def make_testbench(raw, net):
         toggling_pin_checks=claims,
         stable_side_checks=fixed,
         byte_checks=48 * len(vectors),
+        internal_byte_checks=16 * len(vectors),
+        external_byte_checks=32 * len(vectors),
     )
 
 
@@ -181,8 +203,38 @@ def main():
         not in run.stdout.splitlines()
     ):
         raise ValueError("zero-delay witness failed")
+    # Exercise the monitor between pulses, restoring the original command
+    # before capture. This must fail even if the final bytes are all correct.
+    timing = "clk=1; #30; clk=0; #30;"
+    faulty = script.replace(timing, timing + " uio=0; #1; uio=8'hd0; #1;", 1)
+    if faulty == script:
+        raise ValueError("negative test not applied")
+    (FOLDER / "mutant.sv").write_text(faulty)
+    subprocess.run(
+        [
+            "iverilog",
+            "-g2012",
+            "-s",
+            "tb",
+            "-o",
+            "mutant.vvp",
+            lib / "sg13cmos5l_udp.v",
+            lib / "sg13cmos5l_stdcell.v",
+            net,
+            "mutant.sv",
+        ],
+        cwd=FOLDER,
+        check=True,
+        timeout=900,
+    )
+    bad = subprocess.run(
+        ["vvp", "mutant.vvp"], cwd=FOLDER, capture_output=True, text=True, timeout=900
+    )
+    if bad.returncode == 0 or "pair bus changed" not in bad.stdout + bad.stderr:
+        raise ValueError("between-edge address change went undetected")
     result = dict(
         domain="shuttle_settled_logic",
+        between_edge_address_fault="detected",
         hardware=False,
         **counts,
         vectors_sha256=hashlib.sha256(raw).hexdigest(),
