@@ -70,6 +70,12 @@ def exercise(name, record, net, groups, views, signs):
         todo = tasks[lane]
         require(len(todo) == 24, "partial lane")
         cone = data.cone(lane)
+        # Holding the postword fixed is essential to single-bit completeness.
+        # Any input dependence on the old *storage* word would invalidate it.
+        require(
+            not any(q.startswith(("a0[", "b0[")) for q in cone[0]),
+            "capture cone depends on the originally loaded word",
+        )
         foreign = [
             q
             for q in cone[0]
@@ -107,7 +113,7 @@ def exercise(name, record, net, groups, views, signs):
                     "source_bit": bit,
                     "startpoint": path["startpoint"],
                     "endpoint": path["endpoint"],
-                    "required_fs": round((20000 - path["slack"] * 1e12) * 1000),
+                    "required_fs": round(1000 * round(20000 - path["slack"] * 1e12, 3)),
                     "pin_record_sha256": digest_row(path),
                     "edge_bits": edges,
                     "requery": drift,
@@ -117,6 +123,17 @@ def exercise(name, record, net, groups, views, signs):
                     result = inspect_mask(states[i], population(i), desc, samples)
                     for k, v in result.items():
                         line[key + "_" + k] = v
+                if line["limiting"]:
+                    require(
+                        line["required_fs"]
+                        == round(
+                            1000
+                            * record["timing"][c]["held"]["paths_ps"][
+                                f"capture_{lane:02d}"
+                            ]["max"]
+                        ),
+                        "limiter disagrees with the archived rounding convention",
+                    )
                 rows.append(line)
         del states
     rows.sort(key=lambda x: (x["corner"], x["lane"], x["output_bit"]))

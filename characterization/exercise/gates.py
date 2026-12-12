@@ -102,7 +102,7 @@ def bench(net, scenes, ring):
     stats = {
         "vectors": len(scenes),
         "claims": count,
-        "bytes_checked": 48 * len(scenes),
+        "value_checks": 48 * len(scenes),
         "switching_pins": transitions,
         "side_pins": held,
     }
@@ -156,7 +156,7 @@ def execute(label, verilog, net, scenes, ring, check_fault):
         return result
 
     ok = run("check", body)
-    receipt = f"PASS tests={stats['vectors']} checks={stats['bytes_checked']}"
+    receipt = f"PASS tests={stats['vectors']} checks={stats['value_checks']}"
     if ok.returncode != 0 or receipt not in ok.stdout.splitlines():
         raise ValueError(label + " simulation failed " + ok.stdout[-550:])
     if check_fault:

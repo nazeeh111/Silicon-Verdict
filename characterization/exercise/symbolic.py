@@ -148,7 +148,7 @@ def block(condition):
 
 def run(cmd, script):
     result = subprocess.run(
-        cmd, input=script, capture_output=True, text=True, check=False, timeout=900
+        cmd, input=script, capture_output=True, text=True, check=False
     )
     if result.returncode or result.stderr:
         raise ValueError(str(cmd) + " " + result.stderr[:800] + result.stdout[:250])

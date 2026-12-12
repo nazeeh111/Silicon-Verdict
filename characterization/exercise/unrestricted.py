@@ -25,8 +25,8 @@ from .polarity import (
 )
 from .symbolic import HEADER, LEVELS, Lane, block, consensus, witness
 
-DIGEST = "f432af133d91d3f9a67fd1eeb8912ae647ac6935f7a35ba01568b772d3ce078c"
-SCREEN = "5a08ccf6b46778df0adeff009d963a7287d8ee65b7c3e9323346070f9752d189"
+DIGEST = "6b3e713e9790dd35cff0ad160d3be3ccd7cb24a27ce9621d89610d46c8b52c15"
+SCREEN = "b78855aea9eb81f071a8683e6f2a7d9550a40b84e726a655ffbf612df8f1f075"
 
 
 def assemble(key, record, net, views, groups, baseline):

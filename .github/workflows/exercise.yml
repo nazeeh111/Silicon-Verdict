@@ -36,12 +36,13 @@ jobs:
       - name: Enumerate stimuli and verify every selected pin chain on the uncut gates
         run: |
           python3 -u -m characterization.exercise.analyze --simulate
+          python3 -u characterization/exercise/independent.py
           git diff --exit-code
       - name: Cross-check the unrestricted ordered pair search with independent solvers
         run: |
           z3 --version
           yices-smt2 --version
-          python3 -u -m characterization.exercise.unrestricted --write
+          python3 -u -m characterization.exercise.unrestricted
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         with:
