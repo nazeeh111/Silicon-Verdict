@@ -1,6 +1,8 @@
-# Two checks with other researchers’ measurements
+# Three checks with other researchers’ measurements
 
-**These are external records.** Neither project measured a Silicon Verdict design. The results do not enter a project forecast, the competition, or the learner for paired die measurements. They illustrate two different ways to choose the wrong comparison before fabrication.
+**These are external records.** None of these projects measured a Silicon Verdict design. The results do not enter a project forecast, the competition, or the learner for paired die measurements. They illustrate how to test a decision rule and how a readout can mislead it.
+
+**[USB power on other FPGA boards](power.md)** is a separate historical check. It replays 253 pair decisions with complete supplier groups held out. Reproducing the raw calculation needs a pinned external spreadsheet. The two earlier studies below use included data.
 
 Run `python3 external/calibration.py` from the repository root. It uses the standard library, checksums the two included numerical recordings and reproduces [the results](results.json) from the [published analysis plan](https://github.com/nazeeh111/Silicon-Verdict/commit/56f25b214239db5050af358cf7af7d1a07469e07). Run `python3 external/calibration.py --verify-source` with GitHub CLI to verify three original ASICONE files by immutable revision and digest. For an existing download use `--source DIRECTORY`. Neither option executes upstream software.
 
