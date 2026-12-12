@@ -18,14 +18,14 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/trial.js']){
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
    }
    const response=await page.goto(origin);
    assert.equal(response.status(),200);
-   console.log('Verified public landing page and fourteen files against',process.env.GITHUB_SHA);
+   console.log('Verified public landing page and nineteen files against',process.env.GITHUB_SHA);
   }else{
    await page.goto(pathToFileURL(resolve('docs/index.html')).href);
   }
@@ -174,6 +174,29 @@ const assert=require('node:assert/strict');
   assert.match(await page.locator('#verdicts').textContent(),/126.420 ps/);
   assert.equal(await page.locator('#bits .target').count(),4);
   assert.match(await page.locator('#trace').textContent(),/ui_in/);
+  const grids=await page.locator('.sweep').allTextContents();
+  assert.equal(grids.length,3);
+  assert.match(grids[0],/8 levels/);
+  assert.match(grids[1],/Control conflicts/);
+  assert.match(grids[2],/12 levels.*114 events/);
+  const controls=[];
+  for(const row of JSON.parse(readFileSync('characterization/toggle/resolution.json','utf8')).rows){
+    for(const trial of [row.proposed,row.limit,row.beyond].filter(Boolean)){
+      controls.push([trial.corners,trial.radius_ps,trial.delivery_ps,null,trial.grid_ps]);
+    }
+  }
+  for(const row of JSON.parse(readFileSync('characterization/toggle/relative.json','utf8')).rows){
+    controls.push([row.corners,row.model_radius_ps,row.delivery_ps,row.anchor_bound_ps,row.grid_ps]);
+  }
+  const actual=await page.evaluate(rows=>rows.map(([c,r,e,a])=>sweepPlan(c,r,e,a).grid||null),controls);
+  assert.deepEqual(actual,controls.map(v=>v[4]));
+  await page.locator('#anchor').fill('18');
+  assert.match(await page.locator('.sweep').last().textContent(),/Too little room/);
+  await page.locator('#anchor').fill('17');
+  await page.reload();
+  assert.equal(await page.locator('#anchor').inputValue(),'17');
+  assert.match(await page.locator('.sweep').last().textContent(),/12 levels/);
+  await page.locator('#anchor').fill('10');
   await screen('decisions');
   await page.locator('#arm').selectOption('add_search');
   assert.match(await page.locator('#verdicts').textContent(),/Order reversed.*Control also fails/);

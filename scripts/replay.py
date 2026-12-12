@@ -27,6 +27,8 @@ AUDITS = (
     ("frozen", "-m manufacturing.freeze verify"),
     ("matched", "-m characterization.paired.audit"),
     ("toggle", "-m characterization.toggle.audit"),
+    ("absolute-grid", "-m bench.reach"),
+    ("relative-grid", "-m bench.relative"),
     ("toggle-display", "-m characterization.toggle.export --check"),
     ("paths", "-m characterization.exercise.receipts"),
     ("path-display", "characterization/exercise/atlas.py --check"),

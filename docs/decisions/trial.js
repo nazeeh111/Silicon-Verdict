@@ -15,9 +15,11 @@ function read(){
  corner=Object.hasOwn(cornerNames,parts[1])?parts[1]:"tt";
  radius=/^\d{1,3}$/.test(parts[2])&&+parts[2]<=200?+parts[2]:25;
  lane=/^[0-3]$/.test(parts[3])?+parts[3]:0;
+ $("delivered").value=/^\d{1,2}$/.test(parts[4])&&+parts[4]<=80?+parts[4]:10;
+ $("anchor").value=/^\d{1,2}$/.test(parts[5])&&+parts[5]<=50?+parts[5]:10;
 }
 function remember(){
- const hash="#"+[selected,corner,radius,lane].join("/");
+ const hash="#"+[selected,corner,radius,lane,$("delivered").value,$("anchor").value].join("/");
  if(location.hash!==hash)history.replaceState(null,"",hash);
 }
 function word(x){return x.toString(2).padStart(8,"0");}
@@ -69,6 +71,7 @@ function ordering(row,arm,threshold){
  return "Clears screen";
 }
 function verdicts(){
+ drawGrid(corner,radius);
  const threshold=radius*2000;
  const n=Object.keys(DECISIONS.arms).length;
  const count=(stage,metric)=>Object.values(stage.arms).filter(row=>row&&row[metric]>threshold).length;
@@ -124,6 +127,7 @@ $("radius").oninput=e=>{
  $("value").textContent=`±${radius} ps`;
  stageRows(DECISIONS.arms[selected]);verdicts();remember();
 };
+$("delivered").oninput=$("anchor").oninput=()=>{drawGrid(corner,radius);remember()};
 $("export").onclick=download;
 addEventListener("hashchange",()=>{read();render()});
 read();render();
