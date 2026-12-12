@@ -23,6 +23,7 @@ PAIRED = ".github/workflows/paired.yml"
 TOGGLE = ".github/workflows/stimulus.yml"
 CROSSMAP = ".github/workflows/crossmap.yml"
 CONTROLCASE = ".github/workflows/controlcase.yml"
+DEVICES = ".github/workflows/devices.yml"
 PROBE = ".github/workflows/probe.yml"
 TIMING = ".github/workflows/timing.yml"
 CHIP = "tt_um_silicon_verdict"
@@ -133,7 +134,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, TOGGLE, CROSSMAP, CONTROLCASE, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, TOGGLE, CROSSMAP, CONTROLCASE, DEVICES, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -158,6 +159,7 @@ def publish(run_id):
                 or run["path"] == TIMING and a["name"] != "timing-diagnostics"
                 or run["path"] == PROBE and a["name"] != "probe-demo-" + run["head_sha"]
                 or run["path"] == CONTROLCASE and a["name"] != "audit-references-" + run["head_sha"]
+                or run["path"] == DEVICES and a["name"] != "audit-devices-" + run["head_sha"]
                 or run["path"] == CROSSMAP and a["name"] != "audit-crossmap-" + run["head_sha"]
                 or run["path"] == TOGGLE and a["name"] != "audit-toggle-" + run["head_sha"]
                 or run["path"] == PAIRED and a["name"] != "audit-paired-" + run["head_sha"]
@@ -170,6 +172,9 @@ def publish(run_id):
         receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
         count = 0
         for dest, content in collect(a, kit):
+            if run["path"] == DEVICES and not re.fullmatch(
+                    r"audit/(?:(?:sv1|counter_two|dual|toggle_area|toggle_delay)/)?(?:inventory|deep|flat)\.json", dest):
+                raise ValueError("unexpected device report")
             if run["path"] == CONTROLCASE and dest not in {
                     "audit/references.json", "audit/scores.csv", "audit/summary.json"}:
                 raise ValueError("unexpected reference study artifact")
@@ -196,6 +201,12 @@ def publish(run_id):
         meta["artifacts"].append(dict(receipt, selected=count))
     if run["path"] == CONTROLCASE and len(meta["files"]) != 3:
         raise ValueError("incomplete reference study")
+    if run["path"] == DEVICES:
+        dirs = {k.rsplit("/", 1)[0] for k in meta["files"]}
+        if not dirs or any(d+"/inventory.json" not in meta["files"] or
+                           not any(d+"/"+m+".json" in meta["files"] for m in ("deep","flat"))
+                           for d in dirs):
+            raise ValueError("missing device verification results")
     if run["path"] == CROSSMAP:
         want = {"audit/classes.json","audit/summary.json","audit/scores.csv"}
         for m in ("area", "delay"):
