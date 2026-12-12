@@ -132,13 +132,19 @@ def candidates(report, groups):
 def directions(raw_text, paths):
     """Match data pins only. The clock transition is not a data transition."""
     chunks = {}
+    # A combinational gate can also have a fourth input named D. Accept
+    # only the exact capture flop pins from the matching JSON report.
+    eligible = {r["endpoint"] for r in paths}
+    require(len(eligible) == len(paths), "repeated JSON endpoint")
     for block in re.split(r"(?m)^Startpoint:\s*", raw_text)[1:]:
         marks = re.findall(r"(?m)\s(\^|v|r|f|rise|fall)\s+(\w+/\w+)\s", block)
         by_pin = [p for _, p in marks]
-        dest = [p for p in by_pin if p.endswith("/D")]
+        dest = [p for p in by_pin if p in eligible]
         if not dest:
             continue
-        require(len(dest) == 1 and dest[0] not in chunks, "duplicate printed bits")
+        if len(dest) != 1 or dest[0] in chunks:
+            print(block[:4000], dest)
+            raise ValueError("duplicate printed capture")
         chunks[dest[0]] = (marks, block)
     output = []
     for path in paths:
@@ -185,6 +191,7 @@ def capture(sta, label, record, signed):
             (work / key).write_bytes(data)
         proc = subprocess.run(
             [sta.resolve(), "-no_init", "-no_splash", "-exit", "read.tcl"],
+            check=False,
             cwd=work,
             env={**os.environ, "SV_PHASE": "no"},
             stdout=subprocess.PIPE,
