@@ -11,7 +11,7 @@ from manufacturing.devices import schematic as sc
 from manufacturing.devices.sources import GDS, PNL, binding, original
 from manufacturing.records import TOP, digest, formatted, require, tree, verify
 
-from . import refine
+from . import local, refine
 from .audit import audit
 from .compute import HERE, NAMES, ROOT, TARGET, scope
 
@@ -82,7 +82,7 @@ def balance(shapes, target):
     return result
 
 
-def place(exe, layout, name, prior, fine=None):
+def place(exe, layout, name, prior, fine=None, solver=None):
     from klayout import db
 
     top = layout.top_cell()
@@ -100,6 +100,17 @@ def place(exe, layout, name, prior, fine=None):
     require(sum(map(square_area, rect)) == metal, "metal decomposition")
     if name == "M2" and fine is not None:
         chosen, stats = refine.optimize(fine, exe, domain, rect, metal)
+        if solver is not None:
+            chosen, stats = local.improve(
+                solver,
+                prior["design"],
+                rect,
+                domain.right,
+                domain.top,
+                chosen,
+                stats,
+                fine,
+            )
         require(
             stats["total_nm2"] <= prior["upper_nm2"], "exceeds computed upper bound"
         )
@@ -253,7 +264,7 @@ def source(key, fetch):
     return original(key, fetch), binding(key)[1]["run"], None
 
 
-def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None):
+def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
     from klayout import db
 
     require(db.__version__ == run.TOOL, "reader version")
@@ -282,7 +293,7 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None):
     groups = {}
     checks = {}
     for level in LEVELS:
-        groups[level], checks[level] = place(exe, layout, level, expected, fine)
+        groups[level], checks[level] = place(exe, layout, level, expected, fine, solver)
         print(
             key,
             level,
@@ -293,6 +304,8 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None):
         )
     if fine is not None:
         refine.verify_layers(key, checks)
+    if solver is not None:
+        local.verify_set(key, checks)
     data, proof = insert(raw, groups)
     path_new = folder / "layout.gds"
     path_new.write_bytes(data)
@@ -312,6 +325,8 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None):
     }
     if fine is not None:
         facts["refinement"] = digest((HERE / "refinement.md").read_bytes())
+    if solver is not None:
+        facts["local"] = digest((HERE / "local.md").read_bytes())
     if do_tools:
         deck, spice = run.setup(pdk)
         cdl = spice.parents[1] / "cdl/sg13cmos5l_stdcell.cdl"
@@ -363,31 +378,43 @@ def main():
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--geometry-only", action="store_true")
     p.add_argument("--check", action="store_true")
-    p.add_argument("--refine", action="store_true")
+    methods = p.add_mutually_exclusive_group()
+    methods.add_argument("--refine", action="store_true")
+    methods.add_argument("--local", action="store_true")
     args = p.parse_args()
     pdk = args.pdk.resolve()
-    root = BASE / "refined" if args.refine else BASE
+    stage = "local" if args.local else "refined" if args.refine else "diagnostics"
+    root = BASE / stage if stage != "diagnostics" else BASE
     root.mkdir(exist_ok=True, parents=True)
     if not args.geometry_only:
         subprocess.run(["git", "-C", pdk, "diff", "--exit-code", "HEAD"], check=True)
     exe = root / "place"
     compile_placer(exe)
     fine = None
-    if args.refine:
+    solver = None
+    keys = NAMES
+    if args.local or args.refine:
+        keys = local.OPEN if args.local else refine.OPEN
         fine = root / "refine"
         refine.build(fine)
-        require(args.design in ("all", *refine.OPEN), "no refinement needed")
+        require(args.design in ("all", *keys), "outside diagnostic panel")
+    if args.local:
+        solver = root / "solver"
+        local.build(solver)
     targets = audit()
     (root / "receipts").mkdir(exist_ok=True)
     incomplete = []
-    for key in (
-        (refine.OPEN if args.refine else NAMES)
-        if args.design == "all"
-        else [args.design]
-    ):
+    for key in keys if args.design == "all" else [args.design]:
         try:
             record = attempt(
-                key, pdk, args.fetch, exe, targets[key], not args.geometry_only, fine
+                key,
+                pdk,
+                args.fetch,
+                exe,
+                targets[key],
+                not args.geometry_only,
+                fine,
+                solver,
             )
             print(
                 "DIAGNOSTIC",
@@ -400,10 +427,7 @@ def main():
             print("Verified copy", key, digest(summary), flush=True)
             if args.check:
                 require(
-                    summary
-                    == (
-                        HERE / ("refined" if args.refine else "diagnostics") / path.name
-                    ).read_bytes(),
+                    summary == (HERE / stage / path.name).read_bytes(),
                     "different diagnostic",
                 )
         except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:

@@ -11,6 +11,10 @@ on:
         description: Use design all to combine M2 scans on the three unresolved designs
         type: boolean
         default: false
+      local:
+        description: Test moves and splits on the two remaining M2 targets
+        type: boolean
+        default: false
       check:
         description: Require the archived diagnostic outcomes
         type: boolean
@@ -64,10 +68,15 @@ jobs:
         env:
           DESIGN: ${{ inputs.design }}
           REFINE: ${{ inputs.refine }}
+          LOCAL: ${{ inputs.local }}
           CHECK: ${{ inputs.check }}
         run: |
           options=()
           if [ "$REFINE" = true ]; then options+=(--refine); fi
+          if [ "$LOCAL" = true ]; then
+            build/db-reader/bin/python -m manufacturing.density.local_tests
+            options+=(--local)
+          fi
           if [ "$CHECK" = true ]; then options+=(--check); fi
           result=0
           build/db-reader/bin/python -u -m manufacturing.density.place --fetch --design "$DESIGN" "${options[@]}" >build/probe.log 2>&1 || result=$?
