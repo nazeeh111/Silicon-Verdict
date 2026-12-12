@@ -335,6 +335,7 @@ def verify(groups, pins):
     print(
         "PASS", hits, "eligible comparison-bit-word tuples in", classes, "exact classes"
     )
+    return maps
 
 
 if __name__ == "__main__":

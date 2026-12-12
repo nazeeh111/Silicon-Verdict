@@ -42,6 +42,10 @@ jobs:
           flags=()
           if [ "$CHECK" = true ]; then flags+=(--check); fi
           python3 -u -m characterization.controlcase.run --fetch --sta build/timing-tools/bin/sta --jobs 3 "${flags[@]}"
+          if [ "$CHECK" = true ]; then
+            python3 -m characterization.controlcase.audit --fetch --gates
+            python3 -m unittest characterization.controlcase.test_controlcase -v
+          fi
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: always()
