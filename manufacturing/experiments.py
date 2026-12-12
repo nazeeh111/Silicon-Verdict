@@ -116,13 +116,18 @@ def validate(label, fetch):
     return stats,net,archive[f"submission/{TOP}.nom.spef"],sdc,groups
 
 
-def endpoints(folder, tag, groups):
+def endpoints(folder, tag, groups, select_targets=None):
     # Source clock to destination setup. Slack is in seconds in the JSON output.
     # For a primary input remove the 4 ns external arrival allowance. At hold,
     # positive Δ means the select signal can precede the edge by that amount.
     roles = {}
     details = {}
     expected = {k+"/D" for k,g in groups.items() if tag=="reg" or g.startswith("capture_")}
+    if tag == "select" and select_targets is not None:
+        # Some experiments perturb only A[0]. The echo and XOR results
+        # then change on bit zero alone. All perturbable pins are required.
+        require(len(select_targets)==99 and select_targets <= expected, "invalid single-bit coverage")
+        expected=select_targets
     for kind in ("max","min"):
         records = json.loads((folder/f"{tag}_{kind}.json").read_bytes())["checks"]
         seen=set()
@@ -170,7 +175,7 @@ def endpoints(folder, tag, groups):
                 possible_veto=veto, comparisons=signs, endpoint="select_lead" if tag=="select" else "register_period")
 
 
-def timing(sta,label,corner,net,spef,sdc,groups,force_held=False):
+def timing(sta,label,corner,net,spef,sdc,groups,force_held=False,select_targets=None):
     folder = OUT/label/corner
     folder.mkdir(exist_ok=True,parents=True)
     for name,raw in [("chip.v",net.encode()),("chip.spef",spef),("chip.sdc",sdc)]:
@@ -202,7 +207,7 @@ def timing(sta,label,corner,net,spef,sdc,groups,force_held=False):
     mode = "select" if phase else "held"
     result = dict(corner=corner, library_sha256=digest(lib.read_bytes()), dummy_outputs=missing, fanout_report=violations,
                   reg=endpoints(folder,"reg",groups))
-    result[mode] = endpoints(folder,mode,groups)
+    result[mode] = endpoints(folder,mode,groups,select_targets)
     if phase:
         # The first process sets constant 0xff for input setup. The second
         # starts from a pristine constraint state and holds 0xd0 for the pair.

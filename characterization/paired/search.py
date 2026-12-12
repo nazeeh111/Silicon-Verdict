@@ -111,9 +111,9 @@ def lead(t, r, capture):
                 capture_clock_ps=clock, logic_stages=len(r.hops))
 
 
-def trace(net, cone, lane, bit, select=False):
+def trace(net, cone, lane, bit, select=False, stimulus=None):
     """Return disjoint launch masks indexed by pin-level switching route."""
-    pop = Select(bit) if select else population(bit)
+    pop = stimulus if stimulus is not None else (Select(bit) if select else population(bit))
     values = net.evaluate(lane, cone, pop)
     leaves, order, results = cone
     paths = defaultdict(list)

@@ -14,7 +14,7 @@ from .records import TOP, digest, require
 DFF = re.compile(r"\bsg13cmos5l_dfrbpq_1\s+(\w+)\s*\(([^;]+)\);")
 
 
-def state_map(text, ring):
+def state_map(text, ring, toggle=False):
     names = ["a0", "b0", "a1", "b1"]
     names.extend(["monitor.lo", "monitor.hi"] if ring else ["edges"])
     for i in range(15):
@@ -29,6 +29,10 @@ def state_map(text, ring):
         p = dict(re.findall(r"\.(\w+)\(([^()]*)\)",block))
         require(set(p)=={"CLK","RESET_B","D","Q"} and inst not in pins, "register format or duplicate")
         q = p["Q"].strip().lstrip("\\")
+        if toggle and re.fullmatch(r"lane_([0-9]|1[0-4])\.a_d\[[1-7]\]", q):
+            # A[7:1] are wires from the launch FF into the candidate.
+            # Only the logical lookup is canonicalized. The cut uses p["Q"].
+            q = q.replace(".a_d[", ".a_q[")
         if ring:
             # The top bit of each decoded nibble is the last ring flop itself.
             q = {"edges[3]":"monitor.lo[7]","edges[7]":"monitor.hi[7]"}.get(q,q)
@@ -45,7 +49,7 @@ def state_map(text, ring):
 
 
 def harness(text, ring=False, phase=False):
-    names, pins, labels = state_map(text, ring)
+    names, pins, labels = state_map(text, ring, phase=="toggle")
     n = len(pins)
 
     def cut(cell):
