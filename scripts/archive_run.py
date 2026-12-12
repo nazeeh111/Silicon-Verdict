@@ -15,7 +15,7 @@ import zipfile
 
 REPO = "nazeeh111/Silicon-Verdict"
 BUILD = {".github/workflows/gds.yaml", ".github/workflows/phase.yaml",
-         ".github/workflows/counter.yaml"}
+         ".github/workflows/counter.yaml", ".github/workflows/matrix.yaml"}
 AUDIT = ".github/workflows/reproduce.yml"
 TIMING = ".github/workflows/timing.yml"
 CHIP = "tt_um_silicon_verdict"
