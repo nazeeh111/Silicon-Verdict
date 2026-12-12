@@ -82,7 +82,7 @@ def record(label, pdk, fetch):
         "deep",
         "--antenna",
         "--density_thr",
-        "2",
+        "1",
         "--mp",
         "1",
         "--run_dir",
@@ -112,7 +112,19 @@ def record(label, pdk, fetch):
         ):
             print(line[:520], flush=True)
     if "KLayout DRC Check" not in log:
-        print(log[-2100:], flush=True)
+        # Report the first low-level failure as well as the Python wrapper.
+        print(log[log.rfind("Minimum DRC enabled:") :][:1300], flush=True)
+        for k, line in enumerate(log.splitlines()):
+            if any(
+                t in line.lower()
+                for t in ("segmentation", "signal", "error:", "assertion", "fatal")
+            ):
+                print(
+                    "\n".join(log.splitlines()[max(0, k - 6) : k + 12])[:2600],
+                    flush=True,
+                )
+                break
+        print(log[-2300:], flush=True)
     require(
         proc.returncode in (0, 1)
         and "Total DRC Run time:" in log
@@ -174,8 +186,14 @@ def main():
     )
     receipts = OUT / "records"
     receipts.mkdir(parents=True, exist_ok=True)
+    incomplete = []
     for label in MODELS if a.design == "all" else (a.design,):
-        result = record(label, pdk, a.fetch)
+        try:
+            result = record(label, pdk, a.fetch)
+        except (ValueError, subprocess.SubprocessError) as problem:
+            incomplete.append(label)
+            print("NO RESULT", label, str(problem), flush=True)
+            continue
         filename = label + ".json"
         raw = formatted(result)
         print(
@@ -194,6 +212,7 @@ def main():
             require(
                 (HERE / "drc" / filename).read_bytes() == raw, "review result changed"
             )
+    require(not incomplete, "incomplete checks " + str(incomplete))
     print("Audit completed. Inspect marker counts. All designs remain HOLD.")
 
 
