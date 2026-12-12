@@ -56,15 +56,15 @@ def compare_db(path):
     counts = {k: Counter() for k in ("circuit", "net", "pin", "subcircuit", "device")}
     circuits = {}
     for pair in x.each_circuit_pair():
-        c = pair.first or pair.second
+        c = pair.first() or pair.second()
         name = c.name
-        status = str(pair.status)
+        status = str(pair.status())
         counts["circuit"][status] += 1
         require(name not in circuits, "duplicate circuit")
         counts_here = {}
         for what in ("net", "pin", "subcircuit", "device"):
             by_status = Counter(
-                str(p.status) for p in getattr(x, "each_" + what + "_pair")(c)
+                str(p.status()) for p in getattr(x, "each_" + what + "_pair")(c)
             )
             counts[what].update(by_status)
             counts_here[what] = dict(by_status)
