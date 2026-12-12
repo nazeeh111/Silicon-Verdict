@@ -146,7 +146,7 @@ def probe(rc, raw, dest, top, inspect=False):
     )
     if inspect:
         print("Sample EXT", ext[:15], "SPICE", spice[:14], flush=True)
-    return {
+    summary = {
         "gds": digest(raw),
         "capacitors": len(caps),
         "spice_cap_sha256": digest(formatted(caps)),
@@ -160,6 +160,13 @@ def probe(rc, raw, dest, top, inspect=False):
             for s in log.splitlines()
         ),
     }
+
+    if top != "fixture":
+        values = sorted(x.split()[2] for x in caps)
+        summary["values_sha256"] = digest(formatted(values))
+        summary["sample_values"] = values[:2] + values[-2:]
+        (dest / "capacitors.json").write_bytes(formatted(caps))
+    return summary
 
 
 def run(rc):

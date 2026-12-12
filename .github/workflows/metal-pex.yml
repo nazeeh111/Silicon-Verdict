@@ -35,7 +35,7 @@ jobs:
       - name: Build pinned layout extractor
         run: |
           sudo apt-get -o Acquire::Retries=3 update -q
-          sudo apt-get install --no-install-recommends -y build-essential m4 tcsh tcl-dev tk-dev libcairo2-dev libx11-dev libxext-dev libxrender-dev libglu1-mesa-dev libncurses-dev zlib1g-dev
+          sudo apt-get install --no-install-recommends -y build-essential m4 tcsh tcl-dev tk-dev libcairo2-dev libx11-dev libxext-dev libxrender-dev libglu1-mesa-dev libncurses-dev zlib1g-dev python3-venv
           cd build/tool
           test "$(cat VERSION)" = 8.3.715
           ./configure --prefix="$GITHUB_WORKSPACE/build/local" --with-tcl --without-opengl
@@ -44,17 +44,28 @@ jobs:
           test -x "$GITHUB_WORKSPACE/build/local/bin/magic"
           echo "$GITHUB_WORKSPACE/build/local/bin" >> "$GITHUB_PATH"
       - name: Measure bare, filler and conductor controls
+        run: |
+          python3 -u -m manufacturing.extraction.probe --check
+      - name: Regenerate the three committed diagnostics and extract matched controls
         env:
           CHECK: ${{ inputs.check }}
         run: |
           args=()
           if [ "$CHECK" = true ]; then args+=(--check); fi
-          python3 -u -m manufacturing.extraction.probe "${args[@]}"
+          python3 -m venv build/reader
+          build/reader/bin/python -m pip install --only-binary=:all: klayout==0.30.14
+          build/reader/bin/python -u -m manufacturing.density.place --geometry-only --design sv1
+          build/reader/bin/python -u -m manufacturing.density.place --geometry-only --design toggle_area --fetch
+          build/reader/bin/python -u -m manufacturing.density.place --geometry-only --design accumulator_area --refine --fetch
+          python3 -u -m manufacturing.extraction.macro "${args[@]}"
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: probe-data-${{ github.sha }}
-          path: build/pex/probe.json
+          path: |
+            build/pex/probe.json
+            build/pex/macro.json
+            build/pex/*/*/capacitors.json
           if-no-files-found: warn
           retention-days: 7
