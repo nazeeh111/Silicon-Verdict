@@ -46,7 +46,7 @@ function stageRows(arm){
  const marker=(x,k)=>`<span class="interval ${k}" style="left:${pos(x-radius*1000)}%;width:${pos(x+radius*1000)-pos(x-radius*1000)}%"></span><span class="point ${k}" style="left:${pos(x)}%"></span>`;
  $("comparisons").innerHTML=stages().map(([id,d])=>{
   const choice=d.arms[selected];
-  if(!choice)return `<p class="stage">${names[id]} · Path unavailable</p>`;
+  if(!choice)return `<p class="stage">${names[id]} · No joint path certificate</p>`;
   const t=choice.t[corner],ctl=d.control[corner];
   return `<section class="stage" data-stage="${id}"><div class="line"><h3>${names[id]} <small>· ${d.mapping}</small></h3><small>Control ${ns(ctl)} ns</small></div>`+
     [0,1].map(k=>{
@@ -57,18 +57,33 @@ function stageRows(arm){
     }).join("")+`</section>`;
  }).join("")+`<div class="scale"><span>${ns(lo)}</span><span>${ns(hi)}</span></div>`;
 }
+function ordering(row,arm,threshold){
+ const sign=arm.predicted_faster==="direct"?1:-1;
+ const gaps=Object.values(row.t).flatMap(t=>[sign*(t[2]-t[0]),sign*(t[3]-t[1])]);
+ if(Math.min(...gaps)!==row.pair)throw Error("Inconsistent direction in the archived pair margins");
+ if(gaps.every(x=>x<0))return "Order reversed";
+ if(Object.values(row.t).every(t=>(t[2]-t[0])*(t[3]-t[1])<0))return "Copies disagree";
+ if(gaps.some(x=>x<0)&&gaps.some(x=>x>0))return "Order varies";
+ if(row.pair<=threshold)return "Gap too small";
+ if(row.floor<=threshold)return "Control limit";
+ return "Clears screen";
+}
 function verdicts(){
  const threshold=radius*2000;
+ const n=Object.keys(DECISIONS.arms).length;
+ const count=(stage,metric)=>Object.values(stage.arms).filter(row=>row&&row[metric]>threshold).length;
+ $("summary").innerHTML=stages().map(([id,d])=>`<span><strong>${count(d,"score")} of ${n}</strong> ${id==="area"?"pass on the development layout":"transfer to the second layout"} <small>· SDF ${count(d,"sdf")} of ${n}</small></span>`).join("");
  $("test").textContent=`Required gap > ${radius*2} ps`;
  const number=(n,label)=>`<div><small>${label}</small>${ps(n)} ps</div>`;
  $("verdicts").innerHTML=["area","delay"].map(id=>{
     const stage=DECISIONS.stages[id];
     if(!stage)return '<p class="caption">Transfer results pending. The four predicted orderings are locked.</p>';
     const row=stage.arms[selected];
-    if(!row)return `<p class="caption">${stage.mapping} · No joint path for this stimulus. Classified as unresolved.</p>`;
+    if(!row)return `<p class="caption">${stage.mapping} · No joint path certificate for this stimulus. The unresolved comparison stays in the denominator.</p>`;
     const pass=row.score>threshold;
-    const result=pass?"Clears screen":row.pair<0?"Order not retained":row.floor<=threshold?"Control limit":"Gap too small";
-    return `<div class="verdict"><strong class="${pass?"good":"warn"}">${result}</strong><div><small>${names[id]}</small><a href="${stage.run}">${stage.mapping} ↗</a></div>${number(row.pair,"Minimum pair gap")}${number(row.floor,"Control margin")}${number(row.sdf,"SDF margin")}</div>`;
+    const result=ordering(row,DECISIONS.arms[selected],threshold);
+    const veto=row.floor<=threshold&&result!=="Control limit"?"<small>Control also fails</small>":"";
+    return `<div class="verdict"><strong class="${pass?"good":"warn"}">${result}${veto}</strong><div><small>${names[id]}</small><a href="${stage.run}">${stage.mapping} ↗</a></div>${number(row.pair,"Minimum pair gap")}${number(row.floor,"Control margin")}${number(row.sdf,"SDF margin")}</div>`;
  }).join("");
 }
 function showRoute(){
