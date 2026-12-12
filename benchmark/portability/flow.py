@@ -100,7 +100,7 @@ endmodule
 
 def prove(job,net):
     """Two active edges, arbitrary initial contents, reset inactive."""
-    script = f"""read_liberty -ignore_miss_func {LIBS['tt']}
+    script = f"""read_liberty -ignore_miss_func {os.path.relpath(LIBS['tt'],job)}
 read_verilog {net} oracle.v
 prep -top check -flatten
 async2sync
@@ -127,16 +127,17 @@ def mapped(job,x,y,m):
     (job/"oracle.v").write_text(oracle)
     script = f"""read_verilog dut.v
 synth -top dut -flatten -noabc
-read_liberty -lib -ignore_miss_func {LIBS['tt']}
-abc -liberty {LIBS['tt']}
+read_liberty -lib -ignore_miss_func {os.path.relpath(LIBS['tt'],job)}
+abc -liberty {os.path.relpath(LIBS['tt'],job)}
 clean
 check -assert
 read_verilog wrapper.v
 hierarchy -check -top wrapper
 flatten
-clean
+splitnets
+opt_clean -purge
 check -assert
-stat -liberty {LIBS['tt']}
+stat -liberty {os.path.relpath(LIBS['tt'],job)}
 write_verilog -noattr -noexpr net.v
 """
     (job/"map.ys").write_text(script)
