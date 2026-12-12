@@ -11,12 +11,14 @@ from manufacturing.devices import schematic as sc
 from manufacturing.devices.sources import GDS, PNL, binding, original
 from manufacturing.records import TOP, digest, formatted, require, tree, verify
 
+from . import refine
 from .audit import audit
 from .compute import HERE, NAMES, ROOT, TARGET, scope
 
 BASE = ROOT / "build/fill-diagnostic"
 LEVELS = {"M2": 10, "M3": 30, "M4": 50, "TM1": 126}
 VIEWS = {
+    "combined": (1000, 5000, 5, 420, 420),
     "strict": (2000, 5000, 25, 425, 600),
     "manual": (1000, 5000, 25, 425, 425),
     "top": (5000, 10000, 25, 3050, 3050),
@@ -80,7 +82,7 @@ def balance(shapes, target):
     return result
 
 
-def place(exe, layout, name, prior):
+def place(exe, layout, name, prior, fine=None):
     from klayout import db
 
     top = layout.top_cell()
@@ -96,6 +98,12 @@ def place(exe, layout, name, prior):
         b = poly.bbox()
         rect.append((b.left, b.bottom, b.right, b.top))
     require(sum(map(square_area, rect)) == metal, "metal decomposition")
+    if name == "M2" and fine is not None:
+        chosen, stats = refine.optimize(fine, exe, domain, rect, metal)
+        require(
+            stats["total_nm2"] <= prior["upper_nm2"], "exceeds computed upper bound"
+        )
+        return chosen, stats
     options = {}
     threshold = 25 if name == "TM1" else 35
     target = 32 if name == "TM1" else 37
@@ -207,14 +215,25 @@ def readback(db, layout, path, levels, report):
             area += outer.area()
             shapes.append(q)
         require(
-            sorted(shapes) == levels[name] and enlarged.merged().area() == area,
+            sorted(shapes) == levels[name]
+            and (facts["policy"] == "combined" or enlarged.merged().area() == area),
             "filler gap or byte recovery",
         )
         require(
             (fill - db.Region(new.bbox().enlarged(-margin))).is_empty()
-            and (drawing.sized(margin) & fill).is_empty(),
+            and (
+                facts["policy"] == "combined"
+                or (drawing.sized(margin) & fill).is_empty()
+            ),
             "filler clearance",
         )
+        if facts["policy"] == "combined":
+            # Independent GDS parser supplies undecomposed wire and via boxes.
+            from .combine import verify as distance_test
+            from .stream import boxes
+
+            metal = boxes((path.parent / "as_delivered.gds").read_bytes())
+            distance_test(shapes, metal, new.bbox().right, new.bbox().top)
         require(
             (drawing + fill).merged().area() == facts["total_nm2"], "final coverage"
         )
@@ -234,11 +253,11 @@ def source(key, fetch):
     return original(key, fetch), binding(key)[1]["run"], None
 
 
-def attempt(key, pdk, fetch, exe, expected, do_tools):
+def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None):
     from klayout import db
 
     require(db.__version__ == run.TOOL, "reader version")
-    folder = BASE / key
+    folder = exe.parent / key
     folder.mkdir(parents=True, exist_ok=False)
     inputs, origin, counts = source(key, fetch)
     raw = inputs[GDS]
@@ -263,7 +282,7 @@ def attempt(key, pdk, fetch, exe, expected, do_tools):
     groups = {}
     checks = {}
     for level in LEVELS:
-        groups[level], checks[level] = place(exe, layout, level, expected)
+        groups[level], checks[level] = place(exe, layout, level, expected, fine)
         print(
             key,
             level,
@@ -272,6 +291,8 @@ def attempt(key, pdk, fetch, exe, expected, do_tools):
             round(checks[level]["total_nm2"] * 100 / b.area(), 5),
             flush=True,
         )
+    if fine is not None:
+        refine.verify_layers(key, checks)
     data, proof = insert(raw, groups)
     path_new = folder / "layout.gds"
     path_new.write_bytes(data)
@@ -289,6 +310,8 @@ def attempt(key, pdk, fetch, exe, expected, do_tools):
         "operational": False,
         "postfill_pex": False,
     }
+    if fine is not None:
+        facts["refinement"] = digest((HERE / "refinement.md").read_bytes())
     if do_tools:
         deck, spice = run.setup(pdk)
         cdl = spice.parents[1] / "cdl/sg13cmos5l_stdcell.cdl"
@@ -340,20 +363,31 @@ def main():
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--geometry-only", action="store_true")
     p.add_argument("--check", action="store_true")
+    p.add_argument("--refine", action="store_true")
     args = p.parse_args()
     pdk = args.pdk.resolve()
-    BASE.mkdir(exist_ok=True, parents=True)
+    root = BASE / "refined" if args.refine else BASE
+    root.mkdir(exist_ok=True, parents=True)
     if not args.geometry_only:
         subprocess.run(["git", "-C", pdk, "diff", "--exit-code", "HEAD"], check=True)
-    exe = BASE / "place"
+    exe = root / "place"
     compile_placer(exe)
+    fine = None
+    if args.refine:
+        fine = root / "refine"
+        refine.build(fine)
+        require(args.design in ("all", *refine.OPEN), "no refinement needed")
     targets = audit()
-    (BASE / "receipts").mkdir(exist_ok=True)
+    (root / "receipts").mkdir(exist_ok=True)
     incomplete = []
-    for key in NAMES if args.design == "all" else [args.design]:
+    for key in (
+        (refine.OPEN if args.refine else NAMES)
+        if args.design == "all"
+        else [args.design]
+    ):
         try:
             record = attempt(
-                key, pdk, args.fetch, exe, targets[key], not args.geometry_only
+                key, pdk, args.fetch, exe, targets[key], not args.geometry_only, fine
             )
             print(
                 "DIAGNOSTIC",
@@ -361,12 +395,15 @@ def main():
                 flush=True,
             )
             summary = formatted(record)
-            path = BASE / "receipts" / (key + ".json")
+            path = root / "receipts" / (key + ".json")
             path.write_bytes(summary)
             print("Verified copy", key, digest(summary), flush=True)
             if args.check:
                 require(
-                    summary == (HERE / "diagnostics" / path.name).read_bytes(),
+                    summary
+                    == (
+                        HERE / ("refined" if args.refine else "diagnostics") / path.name
+                    ).read_bytes(),
                     "different diagnostic",
                 )
         except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:

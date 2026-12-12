@@ -7,6 +7,10 @@ on:
         type: choice
         options: [sv1, all, counter_two, dual, toggle_area, toggle_delay, practice, plain, ring, phase_two, phase_four_area, phase_four, accumulator_area]
         default: sv1
+      refine:
+        description: Use design all to combine M2 scans on the three unresolved designs
+        type: boolean
+        default: false
       check:
         description: Require the archived diagnostic outcomes
         type: boolean
@@ -59,9 +63,11 @@ jobs:
       - name: Compare copies and summarize after all designs
         env:
           DESIGN: ${{ inputs.design }}
+          REFINE: ${{ inputs.refine }}
           CHECK: ${{ inputs.check }}
         run: |
           options=()
+          if [ "$REFINE" = true ]; then options+=(--refine); fi
           if [ "$CHECK" = true ]; then options+=(--check); fi
           result=0
           build/db-reader/bin/python -u -m manufacturing.density.place --fetch --design "$DESIGN" "${options[@]}" >build/probe.log 2>&1 || result=$?
@@ -72,6 +78,6 @@ jobs:
         if: always()
         with:
           name: fill-diagnostics-${{ github.sha }}
-          path: build/fill-diagnostic/receipts/*.json
+          path: build/fill-diagnostic/**/receipts/*.json
           if-no-files-found: warn
           retention-days: 7
