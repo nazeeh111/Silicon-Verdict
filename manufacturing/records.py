@@ -161,7 +161,7 @@ def norm(name, content):
     return content
 
 
-def check(data, files):
+def check(data, files, gate_count=15180, expected_fanout_faults=0):
     ident = json.loads(files["submission/commit_id.json"])
     require(ident["commit"]==data["head_sha"] and ident["workflow_url"]==data["html_url"], "source mismatch")
     pdk = json.loads(files["submission/pdk.json"])
@@ -175,15 +175,17 @@ def check(data, files):
         require(doc.tag=="report-database" and not list(doc.iter("item")), "DRC markers present")
     report = files["reports/66-netgen-lvs/reports/lvs.netgen.rpt"].decode()
     require("Final result: Circuits match uniquely." in report and "black boxes" in report, "LVS scope")
-    require(b"PASS trials=276 checks=15180" in files["gatelevel/results.xml"], "gate regression")
+    require(f"PASS trials=276 checks={gate_count}".encode() in files["gatelevel/results.xml"], "gate regression")
     m = json.loads(files["final/metrics.json"])
     for name in ("flow__errors__count", "timing__unannotated_net_filtered__count",
                  "design__power_grid_violation__count", "design__max_slew_violation__count",
-                 "design__max_fanout_violation__count", "design__max_cap_violation__count",
+                 "design__max_cap_violation__count",
                  "route__antenna_violation__count","route__drc_errors","magic__drc_error__count",
                  "design__lvs_error__count","design__lvs_property_fail__count",
                  "design__lvs_unmatched_pin__count"):
         require(m[name] == 0, name)
+    require(m["design__max_fanout_violation__count"] == expected_fanout_faults,
+            "fanout constraint changed")
     for key in ("setup","hold"):
         require(m["timing__"+key+"__ws"]>0 and m["timing__"+key+"__tns"]==0, key+" timing")
     return dict(run=data["html_url"], commit=data["head_sha"], process=pdk, prechecks=cases,
