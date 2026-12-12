@@ -1,0 +1,41 @@
+name: Reconstruct rectangular metal fill bounds
+on:
+  workflow_dispatch:
+    inputs:
+      check:
+        description: Compare with stored computations
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  origins:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install pinned independent layout reader
+        run: |
+          python3 -m venv build/layout
+          build/layout/bin/python -m pip install --only-binary=:all: klayout==0.30.14
+          c++ --version
+      - name: Compare brute force, GDS readers and complete grid sweeps
+        env:
+          CHECK: ${{ inputs.check }}
+        run: |
+          build/layout/bin/python -m manufacturing.density.fixtures
+          args=()
+          if [ "$CHECK" = true ]; then args+=(--check); fi
+          build/layout/bin/python -u -m manufacturing.density.compute --fetch "${args[@]}"
+          sha256sum build/density/*.json
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: m2-coverage-${{ github.sha }}
+          path: build/density/*.json
+          if-no-files-found: warn
+          retention-days: 7
