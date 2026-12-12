@@ -40,6 +40,12 @@ jobs:
           python3 fpga/test_workload.py -v
           sha256sum fpga/transition-frames.jsonl
           git diff --exit-code
+      - name: Exercise the minimum diagnostic on both functional FPGA models
+        run: |
+          python3 fpga/workload.py --diagnostic --simulate --record --emit
+          sha256sum fpga/diagnostic-frames.jsonl
+          python3 fpga/workload.py --diagnostic
+          git diff --exit-code
       - name: Replay the frozen pre-placement macro independently of the routed trial
         run: |
           python3 characterization/macro.py --frozen --exhaustive

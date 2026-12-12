@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Exercise the fixed 33 pairs or a 387-pair extended sequence on the iCEBreaker design.
+"""Replay the 33 directed pairs, 387-pair extension or minimum 11-pair diagnostic.
 
 By default, verify the recorded simulation only. --simulate decodes the published
 bitstream. --port is an explicit, separate lab operation and never programs a board.
@@ -42,7 +42,19 @@ SUPPLEMENT_SHA = "7a49af43036b9844055012785721fc94879bbaff76ab51cbf084577607f6dc
 EXTENDED_SHA = "031e195e714ec7eb5bc8e43eeb3eb9b59846f2832973db2652a2f69ee1c4abbe"
 
 
-def stimuli(extended=False):
+PROOF = ROOT / "characterization/exercise/diagnostic.json"
+PROOF_SHA = "3989223a07343630c36b35139d09a1662b6cd78e390583c012d69dd7d5e62ff0"
+DIAGNOSTIC = ROOT / "fpga/diagnostic-frames.jsonl"
+DIAGNOSTIC_SHA = "216f116dacd68bf83a5fc5883e6675718396719c983bc6acdb5f078683a90577"
+OPTIONS = {
+    "directed": (RECORD, SHA, "VERIFIED_FRAME"),
+    "extended": (EXTENDED, EXTENDED_SHA, "EXTENDED_FRAME"),
+    "diagnostic": (DIAGNOSTIC, DIAGNOSTIC_SHA, "DIAGNOSTIC_FRAME"),
+}
+
+
+def stimuli(mode="directed"):
+    require(mode in OPTIONS, "unknown schedule")
     require(digest(SOURCE) == SHA, "directed vectors changed")
     expected = json.loads(IMAGE.with_name("summary.json").read_text())
     require(
@@ -62,8 +74,25 @@ def stimuli(extended=False):
             "host oracle mismatch",
         )
     directed = [r["inputs"] for r in records]
-    if not extended:
+    if mode == "directed":
         return directed
+    if mode == "diagnostic":
+        require(digest(PROOF) == PROOF_SHA, "diagnostic proof changed")
+        receipt = json.loads(PROOF.read_bytes())
+        require(
+            receipt["hardware"] is False and receipt["authorization"] is False,
+            "wrong diagnostic evidence",
+        )
+        short = receipt["diagnostic"]["any_pair"]
+        pairs = [list(bytes.fromhex(t)) for t in short["hex"]]
+        require(
+            len(pairs) == len({tuple(t) for t in pairs}) == short["minimum"] == 11
+            and len(short["coverage"]) == 77
+            and len(short["incompatible_indices"]) == 11
+            and sha256(b"".join(bytes(t) for t in pairs)).hexdigest() == DIAGNOSTIC_SHA,
+            "invalid diagnostic workload",
+        )
+        return pairs
     require(
         digest(COMMON) == COMMON_SHA and digest(SUPPLEMENT) == SUPPLEMENT_SHA,
         "extended sources changed",
@@ -84,13 +113,13 @@ def stimuli(extended=False):
     return pairs
 
 
-def verify(path, source, extended=False):
-    commitment = EXTENDED_SHA if extended else SHA
+def verify(path, source, mode="directed"):
+    commitment = OPTIONS[mode][1]
     require(source in {"fpga_simulation", "fpga_uart"}, "unsupported source")
     receipt = demo.check_log(path)
     require(receipt["evidence"] == source, "wrong medium")
     lines = path.read_text().splitlines()
-    vectors = stimuli(extended)
+    vectors = stimuli(mode)
     require(len(lines) == len(vectors), "wrong number of frames")
     for i, (line, vector) in enumerate(zip(lines, vectors, strict=True)):
         row = json.loads(line)
@@ -180,11 +209,11 @@ def replay(tag, files, trace, root, count, commitment):
     return rows
 
 
-def simulate(record, emit, extended=False):
-    vectors = stimuli(extended)
-    folder = OUT / "extended" if extended else OUT
-    published = EXTENDED if extended else RECORD
-    commitment = EXTENDED_SHA if extended else SHA
+def simulate(record, emit, mode="directed"):
+    vectors = stimuli(mode)
+    folder = OUT / mode
+    published = OPTIONS[mode][0]
+    commitment = OPTIONS[mode][1]
     folder.mkdir(exist_ok=True, parents=True)
     subprocess.run([sys.executable, "fpga/build.py", "--verify"], cwd=ROOT, check=True)
     (folder / "workload.sv").write_text(generate(vectors))
@@ -227,7 +256,7 @@ def simulate(record, emit, extended=False):
     require(rtl == packed, "serial stream differs after packing")
     path = folder / "frames.jsonl"
     path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in packed))
-    verify(path, "fpga_simulation", extended)
+    verify(path, "fpga_simulation", mode)
     if record:
         published.write_bytes(path.read_bytes())
     else:
@@ -237,7 +266,7 @@ def simulate(record, emit, extended=False):
     if emit:
         for r in packed:
             print(
-                "EXTENDED_FRAME" if extended else "VERIFIED_FRAME",
+                OPTIONS[mode][2],
                 r["request_hex"],
                 r["reply_hex"],
             )
@@ -258,18 +287,29 @@ def board(args):
         "--out",
         args.out,
     ]
-    for v in stimuli(args.extended):
+    for v in stimuli(args.mode):
         command.extend(["--vector", *map(str, v)])
     subprocess.run(command, check=True)
-    verify(args.out, "fpga_uart", args.extended)
+    verify(args.out, "fpga_uart", args.mode)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument(
+    p.set_defaults(mode="directed")
+    pick = p.add_mutually_exclusive_group()
+    pick.add_argument(
         "--extended",
-        action="store_true",
-        help="run the frozen 383 followed by the four separate supplement pairs",
+        dest="mode",
+        action="store_const",
+        const="extended",
+        help="check the frozen 383 followed by four supplemental trials",
+    )
+    pick.add_argument(
+        "--diagnostic",
+        dest="mode",
+        action="store_const",
+        const="diagnostic",
+        help="check the separate minimum suite of 11 pairs",
     )
     g = p.add_mutually_exclusive_group()
     g.add_argument("--simulate", action="store_true")
@@ -291,11 +331,11 @@ def main():
     if args.port:
         board(args)
     elif args.simulate:
-        simulate(args.record, args.emit, args.extended)
+        simulate(args.record, args.emit, args.mode)
     elif args.check_board:
-        verify(args.check_board, "fpga_uart", args.extended)
+        verify(args.check_board, "fpga_uart", args.mode)
     else:
-        verify(EXTENDED if args.extended else RECORD, "fpga_simulation", args.extended)
+        verify(OPTIONS[args.mode][0], "fpga_simulation", args.mode)
 
 
 if __name__ == "__main__":
