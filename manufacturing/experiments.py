@@ -32,6 +32,8 @@ EXPERIMENTS = {
                     "088fe4de19533b2e3d7608fec827c2db9b0c8375","1x2","delay"),
     "phase_two": ("48940586938","c5bf7ed8b4c04aec4a0a331c0bc03bfc766f7665",
                   "1e9ed1aacf998eeb6d247dfd1603b886c6db27f7","1x2","area"),
+    "phase_four_area": ("48942712209","cfde1a53f3afff3f02e89d1808a0645ad8189a98",
+                        "5af794c8986e0c492cdbdd8cf1efc98033a96634","2x2","area"),
     "phase_four": ("48940259623","fc42b50ec5831515cc0b7d2129913c6b5205d352",
                    "3f9d40eccdacb88ae40ee0b463b1f096d1143349","2x2","delay"),
 }

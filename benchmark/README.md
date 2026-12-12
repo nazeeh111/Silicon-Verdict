@@ -43,3 +43,19 @@ Use the exact same tool, target, pin assignment and seed set for each comparison
 Report each stage separately. Rank by mean Brier loss on common resolved tasks, then mean period error. Show coverage, regret and ties. Publish per-task tables for unequal coverage. Never rank participants from different evidence tiers in a single table. Until an independent entry is verified, the [standings](standings.csv) contain only a header.
 
 A new chip run is a separate experiment. At closing, publish a signed inventory, contributor deduplication decisions, process, size, paired-copy budget, clock reachability, layout controls, precision target and a future random seed source before drawing any entrants. Reserve direct inference, at least one strong conventional baseline, calibration and replicas first. For eligible comparisons use a uniform reference draw and separate disagreement selection; see [the pilot protocol](../docs/study.md). Declare eligibility failures, ties, equivalent mapped networks, replacement rules and hardware allocations publicly. Never replace an uninteresting sampled result with a favorable one. A separate lab should verify identities and archival hashes before scoring. An entry does not commit anyone to manufacturing.
+
+## Run a matched round
+
+With the repository toolchain installed, start from the root of an unmodified checkout. Always choose a fresh output folder.
+
+```sh
+python3 benchmark/rounds.py --practice benchmark/example/entry.json --out build/practice
+python3 benchmark/rounds.py --replay build/practice
+python3 benchmark/rounds.py --accepted --out build/open01
+```
+
+The practice result exercises the same compiler, solver, fixed pins, direct baseline and three routing seeds as the accepted track. It has no rank. An empty accepted round yields a header-only CSV. Each run locks the revision, input hashes and forecasts before executing a tool. Preserve the folder and record its digests. Replay checks the stored scores. A fresh tool run can confirm the estimates separately.
+
+For a public score, freeze the accepted files in Git before routing. Choose at most one version of a specific creator–model–task submission per stage. If a later correction is present, pass the eligible filenames explicitly after `--accepted` and record the exclusion reasons. The scoring group is creator and version. Verify authorship, duplicates and entry eligibility by review before publishing. An identifier alone cannot establish identity.
+
+The runner reports candidate and direct period errors separately. It uses candidate error for the tie break, only common strictly resolved tasks for ranking and all available decisions for coverage and regret. A resolved median with inconsistent seed signs keeps its score and a stability flag. The route track never assigns a score to physical or extracted forecasts. Their identifiers appear as postponed. An instrument result must pass a separate qualification and uncertainty review.

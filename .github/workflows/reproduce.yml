@@ -64,7 +64,10 @@ jobs:
           python3 fpga/build.py
           python3 fpga/build.py --verify
           python3 fpga/fault_test.py
-          python3 benchmark/entry.py benchmark/example/entry.json --implement
+          python3 benchmark/rounds.py --practice benchmark/example/entry.json --out build/training
+          python3 benchmark/rounds.py --replay build/training
+          cmp benchmark/standings.csv build/training/standings.csv
+          python3 scripts/transfer_hosts.py
           python3 asic/map.py --fetch
           sh asic/verify_phase.sh
           python3 -m bench.rtl
@@ -141,6 +144,7 @@ jobs:
             build/fpga/route.json
             build/fpga/silicon-verdict.bin
             build/ui
+            build/training/*.json
             build/experiments/*/record.json
             build/experiments/*/*/*.rpt
             build/experiments/*/*/*.json
