@@ -15,6 +15,7 @@ class Copies(unittest.TestCase):
     def test_archive(self):
         results = audit()
         self.assertEqual(sum(results["diagnostics"].values()), 6)
+        self.assertEqual(results["local"], {"phase_two": 0, "dual": 1})
         self.assertEqual(
             results["refined"], {"accumulator_area": 0, "phase_two": 1, "dual": 1}
         )
@@ -49,3 +50,37 @@ class Copies(unittest.TestCase):
                     item = item[d]
                 item[name] = replacement
                 check(k, changed, base, first)
+
+    def test_history(self):
+        key = "dual"
+        origin = read("records", key)
+        prior = read("refined", key)
+        for bad in ("seed", "schedule", "count", "score", "gap"):
+            trial = read("local", key)
+            m = trial["layers"]["M2"]
+            if bad == "seed":
+                m["seed"] = "1" * 64
+            elif bad == "schedule":
+                m["updates"] = m["updates"][:-1]
+            elif bad == "count":
+                m["updates"][1][3] = 1
+            elif bad == "score":
+                m["updates"][1][-1] = 0
+            else:
+                trial["rules"]["markers"] = 0
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                check(key, trial, origin, prior)
+
+    def test_tighter(self):
+        from .conservative import verify
+
+        baseline = read("records", "accumulator_area")
+        trial = read(".", "conservative")["accumulator_area"]
+        verify("accumulator_area", baseline, trial)
+        for name, value in [
+            ("upper_nm2", baseline["upper_nm2"]),
+            ("decision", "inconclusive"),
+            ("parameters_um", {}),
+        ]:
+            with self.subTest(item=name), self.assertRaises(ValueError):
+                verify("accumulator_area", baseline, dict(trial, **{name: value}))

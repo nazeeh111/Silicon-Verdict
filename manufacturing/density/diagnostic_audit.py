@@ -9,13 +9,16 @@ from manufacturing.devices.schematic import HERE as DEVICES
 from manufacturing.devices.sources import binding
 from manufacturing.records import REV, TOP, digest, formatted, require
 
+from . import conservative, local
 from .audit import audit as bounds
 from .compute import HERE, NAMES, TARGET
 from .refine import OPEN
 
+CONSERVATIVE = "db2230f17cf073d04225cd66f7d9d3132d3866e6bcb2f6ef28cf354709bbe991"
 LOCKS = {
     "diagnostics": "7bbce375eedc3c97c6658fc3db7e43c27bede181b0013979b911e1aee7d21c7c",
     "refined": "fa1674025dbc669d0b06f51f62cfa820ff3ff55976b3ee2cfa0678e4ce43096b",
+    "local": "8fb92559ec32766133f2d4e20aa73e02a2d30dbe273569f513d13a15b1fa21c2",
 }
 CATEGORIES = (
     "9877fe405abb2ef39af5706132b708a51aeaf1e411ca0352cd9776ce5c0540a6",
@@ -66,7 +69,36 @@ def check(key, row, envelope, prior=None):
             "area or island accounting",
         )
         count += layer["count"]
-        if prior is not None and m2:
+        if prior is not None and m2 and "local" in row:
+            seed = prior["layers"][name]
+            require(
+                key in local.OPEN
+                and policy == "combined"
+                and row["local"] == digest((HERE / "local.md").read_bytes())
+                and row["refinement"] == prior["refinement"]
+                and layer["seed"] == digest(formatted(seed)),
+                "different neighborhood study",
+            )
+            schedule = [(w, i) for times, w in local.SCHEDULE for i in range(times)]
+            require(
+                [(entry[0], entry[1]) for entry in layer["updates"]] == schedule,
+                "wrong schedule",
+            )
+            old = seed["total_nm2"]
+            size = seed["count"]
+            for _, _, changes, num, score in layer["updates"]:
+                require(
+                    0 <= changes <= size <= num <= size + changes
+                    and old <= score
+                    and (score > old) == (changes > 0),
+                    "impossible update",
+                )
+                old, size = score, num
+            require(
+                layer["extra"] == 0 and old == proposal and size == layer["count"],
+                "unknown insertions",
+            )
+        elif prior is not None and m2:
             history = layer["unthinned_nm2"]
             scans = layer["per_scan_nm2"]
             require(
@@ -151,8 +183,27 @@ def check(key, row, envelope, prior=None):
     return n
 
 
+def strict(baseline):
+    raw = (HERE / "conservative.json").read_bytes()
+    require(digest(raw) == CONSERVATIVE, "alternate bound record changed")
+    data = json.loads(raw)
+    require(
+        set(data) == set(baseline) and formatted(data) == raw,
+        "incomplete sensitivity panel",
+    )
+    for key, row in data.items():
+        conservative.verify(key, baseline[key], row)
+    require(
+        {k for k, r in data.items() if r["decision"] == "inconclusive"}
+        == {"phase_four", "phase_four_area"},
+        "changed strict screen",
+    )
+    return data
+
+
 def audit():
     baseline = bounds()
+    strict(baseline)
     old = {}
     stages = {}
     for mode, lock in LOCKS.items():
@@ -160,7 +211,7 @@ def audit():
         manifest = (root / "manifest.json").read_bytes()
         require(digest(manifest) == lock, "manifest changed")
         files = json.loads(manifest)["members"]
-        expected = NAMES if mode == "diagnostics" else OPEN
+        expected = {"diagnostics": NAMES, "refined": OPEN, "local": local.OPEN}[mode]
         require(
             set(files) == set(expected)
             and {p.name for p in root.iterdir() if p.is_file()}
@@ -174,8 +225,7 @@ def audit():
             row = json.loads(data)
             require(formatted(row) == data, "ambiguous JSON")
             markers[key] = check(key, row, baseline[key], old.get(key))
-            if mode == "diagnostics":
-                old[key] = row
+            old[key] = row
         stages[mode] = markers
     return stages
 
@@ -188,6 +238,5 @@ if __name__ == "__main__":
             "scratch layouts, M2.j remains on",
             sorted(k for k, v in values.items() if v),
         )
-    print(
-        "HOLD. Original layouts and forecasts are unchanged. No submission approved."
-    )
+    print("The alternate 2 micrometre minimum rules out ten fixed blocks.")
+    print("HOLD. Original layouts and forecasts are unchanged. No submission approved.")
