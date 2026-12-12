@@ -29,13 +29,19 @@ def check(f):
     require(set(f["lanes"]) == set(f["predicted_phase_ps"]) == keys and
             all(type(x) is str and x.strip() for x in f["lanes"].values()) and
             all(number(x) for x in f["predicted_phase_ps"].values()), "phase lane predictions")
-    require(positive(f["voltage_mv"]) and number(f["temperature_c"]) and all(
-        positive(f["u_" + unit]) and positive(f["tolerance_" + unit]) and
-        f["u_" + unit] <= f["tolerance_" + unit] for unit in ("mv", "c")), "environment")
     v = f["vectors"]
     require(type(v) is list and all(x in v for x in REQUIRED) and
             all(byte_array(x, 4) and x[:2] != x[2:] for x in v) and
             len(set(map(tuple, v))) == len(v), "transition corpus")
+    check_grid(f)
+
+
+def check_grid(f):
+    """Shared clock/select waveform requirements, independent of the data source."""
+    v = f["vectors"]
+    require(positive(f["voltage_mv"]) and number(f["temperature_c"]) and all(
+        positive(f["u_" + unit]) and positive(f["tolerance_" + unit]) and
+        f["u_" + unit] <= f["tolerance_" + unit] for unit in ("mv", "c")), "environment")
     g = f["grid_ps"]
     require(type(g) is list and len(g) >= 2 and g == sorted(set(g)) and
             all(type(x) is int for x in g + [f["early_ps"], f["late_ps"]]) and
@@ -65,6 +71,11 @@ def check(f):
 def schedule(f):
     """Tuple in JSON form, [kind, vector index, repeat, requested signed separation in ps]."""
     check(f)
+    yield from grid_schedule(f)
+
+
+def grid_schedule(f):
+    """Caller verifies the endpoint-specific freeze before enumerating."""
     indices = range(len(f["vectors"]))
     yield ["cal_pre", -1, 0, f["scope"]["reference_ps"]]
     for i in indices:
