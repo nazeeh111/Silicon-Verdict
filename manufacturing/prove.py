@@ -48,7 +48,7 @@ def state_map(text, ring, toggle=False):
     return names, pins, groups
 
 
-def harness(text, ring=False, phase=False):
+def harness(text, ring=False, phase=False, *, coefficients=None):
     names, pins, labels = state_map(text, ring, phase=="toggle")
     n = len(pins)
 
@@ -107,6 +107,13 @@ def harness(text, ring=False, phase=False):
             out=args[0]
         elif i in (1,14):
             out=args[0]+"^"+args[1]
+        elif coefficients is not None:
+            require(len(coefficients)==2 and not phase and not ring, "standard paired vehicle required")
+            a,b=coefficients[int(i>=8)]
+            require(type(a) is int and type(b) is int and 1<=a<=255 and 1<=abs(b)<=255,
+                    "invalid signed coefficients")
+            op="+" if b>0 else "-"
+            out=f"8'd{a}*{args[0]} {op} 8'd{abs(b)}*{args[1]}"
         elif i<8:
             out=args[0]+"+"+args[1]
         else:
@@ -128,9 +135,9 @@ assign sv_fault_out=((uo_out ^ 8'h40)!=sv_reply);""".replace("NUM",str(n)))
     return dut.replace("endmodule","\n".join(code)+"\nendmodule"), labels
 
 
-def prove(folder, text, liberty, ring, phase):
+def prove(folder, text, liberty, ring, phase, *, coefficients=None):
     folder.mkdir(parents=True, exist_ok=True)
-    model, groups = harness(text, ring, phase)
+    model, groups = harness(text, ring, phase, coefficients=coefficients)
     (folder/"check.v").write_text(model)
     recipe = ["read_liberty -ignore_miss_func "+os.path.relpath(liberty,folder),
               "read_verilog -sv check.v", "prep -flatten -top "+TOP,
