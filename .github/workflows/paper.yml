@@ -1,0 +1,46 @@
+name: Independent TeX package and external evidence
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  tex:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install TeX Live and PDF inspection tools
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get install --no-install-recommends -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended poppler-utils
+      - name: Rebuild only from the extracted upload archive
+        run: |
+          python3 paper/figures.py --check
+          python3 paper/check_texlive.py
+          pdfinfo output/pdf/silicon-verdict.pdf
+          pdffonts output/pdf/silicon-verdict.pdf
+          sha256sum paper/silicon-verdict-source.tar.gz output/pdf/silicon-verdict.pdf
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        with:
+          name: independent-texlive-${{ github.sha }}
+          path: build/paper/texlive.pdf
+          if-no-files-found: error
+          retention-days: 7
+  history:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Replay two independent readings of the published spreadsheet
+        run: |
+          python3 external/power.py --fetch
+          python3 external/check_power.py build/external/power_data.ods
+          python3 external/calibration.py
+          python3 -m unittest discover -s external -v
+          git diff --exit-code

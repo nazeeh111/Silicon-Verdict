@@ -24,7 +24,7 @@
 \newcommand{\pair}[2]{\ensuremath{(#1,#2)}}
 \newcommand{\svbar}[2]{\makebox[98pt][l]{\textcolor{#1}{\rule{#2pt}{6pt}}}}
 \makeatletter
-\def\ps@sv{\def\@oddhead{\small\rmfamily\color{grayink}Silicon Verdict\hfil Arithmetic and DSP\enspace / \enspace SV1}
+\def\ps@sv{\def\@oddhead{\small\rmfamily\color{grayink}Silicon Verdict\hfil Arithmetic and DSP\enspace / \enspace SV1--2}
 \let\@evenhead\@oddhead
 \def\@oddfoot{\small\rmfamily\color{grayink}Pre-silicon study\hfil\thepage}
 \let\@evenfoot\@oddfoot}
@@ -42,7 +42,7 @@
 {\rmfamily Silicon Verdict contributors \hfill December 2026}\par
 \noindent{\color{ink}\rule{\linewidth}{0.7pt}}\par
 \head{Abstract}
-A designer choosing between equivalent circuits needs a reliable ordering. A small delay error can change a decision if two implementations are close, while a large common bias may leave it unchanged. We study that distinction using 56 formally equivalent implementations across eight byte-wide functions. Of 168 within-function pairs, 103 have strict orderings under both generic logic depth and routed FPGA period estimates. The order reverses in 39. A residual selector trained on six functions incurs 12.32\% mean period regret on two held-out coefficient pairs. Direct operator inference incurs zero. On 24 new tasks the refitted selector's paired interval includes zero improvement. In the extracted test macro the clock counter can limit three of twelve competing lanes. We freeze the predictions and 33 directed trials for later comparison. No physical device was tested. Whether the observed ranking errors predict manufactured-silicon behavior remains open.
+A designer choosing between equivalent circuits needs a reliable ordering. A small delay error can change a decision if two implementations are close, while a large common bias may leave it unchanged. We start with 56 formally checked implementations of eight byte-wide functions. Of 168 within-function pairs, 103 have strict orderings under both generic logic depth and routed FPGA period estimates. The order reverses in 39. A residual selector trained on six functions incurs 12.32\% mean period regret on two held-out coefficient pairs. Direct operator inference incurs zero. On 24 new tasks the refitted selector's paired interval includes zero improvement. We then ask whether a test macro can exercise the paths used to rank its circuits. Across eight routed layouts, four clocked comparisons pass a static 25 ps sensitivity screen. None admits stable side inputs on every reported limiting path, even allowing all ordered operand pairs. A redesigned input network yielded four conditional comparisons. None survived a prospectively tested change in synthesis strategy. No Silicon Verdict device has been measured.
 
 \head{1 \quad What is the decision?}
 Suppose a tool chooses implementation $\hat\imath$ using scores $s_i$, with smaller values preferred. For a fixed function, operating condition and evaluation endpoint, let $T_i>0$ denote the period required by implementation $i$. Two useful losses are
@@ -57,11 +57,11 @@ We report the first as excess period and the second only over strict comparisons
 \topic{Scope.} This is an instrument and benchmark report. The candidate library includes model proposals and transcriptions of textbook designs from one model-assisted development session. It does not estimate a causal effect of using AI. We specify in advance what observation would contradict a silicon ranking.
 
 \page{02 \quad Research context}{What earlier experiments already establish}
-\topic{Generation and search.} PrefixRL searches legal arithmetic structures with implementation feedback \cite{prefixrl}. RTLScout and RTL-OPT address rewriting and optimization of RTL \cite{rtlscout,rtlopt}. VerilogEval measures code generation against functional tasks \cite{verilogeval}. The logic-level EPFL suite, OpenABC-D and post-implementation benchmarks cover complementary evaluation stages \cite{epfl,openabc,tictacbench}. A correct truth table leaves many possible physical realizations. Different source expressions can also map to identical logic.
+\topic{Generation and search.} PrefixRL searches legal arithmetic structures with implementation feedback \cite{prefixrl}. RTLScout and RTL-OPT address rewriting and optimization of RTL \cite{rtlscout,rtlopt}. VerilogEval measures code generation against functional tasks \cite{verilogeval}. EPFL, OpenABC-D and TicTacBench cover complementary stages \cite{epfl,openabc,tictacbench}. Ouyang et al. study joint RTL and synthesis optimization \cite{ouyang2026}.
 
-\topic{From generated RTL to chips.} Conversational chip design, learned placement and public AI hardware programs provide precedents for model-assisted design and fabrication \cite{chipchat,alphachip,aihdl,sganalog}. The IHP INT8 project is especially relevant because it compares arithmetic implementations in an open hardening context \cite{int8npu}. Changing the mapping script can change the question as much as changing the source.
+\topic{From generated RTL to chips.} Conversational chip design, learned placement and public AI hardware programs provide precedents for model-assisted design and fabrication \cite{chipchat,alphachip,aihdl,sganalog}. The IHP INT8 project compares arithmetic families \cite{int8npu}. OpenAI reports production use of model proposals and confirmation during chip bring-up \cite{jalapeno}. We ask which paired alternative a public evaluator would have chosen.
 
-\topic{Silicon correlation.} Work on post-layout versus measured delay, switching activity, spatial variability and process monitors motivates recording slew, environment and location \cite{wang2007,nim,pang,islam}. Statistical timing yield and pre-route prediction address different uncertainty sources \cite{lanuzza,guo}. Razor illustrates the importance of workload-dependent errors and detection circuitry \cite{razor}. Calibration can absorb modeling error that is indistinguishable from an omitted variable \cite{discrepancy}. The objective here follows decision-focused prediction \cite{spo}.
+\topic{Silicon correlation.} Work on post-layout versus measured delay, switching activity, spatial variability and process monitors motivates recording slew, environment and location \cite{wang2007,nim,pang,islam}. Statistical timing yield and pre-route prediction address different uncertainty sources \cite{lanuzza,guo}. Layout-aware selection can reduce the number of sampled paths in a simulated variation study \cite{laps}. Razor relates detection to workload \cite{razor}. Calibration can absorb modeling error that is indistinguishable from an omitted variable \cite{discrepancy}. The objective here follows decision-focused prediction \cite{spo}.
 
 \topic{Closest open vehicle.} The Timing-Prediction Test Vehicle already specifies a segmented adder, tunable delay, independent checking and predeclared calibration on a Tiny Tapeout project \cite{tpv}. BINNER and a timing-margin design also target related physical questions \cite{binner,margin}. We propose to evaluate \emph{selection} among equivalent alternatives, retain separate sampling arms and test corrections on unseen functions. This combination is a research hypothesis. We have no evidence of priority or of its success in silicon.
 
@@ -76,7 +76,7 @@ Primitive gate ticks & Settling under a unit-delay transport model and fixed inp
 Depth and FPGA route & Structural and device-model scores for isolated circuits.\\
 Integrated ASIC mapping & Logic realization, footprint and zero-delay cell behavior.\\
 Experimental routing & Geometry and targeted connectivity checks under the study flow.\\
-Board and silicon & No observations. No physical speed, power, yield or adoption estimate.\\
+SV board and silicon & No observations. No physical speed, power or yield estimate.\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -121,7 +121,7 @@ Mapped depth and FPGA route &65&103&39&37.9\%\\
 \end{center}
 \note{Table 1. Each row begins with 168 pairs. A reversal requires strictly opposite signs. These counts describe software models.}
 
-For depth versus route, 38 of 39 reversals have the same strict routed sign in all three seed comparisons. Restricting the whole frame to consistent seed signs leaves 38 reversals among 100 strict comparisons. Removing six pairs with matching generic output-cone fingerprints leaves 39 among 103. A fingerprint match does not imply identical FPGA implementations. Generic ABC and FPGA carry mapping use different primitives.
+In the macOS pilot, 38 of 39 depth-to-route reversals have the same strict routed sign in all three seed comparisons. Restricting the whole frame to consistent seed signs leaves 38 reversals among 100 strict comparisons. Removing six pairs with matching generic output-cone fingerprints leaves 39 among 103. A fingerprint match does not imply identical FPGA implementations. Generic ABC and FPGA carry mapping use different primitives.
 
 \head{Two examples selected for the chip}
 \begin{center}\small
@@ -139,9 +139,9 @@ $3a+5b$ & Direct & 14 & 15 & 16.778 & \svbar{grayink}{92}\\
 \end{center}
 \note{Figure 1. Horizontal lengths are proportional to median modeled periods on a shared zero-based scale. A smaller score wins at every stage. The two challengers have lower depth yet longer modeled FPGA periods.}
 
-The median gap is 2.516 ns for addition and 0.477 ns for the weighted sum. The paired seed gaps range from 2.516 to 2.688 ns and from 0.477 to 1.020 ns, respectively. Increased score disagreement is a selection criterion in this arm. The fact that both cases reverse cannot estimate a population reversal rate.
+On macOS the median gap is 2.516 ns for addition and 0.477 ns for the weighted sum. The paired seed gaps range from 2.516 to 2.688 ns and from 0.477 to 1.020 ns, respectively. Increased score disagreement is a selection criterion in this arm. The fact that both cases reverse cannot estimate a population reversal rate.
 
-In the eight reference draws, five comparisons resolve under depth and route. Three reverse and three others in the original eight tie. This is a small descriptive sample from the recipe frame. On the chip, the reference adder has equal median FPGA time to Direct. Its inclusion preserves a null result that an enrichment-only screen could suppress.
+In the eight reference draws, five comparisons resolve under depth and route. Three reverse and three others in the original eight tie. A Linux rerun preserved all median orders. Only 37 of the 39 reversals retained strict signs across all seeds. On seed 11, Split beat Direct by 66 ps on the weighted sum. On the chip, the reference adder has equal median FPGA time to Direct. Its inclusion preserves a null result that an enrichment-only screen could suppress.
 
 \page{05 \quad Prospective decision test}{A correction that lost to direct inference}
 The pilot model estimates the log period ratio to Direct. Write $d_i$ for depth and $z_i$ for differences in $\log(1+x)$ relative to Direct for ticks, depth, gate count, LUT count and carry count, concatenated with six alternative indicators. On six training functions we fit
@@ -194,7 +194,7 @@ No clock & Read 16 bytes & Check observations, controls and count.\\
 
 \topic{Functional checks.} A ten-step symbolic proof covers the final read for unconstrained operands, addressing and broadcast control after reset. The integrated testbench checks all 65,536 final byte pairs and 20 directed trials. It performs 3,605,580 byte checks, including readback and controls. A deliberate one-bit counter mutation fails at the first trial. An initial zero-delay mapped test passes 15,180 checks. Formal and functional models do not capture metastability.
 
-\topic{FPGA prototype.} A UART wrapper targets an iCEBreaker UP5K SG48. The design uses 1,239 of 5,280 logic cells. Nextpnr and IceTime estimate 43.34 and 41.20 MHz, respectively, for the wrapper. The nextpnr limiting path involves the controller. A second build reproduced the 104,090-byte image. Icarus and Verilator replays of the decoded image agreed with RTL for 19 responses. This verifies the simulated interface. It supplies no board measurement.
+\topic{FPGA prototype.} A UART wrapper targets an iCEBreaker UP5K SG48. The design uses 1,239 of 5,280 logic cells. Nextpnr and IceTime estimate 43.34 and 41.20 MHz, respectively, for the wrapper. The nextpnr limiting path involves the controller. Two macOS builds reproduced the 104,090-byte image. A Linux build produced a different image with estimates of 42.38 and 40.84 MHz. Both builds agreed on 19 simulated serial replies. The expanded 387-vector replay checked 6,192 returned bytes in each simulation. A separate one-bit probe image passed 12 functional requests.
 
 \topic{Area and instrumentation.} The integrated mapping has 392 registers among 2,139 cells. Liberty reports $35{,}955.36\,\mu\mathrm{m}^2$, including 53.4\% sequential area. LEF geometry gives $35{,}957.78\,\mu\mathrm{m}^2$. The difference traces to 64 instances of one compound gate. A separate variant steers preloaded data with an external select edge and maps to $38{,}868.42\,\mu\mathrm{m}^2$ in Liberty. Its signed select-to-clock boundary includes different pad and mux delays. It cannot replace the period endpoint.
 
@@ -211,6 +211,10 @@ The hold inequality is $t_{\rm cq,min}+t_{\rm data,min}\geq s+t_{\rm hold}+U_{\r
 \topic{Decision gate.} Before selecting any manufacturing artifact, verify the target process and die interface, check placement balance and independent cones, extract interconnect, compare timing across physical contexts and close all signoff gaps. The standard OpenROAD and Yosys toolchain provides an independent route to compare implementations \cite{openroad,orfs,yosys}. An experimental routing screen cannot substitute for the shuttle checks, process DRC or transistor-level LVS.
 
 \input{routed.tex}
+\input{measurement.tex}
+\input{exercise.tex}
+\input{paired.tex}
+\input{toggle.tex}
 
 \page{08 \quad Post-silicon protocol}{A failed sweep is an outcome}
 \topic{Precommitment.} Before physical testing, bind the workload, prediction and decision rule to the process revision, final GDS hash, lane map and extracted timing report. Publish these hashes independently. Fix each trial count, stimulus grid, condition, control criterion and instrument calibration. Characterize the delivered waveform at the chip. Board limits can prevent a valid failure even when the device functions. Do not overdrive an interface to complete a curve.
@@ -225,16 +229,19 @@ Cluster uncertainty calculations by physical die and retain the lab, lot and con
 
 \topic{Learning.} A future model predicts $\log T_i=\log T_{i,\rm extracted}+w^\top z_i$. The penalty is squared distance to each measured log interval with ridge regularization. This permits zero residual penalty anywhere within an uncertain bracket. Inputs include stage count, wire fraction, fanout and relative skew. Complete paired banks carry equal weight within a die. Missing boundaries can induce selection bias. Freeze the fitted model before acquiring a later run with new functions, designs and layout. There is no trained silicon model.
 
-\topic{Conclusion.} A design decision can reverse between software stages even when both competitors are correct. A learned correction made a worse choice than direct inference in the first held-out test. The next empirical question is whether a disagreement-selected pair still reverses after layout, packaging and controlled physical measurement.
+\topic{Conclusion.} A design decision can reverse between software stages even when both competitors are correct. A learned correction made a worse choice than direct inference in the first held-out test. The routed comparisons show that control state and measurement overhead can limit the test. The predeclared mapping test retained zero of four comparisons. Whether any ordering survives manufacturing remains open.
+
+\input{historical.tex}
+
+\input{power.tex}
+\input{repro.tex}
 
 \clearpage
-\head{Availability and disclosures}
-The accompanying source distribution contains the generator, hardware, acquisition protocol, score tables and forecast records. The SV1 prediction file has SHA-256 prefix \textnormal{4f33bfa9527425d9}. The integrated RTL has prefix \textnormal{213aaec68908daea}. The archived records provide full digests for independent comparison.
- 
-Generative AI assisted the design proposals, software, writing and review. The model proposals were generated within one Codex session. No independent human cohort, independently licensed Trace-RTL-1B run, physical validation or external adoption is asserted. All numerical performance estimates in this report come from the models specified above. No inference about a fabrication service's acceptance is intended.
 \begingroup
 \small
-\setlength{\parskip}{2pt}
+\setlength{\parskip}{0pt}
+\let\svoldbib\thebibliography
+\renewcommand{\thebibliography}[1]{\svoldbib{#1}\setlength{\itemsep}{3pt}\setlength{\parsep}{0pt}}
 \bibliographystyle{plain}
 \bibliography{references}
 \endgroup

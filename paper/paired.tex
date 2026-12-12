@@ -1,0 +1,24 @@
+\page{07g \quad Matched transitions}{Can the same bit decide a comparison?}
+
+A stricter reading of a critical path is only one possible experiment. We can ask a narrower question. For one input transition, which circuit captures a specified changing result bit with a shorter period? The input pair and observed bit must be identical on all four lanes. For the select endpoint we instead ask which circuit needs less lead time.
+
+\topic{Search.} The three two-tile designs with repeat hardenings were eligible. We also tested the additional select input of the combined design. For each changed output bit and input-bit flip, we intersected the four sets of initial words with certified directed paths. In a clock test the launch registers change. In a select test they stay fixed, while a common external input rises and steers a different stored word to the candidates. We kept the two analyses separate.
+
+The candidate score was the minimum of the pair and control margins across all three corners and both copies. For the pair margin we subtracted the faster route's upper SDF score from the slower route's lower score. For the control margin we subtracted the largest static control requirement from each lower score. Mixing two timing models is a heuristic. These differences bound no physical effect. An ordering with a nonpositive margin is unresolved.
+
+\topic{Frozen choices.} We published the best common stimulus in each order comparison before conducting a \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/48962373858}{conditional OpenSTA replay}. Even a failed search retained a trial. We constrained stable side pins to their certified values. All 192 point-to-point reports matched the selected chains and edge directions. The uncut gate models passed 760 byte observations and 5,224 pin checks with the clocked and select commands. A reversed expected pin caused failure in every harness.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Selected comparison & Pair (ps) & Control (ps) & Endpoint\\
+\midrule
+Johnson, adder versus Skew & $-5.841$ & $58.515$ & Period\\
+Combined, sum versus Split & $58.930$ & $-405.542$ & Period\\
+Combined, adder versus Select & $53.257$ & $-1{,}585.497$ & Lead\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Examples from the \href{https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/paired}{sixteen retained comparisons}. Each column gives a minimum calculated from the conditional replay. Pair uses the direction chosen by the search. Both columns must exceed 50 ps for the 25 ps sensitivity screen.}
+
+\topic{Outcome.} None of the sixteen met both thresholds under either procedure. The conditional replay examined the chosen trials only. It does not exclude a better choice elsewhere. The large negative control margin in the last row motivated replacing a word-wide select with an input that perturbs one bit.

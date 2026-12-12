@@ -1,0 +1,23 @@
+\page{09 \quad External instrument checks}{What a recorded rate can establish}
+
+We tested two parts of the analysis on public physical recordings from other projects. Neither recording is a Silicon Verdict trial. We used no external response to select this chip's circuits, fit the routing model or populate the competition. Our \href{https://github.com/nazeeh111/Silicon-Verdict/commit/56f25b214239db5050af358cf7af7d1a07469e07}{analysis plan} fixed the splits after inspection of the source metadata and sample lines. These are historical reanalyses.
+
+\topic{Choosing a sensor.} JNW-TEMP reports rates from two temperature sensors in a chamber sweep \cite{jnw}. We checked coverage in 7,403 active trace rows and used the 14 published dwell summaries as units. At setpoints 5, 20, 35, 50 and 70$\,^\circ$C we fitted reference temperature as an affine or quadratic function of channel rate. Within each model class, leave-one-training-condition-out absolute error selected the channel. The remaining nine conditions determined the following errors.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Calibration & GR06 & GR07 & Average & Selected & Excess \\
+\midrule
+Affine      & 0.647 & 0.775 & 0.562 & GR07 & 0.247\\
+Quadratic   & 0.145 & 0.665 & 0.377 & GR06 & 0.003\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Mean absolute test error in $^\circ$C. Average combines the two temperature predictions with equal weights. Excess is the chosen channel's mean additional absolute error relative to choosing the better channel separately at each test condition.}
+
+The preferred sensor changed with the calibration function. Omitting one test condition at a time gave a mean absolute error range of 0.743--0.849$\,^\circ$C for the selected affine model. The summaries share the same measurement system. They cannot establish the distribution across dies.
+
+\topic{A readout anomaly.} A public ASICONE report supplies ring oscillator simulation results and one-second pad counts \cite{asicone}. With each oscillator enabled alone, nominal extracted rates of 5.900 and 0.867 MHz correspond to reported pad rates of 4.110 and 4.226 MHz. The apparent order changes. Yet simultaneous operation changes the first oscillator's median readback by $-4.51\%$ across five gates relative to the single isolated count. The authors flag anomalous behavior of the second oscillator. The log also contains a boot failure after the test. Ambient measurements and nominal simulation conditions differ.
+
+We retain the discrepancy as a diagnostic. A pad count alone cannot identify the internal oscillation mode. For a circuit choice, the analogous error would be to attribute a missed capture to the arithmetic path when the edge delivery or reference failed first. This motivates recording both controls, raw traces and negative tests with every decision.

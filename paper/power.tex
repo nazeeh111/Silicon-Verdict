@@ -1,0 +1,28 @@
+\page{09a \quad External power data}{Can a fitted correction change a decision?}
+
+A published experiment measured USB input power on FPGA boards running chains of flip-flops \cite{boardpower}. We used it to exercise a residual correction on real observations, independently of the timing experiments. This is a retrospective reanalysis. The author's ranking was public. A board-dependent decision does not identify the energy of an isolated register, and the measurements cannot train an ASIC timing model.
+
+\topic{Source integrity.} For $N$ registers and measured voltage $V_f$, current $I_f$ and reset power $W_0$, recalculate
+\[
+  P_f=10^6(V_f I_f-W_0)/N
+\]
+in microwatts per register. We checked the workbook's stored formulas. The original table extrapolated one board's 100 MHz entry from 25 MHz. After the initial import stopped at the missing raw values, we \href{https://github.com/nazeeh111/Silicon-Verdict/commit/b46369cc225b415d193fcbf8ca2b4919973fd02a}{excluded that board} before fitting. This leaves 23 complete boards and 253 overlapping pairs.
+
+\topic{Task and model.} Choose which board of each pair has the lower $P_{100}$. The baseline is $4P_{25}$. The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/9da61d7f98d48459f13d3120d2ca4557950d3bb2}{analysis plan} defines seven device-family blocks. For each pair we trained only on boards outside both represented blocks. There are 26 distinct exclusions. Fit the 100 MHz residual from the baseline to $4P_{25}$ and $4P_{25}-10P_{10}$, with training-set standardization, an unpenalized intercept and a unit squared-norm penalty. Compare this with adding the same fitted constant to both predictions.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Rule & Reversals & Mean absolute error & Mean excess\\
+\midrule
+$10P_{10}$ &23&36.798&1.0031\\
+$4P_{25}$ &14&12.208&0.2961\\
+Mean of both &17&23.838&0.4097\\
+$4P_{25}$ plus offset &14&15.818&0.2961\\
+Ridge residual &8&6.877&0.1384\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Errors and excess power in $\mu\mathrm{W}$ per register. Excess is measured consumption of the selected board minus that of the better board. All 253 orders were strict. A separate 50-digit calculation in unscaled coordinates reproduced the counts and both mean columns to six decimal places.}
+
+The common offset changed errors without changing choices. Removing evaluation pairs touching one block at a time gave differences of $-0.2100$ to $-0.0595$ in mean excess for ridge versus scaling. These dependent contrasts describe this historical sample. Clock distribution, regulators, board loads and chain size all affect the observations.

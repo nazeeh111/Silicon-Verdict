@@ -1,0 +1,44 @@
+\page{07c \quad Measurement design}{When the test harness changes the answer}
+
+The counter is part of the instrument. A conservative timing comparison should identify a transition of interest that can be recorded while the instrument itself still functions. If the counter fails first, a corrupted result cannot be attributed to the arithmetic circuit.
+
+\topic{Two changes.} We replaced the eight-bit binary monitor with two eight-bit Johnson rings. Each four-bit digit advances through 16 states. The upper digit advances when the lower digit encodes 15. Parity trees decode ordinary binary readback after the clock stops. We proved that reset establishes the encoding from arbitrary state and that an enabled step preserves it through wraparound. A disabled step holds the count. Two simulated wraps check the read interface.
+
+A separate change adds a mux before each candidate input. With the command byte held at 255, a transition on UI0 selects the other preloaded word. The timing instrument measures signed select lead, $\Delta=t_{\rm clock}-t_{\rm select}$. This can use a single capture edge. It requires differential calibration of the clock and data paths. We model the macro-pin requirement by subtracting the 4 ns external input allowance from the input path's clock period minus setup slack. We never convert this lead time to a clock frequency.
+
+\topic{Screening rule.} Let $P_{ic}$ and $P_{jc}$ denote the modeled requirements for two competing lanes in copy and corner combination $c$. Let $B_c$ denote the largest requirement among the applicable controls, including input and launch registers for the periodic mode. A conservative margin for this comparison is
+\[
+ M_{ij}=\min_c\left\{|P_{ic}-P_{jc}|,\ P_{ic}-B_c,\ P_{jc}-B_c\right\}.
+\]
+We require the same strict direction in both copies at all three corners. If each scalar requirement can move by at most $u$ in either direction, $M_{ij}>2u$ suffices to preserve this ordering and separation from the control under those perturbations. This follows by subtracting the two worst opposing errors. Equality is unresolved. Correlated error can make this bound conservative. No distributional coverage is asserted.
+
+\topic{Conditions.} A held-period analysis constrains reset release, enable and the broadcast command to their values during the two-edge trial. The unrestricted analysis permits other register paths. A separate process constrains the injection command for phase analysis. Each uses the actual GDS-associated gate netlist, extracted interconnect, propagated clock and corner library. Case analysis describes stable control pins. It cannot establish stability on the external board.
+
+\topic{Repeatability.} We repeated the original, Johnson delay map and combined designs. Each pair reproduced 80 of 96 archived outputs byte for byte. Differences in the other 16 reduced to build identifiers, timestamps or runtimes. The comparison retained record order and stripped only the date fields in 50, 54 and 43 GDSII records, respectively. The OASIS stream and all the final setup and hold path reports were byte-identical.
+
+\page{07d \quad Implementation results}{How many choices remain observable?}
+
+We ran a \href{https://github.com/nazeeh111/Silicon-Verdict/commit/04594fdd5d68ab8500c535598c1345dd5b0c2645}{fixed two-tile comparison} at one area-oriented mapping setting. Three new layouts completed a two-by-two design with a previously observed binary monitor plus select mux. We count four possible Direct-versus-alternative contrasts, two per task. The primary rule uses $u=25$ ps per modeled path. This sensitivity setting carries no assertion about bench resolution.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Monitor & Mux & Cells & Hold (ps) & All & Held & Lead\\
+\midrule
+Binary & No  & 3,192 & 93.7 & 0 & 0 & ---\\
+Johnson & No & 3,248 & 116.5 & 0 & 0 & ---\\
+Binary & Yes & 3,242 & 116.6 & 3 & 0 & 2\\
+Johnson & Yes & 3,346 & 114.9 & 4 & 1 & 3\\
+\midrule
+Binary, delay map & No & 3,797 & 86.1 & 1 & 1 & ---\\
+Johnson, delay map & No & 3,876 & 98.3 & 1 & 2 & ---\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 8. Top four rows use AREA 0. The lower rows are earlier DELAY 4 controls. Counts exclude fill. Hold is the worst macro hold slack at the 20 ns constraint. All and Held give the number of qualifying contrasts under unrestricted and held-command register timing. Lead uses only the separate select endpoint.}
+
+\topic{Mode dependence.} For the combined implementation, unrestricted register timing gives four apparently distinguishable comparisons. In the actual held-command model only Direct versus Select for the weighted sum qualifies. Its exclusive radius limit is 33.0035 ps. The alternate input can otherwise introduce paths that are unavailable during the period trial. Its select-lead analysis gives three qualifying contrasts at 25 ps, two at 50 ps and none at 100 ps. Activation and calibration can further reduce coverage.
+
+\topic{Physical context.} The earlier delay-mapped Johnson design gives two held-period comparisons at 25 ps. Replacing the monitor also changed placement and routing. These data cannot attribute the change solely to the counter. A four-tile area-mapped select design retains three lead comparisons at 25 ps and one at 100 ps. A four-tile delay map passed the workflow but violated a fanout limit of eight with ten loads. We exclude it. An earlier two-tile delay-map injection attempt failed placement and produced no final comparison.
+
+\topic{Checks.} Across eight completed layouts we checked the full next-state relation, including 400 registers on the Johnson designs and 392 on the others. We also replayed 648 slow control reads on each injection-capable gate model. The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/65889697458950c353c0f6ece5e0d762d3f347fd}{engineering records} retain ten forecasts for seven electrically eligible layouts and 383 common transitions. They do not authorize testing. The separate 33-vector SV1 study remains unchanged.

@@ -1,0 +1,53 @@
+\page{07h \quad One-bit probe}{A choice that survived one layout}
+
+In the preceding experiment a single select signal changed a word-wide network. To reduce that disturbance we changed only $A_0$, the least significant bit of the local operand, at the combinational input of each bank. Specifically,
+\[
+ A'_0=A_0\oplus(\mathrm{ena}\land[\mathrm{UIO}=255]\land\mathrm{UI}_0).
+\]
+The other operand bits remain fixed. We retained the Johnson monitor, two copies, lane order and 1$\times$2 outline. Here the variable of interest is the minimum required lead of a rising UI0 signal before one clock edge. This can be tested with a slow average clock if the carrier can deliver and calibrate both signals. Its contribution to a whole-cycle period is unknown.
+
+\topic{Protocol.} Before routing the new design, we \href{https://github.com/nazeeh111/Silicon-Verdict/commit/78cd2a84dcb9a735875563723baca985e773a512}{specified} AREA 0 for development and DELAY 4 for the later transfer test. Both use the same RTL. The perturbation can propagate to 96 arithmetic D pins and one bit on each of the three references. We checked all 99 selected endpoints alongside the separate register timing. The 400-register transition proof used addition or subtraction by one as the independent reference for inverting the low bit.
+
+\topic{Choosing a test.} For each of the $65{,}536$ input words, group the changed output bits by their common quadruple of directed pin chains, retaining the stability condition on every lane. For each class and result bit, use its least word $a+256b$. Different side inputs in the same class can still affect timing. We scored the representative only. This search uses conditional OpenSTA timing as its primary score and the SDF envelope as a secondary check. The earlier negative result prompted this change.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Alternative & Joint cases & Classes & Output bit & Predicted shorter lead\\
+\midrule
+Add, Skew & 130,560 & 32 & 3 & Skew\\
+Add, Select & 130,560 & 32 & 7 & Select\\
+Sum, Select & 125,552 & 84 & 2 & Select\\
+Sum, Split & 125,360 & 76 & 7 & Direct\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Joint cases count initial words and changed bits. Addition has 130,560 such possibilities per comparison and the weighted sum has 195,072. The 224 representatives required 2,040 distinct path queries after eliminating duplicates.}
+
+For each possible ordering and trial we maximized the minimum signed separation and control margin over both copies and all three corners. All four selected trials passed the conditional 25 ps sensitivity rule. No trial passed the SDF rule. These results are in-sample. A policy requiring both models to agree would have abstained on the entire selected set.
+
+\page{07i \quad Prospective mapping test}{Zero of four forecasts transferred}
+
+We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/d86444cb305e6c91377eec662081f9557ed5c452}{published} all four stimuli, target bits, predicted orders and six development-file hashes before launching the second mapping. The restored development files matched those hashes. We then \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/48977624185}{checked} the frozen trials on DELAY 4 with no changes of bit or input. Full logic readback and a positive hold margin cannot guarantee that the same test still distinguishes an order.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{AREA 0} & \multicolumn{2}{c}{DELAY 4}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Alternative & Pair & Control & Pair & Control\\
+\midrule
+Add, Skew &126.420 &262.910 &$-65.950$ &$-1{,}968.336$\\
+Add, Select &228.325 &546.086 &$-1{,}194.076$ &$-92.772$\\
+Sum, Select &275.797 &282.600 & --- & ---\\
+Sum, Split &190.799 &630.526 & --- & ---\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Minimum margins in ps. Pair is predicted loser's lead minus predicted winner's lead. Control is the margin over the slowest applicable reference. Minima need not occur at the same corner. Both must exceed 50 ps for the stated test. A dash denotes an unavailable joint path certificate.}
+
+\topic{One reversal.} Take $a=255$, $b=1$, and invert $A_0$. The result changes from 0 to 255. For bit 7 in the typical view, Select required 346.940 and 337.563 ps less lead than Direct in the two copies of the development layout. In the second layout it required 253.553 and 782.324 ps more. The direction reversed in all six copy-corner checks. The negative reference margin prevents attributing a failure in a physical sweep to those circuits alone.
+
+\topic{Other failures.} For Skew the two copies disagreed in every corner. The frozen weighted-sum trials no longer admitted a certified route on every lane. The two retained adder trials gave 24 exact conditional paths. All four remain in the denominator. The result cannot be summarized as a two-out-of-two reversal rate.
+
+\topic{Interpretation.} Non-fill cells increased from 3,274 to 4,093. Wire length changed from 85,310 to $154{,}225\,\mu\mathrm{m}$. The typical select reference rose from 1.208 to 3.056 ns. The mapping, logic topology and physical context changed together. We cannot isolate their causal contributions. A separate repeat using AREA 0 reproduced the original geometry after masking only 42 date records. These comparisons establish sensitivity within a specific implementation flow. No physical survival rate is known.

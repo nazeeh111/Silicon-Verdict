@@ -40,3 +40,9 @@ python3 -m characterization.toggle.export --check
 ```
 
 The **lead** is the time of the clock crossing minus the UI0 crossing at the specified macro planes. Delays to be observed at board pins include a different cross-channel skew. The post-route test asks for a conditional data path, subtracting the fixed 4 ns external timing allowance. No conversion to a period or frequency is valid. Off-path logic is assumed stable inside the timing model. Nonzero interconnect delay, hazards and environmental variation remain physical questions. The negative transfer result does not disprove a specific device prediction, nor does it invalidate a repeat of the identical mapping.
+
+## Why the filter cases are unresolved
+
+The [post-lock diagnostic](diagnosis.json) walks backward from each actual capture D pin, independently of the forward mask intersection. In DELAY 4 it reaches a gate with several changing inputs in lanes 8, 9 and 12 on the Select trial, and in lane 10 on the Split trial. The stability criterion fails there. All sixteen AREA 0 endpoints have a single switching path.
+
+The controller schedule also exercised **all four** frozen vectors on both complete gate netlists, even the cases without a joint path certificate. All 864 functional reads agreed with the independent integer oracle under early and late edge orderings. This is a zero-delay functional check. It confirms that loss of a path certificate can coexist with correct settled arithmetic. To reproduce, install the pinned toolchain and IHP libraries, then run `python3 -m characterization.toggle.diagnose --fetch`.

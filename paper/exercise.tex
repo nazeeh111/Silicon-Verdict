@@ -1,0 +1,55 @@
+\page{07e \quad Functional audit}{Which timing paths can the inputs exercise?}
+A maximum-delay report specifies which pins a transition would traverse. The operands must also make those pins switch in the specified directions. In a stricter test motivated by single-path sensitization \cite{chengchen1994}, we require the other inputs of each gate to stay at fixed Boolean values. This is a sufficient condition in the gate abstraction. It can reject feasible transitions, particularly after fanout reconverges.
+
+\topic{Binding the path.} We kept the maximum setup path reported for each of 96 candidate capture bits on eight routed layouts at three corners, with the broadcast command held. The original JSON omitted the direction at each data pin. We added a field in the OpenSTA report writer. Removing that field gave byte equality with all 24 original reports. A separate text query reproduced 2,303 of the 2,304 pin sequences and directions. We retained the original sequence in the remaining case.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Test & All paths & Lane maxima & Comparisons\\
+\midrule
+Static screen at 25 ps & 2,304 & 288 & 4\\
+Specified directions possible & 1,988 & 202 & 2\\
+Also equal side values at both ends & 1,407 & 118 & 0\\
+Also certified stable side inputs & 1,281 & 95 & 0\\
+Stable with the 383 frozen pairs & 830 & 63 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{The middle three tests range over all ordered pairs of operand words. The first two numerical columns include the electrically excluded layout. Each comparison requires both copies and all three corners on an eligible layout. We require a witness for each limiting path, allowing different pairs on different paths.}
+
+\topic{Computation.} We represented each gate by its two settled values and a set of possible levels during a change. A changing input starts with $\{0,1\}$ and a constant with a singleton. Each gate takes the image of the Cartesian product of its input sets under its Boolean function. Singleton side values then certify stability within this abstraction. For each path, we asked Z3 and Yices whether the three progressively stronger conditions could hold for any of $2^{32}$ ordered pairs. Both engines agreed on all 6,912 feasibility queries and 96 lane arithmetic checks. They shared one encoding.
+
+\topic{Readback.} A separate interval evaluator and a zero-delay gate simulation checked 351 sequences across the layouts. We held the command constant between the two edges. A deliberately incorrect pin direction was detected on every layout. No remaining comparison supports attribution to all its predicted limiting paths. Other paths or hazards can still limit the measured result.
+
+\page{07f \quad Workload design}{Four additions cover the remaining witnesses}
+\topic{A reduction for a fixed path.} Denote the operand word before launch by $x$ and the word after launch by $y$. Both are 16-bit values. Let $C_j(x,y)$ denote the stable-side condition for path $j$, which launches from bit $i$. The control pins are fixed. All launch copies receive the same data. The alternate storage bank retains $y$. We verified that the capture cones do not use the original storage word $x$ except through the launch registers. Under these conditions,
+\[
+ C_j(x,y)\ \Longrightarrow\ C_j(y\mathbin{\oplus} 2^i,y).
+\]
+To see this, hold each other differing launch bit at its final value. At the leaves this replaces some unknown levels by singletons. The set-valued gate evaluation is monotone under set inclusion. Every side input with a singleton value therefore retains it. The launch transition at bit $i$ is unchanged. By induction along the path, each successive gate sees the same changing pin and the same side values. All specified directions are preserved. This argument is specific to the wiring and stability criterion above.
+
+\topic{Independent enumeration.} Packing all $65,536$ initial words into bitsets and flipping each input bit reproduced exactly the same 1,281 stable path classifications as unrestricted solving. The wider domain still matters when one test might exercise several paths at once.
+
+\topic{A minimum supplement.} Exclude the one layout with a fanout violation. Of 252 remaining lane maxima, 77 have stable witnesses. The common schedule covers 57 of them. Keep its 383 pairs unchanged. For the remaining set $J$ of 20 paths, test
+\[
+  \exists\,(x_t,y_t)_{t=1}^{k}\quad
+       \bigwedge_{j\in J}\ \bigvee_{t=1}^{k} C_j(x_t,y_t).
+\]
+Both engines rejected $k=1,2,3$ and accepted $k=4$. The same four pairs suffice when exactly one input bit may change. Distinct required launch bits give a second lower bound of four in that restricted case.
+
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Old $A,B$ & New $A,B$ & Bit changed & Additional cases\\
+\midrule
+\texttt{04 01} & \texttt{04 03} & $B_1$ & 3\\
+\texttt{FD 01} & \texttt{FF 01} & $A_1$ & 11\\
+\texttt{51 02} & \texttt{51 03} & $B_0$ & 3\\
+\texttt{37 49} & \texttt{36 49} & $A_0$ & 3\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Hexadecimal bytes, least significant bit numbered zero. The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/exercise}{solver inputs and replay scripts} preserve this separate supplement. The conclusion concerns additions to the fixed schedule. It grants no measured delay or chip-level ranking.}
+
+\topic{Smallest separate diagnostic.} Starting from an empty schedule, eleven pairs cover all 77 supported cases. The same stability argument reduces the search to the 15 nonempty subsets of four possible source bits and all $65,536$ final words. Across these 983,040 representatives, eleven required cases are mutually incompatible. This proves optimality even with arbitrary input changes. The diagnostic does not replace the original benchmark.

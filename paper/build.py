@@ -3,6 +3,7 @@ import argparse
 import gzip
 import hashlib
 import io
+import os
 from pathlib import Path
 import re
 import shutil
@@ -12,7 +13,7 @@ import tempfile
 
 HERE=Path(__file__).resolve().parent
 BASE=HERE.parent
-FILES=("main.tex","references.bib","paired.png","swapped.png","layout.tex","supplement.tex","extension.tex","routed.tex")
+FILES=("main.tex","references.bib","paired.png","swapped.png","layout.tex","supplement.tex","extension.tex","routed.tex","historical.tex","measurement.tex","exercise.tex","paired.tex","toggle.tex","power.tex","repro.tex")
 ARCHIVE=HERE/"silicon-verdict-source.tar.gz"
 REPORT=BASE/"output"/"pdf"/"silicon-verdict.pdf"
 
@@ -23,6 +24,9 @@ def run(argv,folder):
 
 def build(folder,offline):
     opts=["tectonic","--keep-logs","--keep-intermediates"]
+    bundle=os.environ.get("SV_TEX_BUNDLE")
+    if bundle:
+        opts.extend(["--bundle",str(Path(bundle).resolve())])
     if offline:
         opts.append("-C")
     run(opts+["main.tex"],folder)
