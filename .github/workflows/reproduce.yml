@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, charging, practice-layout, variations]
 permissions:
   contents: read
 jobs:
@@ -22,10 +22,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Get pinned open EDA tools
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && inputs.stage != 'port-pilot'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && inputs.stage != 'port-pilot' && inputs.stage != 'port-train'
         run: bash scripts/ci-toolchain.sh
       - name: Tool versions
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && inputs.stage != 'port-pilot'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && inputs.stage != 'port-pilot' && inputs.stage != 'port-train'
         run: |
           yosys -V
           nextpnr-ice40 --version
@@ -146,6 +146,14 @@ jobs:
       - name: Exercise the registered SG13 block on a disclosed training case
         if: inputs.stage == 'port-pilot'
         run: bash benchmark/portability/engine.sh pilot
+      - name: Compare two pin configurations only for the twelve disclosed SV3 functions
+        if: inputs.stage == 'port-train'
+        run: bash benchmark/portability/engine.sh train
+      - name: Prove new functions, collect FPGA costs and stop before ASIC placement
+        if: inputs.stage == 'port-prepare'
+        run: |
+          python3 -u benchmark/portability/candidates.py --generate
+          bash benchmark/portability/engine.sh prepare
       - name: Cache only the public CC BY 4.0 V1 oscillator measurements
         if: startsWith(inputs.stage, 'process-')
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
