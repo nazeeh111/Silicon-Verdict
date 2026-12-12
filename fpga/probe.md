@@ -26,3 +26,7 @@ python3 fpga/probe.py --port "$PORT" --device "$BOARD" --out build/board-probe.j
 ```
 
 Preserve the initial log, including any incomplete or erroneous transaction. A successful serial round trip cannot authenticate the claimed board or stand in for a calibrated external pulse. The separate [ASIC measurement protocol](../bench/toggle.md) uses actual simultaneous select and clock samples.
+
+## Published image
+
+The [Linux build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/48972624197) produced the [configuration](probe-evidence/silicon-verdict-probe.bin) and [serial transcript](probe-evidence/frames.jsonl). The [five-file archive](https://github.com/nazeeh111/Silicon-Verdict/tree/d1e2f799c3d785d1249557317c5c30dc3e96fdcd) and [receipt](probe-evidence/summary.json) identify the exact hardware inputs. The tool estimates apply to the complete wrapper, including serial logic. It uses 1,135 of 5,280 logic cells. nextpnr reports 40.43 MHz and IceTime 40.71 MHz under a 12 MHz target. Both endpoints are estimates. The board has not been programmed in this study.

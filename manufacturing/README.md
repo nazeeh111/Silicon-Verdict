@@ -2,7 +2,7 @@
 
 **Engineering candidate only.** These files describe a macro for a shared shuttle. No job here purchases, registers, submits, programs or powers hardware. Neither staff review nor acceptance by a foundry is implied. Read the [operating limits](../characterization/access-and-cost.md) before seeking approval.
 
-[Three reproducible review kits](candidates/) · [Eight-layout comparison](comparison/) · [Pre-bench forecasts](predictions/) · [Which paths can switch?](../characterization/exercise/)
+[One-bit probe](probe/) · [Three original review kits](candidates/) · [Eight-layout comparison](comparison/) · [Pre-bench forecasts](predictions/) · [Which paths can switch?](../characterization/exercise/)
 
 ## Reference design
 
