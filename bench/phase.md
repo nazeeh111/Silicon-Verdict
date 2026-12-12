@@ -59,3 +59,20 @@ Use UTF-8 JSON with unique keys, finite numbers and lowercase SHA-256 hex digest
 **Raw archive.** One LF-terminated JSON object per line. Header fields are `schema="sv-phase-raw-v1"`, the same endpoint, `evidence="asic_phase_observation"`, `freeze_sha256`, `gds_sha256`, `lab_id`, `lot_id`, `device_id`. Each observation has `utc`, the exact planned `event` tuple [kind, vector index, repeat, signed target ps], and `samples` as ordered triples [time ps, select mV, clock mV] on the same timebase. Reference rows end there. Other rows include measured `voltage_mv`, `temperature_c`, and `dut` containing `vector`, `before`, `after`, `again`, `diag`. The last line contains `observations` counting all events and `phase_sha256` of every preceding byte, including the header and line feeds. Independently publish the archive digest and retain witnessed evidence. Internal consistency alone cannot authenticate a measurement.
 
 **Reduction.** The validator brackets threshold crossings between definite states outside each channel's voltage error band. After deskew and channel time bounds, select [a,b] and clock [c,d] imply [c−b−u, d−a+u] with u equal to residual deskew plus jitter. Both references must intersect the known-delay interval. Controls must reproduce the full old/new words. Near the aperture every lane is scored against the new result, with echo and XOR retained as separate response curves. Report overlapping levels as unresolved and preserve nonmonotonic, censored and insensitive cases. `sv-phase-report-v1` contains signed per-vector, per-lane brackets and mismatch counts. No phase report is accepted by the period archive reader.
+
+## Controller patterns and ingestion
+
+The [controller program](../firmware/phase_controller.py) is a portable transaction sequencer. A laboratory adapter must own all pins and use a qualified hardware timing engine. Calls to Python are never timing references. The program generates no pulses on import. It shares its pin order with the pattern compiler. Its two signed timing controls have also been exercised against simulated RTL.
+
+```sh
+python3 -m bench.phase_stream compile phase-freeze.json > controller.jsonl
+python3 -m bench.phase_stream seal phase-freeze.json observations.jsonl phase-raw.jsonl \
+    --lab LAB --lot LOT --device DIE --procedure approved-procedure.pdf > report.json
+python3 -m bench.phase validate phase-freeze.json phase-raw.jsonl
+```
+
+The controller must start isolated. On each transaction, `begin()` confirms exclusive pin ownership, stable enable and idle-low clock by returning `ready_low`. For `edge`, `slow(reset_n, uio, ui)` applies the two byte values, waits for independently verified setup, pulses once, and waits through hold. For `read`, `read(address)` changes UIO, waits for settling and returns a byte without an edge. For `capture`, `burst(delta_ps)` holds UIO at 255, transitions UI from 0 to 1 and issues one clock pulse with the specified signed separation. It returns simultaneous scope samples. It must leave the clock low and select high through readback. The sequencer calls `isolate()` in a finally block and expects `isolated`. Use hardware interlocks independent of this software. The `calibrate` patterns require a separate known-delay reference and no chip transaction.
+
+Preserve the original digitizer captures and the exact controller file. Export one observation per event using the schema above, without a header or final seal. Supply pseudonymous IDs. The sealer verifies the procedure digest for a real campaign, checks order, preserves every original observation byte, adds the prescribed header and trailer, and replays the result. It rejects an existing destination, including one from a failed run. A valid hash cannot prove that data came from an instrument. The independent operator should attest the source files, store calibration certificates and publish a timestamped receipt.
+
+No adapter has been qualified on a board. Do not connect the period controller and phase controller simultaneously. The phase firmware needs a separately reviewed configuration before it can own these pins.

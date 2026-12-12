@@ -224,6 +224,12 @@ def main():
         print(label,Counter(groups.values()),stats,flush=True)
         if args.sta:
             stats["timing"]={k:timing(args.sta,label,k,net,spef,sdc,groups) for k in LIB}
+        if args.prove and is_phase(label):
+            from bench.test_phase_stream import waveform_test
+            cells=[CMOS/"verilog"/("sg13cmos5l_"+k+".v") for k in ("udp","stdcell")]
+            source=OUT/label/"timed_control.v"
+            source.write_text(net)
+            stats["phase_bus_checks"]=waveform_test(cells+[source],OUT/label/"program")
         if args.prove:
             lib=CMOS/"lib"/"sg13cmos5l_stdcell_typ_1p20V_25C.lib"
             stats["transition"],_=prove(OUT/label/"formal",net,lib,is_ring(label),is_phase(label))
