@@ -1,0 +1,312 @@
+"""Build the inert research distribution and exercise all five standalone projects.
+
+Run from a clean checkout. Nothing is uploaded, ordered, programmed or submitted.
+Only freshly generated, locally checked files are passed to the simulation tools.
+"""
+
+import argparse
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import zipfile
+
+from portable import digest, git, require
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXED = (
+    "output/pdf/silicon-verdict.pdf",
+    "paper/silicon-verdict-source.tar.gz",
+    "fpga/evidence/silicon-verdict.bin",
+    "fpga/probe-evidence/silicon-verdict-probe.bin",
+)
+TESTS = {
+    "reference-review": 15180,
+    "counter_two-review": 16717,
+    "dual-review": 24909,
+    "toggle-area-review": 29005,
+    "open01-practice": 15180,
+}
+PORTABLE = ("Silicon-Verdict.bundle", "Silicon-Verdict.zip", "public-history.json")
+INDEX = "release.json"
+TOP = "tt_um_silicon_verdict"
+
+
+def receipts(path):
+    data = {}
+    for line in (path / "SHA256SUMS").read_text().splitlines():
+        h, name = line.split("  ", 1)
+        require(
+            re.fullmatch("[0-9a-f]{64}", h)
+            and re.fullmatch(r"[A-Za-z0-9._-]+", name)
+            and name not in data
+            and name not in (".", "..", "SHA256SUMS"),
+            "unsafe inventory",
+        )
+        data[name] = h
+    return data
+
+
+def files(path, names):
+    require(set(receipts(path)) == set(names), "unexpected file in receipt")
+    for name, h in receipts(path).items():
+        p = path / name
+        require(
+            p.is_file() and not p.is_symlink() and digest(p) == h, "changed " + name
+        )
+
+
+def validate(parts):
+    names = {PurePosixPath(n) for n in parts}
+    require(
+        len(names) == len(parts) == len({str(n).casefold() for n in names})
+        and set(parts) == set(map(str, names))
+        and all(
+            n.parts
+            and not n.is_absolute()
+            and ".." not in n.parts
+            and all(re.fullmatch(r"[A-Za-z0-9._-]+", k) for k in n.parts)
+            for n in names
+        ),
+        "unexpected package member",
+    )
+    computed = "".join(
+        f"{sha256(v).hexdigest()}  {k}\n"
+        for k, v in sorted(parts.items())
+        if k != "SHA256SUMS"
+    )
+    require(parts["SHA256SUMS"] == computed.encode(), "member hash mismatch")
+    review = json.loads(parts["review.json"])
+    require(
+        review["approved_for_submission"] is False
+        and review["physical_observations"] == 0,
+        "incorrect approval status",
+    )
+    raw = parts["original/tt_submission.zip"]
+    require(
+        sha256(raw).hexdigest()
+        == review.get("original_kit_sha256", review.get("kit_sha256")),
+        "original archive digest",
+    )
+    with zipfile.ZipFile(BytesIO(raw)) as official:
+        name = "tt_submission/" + TOP
+        require(
+            sum(f.file_size for f in official.infolist()) <= 128 * 1024**2
+            and len(set(official.namelist())) == len(official.namelist()),
+            "invalid original archive",
+        )
+        require(
+            all(
+                official.getinfo(name + ext).file_size > 0
+                for ext in (".gds", ".oas", ".v", ".nom.spef", ".lef")
+            ),
+            "missing stream",
+        )
+        require(
+            sha256(official.read(name + ".gds")).hexdigest() == review["gds_sha256"],
+            "wrong layout",
+        )
+        for f in ("src/project.v", "src/config.json", "info.yaml", "LICENSE"):
+            require(
+                parts["source/" + f] == official.read(f), "different rebuild source"
+            )
+    return review["gds_sha256"]
+
+
+def kit(path):
+    with zipfile.ZipFile(path) as z:
+        require(
+            sum(f.file_size for f in z.infolist()) <= 128 * 1024**2
+            and len(set(z.namelist())) == len(z.namelist()),
+            "unexpected review ZIP",
+        )
+        parts = {n: z.read(n) for n in z.namelist()}
+    return parts, validate(parts)
+
+
+def exercise(path, expected, work):
+    parts, identity = kit(path)
+    with TemporaryDirectory(dir=work, ignore_cleanup_errors=True) as tmp:
+        base = Path(tmp)
+        for k, b in parts.items():
+            f = base / k
+            f.parent.mkdir(exist_ok=True, parents=True)
+            f.write_bytes(b)
+        # Reread from the extracted project before running its own regression.
+        validate({name: (base / name).read_bytes() for name in parts})
+        log = work / (path.stem + ".log")
+        with log.open("wb") as stream:
+            rc = subprocess.run(
+                ["make", "-C", "test"],
+                cwd=base / "source",
+                timeout=600,
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+            ).returncode
+        text = log.read_text()
+        require(
+            rc == 0 and f"PASS trials=276 checks={expected}" in text,
+            "unexpected HDL result for " + path.name + " in " + str(log),
+        )
+        if "practice" in path.name:
+            subprocess.run(
+                [sys.executable, "chip_score.py", "self-test"],
+                cwd=base / "source",
+                check=True,
+                timeout=300,
+                stdout=subprocess.DEVNULL,
+            )
+    print(path.name, identity, expected, "checks", flush=True)
+    return dict(
+        gds_sha256=identity, standalone_checks=expected, approved_for_submission=False
+    )
+
+
+def checked(path):
+    meta = json.loads((path / INDEX).read_bytes())
+    names = {Path(f).name for f in FIXED} | set(meta["review_kits"])
+    if meta["full_git_snapshot"]:
+        names.update(PORTABLE)
+        require(
+            json.loads((path / "public-history.json").read_bytes())["revision"]
+            == meta["commit"],
+            "snapshot revision differs",
+        )
+    require(
+        meta["schema"] == "sv-research-release-v1"
+        and re.fullmatch("[a-f0-9]{40}", meta["commit"])
+        and meta["hardware_measurements"] == 0
+        and meta["approved_for_submission"] is False,
+        "invalid source record",
+    )
+    require(
+        set(meta["review_kits"]) == {"silicon-verdict-" + s + ".zip" for s in TESTS},
+        "review inventory",
+    )
+    files(path, names | {INDEX})
+    require(set(meta["files"]) == names, "source inventory")
+    for name in names:
+        d = meta["files"][name]
+        require(
+            d["sha256"] == digest(path / name)
+            and d["bytes"] == (path / name).stat().st_size,
+            "release integrity " + name,
+        )
+        if name in meta["review_kits"]:
+            require(
+                meta["review_kits"][name]["gds_sha256"] == kit(path / name)[1],
+                "design identity",
+            )
+    for suffix, count in TESTS.items():
+        entry = meta["review_kits"]["silicon-verdict-" + suffix + ".zip"]
+        require(
+            entry["standalone_checks"] == count
+            and entry["approved_for_submission"] is False,
+            "incomplete project self-check",
+        )
+    print(
+        "Distribution verified at", meta["commit"], len(names), "payloads", flush=True
+    )
+    return meta
+
+
+def package(dest, online, portable):
+    revision = git("rev-parse", "HEAD").decode().strip()
+    require(
+        (ROOT / "scripts/distribute.py").read_bytes()
+        == git("show", revision + ":scripts/distribute.py"),
+        "build the release with its own committed distributor",
+    )
+    require(
+        not git("status", "--porcelain", "--untracked-files=no"),
+        "tracked inputs changed",
+    )
+    dest.mkdir(parents=True, exist_ok=False)
+    work = ROOT / "build/distribution-tests" / revision
+    work.mkdir(parents=True, exist_ok=True)
+    for label in ("kit", "probe", "contest"):
+        args = [sys.executable, "-m", "manufacturing." + label, "--out", dest]
+        if label == "contest" and online:
+            args.append("--fetch")
+        with (work / (label + ".log")).open("wb") as f:
+            rc = subprocess.run(
+                args, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, timeout=900
+            ).returncode
+        if rc:
+            raise ValueError((work / (label + ".log")).read_text()[-1500:])
+    entries = {}
+    for suffix, checks in TESTS.items():
+        name = f"silicon-verdict-{suffix}.zip"
+        entries[name] = exercise(dest / name, checks, work)
+    for file in FIXED:
+        require(
+            (ROOT / file).read_bytes() == git("show", revision + ":" + file),
+            "not the committed " + file,
+        )
+        shutil.copyfile(ROOT / file, dest / Path(file).name)
+    if portable:
+        files(portable, PORTABLE)
+        require(
+            json.loads((portable / PORTABLE[2]).read_bytes())["revision"] == revision,
+            "portable revision differs",
+        )
+        require(
+            git(
+                "bundle",
+                "list-heads",
+                str((portable / PORTABLE[0]).resolve()),
+                "refs/heads/main",
+            )
+            .decode()
+            .split()
+            == [revision, "refs/heads/main"],
+            "bundle head",
+        )
+        for name in PORTABLE:
+            shutil.copyfile(portable / name, dest / name)
+    require(
+        git("rev-parse", "HEAD").decode().strip() == revision
+        and not git("status", "--porcelain", "--untracked-files=no"),
+        "revision changed during build",
+    )
+    items = {
+        f.name: dict(sha256=digest(f), bytes=f.stat().st_size)
+        for f in sorted(dest.iterdir())
+    }
+    manifest = dict(
+        schema="sv-research-release-v1",
+        commit=revision,
+        hardware_measurements=0,
+        approved_for_submission=False,
+        full_git_snapshot=bool(portable),
+        review_kits=entries,
+        files=items,
+    )
+    (dest / INDEX).write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+    checksums = "".join(f"{digest(p)}  {p.name}\n" for p in sorted(dest.iterdir()))
+    (dest / "SHA256SUMS").write_text(checksums)
+    checked(dest)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--out", type=Path)
+    mode.add_argument("--check", type=Path)
+    parser.add_argument(
+        "--fetch", action="store_true", help="load practice workflow objects by SHA"
+    )
+    parser.add_argument(
+        "--portable", type=Path, help="audited public snapshot directory at this commit"
+    )
+    args = parser.parse_args()
+    if args.check:
+        require(not args.fetch and not args.portable, "checking is local only")
+        checked(args.check)
+    else:
+        package(args.out.resolve(), args.fetch, args.portable)

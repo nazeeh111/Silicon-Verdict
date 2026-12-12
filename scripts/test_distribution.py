@@ -1,0 +1,123 @@
+"""In-memory negative controls. Never unpack or run a downloaded project."""
+
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import unittest
+import zipfile
+
+from distribute import ROOT, TOP, files, kit, validate
+
+
+def inventory(items):
+    return "".join(
+        f"{sha256(v).hexdigest()}  {k}\n"
+        for k, v in sorted(items.items())
+        if k != "SHA256SUMS"
+    ).encode()
+
+
+def example():
+    raw = BytesIO()
+    src = {
+        "src/project.v": b"module demo; endmodule",
+        "src/config.json": b"{}",
+        "info.yaml": b"demo",
+        "LICENSE": b"example",
+    }
+    with zipfile.ZipFile(raw, "w") as archive:
+        for ext in (".gds", ".oas", ".v", ".nom.spef", ".lef"):
+            archive.writestr("tt_submission/" + TOP + ext, ext.encode())
+        for k, v in src.items():
+            archive.writestr(k, v)
+    result = {
+        "review.json": json.dumps(
+            dict(
+                approved_for_submission=False,
+                physical_observations=0,
+                gds_sha256=sha256(b".gds").hexdigest(),
+                kit_sha256=sha256(raw.getvalue()).hexdigest(),
+            )
+        ).encode(),
+        "original/tt_submission.zip": raw.getvalue(),
+        **{"source/" + k: v for k, v in src.items()},
+    }
+    result["SHA256SUMS"] = inventory(result)
+    return result
+
+
+class Distribution(unittest.TestCase):
+    def test_example(self):
+        parts = example()
+        self.assertEqual(validate(parts), sha256(b".gds").hexdigest())
+        (ROOT / "build").mkdir(exist_ok=True)
+        with TemporaryDirectory(dir=ROOT / "build", ignore_cleanup_errors=True) as tmp:
+            path = Path(tmp) / "kit.zip"
+            with zipfile.ZipFile(path, "w") as archive:
+                for k, v in parts.items():
+                    archive.writestr(k, v)
+            self.assertEqual(kit(path)[0], parts)
+
+    def test_review(self):
+        for k, v in (
+            ("approved_for_submission", True),
+            ("physical_observations", 1),
+            ("gds_sha256", "0" * 64),
+            ("kit_sha256", "0" * 64),
+        ):
+            parts = example()
+            parts["review.json"] = json.dumps(
+                {**json.loads(parts["review.json"]), k: v}
+            ).encode()
+            parts["SHA256SUMS"] = inventory(parts)
+            with self.subTest(k=k), self.assertRaises(ValueError):
+                validate(parts)
+
+    def test_unsafe_name(self):
+        for k in (
+            "../../src/project.v",
+            "./project.v",
+            "/report",
+            "reports//comparison",
+            "reports/../foo",
+            "Source/src/project.v",
+            "a\\b",
+            "report\n",
+        ):
+            parts = {**example(), k: b"X"}
+            parts["SHA256SUMS"] = inventory(parts)
+            with self.subTest(k=k), self.assertRaises(ValueError):
+                validate(parts)
+
+    def test_source(self):
+        parts = {**example(), "source/src/project.v": b"other"}
+        with self.assertRaisesRegex(ValueError, "member hash"):
+            validate(parts)
+        parts["SHA256SUMS"] = inventory(parts)
+        with self.assertRaisesRegex(ValueError, "source"):
+            validate(parts)
+
+    def test_manifest(self):
+        (ROOT / "build").mkdir(exist_ok=True)
+        with TemporaryDirectory(dir=ROOT / "build", ignore_cleanup_errors=True) as tmp:
+            folder = Path(tmp)
+            one = {"one.zip": b"hello"}
+            (folder / "one.zip").write_bytes(one["one.zip"])
+            path = folder / "SHA256SUMS"
+            path.write_bytes(inventory(one))
+            files(folder, one)
+            with self.assertRaises(ValueError):
+                files(folder, {"extra.bin", *one})
+            path.write_bytes(inventory(one) * 2)
+            with self.assertRaises(ValueError):
+                files(folder, one)
+            path.write_bytes(inventory(one))
+            (folder / "one.zip").write_bytes(b"other")
+            with self.assertRaises(ValueError):
+                files(folder, one)
+
+
+if __name__ == "__main__":
+    unittest.main()

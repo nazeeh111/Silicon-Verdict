@@ -54,6 +54,7 @@ SUITES = (
     ("manufacturing", "-m unittest discover -s manufacturing -t . -v"),
     ("oscillator-controls", "external/darus/test_experiment.py -v"),
     ("other-chips", "-m unittest discover -s external -v"),
+    ("release-controls", "scripts/test_distribution.py -v"),
     ("portable-controls", "scripts/test_portable.py -v"),
     ("cover-controls", "-m unittest characterization.exercise.test_scope -v"),
     ("common-controls", "-m unittest characterization.crossmap.test_crossmap -v"),
