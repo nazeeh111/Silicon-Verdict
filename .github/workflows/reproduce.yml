@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, process-fit, process-test, physical-study, interface, interface-live, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, process-fit, process-test, physical-study, interface, interface-live, charging, practice-layout, variations]
 permissions:
   contents: read
 jobs:
@@ -57,6 +57,14 @@ jobs:
         if: inputs.stage == 'practice-layout'
         run: |
           python3 -u -m manufacturing.contest --fetch --sta build/timing-tools/bin/sta
+          git diff --exit-code
+      - name: Replay settled charging proxies on four complete gate models
+        if: inputs.stage == 'charging'
+        run: |
+          python3 characterization/library.py --fetch
+          python3 -m unittest characterization.charge.test_charge -v
+          python3 -u -m characterization.charge.run --simulate
+          sha256sum build/charge/records/*
           git diff --exit-code
       - name: Rebuild logic and board image from source
         if: inputs.stage == 'pilot'
@@ -172,6 +180,7 @@ jobs:
             build/recoding/data
             build/darus/report
             build/contest/reports
+            build/charge/records
             build/asic/summary.json
             build/fpga/summary.json
             build/fpga/route.json
