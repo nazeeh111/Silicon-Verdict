@@ -127,6 +127,18 @@ class Accumulator(TestCase):
                 summary(stage, controls, paths)["carry"][name]["available"]
             )
 
+    def test_missing_path_cannot_inherit_forecast_score(self):
+        prior = {
+            k: dict(v, score_fs=99800, clears_25ps=True) for k, v in legacy().items()
+        }
+        panels, c, paths = synthetic("direct")
+        for entry in summary(panels, c, paths, prior)["prospective"].values():
+            self.assertFalse(entry["available"])
+            self.assertEqual(entry["status"], "no_joint_witness")
+            self.assertEqual(
+                set(entry), {"available", "status", "direction", "target", "stimulus"}
+            )
+
     def test_no_selection_on_transfer(self):
         prior = legacy()
         panels, c, paths = synthetic("direct")

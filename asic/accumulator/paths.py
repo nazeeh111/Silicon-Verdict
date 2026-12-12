@@ -269,7 +269,15 @@ def summary(rows, controls, paths, prior=None):
                 require(not candidates, "unregistered target")
                 result = dict(available=False, status="no_forecast")
             elif not candidates:
-                result = dict(available=False, status="no_joint_witness", **original)
+                # Keep only the prediction identity. The forecast's score and
+                # pass flag belong to development, never to a missing result.
+                result = dict(
+                    available=False,
+                    status="no_joint_witness",
+                    stimulus=original["stimulus"],
+                    target=original["target"],
+                    direction=original["direction"],
+                )
             else:
                 item = candidates[0]
                 require(
