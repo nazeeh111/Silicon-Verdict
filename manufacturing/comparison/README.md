@@ -2,7 +2,9 @@
 
 [Explore all layouts](https://nazeeh111.github.io/Silicon-Verdict/#layouts/dual/held/tt/25) · [All corner contrasts](contrasts.csv) · [Forecasts](../predictions/) · [Original protocol](../../asic/factorial.md)
 
-**The best engineering choice depends on what can actually be timed.** At a hypothetical 25 ps radius on each path, the Johnson monitor with delay mapping retains two clock-period comparisons. The combined two-tile layout retains one such comparison and three select-lead comparisons. The latter uses an additional input mux. Its select observations cannot test a period forecast. A setup whose only observable quantity is a relative phase should choose an explicit phase experiment or postpone the period study.
+**The four static clock comparisons do not survive the full path exercise test.** Across the eligible layouts, none of these four has a settled single-switch certificate for every limiting path in both copies and all three corners. Two independent solvers also checked arbitrary pairs. See [the second test](../../characterization/exercise/) before interpreting the screening counts or cost scenarios. This result does not rule out a different timing endpoint.
+
+**The static screen depends on what can actually be timed.** At a hypothetical 25 ps radius on each path, the Johnson monitor with delay mapping retains two clock-period comparisons. The combined two-tile layout retains one such comparison and three select-lead comparisons. The latter uses an additional input mux. Its select observations cannot test a period forecast. A setup whose only observable quantity is a relative phase should choose an explicit phase experiment or postpone the period study.
 
 No device has been tested. Clear comparisons are necessary screening conditions in an extracted model. A passing screen cannot establish path sensitization, delivered pulse quality, hardware safety, successful fabrication, a speed advantage or enough die samples.
 
@@ -29,7 +31,7 @@ The last two columns count qualifying contrasts out of four at ±25 ps. Each req
 * The delay-mapped Johnson control no longer outruns any lane on this screen, but the smallest gap in the unrestricted view is 6.377 ps. The held-command minimum is 63.970 ps. The two copies disagree on Direct versus Skew. The remaining weighted-sum search contrast has a radius limit of only 11.4505 ps.
 * For the combined layout, the held clock comparison with FIR Select has an exclusive radius limit of 33.0035 ps. Including the select input changes the endpoint and routing. The phase count falls from three at 25 ps to two at 50 ps and zero at 100 ps. The four-tile area map retains one at 100 ps. The larger layout can therefore be useful if the future instrument has coarser resolution. Do not treat these settings as calibrated uncertainty.
 
-With the [academic three-kit scenario](../../characterization/access-and-cost.md), two usable clock comparisons on three distinct dies would give six potential paired decisions for €1,105, about €184 per pair and die before tax, instrumentation and losses to censoring. One usable comparison would cost about €368 per pair and die. The proposed study does not have three samples or a quotation. Decide whether one instrument can support the chosen endpoint before allocating any area.
+As a counterfactual illustration only, with the [academic three-kit scenario](../../characterization/access-and-cost.md), two usable clock comparisons on three distinct dies would give six potential paired decisions for €1,105, about €184 per pair and die before tax, instrumentation and losses to censoring. One usable comparison would cost about €368 per pair and die. The proposed study does not have three samples or a quotation. Decide whether one instrument can support the chosen endpoint before allocating any area.
 
 ## Reproduction
 

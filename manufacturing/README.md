@@ -1,6 +1,10 @@
-# SV1 manufacturing record
+# Manufacturing evidence and engineering review
 
 **Engineering candidate only.** These files describe a macro for a shared shuttle. No job here purchases, registers, submits, programs or powers hardware. Neither staff review nor acceptance by a foundry is implied. Read the [operating limits](../characterization/access-and-cost.md) before seeking approval.
+
+[Three reproducible review kits](candidates/) · [Eight-layout comparison](comparison/) · [Pre-bench forecasts](predictions/) · [Which paths can switch?](../characterization/exercise/)
+
+## Reference design
 
 [Primary TT archive](sv1/tt_submission.zip) · [Repeat TT archive](sv1/repeat.zip) · [Machine comparison](sv1/reproduction.json) · [Combined reports](sv1/reports.zip)
 

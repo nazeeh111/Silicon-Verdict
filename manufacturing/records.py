@@ -8,6 +8,7 @@ import argparse
 import csv
 from hashlib import sha256
 import io
+import math
 import json
 from pathlib import Path
 import re
@@ -124,6 +125,7 @@ def normalize_gds(raw):
     count = 0
     b = bytearray(raw)
     while pos < len(b):
+        require(len(b)-pos >= 4, "truncated GDS header")
         size, code = struct.unpack_from(">HH", b, pos)
         require(4 <= size <= len(b)-pos and size % 2 == 0, "bad GDS record")
         if code in (0x0102, 0x0502):
@@ -143,7 +145,14 @@ def norm(name, content):
     if name.endswith(".gds"):
         return normalize_gds(content)[0]
     if name.endswith("metrics.json") or name.endswith("metrics.csv"):
-        obj = json.loads(content) if name.endswith(".json") else csv_metrics(content)
+        # LibreLane writes an Infinity sentinel in some setup_r2r summaries.
+        # Keep it distinct from strings and finite values during comparison.
+        if name.endswith(".json"):
+            obj = json.loads(content)
+            require(all(type(v) not in (list, dict) for v in obj.values()), "nested metrics")
+            obj = json.loads(content, parse_constant=lambda token: ["nonfinite", token])
+        else:
+            obj = csv_metrics(content)
         return formatted({k:v for k,v in obj.items() if not re.fullmatch("global_route__fastroute__[a-z_]+_s", k)})
     if name.endswith("commit_id.json"):
         obj = json.loads(content)
@@ -187,7 +196,8 @@ def check(data, files, gate_count=15180, expected_fanout_faults=0):
     require(m["design__max_fanout_violation__count"] == expected_fanout_faults,
             "fanout constraint changed")
     for key in ("setup","hold"):
-        require(m["timing__"+key+"__ws"]>0 and m["timing__"+key+"__tns"]==0, key+" timing")
+        slack = m["timing__"+key+"__ws"]
+        require(math.isfinite(slack) and slack>0 and m["timing__"+key+"__tns"]==0, key+" timing")
     return dict(run=data["html_url"], commit=data["head_sha"], process=pdk, prechecks=cases,
                 gds_sha256=digest(files["submission/"+TOP+".gds"]),
                 spef_sha256=digest(files["submission/"+TOP+".nom.spef"]),
@@ -197,8 +207,8 @@ def check(data, files, gate_count=15180, expected_fanout_faults=0):
                 reported_warning_codes={k.split(":")[-1]:v for k,v in m.items() if k.startswith("flow__warnings__count:")})
 
 
-def compare(outputs):
-    record = [check(*result) for result in outputs]
+def compare(outputs, gate_count=15180):
+    record = [check(*result, gate_count=gate_count) for result in outputs]
     (_,first),(_,repeat) = outputs
     require(first.keys() == repeat.keys(), "output inventory changed")
     changed = sorted(k for k in first if first[k] != repeat[k])
