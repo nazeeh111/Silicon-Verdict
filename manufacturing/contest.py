@@ -10,7 +10,7 @@ from characterization.library import CMOS, LIB, verify
 from .experiments import timing
 from .kit import archive
 from .prove import prove
-from .records import (HERE, REPOSITORY, TOP, check, digest, formatted, from_zip,
+from .records import (HERE, REPOSITORY, TOP, check, compare, digest, formatted, from_zip,
                       require, tree)
 
 ROOT=HERE.parent
@@ -48,9 +48,9 @@ def materialize(dest):
     return project
 
 
-def inspect(fetch):
+def inspect(fetch,name="physical"):
     v=verify_sources()
-    pin=json.loads((BASE/"physical.json").read_bytes())
+    pin=json.loads((BASE/(name+".json")).read_bytes())
     files=tree(pin["evidence"],fetch)
     package=tree(pin["kit_tree"],fetch)
     meta=files["manifest.json"]
@@ -79,6 +79,19 @@ def inspect(fetch):
     return result,files,raw
 
 
+def compare_runs(fetch):
+    cases=[]
+    for name in ("physical","repeat"):
+        _,files,_=inspect(fetch,name)
+        info=json.loads(files["manifest.json"])
+        cases.append((info,{k:files[k] for k in info["files"]}))
+    require(cases[0][0]["html_url"]!=cases[1][0]["html_url"],"not a new build")
+    result=compare(cases)
+    require(result["builds"][0]["gds_sha256"]==check_record()["gds_sha256"],
+            "not the verified stream")
+    return result
+
+
 def regenerate(sta,fetch):
     verify()
     info,files,_=inspect(fetch)
@@ -92,7 +105,7 @@ def regenerate(sta,fetch):
     info["timing"]={c:timing(sta,"contest",c,text,spef,sdc,groups) for c in LIB}
     info["sdc_sha256"]=digest(sdc)
     info["netlist_sha256"]=digest(text.encode())
-    with TemporaryDirectory(dir=WORK) as tmp:
+    with TemporaryDirectory(dir=WORK,ignore_cleanup_errors=True) as tmp:
         chip=materialize(Path(tmp))
         full=chip/"gate_with_cells.v"
         with full.open("wb") as gate:
@@ -113,7 +126,15 @@ def regenerate(sta,fetch):
 
 def check_record():
     verify_sources()
-    data=json.loads(PUBLIC.read_bytes())
+    raw=PUBLIC.read_bytes()
+    receipt=json.loads((BASE/"analysis-receipt.json").read_bytes())
+    require(receipt["head_sha"]=="ea47a222ccdc786f729704315b47da3712c856c5"
+            and receipt["html_url"]==REPOSITORY+"/actions/runs/49017148070"
+            and receipt["conclusion"]=="success" and
+            digest(raw)==receipt["files"]["audit/contest/reports/implementation.json"]
+            =="9057ca5f9f9f57c409a559fd666530f345abd82c31e577c197947f29f0b703d1",
+            "different hosted record")
+    data=json.loads(raw)
     require(data["vehicle_sha256"]==VEHICLE and data["role"]=="practice"
             and data["physical"] is False and data["submission_allowed"] is False
             and data["tasks"]==["sub","fir57"] and data["firmware_model_reads"]==14688
@@ -134,19 +155,41 @@ def make_kit(dest,fetch):
     record=check_record()
     data,_,raw=inspect(fetch)
     require(all(record[k]==v for k,v in data.items()),"inconsistent stream")
-    body={"original/tt_submission.zip":raw,"checks/implementation.json":PUBLIC.read_bytes(),
+    repeat=compare_runs(fetch)
+    require((BASE/"reproduction.json").read_bytes()==formatted(repeat),"changed reproduction")
+    body={"original/tt_submission.zip":raw,
+          "checks/analysis-receipt.json":(BASE/"analysis-receipt.json").read_bytes(),
+          "checks/reproduction.json":formatted(repeat),
+          "checks/repeat.json":(BASE/"repeat.json").read_bytes(),"checks/implementation.json":PUBLIC.read_bytes(),
           "checks/physical.json":(BASE/"physical.json").read_bytes(),
           "checks/receipt.txt":(BASE/"receipt.txt").read_bytes()}
     for f in (BASE/"roster").glob("*.json"):
         body["checks/roster/"+f.name]=f.read_bytes()
-    with TemporaryDirectory(dir=WORK) as tmp:
+    with TemporaryDirectory(dir=WORK,ignore_cleanup_errors=True) as tmp:
         chip=materialize(Path(tmp))
         for name in (*verify_sources()["checks"],"vehicle.json"):
             body["source/"+name]=(chip/name).read_bytes()
     body["review.json"]=formatted(dict(schema="sv-competition-rehearsal-v1",
         role="practice",gds_sha256=record["gds_sha256"],kit_sha256=record["kit_sha256"],
         submission_allowed=False,approved_for_submission=False,physical_observations=0))
-    body["README.md"]=(BASE/"README.md").read_bytes()
+    body["README.md"]=("""# SV Open 01 rehearsal · offline review
+
+This practice macro is excluded from physical scoring, purchase and submission.
+Verify the outer digest and then run the following in this extracted folder.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+cd source
+python3 chip_score.py self-test
+make -C test
+python3 -m bench.rtl
+```
+
+The original folder holds the unmodified action ZIP with GDS and SPEF.
+The checks folder identifies the roster, build artifact hashes and extracted
+timing estimates. They include control-limited lanes. The design has never
+been submitted for manufacturing or tested on a physical device.
+""").encode()
     body["SHA256SUMS"]="".join(f"{digest(b)}  {n}\n" for n,b in sorted(body.items())).encode()
     blob=archive(body)
     require(from_zip(blob)==body,"failed package round trip")
@@ -164,6 +207,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--fetch",action="store_true")
     mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--repeat",action="store_true")
     mode.add_argument("--inspect",action="store_true")
     mode.add_argument("--sta",type=Path)
     mode.add_argument("--out",type=Path)
@@ -173,6 +217,14 @@ def main():
         regenerate(a.sta,a.fetch)
     elif a.out:
         make_kit(a.out,a.fetch)
+    elif a.repeat:
+        result=compare_runs(a.fetch)
+        f=WORK/"reproduction.json"
+        f.write_bytes(formatted(result))
+        if (BASE/"reproduction.json").is_file():
+            require((BASE/"reproduction.json").read_bytes()==f.read_bytes(),"reproduction differs")
+        print(result["exact_files"],"exact files of",result["total_files"])
+        print("Geometry excluding timestamps",result["gds_normalized_sha256"])
     elif a.inspect:
         print(formatted(inspect(a.fetch)[0]).decode())
     else:

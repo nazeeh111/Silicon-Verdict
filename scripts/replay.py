@@ -38,6 +38,7 @@ AUDITS = (
     ("oscillator-display", "external/darus/export.py --check"),
     ("oscillator-decimal", "external/darus/independent.py"),
     ("external", "external/calibration.py"),
+    ("practice-chip", "-m manufacturing.contest"),
     ("competition", "benchmark/entry.py benchmark/example/entry.json"),
     ("board-image", "fpga/build.py --verify"),
     ("probe-image", "fpga/probe.py --verify"),
