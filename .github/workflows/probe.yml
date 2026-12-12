@@ -1,0 +1,39 @@
+name: Independent input probe demonstration
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  board:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install pinned tools
+        run: bash scripts/ci-toolchain.sh
+      - name: Check the acquisition and compare RTL with the decoded FPGA image
+        run: |
+          python3 -m unittest bench.test_toggle bench.test_phase bench.test_phase_stream -v
+          python3 -u fpga/probe.py --build
+          cat build/fpga-probe/{summary.json,frames.jsonl}
+          if test -e fpga/probe-evidence/frames.jsonl; then
+            python3 fpga/probe.py --verify
+            cmp fpga/probe-evidence/frames.jsonl build/fpga-probe/frames.jsonl
+          fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        with:
+          name: probe-demo-${{ github.sha }}
+          path: |
+            build/fpga-probe/silicon-verdict-probe.bin
+            build/fpga-probe/summary.json
+            build/fpga-probe/route.json
+            build/fpga-probe/icetime.rpt
+            build/fpga-probe/frames.jsonl
+          retention-days: 7
+          if-no-files-found: error
