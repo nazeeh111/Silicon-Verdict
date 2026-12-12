@@ -45,6 +45,8 @@ Two of 72 pairs change order across seeds. The 12 reference pairs pit Direct aga
 
 ## Evidence trail
 
+[Explore all decisions](https://nazeeh111.github.io/Silicon-Verdict/recoding/) · [Clean rerun with byte comparisons](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49032363001)
+
 1. [Registered sample and rules](https://github.com/nazeeh111/Silicon-Verdict/commit/104abf739fb757b8331dc01279bab5d20669d089) and [implementation](https://github.com/nazeeh111/Silicon-Verdict/commit/1435887e5ef3333389ba4d876ffe76a9428b0fd3) precede the [preparation run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49012884736). Its [archive](https://github.com/nazeeh111/Silicon-Verdict/tree/25cf6d17ff62539086a3cf0d03c452b237c5162b) contains only pre-route features.
 2. The [public lock](https://github.com/nazeeh111/Silicon-Verdict/commit/d01519565594582534ae5f856179fa33051182f0) contains the prompt results, calibration coefficients, features, every selector's decisions and file dependencies. Forecast SHA-256 is `579522465bcea680ba74116f264a26bc09b056e45daa3218daa9989cb8415f1e`. This step commits printed scores. It cannot authenticate a model on its own.
 3. The [first routing run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49031453483) checked out that revision. It regenerated every feature and forecast byte before routing. All five [archived outputs](https://github.com/nazeeh111/Silicon-Verdict/tree/27281cdd6c0fb9f49439f7d5015c47f0855a17e7) have [checksums](records/evaluation.json).

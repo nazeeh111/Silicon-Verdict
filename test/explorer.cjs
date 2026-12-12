@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js','research.css','tile/index.html','tile/data.js','tile/tile.css','tile/tile.js','charging/index.html','charging/data.js','charging/charge.css','charging/charge.js']){
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js','research.css','tile/index.html','tile/data.js','tile/tile.css','tile/tile.js','charging/index.html','charging/data.js','charging/charge.css','charging/charge.js','recoding/index.html','recoding/data.js','recoding/recoding.js','recoding/recoding.css']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
@@ -427,6 +427,52 @@ const assert=require('node:assert/strict');
   await page.mouse.click(dims.x+dims.width/2,dims.y+dims.height/2);
   for(const width of [1024,768,390,320]){
     await size(width,860);await screen('charging-'+width);
+  }
+  await size(1440,970);
+  await page.locator('a.brand').first().click();
+  await page.locator('[data-tab="holdout"]').click();
+  await page.locator('#sv3').click();
+  await page.locator('#pairs button').first().waitFor();
+  assert.equal(await page.locator('#pairs button').count(),12);
+  assert.deepEqual(await page.locator('#counts b').allTextContents(),['26.47%','0.18%']);
+  assert.match(await page.locator('#cost').textContent(),/5,905 ps/);
+  assert.match(await page.locator('#formula').textContent(),/5a.*31b/);
+  assert.match(await page.locator('#top').textContent(),/D · Skew/);
+  await screen('recoding');
+  await page.locator('#variant').selectOption('1');
+  assert.match(await page.locator('#prompt').textContent(),/A: balanced/);
+  assert.match(await page.locator('#top').textContent(),/A · Binary/);
+  await page.locator('[data-filter="k09x17"]').click();
+  assert.match(await page.locator('#identity').textContent(),/matching/);
+  const [decisionsFile]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
+  await decisionsFile.saveAs(resolve(folder,'sv3.csv'));
+  const sv3CSV=readFileSync(resolve(folder,'sv3.csv'),'utf8').trim().split('\n').slice(1).map(r=>r.split(','));
+  const frozenCSV=readFileSync('benchmark/recoding/records/decisions.csv','utf8').trim().split('\n').slice(1);
+  const sv3Decisions=new Map(frozenCSV.map(r=>{const [task,rule,...values]=r.split(',');return [[task,rule].join('_'),values]}));
+  assert.equal(sv3CSV.length,144);
+  for(const [e,t,s,k,m,p,b,x,g] of sv3CSV){
+   assert.equal(e,'fpga_routing_estimate');assert.equal(s,'median');
+   const key=[t,k].join('_'),r=sv3Decisions.get(key);
+   assert.deepEqual([m,p,b],r.slice(0,3));
+   assert.equal(+x,p-b);assert.ok(Math.abs(+g-100*r[3])<1e-8);
+   sv3Decisions.delete(key);
+  }
+  assert.equal(sv3Decisions.size,0);
+  await page.locator('#rule').selectOption('residual');
+  await page.locator('#base').selectOption('direct');
+  assert.match(await page.locator('#comparison').textContent(),/−33.55 to −10.90/);
+  await page.locator('#task').selectOption('k17x19');
+  await page.locator('#seed').selectOption('3');
+  await page.locator('#rule').selectOption('signed');
+  await page.reload();
+  assert.equal(await page.locator('#task').inputValue(),'k17x19');
+  assert.equal(await page.locator('#seed').inputValue(),'3');
+  assert.match(await page.locator('#counts').textContent(),/10\/12 best/);
+  assert.match(await page.locator('#comparison').textContent(),/Single-seed/);
+  await page.locator('#seed').selectOption('0');
+  assert.match(await page.locator('#cost').textContent(),/304 ps/);
+  for(const width of [1024,768,390,320]){
+    await size(width,860);await screen('recoding-'+width);
   }
   await size(1440,970);
   assert.deepEqual(errors,[]);

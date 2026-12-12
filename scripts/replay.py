@@ -18,6 +18,7 @@ AUDITS = (
     ("pilot-hosts", "scripts/hosts.py"),
     ("transfer", "scripts/transfer_audit.py"),
     ("transfer-hosts", "scripts/transfer_hosts.py"),
+    ("recoding-view", "benchmark/recoding/export.py --check"),
     ("recoding-score", "benchmark/recoding/study.py verify"),
     ("recoding-decimal", "benchmark/recoding/audit.py"),
     ("mapped-logic", "characterization/packed.py --selected"),
