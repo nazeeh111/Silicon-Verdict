@@ -172,7 +172,9 @@ def publish(run_id):
         receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
         count = 0
         for dest, content in collect(a, kit):
-            if run["path"] == DEVICES and not re.fullmatch(
+            if run["path"] == DEVICES and dest not in {
+                    "audit/sv1/labels.json","audit/top_labels/flat.json","audit/top_labels/inventory.json"
+                    } and not re.fullmatch(
                     r"audit/(?:(?:sv1|counter_two|dual|toggle_area|toggle_delay|practice|plain|ring|phase_two|phase_four_area|phase_four)/)?(?:inventory|deep|flat)\.json", dest):
                 raise ValueError("unexpected device report")
             if run["path"] == CONTROLCASE and dest not in {
