@@ -124,7 +124,10 @@ class DelayTables:
         path = SHUTTLE / f"final/sdf/nom_{name}/{TOP}__nom_{name}.sdf"
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError("unknown SDF")
-        raw = path.read_text()
+        self.read_tables(path.read_text(), net, (7153, 10258, 784, 784))
+
+    def read_tables(self, raw, net, census):
+        """Parse a digest-verified SDF body and check design-specific counts."""
         if "(TIMESCALE 1ns)" not in raw or "(DIVIDER .)" not in raw:
             raise ValueError("units or hierarchy")
         self.arcs = {}
@@ -169,12 +172,7 @@ class DelayTables:
                 r"\(WIDTH \((pos|neg)edge CLK\) \(([^()]*)\)\)", chunk
             ):
                 self.width[ins, int(edge == "neg")] = interval(triplet)
-        if (len(self.wires), seen["arcs"], len(self.setup), len(self.width)) != (
-            7153,
-            10258,
-            784,
-            784,
-        ):
+        if (len(self.wires), seen["arcs"], len(self.setup), len(self.width)) != census:
             raise ValueError(
                 "unexpected SDF coverage "
                 + str((len(self.wires), seen, len(self.setup), len(self.width)))
