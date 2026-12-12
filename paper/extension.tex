@@ -1,1 +1,30 @@
-% The prospective SV2 extension is generated only after the separate freeze and evaluation.
+\page{05a \quad Prospective extension}{A second test on 24 new coefficient pairs}
+
+After the first loss, we moved all eight SV1 tasks into development. We ranked distinct odd coefficient pairs with $3\leq a<b\leq31$ by a fixed SHA-256 rule, excluding SV1 pairs in either orientation. We took the first 24 without redrawing. For each task we kept the seven recipes, package pins and three placement seeds. The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/13f456666c75af9ff0484e1eef438f79b3f2d3c5}{public forecast} bound the 168 feature rows and predicted choices before the \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/48938807417}{504 Linux routing trials}.
+
+\topic{Guarded selection.} Refit the residual model once on the eight tasks. Write $r_{tm}$ for the log period of method $m$ relative to direct synthesis on task $t$, and $\hat r_{tm}^{(-t)}$ for its leave-one-task-out prediction. We switched to the best predicted alternative only if its estimated log ratio plus
+\[
+ g=\operatorname{median}_{t}\left[\max\!\left(0,\max_m\{r_{tm}-\hat r_{tm}^{(-t)}\}\right)\right]
+\]
+was negative. This guard is a heuristic against selecting an overoptimistic alternative. It has no probability guarantee.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Rule & Switches & Best & Mean & Worst & Difference [95\% interval]\\
+\midrule
+Direct & 0 & 12 & 4.78 & 19.21 & 0.00 \\
+Original & 20 & 13 & 4.46 & 21.55 & $-0.32\ [-4.09,3.49]$ \\
+Refitted & 18 & 15 & 3.82 & 21.55 & $-0.96\ [-4.49,2.77]$ \\
+Guarded & 3 & 13 & 4.46 & 19.21 & $-0.32\ [-1.19,0.48]$ \\
+Depth & 18 & 14 & 5.23 & 70.35 & $+0.45\ [-4.00,6.13]$ \\
+Unit ticks & 15 & 13 & 5.16 & 34.56 & $+0.37\ [-4.08,5.26]$ \\
+Fewest LUTs & 24 & 8 & 16.37 & 59.71 & $+11.59\ [3.30,20.32]$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 3. Regret in percent, differences from direct in percentage points. Best counts ties. Each of 10,000 paired bootstrap resamples draws 24 whole tasks after aggregating the three seeds. The intervals describe sensitivity to task mix.}
+
+Every learned policy's interval includes zero. The refit had lower sample mean regret and a larger maximum loss than direct inference. A hindsight oracle restricted to conventional implementations incurred 4.25\% mean regret. No result here establishes a learning advantage on future circuits.
+
+\topic{Build sensitivity.} A later macOS arm64 rerun changed 82 of 504 period estimates and 35 of 168 medians. Four of 504 within-task pairs tied under at least one build. Fourteen of the remaining 500 changed order. The fastest recipe changed on one task, $(19,31)$. This is a reproducibility check on disclosed tasks. It cannot separate instruction set, compiler and operating system effects.

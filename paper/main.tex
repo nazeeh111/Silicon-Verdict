@@ -42,7 +42,7 @@
 {\rmfamily Silicon Verdict contributors \hfill December 2026}\par
 \noindent{\color{ink}\rule{\linewidth}{0.7pt}}\par
 \head{Abstract}
-A designer choosing between equivalent circuits needs a reliable ordering. A small delay error can change a decision if two implementations are close, while a large common bias may leave it unchanged. We study that distinction using 56 formally equivalent implementations across eight byte-wide functions. Of 168 within-function pairs, 103 have strict orderings under both generic logic depth and routed FPGA period estimates. The order reverses in 39. A residual selector trained on six functions incurs 12.32\% mean period regret on two held-out coefficient pairs. Direct operator inference incurs zero. These are implementation-tool outcomes. We also describe an open test macro for six competing designs, replicated launch and capture banks, and a protocol for later paired comparisons across dies. No physical device was tested. Whether the observed ranking errors predict manufactured-silicon behavior remains open.
+A designer choosing between equivalent circuits needs a reliable ordering. A small delay error can change a decision if two implementations are close, while a large common bias may leave it unchanged. We study that distinction using 56 formally equivalent implementations across eight byte-wide functions. Of 168 within-function pairs, 103 have strict orderings under both generic logic depth and routed FPGA period estimates. The order reverses in 39. A residual selector trained on six functions incurs 12.32\% mean period regret on two held-out coefficient pairs. Direct operator inference incurs zero. On 24 new tasks the refitted selector's paired interval includes zero improvement. In the extracted test macro the clock counter can limit three of twelve competing lanes. We freeze the predictions and 33 directed trials for later comparison. No physical device was tested. Whether the observed ranking errors predict manufactured-silicon behavior remains open.
 
 \head{1 \quad What is the decision?}
 Suppose a tool chooses implementation $\hat\imath$ using scores $s_i$, with smaller values preferred. For a fixed function, operating condition and evaluation endpoint, let $T_i>0$ denote the period required by implementation $i$. Two useful losses are
@@ -190,9 +190,9 @@ No clock & Read 16 bytes & Check observations, controls and count.\\
 \bottomrule
 \end{tabular}
 \end{center}
-\note{Table 3. Apply synchronous reset before edge 1. Keep the launch command stable across edges 7 and 8. Read the entire bus without additional rising edges.}
+\note{Table 5. Apply synchronous reset before edge 1. Keep the launch command stable across edges 7 and 8. Read the entire bus without additional rising edges.}
 
-\topic{Functional checks.} A ten-step symbolic proof covers the final read for unconstrained operands, addressing and broadcast control after reset. The integrated testbench checks all 65,536 final byte pairs and 20 directed trials. It performs 3,605,580 byte checks, including readback and controls. A deliberate one-bit counter mutation fails at the first trial. A separate zero-delay simulation of mapped IHP cells passes 15,180 checks. Formal and functional models do not capture metastability.
+\topic{Functional checks.} A ten-step symbolic proof covers the final read for unconstrained operands, addressing and broadcast control after reset. The integrated testbench checks all 65,536 final byte pairs and 20 directed trials. It performs 3,605,580 byte checks, including readback and controls. A deliberate one-bit counter mutation fails at the first trial. An initial zero-delay mapped test passes 15,180 checks. Formal and functional models do not capture metastability.
 
 \topic{FPGA prototype.} A UART wrapper targets an iCEBreaker UP5K SG48. The design uses 1,239 of 5,280 logic cells. Nextpnr and IceTime estimate 43.34 and 41.20 MHz, respectively, for the wrapper. The nextpnr limiting path involves the controller. A second build reproduced the 104,090-byte image. Icarus and Verilator replays of the decoded image agreed with RTL for 19 responses. This verifies the simulated interface. It supplies no board measurement.
 
@@ -209,6 +209,8 @@ No clock & Read 16 bytes & Check observations, controls and count.\\
 The hold inequality is $t_{\rm cq,min}+t_{\rm data,min}\geq s+t_{\rm hold}+U_{\rm hold}$. A favorable setup skew can hurt hold. The required checks include corners, clock propagation and duty cycle, all I/O assumptions, test command stability, load, crosstalk sensitivity, congestion and supply drop. A passing global constraint can still leave the lane order unresolved.
 
 \topic{Decision gate.} Before selecting any manufacturing artifact, verify the target process and die interface, check placement balance and independent cones, extract interconnect, compare timing across physical contexts and close all signoff gaps. The standard OpenROAD and Yosys toolchain provides an independent route to compare implementations \cite{openroad,orfs,yosys}. An experimental routing screen cannot substitute for the shuttle checks, process DRC or transistor-level LVS.
+
+\input{routed.tex}
 
 \page{08 \quad Post-silicon protocol}{A failed sweep is an outcome}
 \topic{Precommitment.} Before physical testing, bind the workload, prediction and decision rule to the process revision, final GDS hash, lane map and extracted timing report. Publish these hashes independently. Fix each trial count, stimulus grid, condition, control criterion and instrument calibration. Characterize the delivered waveform at the chip. Board limits can prevent a valid failure even when the device functions. Do not overdrive an interface to complete a curve.

@@ -12,7 +12,7 @@ import tempfile
 
 HERE=Path(__file__).resolve().parent
 BASE=HERE.parent
-FILES=("main.tex","references.bib","paired.png","swapped.png","layout.tex","supplement.tex","extension.tex")
+FILES=("main.tex","references.bib","paired.png","swapped.png","layout.tex","supplement.tex","extension.tex","routed.tex")
 ARCHIVE=HERE/"silicon-verdict-source.tar.gz"
 REPORT=BASE/"output"/"pdf"/"silicon-verdict.pdf"
 

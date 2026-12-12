@@ -1,5 +1,5 @@
 \page{05b \quad Sensitivity analysis}{Mapping choices are part of the treatment}
-We additionally hold the arithmetic functions fixed and vary the technology mapping. Each of the 56 sources is mapped twice with Yosys and ABC, using the standard Liberty flow and a shorter script containing strashing, retiming and mapping. For the isolated comparison the target is SG13G2, a different standard-cell library from the integrated SG13CMOS5L vehicle. The nominal netlist is reused under fast, typical and slow views. We bracket the combinational block with a register model, take a 100 ps clock transition and add 100 ps setup uncertainty. Pin capacitances and a second load assumption adding 3 fF per driven net yield 672 cases. A table-driven timing calculation propagates the slew of the selected extreme arc. These are sensitivity scenarios, with no empirical probability assigned to a corner.
+We additionally hold the arithmetic functions fixed and vary the technology mapping. Each of the 56 sources is mapped twice with Yosys and ABC, using the standard Liberty flow and a shorter script containing strashing, retiming and mapping. The isolated mapping uses SG13G2 names. Its three timing tables match the SG13CMOS5L tables byte for byte after renaming cells in this pinned revision. This check does not extend to routing rules. The nominal netlist is reused under fast, typical and slow views. We bracket the combinational block with a register model, take a 100 ps clock transition and add 100 ps setup uncertainty. Pin capacitances and a second load assumption adding 3 fF per driven net yield 672 cases. A table-driven timing calculation propagates the slew of the selected extreme arc. These are sensitivity scenarios, with no empirical probability assigned to a corner.
 
 \begin{center}\small
 \begin{tabular}{@{}lrrr@{}}
@@ -12,7 +12,7 @@ Same load contrast, all lookups within tables & 331 & 4 & 22\\
 \bottomrule
 \end{tabular}
 \end{center}
-\note{Table 3a. The first row uses seven implementations per task. The other rows use fourteen source and script combinations per task. They include comparisons between scripts on the same source. The last row changes the eligible population.}
+\note{Table 4. The first row uses seven implementations per task. The other rows use fourteen source and script combinations per task. They include comparisons between scripts on the same source. The last row changes the eligible population.}
 
 Only 18 of the 53 load reversals have absolute differences larger than 1\% of the shorter period at both loads. Seven of these remain under the stricter no-clipping filter. Out-of-range table entries are clamped and flagged. The number of appearances of a ranking reversal consequently depends on the model's support and the size of the margin.
 

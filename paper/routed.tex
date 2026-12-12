@@ -1,0 +1,54 @@
+\page{07a \quad Extracted design}{A control can set the apparent limit}
+
+The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/2c162310f78ade9ed62de24ebaae37e77a7d4113}{first shuttle-compatible build} has a different mapping and clock tree from the experimental pair. LibreLane 3.1.0rc1 used SG13CMOS5L. The route contains $131{,}002\,\mu\mathrm{m}$ of wire. The build reports zero Magic DRC and Netgen LVS errors. The separate Tiny Tapeout precheck passed its KLayout rules. The in-flow KLayout DRC and stream XOR were disabled. A later readback of GDS and OASIS found identical placements and empty polygon differences for 49 cells on 17 layers. A shared design error could survive that comparison. The macro has no fabrication authorization or device results.
+
+\topic{State correspondence.} We cut the 392 named flip-flops in the final netlist at D and Q. Write $s$ for the present state, $u$ for the 19 input bits, $F$ for next state and $H$ for the 24 external output bits. Against an independent specification, the Boolean solver established
+\[
+   \forall s,u\quad
+   (F_{\rm gates}(s,u),H_{\rm gates}(s,u)) =
+   (F_{\rm spec}(s,u),H_{\rm spec}(s,u)).
+\]
+The check includes local clock polarity and inactive asynchronous clears. Separate mutations of capture data, clock and clear produced counterexamples. The uncut zero-delay cell simulation passed all 3,605,580 byte checks. Ideal-edge logic alone cannot detect a runt pulse.
+
+\topic{Independent timing replay.} A standalone \href{https://github.com/The-OpenROAD-Project/OpenSTA/tree/e58fa374ef29a4abe9ac9f4f297631fa100abf5b}{OpenSTA build} read the nominal extracted network and original constraints. All 392 D pins have maximum and minimum register checks. Seven clock-load buffers have unconnected outputs. No partially annotated driver was reported. For the $20$ ns clock, the analysis includes $250$ ps uncertainty and early and late derates of $0.95$ and $1.05$.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Quantity (ns) & Fast & Typical & Slow\\
+\midrule
+Counter requirement & 1.835 & 2.646 & 4.084\\
+Lane 10, Split & 1.728 & 2.478 & 3.780\\
+Lane 11, Split & 1.736 & 2.502 & 3.803\\
+Lane 13, Direct & 1.772 & 2.573 & 3.965\\
+Minimum register hold slack & 0.086 & 0.271 & 0.605\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 6. Modeled timing of the original clock counter and the three FIR lanes it can obscure. The library views use a common extracted interconnect.}
+
+We censor each lane whose required period is no larger than that of the slowest common control or reference. The counter sets that limit in all three views. The rule leaves no eligible two-copy FIR comparison. A faster control, a separately observable edge monitor or a new endpoint would require a fresh analysis.
+
+\page{07b \quad Input dependence}{Which slow paths can the experiment exercise?}
+
+A long static path need not be active on the prescribed pair of pulses. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/df3098865c9dca8babce2015281ed7058fa131e8}{specified a directed search} after layout and before selecting its inputs. For a starting word $x$ of 16 bits, consider each transition $x\to x\oplus 2^j$, $0\le j<16$. This gives $1{,}048{,}576$ directed input pairs per lane. We first check the output truth table against independent byte arithmetic for every $x$.
+
+\topic{Path eligibility.} Start the toggled bit as unknown and the other inputs as known. Propagate ternary logic to certify constant side inputs. A controlling zero can establish a constant AND output even with one unknown input. A branch reconverging with its complement can have equal endpoint values and still remain unresolved. We retain a transition through a gate only if one input has a traced change, the output switches and all other inputs are certified stable. This is a sufficient Boolean test under ideal cell switching.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Six-lane bank & Changing output bits & Single path traced & Unresolved\\
+\midrule
+Addition & 11,016,192 & 10,429,440 & 586,752\\
+Weighted sum & 15,753,216 & 10,972,856 & 4,780,360\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 7. Each changing output bit is counted separately. The two rows share the same input frame. Coverage differs by function and implementation.}
+
+\topic{Vector selection.} Enclose the listed cell arcs, interconnect, clock arrival and setup terms in the delivered Standard Delay Format tables. Use all matching pin and output-polarity entries, including conditional alternatives. For an eligible path $p$ this gives an interval score $[L_p,U_p]$ under the setup expression in the preceding physical design section. Retain one witness for each of $\max_p L_p$ and $\max_p U_p$ in every library view. A maximum on this restricted set need not cover an unresolved path. These ranges describe the file contents and have no probabilistic interpretation.
+
+For 15 data and reference lanes and the counter, the 96 records reduce to 33 distinct two-vector trials. A second check on the uncut gate model reproduced 738 pin transitions, 354 unchanged side-pin readings, 1,056 bus bytes and 528 internal bytes. The command remains fixed across the pulse pair. A deliberate address change between pulses trips a separate monitor. The settled readings cannot rule out intermediate glitches. The counter advances from 6 to 7 at launch, changing its increment output from 7 to 8. Its typical directed score is 1.667--1.881 ns. The directed score omits full derating and does not clear the static veto.
+
+\topic{Forecast.} The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/8a298645bab7bc3dedcae2fb7f520ed593e830e1}{frozen engineering record} binds the input list and extracted predictions to the original stream. A real test still needs an independently checked clock path, a qualified operating envelope, a plan fixed before acquisition and an approved manufacturing revision.
