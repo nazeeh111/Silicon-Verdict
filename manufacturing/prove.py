@@ -91,7 +91,14 @@ def harness(text, ring=False, phase=False):
             arg = name(word)
             answers[word]=(f"!rst_n ? 0 : ({allow} && sv_cmd==5) ? sv_q_{l}0 : "
                            f"({allow} && sv_cmd==6) ? sv_q_{l}1 : {arg}")
-            args.append(f"(sv_inject ? sv_q_{l}1 : {arg})" if phase else arg)
+            if phase == "toggle":
+                # Independent reference. Inverting bit 0 adds one when even,
+                # and subtracts one when odd. B and A[7:1] remain fixed.
+                if l == "a":
+                    arg = f"(sv_inject ? ({arg}[0] ? {arg}-8'd1 : {arg}+8'd1) : {arg})"
+                args.append(arg)
+            else:
+                args.append(f"(sv_inject ? sv_q_{l}1 : {arg})" if phase else arg)
         if i==0:
             out=args[0]
         elif i in (1,14):
