@@ -111,3 +111,27 @@ python3 -m asic.product.exercise placed
 python3 -m asic.product.coverage placed --eda --fetch
 python3 -m asic.product.exercise placed --eda --fetch
 ```
+
+### What changed in the two-tile routed circuit?
+
+The [first two-tile build](records/launch/mask-report.json) passed the project prechecks and 288 gate trials. The local [arbitrary-state proof](routed.py) used the exact 124 state bits from that routed graph. All eight intended properties passed. Eight incorrect properties gave counterexamples. The netlist labels the shared bus `mask[15:0]` instead of the original bytes 13 and 12. The [first analysis job](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49391939771) stopped at that name. The new checker binds each renamed bit and [decodes escaped SDF names](escaped.py) only where they match the gate inventory. It round-trips every converted delay file before reading it. These changes leave the layout and the prediction formulas intact.
+
+| Same transition on the indicated words | Before routing | After routing | Positions after routing |
+|---|---:|---:|---:|
+| Operator and published | 2,068,870 | 2,034,966 | 185 |
+| Operator and proposed | 2,096,024 | 2,152,580 | 178 |
+| Published and proposed | 1,851,886 | 1,874,834 | 185 |
+| All six copies | 1,827,176 | 1,850,964 | 174 |
+
+The number of positions shared by all six remained 174, but the set changed. Input bit 1 to output bit 1 gained 24,576 strict witnesses. Bit 12 to bit 12 lost all 788. No other all-six position changed its count. The two routed copies of the published design disagree at (12,12), with zero versus 2,472 strict witnesses. The more permissive Boolean check gives 2,409,514 shared cases at 200 positions, unchanged in total.
+
+The [routed test archive](records/mask-pins.json.gz) covers 548 pair and bit positions. It includes 70,144 stopped reads and 221,088 pin comparisons against predictions at both settled levels. All 16 injected pin errors were detected. These are gate simulations. Physical timing, density closure and operating approval stay separate.
+
+```sh
+python3 -m asic.product.routed
+python3 -m asic.product.projection mask
+python3 -m asic.product.positions --routed
+python3 -m asic.product.routed --fetch
+python3 -m asic.product.projection mask --fetch
+python3 -m asic.product.positions --routed --fetch
+```

@@ -25,6 +25,9 @@ PATH = coverage.OUTPUT / "mapped-pins.json.gz"
 PIN = "9734e0c5fd9cf999fd81180c4640c282fb7bd83e23f861fa10d67248beac6423"
 
 
+ROUTED_PIN = "5c99f2370c6455d54123447e6a8e2af8ee293c9d7771be684274a34b21c10f81"
+
+
 def collect(circuit):
     for l, bit, data, _, records, masks, overlap, six in chains.windows(circuit):
         if bit == 0:
@@ -55,11 +58,24 @@ def collect(circuit):
             yield found
 
 
-def replay(full=False, record=False):
-    info = gzip.decompress(preflight.BUNDLE.read_bytes())
-    need(sha(info) == preflight.PIN, "preflight provenance")
-    net = json.loads(info)["mapped.v"].encode()
-    base = projection.replay()["grid"]
+def replay(full=False, record=False, routed=False, fetch=False):
+    if routed:
+        from . import delivery
+        from . import routed as record_module
+
+        net = record_module.read()["net"].encode()
+        if full or fetch or record:
+            need(delivery.record("mask", fetch)[1] == net, "different route")
+        base = projection.replay("mask")["grid"]
+        target = PATH.with_name("mask-pins.json.gz")
+        pin = ROUTED_PIN
+    else:
+        info = gzip.decompress(preflight.BUNDLE.read_bytes())
+        need(sha(info) == preflight.PIN, "preflight provenance")
+        net = json.loads(info)["mapped.v"].encode()
+        base = projection.replay()["grid"]
+        target = PATH
+        pin = PIN
     if full or record:
         device.BUILD.mkdir(parents=True, exist_ok=True)
         holder = Path(tempfile.mkdtemp(dir=device.BUILD, prefix="probe-all-"))
@@ -69,11 +85,11 @@ def replay(full=False, record=False):
                 {"vectors": case, "proof": pincheck.run(net, case, holder / str(n))}
             )
         body = dump(records)
-        if record and not PATH.exists():
-            put(PATH, gzip.compress(body, mtime=0))
-        need(body == gzip.decompress(PATH.read_bytes()), "different gate behavior")
-    body = gzip.decompress(PATH.read_bytes())
-    need(sha(body) == PIN or (record and PIN is None), "unknown exercise")
+        if record and not target.exists():
+            put(target, gzip.compress(body, mtime=0))
+        need(body == gzip.decompress(target.read_bytes()), "different gate behavior")
+    body = gzip.decompress(target.read_bytes())
+    need(sha(body) == pin or (record and pin is None), "unknown exercise")
     data = json.loads(body)
     observed = []
     tests = reads = pins = 0
@@ -111,11 +127,11 @@ def replay(full=False, record=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    for k in ("live", "record", "fetch"):
+    for k in ("live", "record", "fetch", "routed"):
         p.add_argument("--" + k, action="store_true")
     a = p.parse_args()
     if a.fetch:
         from benchmark.product import asic
 
         asic.flow.pdk(True)
-    replay(a.live or a.fetch, a.record)
+    replay(a.live or a.fetch, a.record, a.routed, a.fetch)

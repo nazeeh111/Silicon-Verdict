@@ -14,6 +14,7 @@ from . import chains, coverage, device, integrated, net, preflight
 
 PLAN = "63e81bb4b5185428349d6d8de604205dee864c4a8a0fb95b41ea64036cbb8d4b"
 PINS = {
+    "mask": "05a95996ae56311b1838ac374f7f54dd5ecf4d878779a3b1e706cec8d3a320ae",
     "mapped": "8b0f87345b5d771703cfa4edabbee7b9f828f2ff8e636e349ef90976143923cf",
 }
 
@@ -181,6 +182,10 @@ def replay(key="mapped", live=False, record=False):
         body = gzip.decompress(preflight.BUNDLE.read_bytes())
         need(sha(body) == preflight.PIN, "mapping")
         text = json.loads(body)["mapped.v"]
+    elif key == "mask":
+        from . import routed
+
+        text = routed.read()["net"]
     else:
         from . import delivery
 
