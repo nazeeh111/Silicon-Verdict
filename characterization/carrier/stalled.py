@@ -15,7 +15,11 @@ INITIAL = SOURCE.with_name("klu.json")
 KLU_PIN = "885a47049d3994c970ef1a9c668e959ec9aed788c7e333b47b8eb3e137833438"
 
 
-def incomplete(name, row, raw=False, fetch=False):
+BUFFERED = SOURCE.with_name("buffered.json")
+CONSOLE = "d2a6a9bf5e474fefa8bcc35193a9e12576092ef4e88450ed35eba2b63013e97a"
+
+
+def incomplete(name, row, raw=False, fetch=False, extra=None):
     pin = row["pin"]
     m = row["manifest"]
     require(
@@ -50,7 +54,8 @@ def incomplete(name, row, raw=False, fetch=False):
         return "unknown"
     file = "partial-" + name + ".json"
     require(
-        file in records and records.keys() <= {file, "timeout-" + name + ".json"},
+        file in records
+        and records.keys() <= {file, extra or "timeout-" + name + ".json"},
         "interruption inventory",
     )
     entry = records[file]
@@ -104,6 +109,44 @@ def verify_klu(raw=False, fetch=False):
     return rows
 
 
+def verify_buffered(raw=False, fetch=False):
+    from . import matrix, startup
+
+    require(digest(BUFFERED.read_bytes()) == CONSOLE, "changed rejection record")
+    examples = json.loads(BUFFERED.read_bytes())
+    require(
+        set(examples) == {"joint-tt-slice-" + k for k in ("probe", "guard")}
+        and len({r["pin"]["run"] for r in examples.values()}) == 2,
+        "missing startup rejection",
+    )
+    for name, row in sorted(examples.items()):
+        log = "startup-" + name + ".json"
+        require(
+            incomplete(name, row, raw, fetch, log) == "solver_diagnostic", "disposition"
+        )
+        info = row["records"][log]
+        require(
+            info["outcome"] is None
+            and info["name"] == name
+            and info["physical"] is info["approved"] is False
+            and info["requested"]["start"] == startup.PIN
+            and info["requested"]["selective"]
+            == recording.table()[name]["selective_sha256"]
+            and info["messages"] == [matrix.SELECTED]
+            and info["sequence"]
+            == [startup.START, startup.SUCCESS, matrix.SELECTED, *startup.TAIL],
+            "different startup",
+        )
+        try:
+            startup.checked(info)
+        except ValueError as exc:
+            require("unverified solver startup" in str(exc), "different rejection")
+        else:
+            raise ValueError("accepted disordered log")
+        print(name, row["pin"]["run"], "out of order, withheld")
+    return examples
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--fetch", action="store_true")
@@ -111,3 +154,4 @@ if __name__ == "__main__":
     a = cli.parse_args()
     verify(a.raw, a.fetch)
     verify_klu(a.raw, a.fetch)
+    verify_buffered(a.raw, a.fetch)
