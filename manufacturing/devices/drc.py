@@ -69,10 +69,10 @@ def record(label, pdk, fetch, *, delivered=None):
         source, gds = delivered
         require(
             label == "accumulator_" + source["stage"]
-            and source["tiles"] == "1x1"
+            and source["tiles"] == ("1x2" if label == "accumulator_two" else "1x1")
             and source["physical"] is source["approved_for_submission"] is False
             and source["process"]["PDK_VERSION"] == REV,
-            "unexpected one-tile record",
+            "unexpected feedback macro footprint",
         )
     require(digest(gds) == source["gds_sha256"], "GDS changed")
     return run_deck(label, pdk, top, source["run"], gds)
