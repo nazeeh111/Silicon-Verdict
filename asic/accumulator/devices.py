@@ -1,4 +1,4 @@
-"""Run unmodified hierarchical LVS and block DRC on one-tile evidence."""
+"""Run unmodified hierarchical LVS and block DRC on authenticated feedback macros."""
 
 import argparse
 import json
@@ -14,10 +14,18 @@ from .stage import BASE, OUT
 from .policies import STRATEGY
 
 
+def sources(mode):
+    if mode == "two":
+        # Use the DSP source lock, leaving the checker and device deck identical.
+        from asic.recurrence import evidence
+        return evidence.BASE / "silicon-checks", evidence.record, evidence.inputs
+    return BASE / "silicon-checks", record, inputs
+
+
 def view(mode, fetch=False, initial=False):
-    root = BASE / "silicon-checks"
-    source = record(mode, fetch)[0]
-    _, _, objects, _ = inputs(mode)
+    root, design, archives = sources(mode)
+    source = design(mode, fetch)[0]
+    _, _, objects, _ = archives(mode)
     p = objects[PNL]
     g = objects[GDS]
     path = root / (mode + ".json")
@@ -101,9 +109,10 @@ def build(mode, pdk, fetch, skip_tools):
 
 
 def audit(mode, folder=None):
-    panel = json.loads((BASE / "silicon-checks" / (mode + ".json")).read_bytes())
+    root = sources(mode)[0]
+    panel = json.loads((root / (mode + ".json")).read_bytes())
     if folder is None:
-        folder = BASE / "silicon-checks" / mode
+        folder = root / mode
         receipt = json.loads((folder / "manifest.json").read_bytes())
         require(
             receipt["path"] == ".github/workflows/accumulator-devices.yml"
@@ -167,7 +176,7 @@ def audit(mode, folder=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=STRATEGY)
+    p.add_argument("mode", choices=[*STRATEGY, "two"])
     group = p.add_mutually_exclusive_group()
     group.add_argument("--pin", action="store_true")
     group.add_argument("--pdk", type=Path)
