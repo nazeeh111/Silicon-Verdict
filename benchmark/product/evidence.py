@@ -12,7 +12,9 @@ from asic.recurrence import archives
 from . import acquire, asic, io, issue, rank, timing
 from .sources import DATA, GROUPS, LABELS, ROOT, STORE, dump, need, put, sha
 
-PINS = {}
+PINS = {
+    "screen": "2f5f1cecbc251564837001bf7e4f496b850501ed4de6dc6eb6c0930e2a2969b3",
+}
 PREFIX = "audit/product/records/"
 STAGES = {"screen": ("logic", "mapped"), "route": ("placed",)}
 
