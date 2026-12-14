@@ -1,0 +1,13 @@
+# Can a later chip test a frozen correction?
+
+The first generated project in this rehearsal uses A+B and 3A+5B with inference, a conventional transcription and an included practice graph. The second uses A−B and 5A+7B. Each implementation has two locations. Both are from project examples with illustrative predictions. All tasks have appeared in previous experiments. The second layout is already public. The exercise checks a transfer pipeline. It has no held-out physical response, external entrant, priority claim or submission.
+
+## Implementations
+
+Lock the first roster and generated vehicle before placing it. The first roster SHA-256 is `6f4cc37a0f1b2f01c173221789015e1a0cc78ebfec861e868442b8a79c035b70`, beacon 27 in the stored 64-character hexadecimal notation. The resulting vehicle SHA-256 is `99ca23e9d3989f0e2ea76a659bdef68320d1afde299765a67a4c13eb2815fed5`. The second vehicle is the existing [Open 01 rehearsal](../../benchmark/rehearsal/). Use the same wrapper, 1×2 footprint, AREA 0 setting and pinned CMOS5L procedure. Try two independent builds of the first layout. Compare the full output inventory and preserve tool failures or differences. Do not select a layout by timing. Reconstruct the arithmetic proof, control cases, GDS checks, three-corner delay models and firmware byte tests on the first complete build. Record control-limited lanes even when they would favor the proposed design.
+
+## Prospective use
+
+The executable example uses only fixtures. For a future accepted vehicle pair, bind the enrollment, exact plans, clock and rail conditions, device pseudonyms, vehicle source, independent integration records and model before a later trial. Fit on complete calibration banks using the existing interval loss and equal device weights. Compare maximum period across two copies per implementation. Retain the original replica-by-replica sign test as a separate result. Report all fixed choices, extracted versus corrected and interval regret against the best available paired cost. For the difference between the corrected and extracted rules use one common feasible completion for numerator and denominator.
+
+Require one operating condition per analysis with the same declared bounds in calibration and test. Reject reuse of the run, device, task, source design or layout. Keep an absent device in the denominator. A single missing bracket vetoes the six-lane comparison. Report only conditional means on complete cases, with leave-one-device-out ranges. Do not infer independence of lanes or conditions. Any public claim requires an independently witnessed publication, physical setup review and original measurement evidence. No blank or partial field campaign can be substituted by this demonstration.
