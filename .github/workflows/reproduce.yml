@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -246,6 +246,11 @@ jobs:
       - name: Reconstruct two- and three-edge monitor paths and demonstrate a hidden third pulse
         if: inputs.stage == 'feedback-monitor'
         run: python3 -u -m asic.recurrence.monitor --fetch --sta build/timing-tools/bin/sta
+      - name: Compare both IHP pad revisions at matched Liberty points
+        if: inputs.stage == 'transient-pad'
+        run: |
+          bash characterization/carrier/extras.sh
+          python3 -u -m characterization.carrier.pad
       - name: Run three transistor corners and load, tolerance, clock and monitor controls
         if: inputs.stage == 'transient-panel'
         run: python3 -u -m characterization.transient.cone panel --fetch

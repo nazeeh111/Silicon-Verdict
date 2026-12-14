@@ -63,13 +63,14 @@ def startup(text):
     return list(pattern[:4])
 
 
-def simulate(tag,deck,columns,timeout=1200):
+def simulate(tag,deck,columns,timeout=1200,*,io_models=False):
     dest=BASE/"jobs"/tag
     dest.mkdir(exist_ok=False,parents=True)
     model=TECH/"ngspice/models"
     (dest/"models").symlink_to(model,target_is_directory=True)
+    compiled=("psp103","psp103_nqs")+(("r3_cmc","mosvar") if io_models else ())
     (dest/".spiceinit").write_text("setcs sourcepath = ( $sourcepath ./models )\n"+
-        "".join(f"osdi '{BIN}/{k}.osdi'\n" for k in ("psp103","psp103_nqs")))
+        "".join(f"osdi '{BIN}/{k}.osdi'\n" for k in compiled))
     (dest/"test.cir").write_text(deck)
     p=subprocess.run([EXE,"-b","test.cir"],env=dict(os.environ,HOME=str(dest),LC_ALL="C"),
             cwd=dest,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=timeout,text=True)
