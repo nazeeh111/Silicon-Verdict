@@ -36,7 +36,13 @@ def tools():
 
 
 def selected_library(types):
-    blocks=re.findall(r"(?ims)^\.subckt\s+(\S+)(.*?^\.ends[^\n]*$)",LIB.read_text())
+    # A raw replay needs only the byte-identical cell schematics. A live run
+    # separately checks the full, clean PDK checkout in tools().
+    from characterization.library import CMOS, FIVE
+    name="spice/sg13cmos5l_stdcell.spice"
+    src=LIB if LIB.is_file() else CMOS/name
+    require(digest(src.read_bytes())==FIVE["files"][name],"changed cell schematics")
+    blocks=re.findall(r"(?ims)^\.subckt\s+(\S+)(.*?^\.ends[^\n]*$)",src.read_text())
     items={k:".subckt "+k+text for k,text in blocks if k in types}
     require(set(items)==set(types),"missing subcircuit")
     return "\n".join(items[k] for k in sorted(items))
