@@ -19,7 +19,11 @@ class Protocol(TestCase):
                     if k in ("wide", "initial")
                     else case["corner"][c]["bits"]["all_new"].copy()
                 )
-                rows[arm] = {"bits": bits, "delay_ps": [1000] * 4, "state": "qualified"}
+                rows[arm] = {
+                    "bits": bits,
+                    "delay_ps": [1000, 1000, 1100, 1100],
+                    "state": "qualified",
+                }
             self.mock[c + "/" + k] = rows
 
     def report(self):
@@ -61,6 +65,26 @@ class Protocol(TestCase):
         self.assertFalse(self.report()["cases"]["graph/tt"]["eligible"])
         self.mock["ss/initial"]["graph"]["delay_ps"][3] += 5
         self.assertTrue(self.report()["cases"]["graph/ss"]["eligible"])
+
+    def test_initialization_signs(self):
+        for vals in (
+            [2001, 2010, 2002, 2009],
+            [2001, 2010, 2001, 2009],
+            [2001, 2010, 2000, 2011],
+        ):
+            self.mock["tt/wide"]["graph"]["delay_ps"] = [2001, 2010, 2000, 2009]
+            self.mock["tt/initial"]["graph"]["delay_ps"] = vals
+            self.assertEqual(
+                self.report()["cases"]["graph/tt"]["reason"],
+                "initialization changed the order",
+            )
+        self.mock["tt/initial"]["graph"]["delay_ps"] = [2006, 2010, 2000, 2009]
+        self.mock["tt/center"]["graph"]["delay_ps"] = [10, 20, 11, 21]
+        self.mock["tt/fine"]["graph"]["delay_ps"] = [10, 20, 9, 21]
+        trial = self.report()["cases"]["graph/tt"]
+        self.assertTrue(trial["eligible"])
+        self.assertEqual(trial["integration"]["signs"], [[1, 1], [-1, 1]])
+        self.assertEqual(trial["movement_ps"], 5)
 
     def test_input_name(self):
         path = "graph/ss/shift"

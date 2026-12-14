@@ -34,7 +34,11 @@ def miniature(prime_width, extra=False):
         return max(0, min(1, (t - e + 25) / 50))
 
     def trace(t):
-        pulses = [(63000, prime_width), (73000, 900), (74800, 900)]
+        pulses = [(n, 2500) for n in range(3000, 63000, 10000)] + [
+            (63000, prime_width),
+            (73000, 900),
+            (74800, 900),
+        ]
         if extra:
             pulses.append((70000, 350))
         return sum(ramp(t, e) - ramp(t, e + w) for e, w in pulses)

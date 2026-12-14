@@ -9,7 +9,7 @@ from asic.recurrence import archives
 from characterization.transient import integrity
 from manufacturing.records import digest, formatted, require
 
-from . import decks, independent, predict
+from . import decks, independent, predict, prime, waveform
 from . import simulate as run
 
 STAGE = "transient-aperture"
@@ -21,11 +21,16 @@ SAMPLES = tuple(
 PROTOCOL = "reduced_circuit_simulation"
 
 
-def accepted_fields(row, case, arm, corner, condition):
+def regime(stage):
+    require(stage in (STAGE, prime.STAGE), "unknown experiment")
+    return (ROOT, decks) if stage == STAGE else (predict.HERE / "repaired", prime)
+
+
+def accepted_fields(row, case, arm, corner, condition, stage=STAGE):
     meta = row["model"]
     info = row["record"]
     stat = row["observations"]
-    reference = decks.inputs()[f"{arm}/{corner}/{condition}"]
+    reference = regime(stage)[1].inputs()[f"{arm}/{corner}/{condition}"]
     require(
         [meta["arm"], meta["corner"], meta["which"]] == [arm, corner, condition]
         and info["input_sha256"] == reference["deck"]
@@ -100,26 +105,65 @@ def read_waves(files, summary, arm, case):
         run.review(points, summary["model"]) == summary["observations"],
         "voltage replay",
     )
+    limits = prime.document()["limits"][summary["model"]["corner"]]["pulse_width_ps"]
+    extra = waveform.inspect(points, summary, case, limits)
     del points
     independent.verify(s, summary, case)
-    return total
+    return total, extra
 
 
-def qualify(receipt, rows, forecast, corner, condition, files=None):
+def qualify(
+    receipt, rows, forecast, corner, condition, files=None, stage=STAGE, extra=None
+):
     require((corner, condition) in SAMPLES, "cell scope")
-    archives.check(receipt, STAGE)
+    archives.check(receipt, stage)
     members = integrity.bind(receipt)
     allowed = {"pilot.json"}
     reports = {}
+    require(extra is not None or files is not None, "missing strict readout")
     for arm, case in forecast["trials"].items():
         data = rows[arm + ".json"]
-        record = accepted_fields(data, case, arm, corner, condition)
+        record = accepted_fields(data, case, arm, corner, condition, stage)
         allowed.add(f"aperture/{arm}.json")
         allowed.update(f"aperture/{arm}-{i:03}.json" for i in range(data["chunks"]))
         if files is not None:
-            n = read_waves(files, data, arm, case)
+            n, diagnostic = read_waves(files, data, arm, case)
             print(arm, n, "samples replayed", flush=True)
+            if extra is not None:
+                require(diagnostic == extra[arm], "changed strict voltage checks")
+        else:
+            diagnostic = extra[arm]
+        require(
+            diagnostic["clocks"] == 122
+            and diagnostic["level_wires"] == 126
+            and diagnostic["passes"] == (not diagnostic["issues"])
+            and [x["bit"] for x in diagnostic["targets"]] == record["bits"]
+            and (
+                not diagnostic["passes"]
+                or (
+                    record["state"] == "qualified"
+                    and diagnostic["width_violations"] == diagnostic["bad_clocks"] == 0
+                    and diagnostic["pulse_intervals"] == 122 * 17
+                    and all(x["clean"] for x in diagnostic["targets"])
+                    and min(
+                        diagnostic["preload_rail_margin"],
+                        diagnostic["tail_rail_margin"],
+                    )
+                    >= 0
+                    and diagnostic["tail_points"] >= 125
+                )
+            ),
+            "inconsistent waveform check",
+        )
+        if stage == STAGE:
+            require(
+                record["state"] == "unqualified"
+                and ["clk", "clock"] in record["wrong"]
+                and diagnostic["input"]["post_command"] == [0, 1, 0, 1, 0],
+                "original clock fault missing",
+            )
         reports[arm] = {
+            "strict": diagnostic,
             "state": record["state"],
             "bits": record["bits"],
             "faults": record["wrong"],
@@ -130,65 +174,135 @@ def qualify(receipt, rows, forecast, corner, condition, files=None):
     return reports
 
 
-def preserve(commit, run_id, corner, condition, forecast):
-    receipt, files = archives.seal(run_id, commit, STAGE)
+def preserve(commit, run_id, corner, condition, forecast, stage=STAGE):
+    require((corner, condition) in SAMPLES, "unknown case")
+    receipt, files = archives.seal(run_id, commit, stage)
     names = [k + ".json" for k in predict.PERIODS]
     vals = {k: json.loads(files[BASE + k]) for k in names}
-    reports = qualify(receipt, vals, forecast, corner, condition, files)
-    dest = ROOT / corner / condition
-    archives.retain(receipt, STAGE, files, names, prefix=BASE, root=dest)
+    reports = qualify(receipt, vals, forecast, corner, condition, files, stage)
+    dest = regime(stage)[0] / corner / condition
+    if not (dest / (stage + ".json")).exists():
+        archives.retain(receipt, stage, files, names, prefix=BASE, root=dest)
+    else:
+        stored, prior = archives.read(stage, names, prefix=BASE, root=dest)
+        require(prior == receipt and stored == vals, "would replace original evidence")
+    strict = formatted({k: v["strict"] for k, v in reports.items()})
+    side = dest / "waveform.json"
+    if not side.exists():
+        with side.open("xb") as f:
+            f.write(strict)
+    require(side.read_bytes() == strict, "different waveform findings")
     print(
-        "Verified", corner, condition, digest((dest / (STAGE + ".json")).read_bytes())
+        "Verified",
+        corner,
+        condition,
+        digest((dest / (stage + ".json")).read_bytes()),
+        digest(strict),
     )
     for k, v in reports.items():
-        print(k, v)
+        print(
+            k,
+            v["state"],
+            v["bits"],
+            len(v["faults"]),
+            "issues",
+            v["strict"]["bad_clocks"],
+            "clock faults",
+            v["strict"]["width_violations"],
+            "width violations",
+        )
 
 
-def read(locks, forecast, raw=False, fetch=False):
+def read(locks, forecast, raw=False, fetch=False, stage=STAGE):
     trials = {}
     runs = set()
     for corner, condition in SAMPLES:
         key = corner + "/" + condition
         if key not in locks:
             continue
-        path = ROOT / key
+        path = regime(stage)[0] / key
+        controls = (path / "waveform.json").read_bytes()
         require(
-            digest((path / (STAGE + ".json")).read_bytes()) == locks[key],
+            [digest((path / (stage + ".json")).read_bytes()), digest(controls)]
+            == locks[key],
             "different receipt",
         )
         values, receipt = archives.read(
-            STAGE, [k + ".json" for k in predict.PERIODS], prefix=BASE, root=path
+            stage, [k + ".json" for k in predict.PERIODS], prefix=BASE, root=path
         )
         require(receipt["pin"]["run"] not in runs, "duplicated run")
         runs.add(receipt["pin"]["run"])
-        files = archives.raw(receipt, STAGE, fetch) if raw or fetch else None
-        trials[key] = qualify(receipt, values, forecast, corner, condition, files)
-        print(key, "verified", flush=True)
+        files = archives.raw(receipt, stage, fetch) if raw or fetch else None
+        trials[key] = qualify(
+            receipt,
+            values,
+            forecast,
+            corner,
+            condition,
+            files,
+            stage,
+            json.loads(controls),
+        )
+        print(stage, key, "verified", flush=True)
     require(locks.keys() == trials.keys(), "unregistered studies")
     return trials
 
 
-def score(case, cell, c):
+def convergence(a, b):
+    left, right = a["delay_ps"], b["delay_ps"]
+    require(
+        len(left) == len(right) == 4 and all(isfinite(x) for x in left + right),
+        "incomplete crossing comparison",
+    )
+
+    def order(t):
+        return [(t[i + 2] > t[i]) - (t[i + 2] < t[i]) for i in range(2)]
+
+    return {
+        "signs": [order(left), order(right)],
+        "movement_ps": [abs(x - y) for x, y in zip(left, right, strict=True)],
+    }
+
+
+def score(case, cell, c, strict=False):
     """Tight and baseline classifications must agree, with a valid control."""
     for k in ("wide", "initial", "center", "fine"):
         if k not in cell:
             return {"eligible": False, "reason": "missing " + k}
         if cell[k]["state"] != "qualified":
             return {"eligible": False, "reason": "failed " + k}
+        if strict and not cell[k]["strict"]["passes"]:
+            return {"eligible": False, "reason": "waveform " + k}
     a = cell["wide"]
     b = cell["initial"]
     if a["bits"] != [case["new"]] * 4 or a["bits"] != b["bits"]:
         return {"eligible": False, "reason": "wide guard"}
-    worst = max(abs(x - y) for x, y in zip(a["delay_ps"], b["delay_ps"], strict=True))
+    init = convergence(a, b)
+    probe = convergence(cell["center"], cell["fine"])
+    if init["signs"][0] != init["signs"][1]:
+        return {
+            "eligible": False,
+            "reason": "initialization changed the order",
+            "initialization": init,
+            "integration": probe,
+        }
+    worst = max(init["movement_ps"])
     if worst > 5:
         return {
             "eligible": False,
             "reason": "initialization moved a crossing",
+            "initialization": init,
+            "integration": probe,
             "movement_ps": worst,
         }
     actual = cell["center"]["bits"]
     if actual != cell["fine"]["bits"]:
-        return {"eligible": False, "reason": "unstable numerical classification"}
+        return {
+            "eligible": False,
+            "reason": "unstable numerical classification",
+            "initialization": init,
+            "integration": probe,
+        }
     correct = {
         m: [int(x == y) for x, y in zip(values, actual, strict=True)]
         for m, values in case["corner"][c]["bits"].items()
@@ -196,16 +310,20 @@ def score(case, cell, c):
     shifted = cell.get("shift")
     return {
         "eligible": True,
+        "initialization": init,
+        "integration": probe,
         "bits": actual,
         "matches": correct,
         "movement_ps": worst,
         "shifted": shifted["bits"]
-        if shifted and shifted["state"] == "qualified"
+        if shifted
+        and shifted["state"] == "qualified"
+        and (not strict or shifted["strict"]["passes"])
         else None,
     }
 
 
-def evaluate(trials, forecast):
+def evaluate(trials, forecast, strict=False):
     cells = {}
     for arm, case in forecast["trials"].items():
         for c in predict.VIEWS:
@@ -214,7 +332,7 @@ def evaluate(trials, forecast):
                 for key, z in trials.items()
                 if key.startswith(c + "/")
             }
-            cells[f"{arm}/{c}"] = score(case, sel, c)
+            cells[f"{arm}/{c}"] = score(case, sel, c, strict)
     require(len(cells) == 6, "planned cells")
     complete = all(c + "/" + s in trials for c, s in SAMPLES)
     scores = None
@@ -249,15 +367,26 @@ if __name__ == "__main__":
         "--retain", nargs=4, metavar=("COMMIT", "RUN", "CORNER", "CONDITION")
     )
     p.add_argument("--write", action="store_true")
+    p.add_argument("--prime", action="store_true")
     a = p.parse_args()
-    trial = predict.freeze()
+    trial = prime.program()
+    stage = prime.STAGE if a.prime else STAGE
+    root = regime(stage)[0]
     if a.retain:
-        preserve(*a.retain, trial)
+        preserve(*a.retain, trial, stage)
     else:
-        table = json.loads((ROOT / "index.json").read_bytes())
-        results = read(table, trial, a.raw, a.fetch)
+        table = json.loads((root / "index.json").read_bytes())
+        results = read(table, trial, a.raw, a.fetch, stage)
         doc = evaluate(results, trial)
-        target = ROOT / "outcomes.json"
+        strict = evaluate(results, trial, True)
+        doc["strict"] = {k: strict[k] for k in ("cases", "scores", "eligible")}
+        doc["stage"] = stage
+        require(
+            strict["eligible"] <= doc["eligible"]
+            and (a.prime or (not doc["complete"] and not doc["eligible"])),
+            "invalid promotion",
+        )
+        target = root / "outcomes.json"
         if a.write:
             with target.open("xb") as stream:
                 stream.write(formatted(doc))
