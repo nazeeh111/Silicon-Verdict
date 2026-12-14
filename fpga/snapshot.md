@@ -15,6 +15,8 @@ Each iCEBreaker build embeds the exact macro RTL for its panel. One request driv
 
 The two tool distributions produced different bitstreams with the same seed. Each bitstream packed, decoded and repacked exactly. RTL and decoded-netlist simulation returned the same complete bytes on both hosts. For each panel there are four modes for every original SV5 stimulus and three sentinel pairs, plus 15 addressed overrides. The later, expanded panel does not replace this corpus. Six invalid requests are rejected in each regression. RTL simulation also forces a readback error. The [socket test](test_snapshot.py) checks host behavior without a physical port, including replies with a recomputed CRC and incorrect data.
 
+The [serial trace and formal test](scope/) show when the reply starts. Receive continuously during transmission and retain early reply bytes.
+
 ## Replay without hardware
 
 From the project root, Python 3.12 or newer suffices for the first two commands. The third rebuilds both images with the pinned OSS CAD Suite in PATH. No command programs anything.

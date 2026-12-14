@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -88,6 +88,19 @@ jobs:
             python3 fpga/accumulator.py --verify
             cmp fpga/accumulator-evidence/frames.jsonl build/fpga-accumulator/frames.jsonl
           fi
+          git diff --exit-code
+      - name: Compare every recovered digital pin transition and prove receiver framing
+        if: inputs.stage == 'fpga-scope'
+        run: |
+          python3 fpga/scope/acquire.py build/fpga-scope
+          python3 fpga/scope/decode.py --new build/fpga-scope/raw
+          for record in fpga/scope/raw/*.txt; do
+            cmp "$record" "build/fpga-scope/raw/$(basename "$record")"
+          done
+          python3 fpga/scope/test_decode.py -v
+          python3 fpga/scope/export.py
+          yosys -s fpga/scope/proof.ys > build/fpga-scope/proof.rpt
+          python3 fpga/scope/formal.py --new build/fpga-scope/proof.rpt
           git diff --exit-code
       - name: Check the single-burst UART and both decoded images
         if: inputs.stage == 'snapshot-board'
@@ -422,6 +435,8 @@ jobs:
             build/transient/reports
             build/carrier/reports
             build/pex/dsp/reports
+            build/fpga-scope/raw/record.json
+            build/fpga-scope/proof.rpt
             build/fpga-accumulator/silicon-verdict-accumulator.bin
             build/fpga-snapshot/*/silicon-verdict-sv5-*.bin
             build/fpga-snapshot/*/summary.json

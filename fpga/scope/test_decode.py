@@ -1,10 +1,12 @@
 """Negative controls for the digital pin reading. No port is opened."""
 
 import copy
+import gzip
 import json
 import unittest
 
 import decode as d
+import formal
 
 
 class Pins(unittest.TestCase):
@@ -45,6 +47,18 @@ class Pins(unittest.TestCase):
         r["bus"][22][4] ^= 8
         with self.assertRaisesRegex(ValueError, "scan"):
             d.frame(r, self.reference, True)
+
+    def test_solver_mutations(self):
+        log = gzip.decompress((d.BASE / "proof.log.gz").read_bytes()).decode()
+        formal.check(log)
+        for target, replacement in [
+            ("1986 \\violation", "1985 \\violation"),
+            ("model found: FAIL!", "no model found: SUCCESS!"),
+            (r"Import set-constraint: \mutation = 1'0", "change"),
+        ]:
+            self.assertIn(target, log)
+            with self.assertRaises(ValueError):
+                formal.check(log.replace(target, replacement, 1))
 
     def test_strict_bounds(self):
         low, high = d.limits()
