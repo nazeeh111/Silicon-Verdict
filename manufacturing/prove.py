@@ -108,7 +108,7 @@ def harness(text, ring=False, phase=False, *, coefficients=None):
         elif i in (1,14):
             out=args[0]+"^"+args[1]
         elif coefficients is not None:
-            require(len(coefficients)==2 and not phase and not ring, "standard paired vehicle required")
+            require(len(coefficients)==2 and not phase, "standard paired vehicle required")
             a,b=coefficients[int(i>=8)]
             require(type(a) is int and type(b) is int and 1<=a<=255 and 1<=abs(b)<=255,
                     "invalid signed coefficients")

@@ -53,7 +53,7 @@ def inspect(fetch,name="physical"):
     return inspect_vehicle(pin,v,VEHICLE,".github/workflows/round-chip.yml",fetch)
 
 
-def inspect_vehicle(pin,v,vehicle_hash,workflow,fetch):
+def inspect_vehicle(pin,v,vehicle_hash,workflow,fetch, *, johnson=False):
     """Bind both the complete tool ZIP and the retained report tree before use."""
     require(v["role"]=="practice" and v["approved_for_submission"] is False
             and v["physical"] is False and len(v["chosen"])==2, "unrecognized practice chip")
@@ -77,10 +77,14 @@ def inspect_vehicle(pin,v,vehicle_hash,workflow,fetch):
     for name in info["files"]:
         if name.startswith("submission/"):
             require(kit["tt_"+name]==files[name],"output mismatch "+name)
-    result=check(info,files)
+    count = 16717 if johnson else 15180
+    if johnson:
+        require(b"EDGE PASS cycles=512 added=1537" in files["gatelevel/results.xml"],
+                "missing 512-cycle counter regression")
+    result=check(info,files,gate_count=count)
     result.update(schema="sv-practice-layout-1",evidence="asic_implementation",
                   vehicle_sha256=vehicle_hash,kit_sha256=digest(raw),roster_sha256=v["roster_sha256"],
-                  role="practice",physical=False,submission_allowed=False,gate_checks=15180,
+                  role="practice",physical=False,submission_allowed=False,gate_checks=count,
                   synthesis="AREA 0",tasks=[row["task"] for row in v["chosen"]],tiles="1x2")
     return result,files,raw
 
@@ -104,15 +108,15 @@ def regenerate(sta,fetch):
     analyze_vehicle(sta,info,files,PAIR,WORK,"contest",materialize,PUBLIC)
 
 
-def analyze_vehicle(sta,info,files,coefficients,work,label,create,public):
+def analyze_vehicle(sta,info,files,coefficients,work,label,create,public, *, johnson=False):
     """Use the same capture, controls, transition proof and PDK for either practice vehicle."""
     text=files["submission/"+TOP+".v"].decode()
     sdc=files["final/sdc/"+TOP+".sdc"]
     spef=files["submission/"+TOP+".nom.spef"]
     require(b"-period 20.0000" in sdc and b"set_clock_uncertainty 0.2500" in sdc,"changed clock")
     lib=CMOS/"lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
-    info["transition"],groups=prove(work/"proof",text,lib,False,False,coefficients=coefficients)
-    require(info["transition"]["registers"]==392,"all 392 registers required")
+    info["transition"],groups=prove(work/"proof",text,lib,johnson,False,coefficients=coefficients)
+    require(info["transition"]["registers"]==(400 if johnson else 392),"all registers required")
     info["timing"]={c:timing(sta,label,c,text,spef,sdc,groups) for c in LIB}
     info["sdc_sha256"]=digest(sdc)
     info["netlist_sha256"]=digest(text.encode())
