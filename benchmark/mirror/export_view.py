@@ -1,7 +1,9 @@
 """Write the offline explorer only from the frozen cohort and completed replay."""
 
 import argparse
+import hashlib
 import json
+import re
 
 import checker
 
@@ -103,9 +105,30 @@ def payload():
     ).encode()
 
 
+def asset_links(folder, refresh):
+    html = folder / "index.html"
+    src = html.read_text()
+    expected = src
+    for name in ("decision.js", "data.js", "mirror.js", "trace.js", "mirror.css"):
+        code = hashlib.sha256((folder / name).read_bytes()).hexdigest()[:12]
+        expected, n = re.subn(
+            '"' + re.escape(name) + r'(?:\?v=[a-f0-9]{12})?"',
+            '"' + name + "?v=" + code + '"',
+            expected,
+        )
+        checker.expect(n == 1, "missing asset link " + name)
+    if refresh and src != expected:
+        html.write_text(expected)
+    checker.expect(
+        html.read_text() == expected,
+        "stale query keys in mirror/index.html, use --refresh-assets",
+    )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--refresh-assets", action="store_true")
     arg = parser.parse_args()
     script = checker.BASE.parents[1] / "docs/mirror/data.js"
     raw = payload()
@@ -114,4 +137,5 @@ if __name__ == "__main__":
         with script.open("xb") as stream:
             stream.write(raw)
     checker.expect(script.read_bytes() == raw, "stale view")
+    asset_links(script.parent, arg.write or arg.refresh_assets)
     print("PASS 51 functions and 306 paired estimates in the offline view")
