@@ -135,3 +135,5 @@ python3 -m asic.product.routed --fetch
 python3 -m asic.product.projection mask --fetch
 python3 -m asic.product.positions --routed --fetch
 ```
+
+The [full block checks](silicon-checks/mask/manifest.json) cover 6,423 placed instances. The [device comparison](silicon-checks/mask/deep.json) matches the reference with 27,300 MOS devices including multiplicity. Both the flipped connection and transistor-width controls fail. The [standalone IHP deck](silicon-checks/mask/drc.json) reports global Metal2, Metal3, Metal4 and TopMetal1 density violations. The [conditional bound](../../manufacturing/panels/bounds.json) for rectangular Metal2 islands of at least 2 µm with 600 nm mutual spacing and 420 nm wire clearance is 32.877%, below 35%. The more permissive model leaves the question open. No conclusion about the assembled die follows. **Keep this stream on hold.**
