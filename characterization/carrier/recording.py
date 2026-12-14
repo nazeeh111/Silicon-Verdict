@@ -5,7 +5,7 @@ import csv
 import json
 
 from asic.recurrence import archives
-from characterization.transient import integrity, simulator
+from characterization.transient import integrity, journal, simulator
 from manufacturing.records import REPOSITORY, digest, formatted, require, tree
 
 from . import composite, joint
@@ -13,6 +13,8 @@ from . import composite, joint
 HOME = composite.HOME.parent
 RECORDINGS = joint.PLAN.with_name("recording.csv")
 FAILURES = {
+    "joint-ff-bank-refined": "d6df08e906f0f03bf70e7caa5f411bb00fc0866775fba4b183705e35dce65d37",
+    "joint-ss-bank-refined": "2b781c009f4f2d366b9001db1f43d40458e5348637481fcd69e169eed1012974",
     "joint-tt-bank-refined": "ece6cea8b92903002f7f5d8f7617900f3aff2dcf36e01b0ef4ca34e26927df1e",
 }
 CONTROL = "09d3910ac16dfd966eb362268904dbd501bc1877a22813a89847d947da5877ef"
@@ -83,6 +85,20 @@ def aborted(raw=False, fetch=False):
                 {k: digest(v) for k, v in files.items()} == m["files"],
                 "interrupted run inventory",
             )
+            partial = "partial-" + name + ".json"
+            if pin["run"] != "49251083632":
+                raw_record = json.loads(files[integrity.PREFIX + partial])
+                stat = raw_record["inventory"]
+                require(
+                    contents.keys() == {"pilot.json", partial}
+                    and journal.interrupted(raw_record["snapshot"]) == stat
+                    and stat["decision"] == "withheld"
+                    and set(stat["calls"]) == {name}
+                    and stat["calls"][name]["disposition"] == "solver_diagnostic",
+                    "wrong failure journal",
+                )
+            else:
+                require(contents.keys() == {"pilot.json"}, "pre-journal attempt")
         print(name, pin["run"], r["log_extract"][1], list(contents))
 
 
