@@ -28,6 +28,10 @@ The [transistor comparison](manufacturing/devices/) matches all eleven original 
 
 On [twelve new filters](benchmark/portability/), the FPGA rule picked eight ASIC-model winners. The pre-placement ASIC rule and its learned correction made identical choices and picked ten. Both averaged 0.081% excess period. [Follow the rankings](https://nazeeh111.github.io/Silicon-Verdict/portability/) across two pin configurations and three cell libraries. These are diagnostic timing estimates.
 
+## How much routing decides a winner?
+
+[Reveal the second placement](https://nazeeh111.github.io/Silicon-Verdict/mirror/) for any of 51 additional filters. In the 50 complete groups, two frozen policies each used the exact minimum of **64 opposite placements after 300 initial routes**. The sole changed initial choice increased the modeled period by 6.590 ps. An incomplete connection leaves the last group unresolved. [Read the evidence and limits](benchmark/mirror/), including all failed and repeated calls.
+
 ## What changed the choice?
 
 For the two-tap filter `(3a + 5b) mod 256`, Split had a shallower generic gate graph than Direct. With fixed iCE40 pins the routed estimate favored Direct by 0.477 ns. [All seeds](data/train.csv) and [pairwise deltas](data/pairs.csv) are public.
