@@ -23,6 +23,11 @@ jobs:
           python3 -u fpga/vc709/test_board.py -v
           python3 -u fpga/vc709/port.py --build vc709
           python3 -u fpga/vc709/clocking.py build/vc709
+          for design in legacy dsp; do
+            for view in rtl mapped; do
+              cmp "build/vc709/$design/$view-replies.json" "fpga/vc709/simulation/$design.json"
+            done
+          done
           cat build/vc709/receipt.json
           git diff --exit-code
       - uses: actions/upload-artifact@v7

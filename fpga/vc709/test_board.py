@@ -33,6 +33,14 @@ class Board(unittest.TestCase):
             self.assertNotIn("sv_icebreaker dut", data)
         self.assertEqual(sum(totals), 82)
 
+    def test_simulated_replies(self):
+        for panel in port.PANELS:
+            reference = [
+                [r["request_hex"], r["reply_hex"]] for r in port.snapshot.frames(panel)
+            ]
+            path = port.HERE / "simulation" / (panel + ".json")
+            self.assertEqual(path.read_bytes(), port.formatted(reference))
+
     def test_report_flow(self):
         script = Path(port.HERE / "implement.tcl").read_text()
         self.assertIn(port.BOARD, script)

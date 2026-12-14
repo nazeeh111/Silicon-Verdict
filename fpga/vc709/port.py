@@ -147,7 +147,9 @@ def run(path, name, args):
             cwd=ROOT,
             stdout=log,
             stderr=subprocess.STDOUT,
-            timeout=2000,
+            # The digital testbench still stops at the same cycle cap. Slow
+            # hosts need longer to evaluate every mapped cell in each cycle.
+            timeout=10800 if args[0] == "vvp" else 2000,
             check=False,
         )
     data = (path / (name + ".log")).read_text()
