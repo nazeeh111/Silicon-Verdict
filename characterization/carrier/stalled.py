@@ -1,4 +1,4 @@
-"""Trace the first nine full-bank attempts in the current recording series."""
+"""Replay incomplete calls without making a hardware or numerical inference."""
 
 import argparse
 import json
@@ -11,6 +11,8 @@ from . import recording
 
 SOURCE = recording.HOME / "aborted" / "sparse.json"
 PIN = "e51c487038d666ee77b56cff50fa1e53e99b70e123ea2ef84a1e13c84fc24aef"
+INITIAL = SOURCE.with_name("klu.json")
+KLU_PIN = "885a47049d3994c970ef1a9c668e959ec9aed788c7e333b47b8eb3e137833438"
 
 
 def incomplete(name, row, raw=False, fetch=False):
@@ -85,9 +87,27 @@ def verify(raw=False, fetch=False):
     return rows
 
 
+def verify_klu(raw=False, fetch=False):
+    """Only the six typical cases entered this solver arm."""
+    require(digest(INITIAL.read_bytes()) == KLU_PIN, "KLU failure list changed")
+    rows = json.loads(INITIAL.read_bytes())
+    require(
+        set(rows) == {k for k, v in recording.table().items() if v["corner"] == "tt"}
+        and len({r["pin"]["run"] for r in rows.values()}) == 6
+        and len({r["manifest"]["head_sha"] for r in rows.values()}) == 1,
+        "partial solver arm",
+    )
+    for k, r in sorted(rows.items()):
+        status = incomplete(k, r, raw, fetch)
+        require(status == "solver_diagnostic", "unexpected KLU disposition")
+        print(k, r["pin"]["run"], status, "withheld")
+    return rows
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--fetch", action="store_true")
     cli.add_argument("--raw", action="store_true")
     a = cli.parse_args()
     verify(a.raw, a.fetch)
+    verify_klu(a.raw, a.fetch)

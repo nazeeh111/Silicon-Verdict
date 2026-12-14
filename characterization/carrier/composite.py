@@ -149,14 +149,26 @@ def correlate(points):
     return bad
 
 
-def layout(corner, size, mode, raw=False, fetch=False, create=False, cache=None):
+def layout(
+    corner,
+    size,
+    mode,
+    raw=False,
+    fetch=False,
+    create=False,
+    cache=None,
+    *,
+    gmin_pins=None,
+    clocks=False,
+):
     tag = joint.tag(corner, size, mode)
     key = tag.removeprefix("joint-")
-    path = HOME / corner / size / mode
+    gmin = gmin_pins is not None
+    path = (HOME.parent / "gmin" if gmin else HOME) / corner / size / mode
     name = tag + "-score.json"
     file = tag + ".json"
     method = "transient-joint"
-    pin, analysis = PINS.get(key, ("", ""))
+    pin, analysis = (gmin_pins if gmin else PINS).get(key, ("", ""))
     require(key in COMBINATIONS, "unknown job")
     require(create and raw or (not create and (raw or not fetch)), "raw data needed")
     receipt = path / (method + ".json")
@@ -200,6 +212,16 @@ def layout(corner, size, mode, raw=False, fetch=False, create=False, cache=None)
                 "different recording-only baseline",
             )
             deck = joint.restrict_recording(deck, cols, meta)
+        if gmin:
+            from . import startup
+
+            require("recording" in case, "uncontrolled solver recording")
+            deck = startup.replay(tag, deck, case)
+        else:
+            require(
+                "matrix" not in case and "matrix_log" not in case,
+                "mixed linear solvers",
+            )
         require(
             case["physical"] is case["approved"] is False
             and case["evidence"] == joint.LABEL
@@ -227,6 +249,10 @@ def layout(corner, size, mode, raw=False, fetch=False, create=False, cache=None)
             "physical": False,
             "approved": False,
         }
+        if gmin:
+            summary.update(
+                initialization=case["matrix"], diagnostics=case["matrix_log"]
+            )
         if create and not store.exists():
             with store.open("xb") as f:
                 f.write(formatted(summary))
@@ -236,6 +262,31 @@ def layout(corner, size, mode, raw=False, fetch=False, create=False, cache=None)
         "grid identity",
     )
     report = json.loads(store.read_bytes())
+    if gmin:
+        from . import matrix, recording, startup
+
+        opt = report["initialization"]
+        require(
+            opt
+            == {
+                "protocol": matrix.PLAN,
+                "selective": recording.table()[tag]["selective_sha256"],
+                "message": matrix.SELECTED,
+                "limit_seconds": matrix.LIMIT,
+                "start": startup.PIN,
+            },
+            "missing solver receipt",
+        )
+        startup.checked(report["diagnostics"])
+        require(
+            report["solver"] is (startup.RETRY[0] in report["diagnostics"]["sequence"]),
+            "mismatched DC recovery",
+        )
+    else:
+        require(
+            "initialization" not in report and "diagnostics" not in report,
+            "wrong solver",
+        )
     checked = report["sensitivity"]
     require(
         report["source"] == inventory[file]
@@ -256,6 +307,8 @@ def layout(corner, size, mode, raw=False, fetch=False, create=False, cache=None)
         "registers": joint.SIZES[size][0],
         "rows": scored["rows"],
     }
+    if clocks:
+        out["clocks"] = scored["checkpoints"]["nets"]
     if create:
         print("PIN", key, digest(receipt.read_bytes()), digest(store.read_bytes()))
         print(key, scored["rows"], out["score"], out["timing"], checked, flush=True)

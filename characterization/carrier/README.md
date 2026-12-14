@@ -77,3 +77,19 @@ To generate new records, use a clean Linux tree for each experiment and follow t
 | FF | [Archive](records/ff/transient-delivery.json) | [20 cases](records/ff/ff-delivery.json) |
 | TT | [Archive](records/tt/transient-delivery.json) | [18 additional cases](records/tt/tt-delivery.json) |
 | SS | [Archive](records/ss/transient-delivery.json) | [20 cases](records/ss/ss-delivery.json) |
+
+## Why some solver results are missing
+
+The original Sparse solver supplied nine 36-register observations. All nine full-network attempts in the [reduced recording experiment](records/aborted/sparse.json) stopped. Seven preserved journals report timeout. The two earliest typical runs saved only their pilot. A [subsequent classification of the workflow messages](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49394047489) found the timeout category on both. Their original journal status stays unknown.
+
+Changing to [KLU](matrix.md) allowed the run logs to reach the row and completion messages. All six typical jobs also reported singular-matrix diagnostics. The category summaries for [three small loads](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49394047489), [the full guard](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49397812554) and [both remaining full loads](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49401068802) do not establish their order or numerical adequacy. All six [incomplete records](records/aborted/klu.json) retain null outcomes.
+
+The [follow-up](startup.md) changes the initial DC solution strategy while retaining the strict diagnostic checks. Its [reader](matrix_audit.py) compares all 144 sampled states and 360 local clock transitions of each matched small load with the earlier Sparse record. It withholds the associated load inference on a failed or missing control. The within-solver result remains separate.
+
+```sh
+python3 -m characterization.carrier.stalled
+python3 -m characterization.carrier.matrix_audit
+python3 -m characterization.carrier.stalled --fetch
+python3 -m characterization.carrier.matrix_audit --fetch
+python3 -m unittest characterization.carrier.test_matrix_audit characterization.carrier.test_startup
+```
