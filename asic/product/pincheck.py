@@ -36,7 +36,7 @@ def assignments(rows, edge):
     return dict(sorted(found.items()))
 
 
-def build(entries):
+def build(entries, *, grouped=False):
     base = (device.BASE / "tb.sv").read_text().split("    task automatic trial(")[0]
     need(base.count("task automatic scan;") == 1, "probe templates")
     code = [base, "    integer probes=0;", "    initial begin"]
@@ -44,9 +44,27 @@ def build(entries):
     for t, item in enumerate(entries):
         u, v = item["u"], item["v"]
         ref = pairs.answer(u, v)
+        if grouped:
+            targets = item["targets"]
+            need(
+                targets
+                and len({tuple(t) for t in targets}) == len(targets)
+                and item["bit"] == targets[0][0]
+                and all(
+                    0 <= a < b < 3 and 0 <= bit < 16 and (v ^ ref["q2"]) & (1 << bit)
+                    for bit, a, b in targets
+                )
+                and [(r["bit"], r["lane"], r["launch"]) for r in item["rows"]]
+                == [
+                    (bit, lane, item["launch"])
+                    for bit, a, b in targets
+                    for lane in (a, 5 - a, b, 5 - b)
+                ],
+                "incorrect joint test assignment",
+            )
         need(
             all(item[k] == value for k, value in ref.items())
-            and len(item["rows"]) == 4
+            and len(item["rows"]) == (4 * len(item["targets"]) if grouped else 4)
             and u ^ v == 1 << item["launch"]
             and ((v ^ item["q2"]) >> item["bit"]) & 1,
             "ordered pair",
@@ -99,8 +117,8 @@ endmodule
     return "\n".join(code), mark
 
 
-def check(net, entries, result):
-    body, mark = build(entries)
+def check(net, entries, result, *, grouped=False):
+    body, mark = build(entries, grouped=grouped)
     need(
         sha(body.encode()) == result["testbench"]
         and sha(net) == result["source"]
@@ -118,9 +136,9 @@ def check(net, entries, result):
     return mark
 
 
-def run(net, entries, folder):
+def run(net, entries, folder, *, grouped=False):
     need(entries, "no gates to exercise")
-    body, _mark = build(entries)
+    body, _mark = build(entries, grouped=grouped)
     put(folder / "tb.sv", body.encode())
     put(folder / "chip.v", net)
     models = [CMOS / "verilog" / k for k in verify.LIBRARIES]
@@ -168,5 +186,5 @@ def run(net, entries, folder):
             "unexpected Icarus status " + proc.stdout[-400:],
         )
         record[k] = proc.stdout
-    print(check(net, entries, record), flush=True)
+    print(check(net, entries, record, grouped=grouped), flush=True)
     return record
