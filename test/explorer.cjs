@@ -550,6 +550,8 @@ const assert=require('node:assert/strict');
   assert.equal(await page.locator('#task').inputValue(),'k13x23');
   assert.equal(await page.locator('#task option').count(),51);
   await screen('mirror');
+  assert.deepEqual(errors,[]);
+  assert.equal(await page.locator('#meter span').count(),6);
   await evaluate('k13x23','baseline');
   await page.reload();
   assert.match(await page.locator('#headline').textContent(),/optimal/);
