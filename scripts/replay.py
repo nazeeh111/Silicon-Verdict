@@ -152,7 +152,7 @@ SUITES = (
     ("release-controls", "scripts/test_distribution.py -v"),
     ("portable-controls", "scripts/test_portable.py -v"),
     ("charge-controls", "-m unittest characterization.charge.test_charge -v"),
-    ("monitor-checks", "-m unittest bench.lineage.test_monitor bench.lineage.period.test_model bench.lineage.period.test_check bench.lineage.pulses.test_checks bench.lineage.pulses.test_verdict bench.lineage.aperture.test_readout -v"),
+    ("monitor-checks", "-m unittest bench.lineage.test_monitor bench.lineage.period.test_model bench.lineage.period.test_check bench.lineage.pulses.test_checks bench.lineage.pulses.test_verdict bench.lineage.aperture.test_readout bench.lineage.aperture.test_audit bench.lineage.aperture.test_records -v"),
     ("cover-controls", "-m unittest characterization.exercise.test_scope -v"),
     ("footprint-controls", "-m unittest characterization.footprint.test_decision -v"),
     ("wire-controls", "-m unittest discover -s characterization/wires -t . -v"),
