@@ -8,7 +8,7 @@ from collections import Counter
 
 from manufacturing.records import REPOSITORY, REV, TOP, digest, formatted, require, tree
 
-from .schematic import BASE, CDL, DEFAULT, HERE, SPICE, library, netlist, stage
+from .schematic import BASE, CDL, DEFAULT, HERE, INSTANCE, SPICE, library, netlist, stage
 
 CURRENT = HERE.parents[1]
 MODELS = (
@@ -66,8 +66,9 @@ def compare_logic(pnl, gates, cells):
     names = set()
     text = gates.decode()
     for typ, instance, body in re.findall(
-        r"^ (sg13cmos5l_\w+) (\w+)\s*\(([^;]*)\);", text, re.MULTILINE
+        rf"^ (sg13cmos5l_\w+) ({INSTANCE})\s*\(([^;]*)\);", text, re.MULTILINE
     ):
+        instance = instance.removeprefix("\\")
         require(
             instance not in names and instance in powered, "unknown or repeated gate"
         )

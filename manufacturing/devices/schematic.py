@@ -95,6 +95,11 @@ def schematic_library(spice, cdl):
     return destination
 
 
+# A flattened Verilog instance can retain an escaped, dotted path. Require
+# the whitespace terminator and keep each hierarchy segment in the name.
+INSTANCE = r"(?:\w+|\\[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)+(?=\s))"
+
+
 def netlist(raw, cells):
     """Accept only the exact statement types found in the published powered netlist."""
     text = raw.decode()
@@ -150,9 +155,10 @@ def netlist(raw, cells):
             )
             alias[wire] = name
         else:
-            row = re.fullmatch(r"(sg13cmos5l_\w+)\s+(\w+)\s*\(([^;]+)\)", stmt)
+            row = re.fullmatch(rf"(sg13cmos5l_\w+)\s+({INSTANCE})\s*\(([^;]+)\)", stmt)
             require(row, "unexpected PNL statement " + stmt[:60])
             typ, label, connections = row.groups()
+            label = label.removeprefix("\\")
             require(
                 typ in cells and label not in instances,
                 "missing cell or duplicate instance",
