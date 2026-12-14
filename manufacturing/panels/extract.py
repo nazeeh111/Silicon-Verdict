@@ -1,0 +1,230 @@
+"""Measure sensitivity to polygon purpose, preserving the three raw networks."""
+
+import argparse
+import json
+import re
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
+from pathlib import Path
+
+from asic.recurrence import archives
+from manufacturing import dsp_pex
+from manufacturing.extraction import full, macro, probe
+from manufacturing.records import REV, digest, formatted, require
+
+from . import diagnostic
+from .bounds import BASE, GDS, MODES, package
+
+STAGE = "dsp-extract"
+PREFIX = "audit/pex/dsp/reports/"
+PROTOCOL = "7f42cd11ae6ba6585de8d5da1e98021ccaa90d370cd04e2a4e5fa358b0bc1930"
+PINS = {}
+SCALE = {"": 15, "m": 12, "u": 9, "n": 6, "p": 3, "f": 0, "a": -3}
+
+
+def femto(token):
+    found = full.NUMBER.fullmatch(token)
+    require(found, "unrecognized SPICE value")
+    return Decimal(found[1]).scaleb(SCALE[token[found.end(1) :].lower()])
+
+
+def numeric(values):
+    bins = Counter()
+    for token, n in values.items():
+        require(type(n) is int and n > 0, "count")
+        bins[femto(token)] += n
+    return bins
+
+
+def quantify(observed):
+    bins = {key: numeric(raw[1]) for key, raw in observed.items()}
+    base = bins["bare"]
+    return {
+        key: {
+            "floating_comments": sum(
+                n
+                for row, n in observed[key][0].items()
+                if row.endswith(" ; **FLOATING")
+            ),
+            "sum_fF": format(sum((n * k for k, n in counts.items()), Decimal(0)), "f"),
+            "nonzero": sum(counts.values()) - counts[0],
+            "distinct_values": len(counts),
+            "equal": base == counts,
+            "removed": sum((base - counts).values()),
+            "added": sum((counts - base).values()),
+            "common": sum((base & counts).values()),
+        }
+        for key, counts in bins.items()
+    }
+
+
+def reconstruct(mode, fetch=False):
+    filled = diagnostic.verify(mode, fetch)
+    bare = package(mode)[0][GDS]
+    report = json.loads((BASE / mode / "density.json").read_bytes())["copy"]
+    return macro.controls(report, bare, filled)
+
+
+def metadata(mode):
+    require(
+        digest((BASE / "extraction.md").read_bytes()) == PROTOCOL, "extraction plan"
+    )
+    return {
+        "schema": "sv-registered-pex-1",
+        "design": mode,
+        "diagnostic_manifest": diagnostic.PINS[mode],
+        "method": PROTOCOL,
+        "script": digest((probe.HERE / "probe.tcl").read_bytes()),
+        "pdk": REV,
+        "extractor": probe.MAGIC,
+        "technology": probe.PINS,
+        "physical": False,
+        "approved": False,
+        "decision": "HOLD",
+        "evidence": "diagnostic_extraction",
+    }
+
+
+def run(mode, pdk, fetch):
+    streams = reconstruct(mode, fetch)
+    out = dsp_pex.TARGET / "reports"
+    rc = probe.setup(pdk)
+    out.mkdir(exist_ok=False, parents=True)
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        result = list(
+            executor.map(lambda item: dsp_pex.extract(*item, rc, out), streams.items())
+        )
+    values = {name: caps for name, row, caps in result}
+    doc = {
+        **metadata(mode),
+        "records": {name: row for name, row, caps in result},
+        "spelling": dsp_pex.scores(values),
+        "numeric": quantify(values),
+    }
+    (out / "response.json").write_bytes(formatted(doc))
+    print(doc["numeric"])
+
+
+def read_text(blob, r):
+    """Recount from the retained text, preserving multiplicities and signs."""
+    text = dsp_pex.unpack(json.loads(blob))
+    require(r["text_sha256"] == digest(text.encode()), "network text")
+    ids = set()
+    rows = []
+    for line in text.splitlines():
+        cols = line.split()
+        if not cols or cols[0][0].upper() != "C":
+            continue
+        ident = cols[0]
+        require(
+            re.fullmatch(r"C[0-9]+", ident)
+            and ident not in ids
+            and len(cols) >= 4
+            and cols[4:] in ([], [";", "**FLOATING"]),
+            "incomplete, extra or duplicated capacitor",
+        )
+        ids.add(ident)
+        rows.append(" ".join(cols[1:]))
+    return full.verify(formatted(sorted(rows)), r)
+
+
+def verify(mode, raw=False, fetch=False, admit=False):
+    folder = BASE / mode
+    data, record = archives.read(STAGE, ["response.json"], prefix=PREFIX, root=folder)
+    h = digest((folder / (STAGE + ".json")).read_bytes())
+    require(
+        h == PINS.get(mode) or (admit and raw and mode not in PINS), "receipt drift"
+    )
+    doc = data["response.json"]
+    kinds = set(full.VARIANTS)
+    require(
+        {k: v for k, v in doc.items() if k not in ("records", "spelling", "numeric")}
+        == metadata(mode)
+        and set(doc["records"]) == set(doc["numeric"]) == kinds
+        and set(doc["spelling"]) == kinds - {"bare"}
+        and record["manifest"]["files"].keys()
+        == {PREFIX + k + ".json" for k in kinds | {"response"}},
+        "method or report inventory changed",
+    )
+    if raw or fetch:
+        files = archives.raw(record, STAGE, fetch)
+        designs = reconstruct(mode, fetch)
+        streams = {k: digest(v) for k, v in designs.items()}
+    else:
+        copy = json.loads((folder / "density.json").read_bytes())["copy"]
+        manifest = json.loads((folder / "manifest.json").read_bytes())
+        require(
+            digest((folder / "manifest.json").read_bytes()) == diagnostic.PINS[mode]
+            and manifest["files"]["audit/density.json"]
+            == digest((folder / "density.json").read_bytes()),
+            "diagnostic mismatch",
+        )
+        streams = {"bare": copy["original"], "filler": copy["diagnostic"]}
+    require(
+        len({r["gds"] for r in doc["records"].values()}) == 3
+        and all(doc["records"][k]["gds"] == v for k, v in streams.items()),
+        "wrong geometry",
+    )
+    observed = {}
+    n0 = doc["records"]["bare"]["capacitors"]
+    for k, r in doc["records"].items():
+        n = r["capacitors"]
+        t = doc["numeric"][k]
+        require(
+            n == r["elements"]["C"] == sum(r["signs"].values())
+            and n > 0
+            and n - r["signs"].get("zero", 0) == t["nonzero"]
+            and Decimal(t["sum_fF"]).is_finite(),
+            "invalid capacitor inventory",
+        )
+
+        def tally(q, count=n):
+            return (
+                q["common"] + q["added"] == count
+                and q["common"] + q["removed"] == n0
+                and min(q["added"], q["removed"], q["common"]) >= 0
+            )
+
+        require(
+            tally(t) and t["equal"] is (t["added"] == t["removed"] == 0),
+            "numerical difference",
+        )
+        if k != "bare":
+            spell = doc["spelling"][k]
+            require(
+                set(spell) == {"terms", "values"}
+                and all(
+                    tally(q) and q["same"] is (q["added"] == q["removed"] == 0)
+                    for q in spell.values()
+                )
+                and spell["terms"]["common"]
+                <= spell["values"]["common"]
+                <= t["common"],
+                "string difference",
+            )
+        if raw or fetch:
+            observed[k] = read_text(files[PREFIX + k + ".json"], r)
+    if raw or fetch:
+        require(
+            doc["spelling"] == dsp_pex.scores(observed)
+            and doc["numeric"] == quantify(observed),
+            "reconstructed comparison changed",
+        )
+    print("PEX", mode, h, doc["numeric"])
+    return doc
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("mode", choices=MODES)
+    cli.add_argument("--pdk", type=Path)
+    cli.add_argument("--admit", action="store_true")
+    cli.add_argument("--raw", action="store_true")
+    cli.add_argument("--fetch", action="store_true")
+    a = cli.parse_args()
+    if a.pdk:
+        require(not a.admit and not a.raw, "use a fresh implementation context")
+        run(a.mode, a.pdk.resolve(), a.fetch)
+    else:
+        verify(a.mode, a.raw or a.fetch, a.fetch, a.admit)

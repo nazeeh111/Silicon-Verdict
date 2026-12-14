@@ -38,6 +38,11 @@ on:
         type: choice
         options: [sparse, klu, direct-gmin]
         default: sparse
+      panel:
+        description: Design for the separate metal extraction comparison
+        type: choice
+        options: [dsp, base, exchange, mask]
+        default: dsp
 permissions:
   contents: read
 jobs:
@@ -484,9 +489,16 @@ jobs:
           make install > ../install.log 2>&1 || { tail -50 ../install.log; exit 1; }
           test -x "$GITHUB_WORKSPACE/build/local/bin/magic"
           echo "$GITHUB_WORKSPACE/build/local/bin" >> "$GITHUB_PATH"
-      - name: Reconstruct the DSP fill and contrast all three extracted networks
+      - name: Reconstruct the diagnostic copy and contrast all three extracted networks
         if: inputs.stage == 'dsp-extract'
-        run: python3 -u -m manufacturing.dsp_pex --pdk build/ihp
+        env:
+          DESIGN: ${{ inputs.panel }}
+        run: |
+          case "$DESIGN" in
+            dsp) python3 -u -m manufacturing.dsp_pex --pdk build/ihp ;;
+            base|exchange|mask) python3 -u -m manufacturing.panels.extract "$DESIGN" --pdk build/ihp --fetch ;;
+            *) exit 3 ;;
+          esac
       - name: Test an independent eight-nanosecond lead for each slow command
         if: inputs.stage == 'transient-load'
         env:

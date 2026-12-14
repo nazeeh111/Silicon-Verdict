@@ -16,7 +16,10 @@ from . import bounds
 
 PLAN = "43475ca1aaae67c602e0cf6661f3d2715e293a39fcc00dc2b5e432fb2a67f88e"
 FILES = ("density.json", "comparisons.json", "rectangles.json")
-PINS = {}
+PINS = {
+    "exchange": "57704e3ee2fd1714b6dd5cebe3f2b7792fd5a01d93a862c0cc4adbac59f5e23b",
+    "base": "534fa38a4988ca327260ae762be423b61454362db4e4e6b4a31b67cc2d7e3fbe",
+}
 
 
 def recover(raw, data, info):
