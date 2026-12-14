@@ -71,3 +71,19 @@ A qualified rig implements `source`, `environment()` returning (millivolts, degr
 A strict order needs disjoint intervals and the same orientation in both neighboring copy pairs. The separate worst-copy comparison takes the maximum lower bound and maximum upper bound of each method's two copies. If the selected method has interval [a,b] and the alternative [c,d], its excess required period is bounded by [max(0,a−d), max(0,b−c)]. No midpoint substitution is made for unresolved observations.
 
 Energy is the trapezoidal integral of the specified rail power in a fixed window, expressed in pJ. An additional zero-input run at the same nominal period and repeat gives a reference. Subtraction carries both absolute integration uncertainties. Preserve the actual periods and compare differences only where the protocol justifies a common baseline. Negative results are allowed. Both terms include the clock, control, loading and all active lanes. They cannot establish a per-program energy advantage.
+
+## Exercise the firmware against RTL and routed gates
+
+The [Icarus bench](wires.sv) drives the command, data and clock pins with the actual [firmware action sequence](wires.py). The independent arithmetic reader supplies the expected values. Every command is included. The full sequence checked 3,024 bytes per DSP layout and 140,288 bytes in the product design. Those 146,336 bytes agree between the two stages. Both views reject three deliberate errors per layout, a missing pulse, an extra pulse and an incorrect expected preload value. These tests use waits for settled logic. They do not annotate timing or model metastability.
+
+The [retained records](readback/) store one compressed trace per layout after exact comparison of the two views. Check them with `python3 -m bench.panels.readback`. For new runs from the full repository use Icarus with the pinned model files. The first invocation can fetch missing public objects.
+
+```sh
+for key in base exchange mask
+do
+    python3 -m bench.panels.wires "$key" "build/pin-check/$key" --fetch
+done
+python3 -m bench.panels.readback --directory build/pin-check
+```
+
+An unpacked review kit includes its own Verilog models and routed gates. Run `wires` and `readback --layout` only for its listed design. Use a new output directory.
