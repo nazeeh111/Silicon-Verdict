@@ -45,3 +45,27 @@ python3 -m unittest asic.product.test_derates asic.product.test_cost -v
 python3 -m asic.product.recovery pilot --fetch
 python3 -m asic.product.cost sensitivity --fetch
 ```
+
+## Frozen transfer to the two compiler assignments
+
+These [base](records/transfer-base.json) and [exchange](records/transfer-exchange.json) results use coefficients published before viewing either assignment's path data. The model has access to the **reported path identity**. Each entry is a mean absolute discrepancy from replayed static timing in ps on 96 arithmetic endpoints. The last column uses the ridge model trained on the earlier DSP macro. Each case uses the same corner for training and transfer.
+
+| Assignment | Library | Raw SDF | Scaled | Common prefix removed | Rounding allowance | Learned correction |
+|---|---|---:|---:|---:|---:|---:|
+| Base | Fast | 61.147 | 31.517 | 7.523 | 17.703 | 7.956 |
+| Base | Typical | 95.368 | 44.213 | 12.972 | 20.214 | 13.274 |
+| Base | Slow | 143.844 | 73.025 | 17.592 | 28.728 | 18.198 |
+| Exchange | Fast | 58.214 | 36.401 | 14.414 | 19.942 | 13.898 |
+| Exchange | Typical | 89.349 | 54.918 | 26.108 | 28.889 | 24.099 |
+| Exchange | Slow | 130.661 | 90.678 | 34.356 | 40.092 | 32.999 |
+
+All six adjusted errors are lower than the scaled baseline. Removing the common clock prefix alone gives smaller errors than the learned correction for all three base corners and larger errors for all three exchanged corners. For example, on the typical base layout the adjusted estimate still misses one endpoint by 60.546 ps. The complete JSON files retain bias, maxima, endpoint errors and estimated periods.
+
+All five estimators agree with the observed ordering in the 18 comparisons of slower copies. They also agree on every one of the 36 local copy comparisons across [base](records/copies-base.csv) and [exchange](records/copies-exchange.csv). None incurs decision loss in this test. The isolated-to-integrated reversals in the [paired study](../deployment/README.md) ask a different question, with no knowledge of the integrated path. These are software targets throughout.
+
+```sh
+python3 -m asic.product.replicas base
+python3 -m asic.product.replicas exchange
+python3 -m asic.product.cost base --fetch
+python3 -m asic.product.cost exchange --fetch
+```
