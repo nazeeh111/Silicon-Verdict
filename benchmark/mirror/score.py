@@ -13,6 +13,7 @@ from decimal import localcontext
 from fractions import Fraction as Q
 from pathlib import Path
 
+import analysis_lock
 import binding
 import budget
 import predict
@@ -238,7 +239,10 @@ def populate():
             rtl=prev["rtl"],
             mapped=prev["mapped"],
             mapped_limits=prev["ideal"]["limit_violations"],
-            eligible=int(left[t, m] and right[t, m]),
+            primary_eligible=int(
+                all(frames[s][i][s]["eligible"] for s in ("left", "right"))
+            ),
+            fully_qualified=int(left[t, m] and right[t, m]),
         )
         for side in ("left", "right"):
             entry = frames[side][i][side]
@@ -246,11 +250,14 @@ def populate():
                 warnings[warn] += 1
             for k in ("nets", "cells", "drc", "antenna", "cap_af"):
                 row[side + "_" + k] = entry[k]
-            row[side + "_eligible"] = int(entry["eligible"])
+            row[side + "_primary_eligible"] = int(entry["eligible"])
+            row[side + "_fully_qualified"] = int(
+                (left if side == "left" else right)[t, m]
+            )
             row[side + "_limits"] = sum(
                 v["limit_violations"] for v in entry["views"].values()
             )
-            flags["eligible"] += int(entry["eligible"])
+            flags["primary_eligible"] += int(entry["eligible"])
             flags["fully_qualified"] += int((left if side == "left" else right)[t, m])
             flags["post_route_limit_flags"] += row[side + "_limits"]
             flags["post_route_nets"] += entry["nets"]
@@ -261,6 +268,25 @@ def populate():
     flags["unique_rtl"] = len({r["rtl"] for r in previous})
     flags["unique_mapped"] = len({r["mapped"] for r in previous})
     return pool, frozen, dict(flags), dict(warnings)
+
+
+def qualification(rows):
+    values = list(rows)
+    require(
+        values
+        and all(
+            v["primary_eligible"] in (0, 1)
+            and v["fully_qualified"] in (0, 1)
+            and v["fully_qualified"] <= v["primary_eligible"]
+            for v in values
+        ),
+        "screen fields",
+    )
+    if not all(v["primary_eligible"] for v in values):
+        return "diagnostic_failed_primary"
+    if not all(v["fully_qualified"] for v in values):
+        return "diagnostic_failed_additional"
+    return "qualified_model"
 
 
 def analyze(pool, frozen):
@@ -274,11 +300,16 @@ def analyze(pool, frozen):
         first = frozen["left"]["decisions"][task]
         last = frozen["right"]["decisions"][task]
         certs[task], table = cert(task, group, last)
-        budgets += table
-        contrasts.extend(pairs(task, group, first["comparisons"]))
+        status = qualification(group.values())
+        certs[task]["task_status"] = status
+        budgets += [dict(x, task_status=status) for x in table]
+        contrasts.extend(
+            dict(x, task_status=status)
+            for x in pairs(task, group, first["comparisons"])
+        )
         best = certs[task]["complete"]["best_fs"]
         for m, r in group.items():
-            actual.append({"task": task, "method": m, **r})
+            actual.append({"task": task, "method": m, "task_status": status, **r})
         choices = choose(first, last)
         for name, m in choices.items():
             value = group[m]["target_fs"]
@@ -288,6 +319,7 @@ def analyze(pool, frozen):
                 {
                     "task": task,
                     "rule": name,
+                    "task_status": status,
                     "chosen": m,
                     "period_fs": value,
                     "best_fs": best,
@@ -300,6 +332,8 @@ def analyze(pool, frozen):
         "contrasts": {},
         "budget": {},
         "orders": ranks(contrasts, pool),
+        "status": qualification(actual),
+        "task_status": dict(Counter(c["task_status"] for c in certs.values())),
     }
     for k, v in scores.items():
         summary["rules"][k] = {
@@ -350,6 +384,7 @@ def analyze(pool, frozen):
 
 
 def run(dest=None):
+    checksum = analysis_lock.check(history=bool(dest))
     pool, frozen, flags, warnings = populate()
     summary, files = analyze(pool, frozen)
     summary.update(
@@ -364,6 +399,9 @@ def run(dest=None):
         right_digest=p.hashfile(p.DATA / "right.json"),
         programs=306,
         task_count=51,
+        analysis_digest=checksum,
+        primary_eligible=flags["primary_eligible"] == 612,
+        diagnostic_only=summary["status"] != "qualified_model",
         checks=flags,
         warnings=warnings,
         all_qualified=flags["fully_qualified"] == 612,

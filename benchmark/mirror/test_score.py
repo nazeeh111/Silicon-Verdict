@@ -9,6 +9,38 @@ import score
 
 
 class TestScoring(unittest.TestCase):
+    def test_qualification(self):
+        import json
+        from copy import deepcopy
+
+        sample = json.loads((score.p.SV4 / "records/physical.json").read_bytes())[
+            "panel"
+        ][0]["routes"]["left"]
+
+        def flags(entry):
+            return {
+                "primary_eligible": int(entry["eligible"]),
+                "fully_qualified": int(score.predict.qualifying(entry)),
+            }
+
+        self.assertEqual(score.qualification([flags(sample)]), "qualified_model")
+        antenna = deepcopy(sample)
+        antenna["antenna"] = 1
+        self.assertEqual(
+            score.qualification([flags(sample), flags(antenna)]),
+            "diagnostic_failed_additional",
+        )
+        fail = deepcopy(sample)
+        fail["views"]["tt"]["setup_slack_fs"][0] = -1
+        fail["views"]["tt"]["period_fs"] = 20000001
+        fail["eligible"] = False
+        self.assertEqual(
+            score.qualification([flags(antenna), flags(fail)]),
+            "diagnostic_failed_primary",
+        )
+        with self.assertRaises(ValueError):
+            score.qualification([{"primary_eligible": 0, "fully_qualified": 1}])
+
     def test_disagreements(self):
         import json
         from itertools import combinations, product
@@ -60,6 +92,7 @@ class TestScoring(unittest.TestCase):
                     k: 1000000 + i * 120000
                     for k in {*score.METRICS, *score.VIEWS, "target_fs"}
                 }
+                group[m].update(primary_eligible=1, fully_qualified=1)
                 group[m].update(fpga=20000 - i * 1000, rtl=m, mapped=m)
             group["binary"]["right_ff"] = 1010000
             frozen["left"]["decisions"][task] = {
