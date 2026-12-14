@@ -19,8 +19,11 @@ jobs:
         run: |
           bash bench/lineage/prepare.sh
           bash benchmark/rehearsal/stage.sh
-          python3 -m unittest bench.lineage.test_replay -v
+          python3 -m unittest bench.lineage.test_replay bench.lineage.test_screen -v
           bash bench/lineage/rehearse.sh
+          python3 -m bench.lineage.audit --example build/lineage-demo --fetch
+          python3 -m bench.lineage.physical --fetch
+          python3 -m manufacturing.calibration_devices --check --fetch
       - name: Install the pinned synthesis and simulation tools
         run: bash scripts/ci-toolchain.sh
       - name: Test independent RTL and formal harnesses in each generated project

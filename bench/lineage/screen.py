@@ -169,6 +169,7 @@ def outline(data):
     require(
         not any(v["fanout_report"] for v in data["timing"].values()), "fanout exception"
     )
+    diagnostics = {view: one_view(data, view) for view in ("held", "reg")}
     return dict(
         schema="sv-practice-screen-1",
         evidence="asic_implementation",
@@ -181,7 +182,7 @@ def outline(data):
         held_periods_tt_ps={
             k: tt["held"]["paths_ps"][name]["max"] for k, name in KEYS.items()
         },
-        diagnostics={view: one_view(data, view) for view in ("held", "reg")},
+        diagnostics=diagnostics,
     )
 
 

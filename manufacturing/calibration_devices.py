@@ -82,6 +82,43 @@ def check(source, inv, report, rules, bound):
     return result
 
 
+def validate(*, raw=False, fetch=False):
+    from .calibration import PUBLIC
+    from .records import tree
+
+    manifest = (REPORTS / "devices-receipt.json").read_bytes()
+    require(
+        digest(manifest)
+        == "ae0cc07e1e0e1d533c234b20718108c0d34de87d5f2f500534d96034ffb54e0d",
+        "different device receipt",
+    )
+    files = {name: (SOURCE / (name + ".json")).read_bytes() for name in FILES}
+    doc = json.loads(manifest)
+    require(
+        doc["path"] == ".github/workflows/calibration-devices.yml"
+        and doc["conclusion"] == "success"
+        and doc["files"]
+        == {
+            "audit/" + name + ".json": digest(payload)
+            for name, payload in files.items()
+        },
+        "different device records",
+    )
+    if raw or fetch:
+        originals = tree("0fcb78110c66e42701ef879254f6b97b463da558", fetch)
+        require(
+            originals["manifest.json"] == manifest
+            and all(
+                originals["audit/" + name + ".json"] == payload
+                for name, payload in files.items()
+            ),
+            "wrong device archive",
+        )
+    return check(
+        json.loads(PUBLIC.read_bytes()), *(json.loads(files[v]) for v in FILES)
+    )
+
+
 def build(fetch=False, pdk=None):
     source, files, _ = inspect(fetch)
     if pdk:
@@ -132,5 +169,14 @@ if __name__ == "__main__":
     cli.add_argument(
         "--pdk", type=Path, help="pinned PDK checkout for full KLayout invocation"
     )
+    cli.add_argument(
+        "--check",
+        action="store_true",
+        help="validate the four original records offline",
+    )
     args = cli.parse_args()
-    build(args.fetch, args.pdk.resolve() if args.pdk else None)
+    if args.check:
+        require(args.pdk is None, "use --pdk separately from --check")
+        validate(fetch=args.fetch)
+    else:
+        build(args.fetch, args.pdk.resolve() if args.pdk else None)
