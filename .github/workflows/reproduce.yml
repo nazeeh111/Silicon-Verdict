@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
 permissions:
   contents: read
 jobs:
@@ -237,6 +237,12 @@ jobs:
       - name: Test the full sequential dependency cone of four DSP bits at nominal conditions
         if: inputs.stage == 'transient-trial'
         run: python3 -u -m characterization.transient.cone trial --fetch
+      - name: Reconstruct two- and three-edge monitor paths and demonstrate a hidden third pulse
+        if: inputs.stage == 'feedback-monitor'
+        run: python3 -u -m asic.recurrence.monitor --fetch --sta build/timing-tools/bin/sta
+      - name: Run three transistor corners and load, tolerance, clock and monitor controls
+        if: inputs.stage == 'transient-panel'
+        run: python3 -u -m characterization.transient.cone panel --fetch
       - name: Cache only the public CC BY 4.0 V1 oscillator measurements
         if: startsWith(inputs.stage, 'process-')
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25

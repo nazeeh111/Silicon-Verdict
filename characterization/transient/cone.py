@@ -188,6 +188,14 @@ def simulate(circuit,corner,quality,cut,clock,tag,monitor=False):
     (sim.OUT/(tag+".json")).write_bytes(formatted(out))
 
 
+def schedule():
+    for c in sim.VIEWS:
+        for mode,quality,cut,slew in (("base","base","1",50),("fine","fine","1",50),
+                                      ("light","base","0.8",50),("heavy","base","1.2",50),
+                                      ("slowedge","base","1",250),("monitor","base","1",250)):
+            yield c,quality,cut,slew,c+"-"+mode,mode=="monitor"
+
+
 def run(kind,fetch):
     verify(fetch)
     fixed=replay.frozen()["two"]
@@ -200,13 +208,21 @@ def run(kind,fetch):
             panel.stats["cells"]==197,"not the closed DSP cone")
     if kind=="trial":
         simulate(panel,"tt","base","1",50,"trial")
+    elif kind=="panel":
+        check=Circuit(source,MONITOR)
+        require(check.stats["registers"]==MONITOR,"counter closure")
+        def job(params):
+            c,q,cut,clock,tag,m=params
+            simulate(check if m else panel,c,q,cut,clock,tag,m)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(job,schedule()))
     else:
         raise ValueError("unknown stage")
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kind",choices=["trial"])
+    parser.add_argument("kind",choices=["trial","panel"])
     parser.add_argument("--fetch",action="store_true")
     a=parser.parse_args()
     run(a.kind,a.fetch)
