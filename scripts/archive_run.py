@@ -22,6 +22,7 @@ AUDIT = ".github/workflows/reproduce.yml"
 EXERCISE = ".github/workflows/exercise.yml"
 FOOTPRINT = ".github/workflows/footprint.yml"
 PEX = ".github/workflows/metal-pex.yml"
+WIRES = ".github/workflows/wires.yml"
 PAIRED = ".github/workflows/paired.yml"
 TOGGLE = ".github/workflows/stimulus.yml"
 ACCUMULATOR = ".github/workflows/accumulator-study.yml"
@@ -144,7 +145,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, WIRES, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -176,6 +177,7 @@ def publish(run_id):
                 or run["path"] == ACCUMULATOR and a["name"] != "audit-accumulator-" + run["head_sha"]
                 or run["path"] == TOGGLE and a["name"] != "audit-toggle-" + run["head_sha"]
                 or run["path"] == FOOTPRINT and a["name"] != "audit-footprint-" + run["head_sha"]
+                or run["path"] == WIRES and a["name"] != "audit-wires-" + run["head_sha"]
                 or run["path"] == PEX and a["name"] != "probe-data-" + run["head_sha"]
                 or run["path"] == PAIRED and a["name"] != "audit-paired-" + run["head_sha"]
                 or run["path"] == EXERCISE and a["name"] != "audit-exercise-" + run["head_sha"]
@@ -187,6 +189,9 @@ def publish(run_id):
         receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
         count = 0
         for dest, content in collect(a, kit):
+            if run["path"] == WIRES and not re.fullmatch(
+                    r"audit/(summary|(?:area[123]?|clock35)(?:-(?:9|10|11)){3})\.json",dest):
+                raise ValueError("unexpected wire sensitivity artifact")
             if run["path"] == BLOCK and not re.fullmatch(
                     r"audit/(?:sv1|counter_two|dual|toggle_area|toggle_delay|practice|plain|ring|phase_two|phase_four_area|phase_four)\.json",dest):
                 raise ValueError("unexpected block comparison file")
