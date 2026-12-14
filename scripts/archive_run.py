@@ -28,6 +28,7 @@ CAPACITORS = "2b69d5e1d00214430b86a12923ed8ce34be86abdc1d4c2ed587d6ee5e4815c6b"
 MIRROR = ".github/workflows/mirror.yml"
 LINEAGE = ".github/workflows/lineage.yml"
 ANALYSIS = ".github/workflows/calibration-check.yml"
+MONITORS = ".github/workflows/monitor-check.yml"
 CALIBRATION_FILL = ".github/workflows/calibration-fill.yml"
 CALIBRATION_LVS = ".github/workflows/calibration-devices.yml"
 CALIBRATION_REPORTS = {"audit/" + part + ".json" for part in ("inventory", "deep", "drc", "bound")}
@@ -45,6 +46,12 @@ ANALYSIS_FILES = {
         "annotation.rpt", "fanout.rpt", "held_max.json", "held_min.json", "limits.rpt",
         "pulse.rpt", "reg_max.json", "reg_min.json", "setup.rpt")
 } | {"audit/paired-calibration/reports/implementation.json"}
+MONITOR_FILES = {
+    item.replace("practice_calibration", "monitor_" + key).replace(
+        "paired-calibration", "monitor-study/" + key)
+    for key in ("calibration", "later") for item in ANALYSIS_FILES
+} | {"audit/monitor-study/" + k + "/verification.json" for k in ("calibration", "later")} | {
+    "audit/monitor-study/study.json"}
 ADAPTIVE = ".github/workflows/adaptive.yml"
 REMEDY = ".github/workflows/remedy.yml"
 REMEDY_FILES = {"audit/remedy.json"} | {
@@ -222,7 +229,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, MONITORS, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -260,6 +267,7 @@ def publish(run_id):
                 or run["path"] == LINEAGE and a["name"] != "audit-lineage-" + run["head_sha"]
                 or run["path"] == CALIBRATION_FILL and a["name"] != "audit-calibration-fill-" + run["head_sha"]
                 or run["path"] == CALIBRATION_LVS and a["name"] != "audit-calibration-devices-" + run["head_sha"]
+                or run["path"] == MONITORS and a["name"] != "audit-monitors-" + run["head_sha"]
                 or run["path"] == ANALYSIS and a["name"] != "audit-calibration-" + run["head_sha"]
                 or run["path"] == MIRROR and a["name"] not in {
                     "audit-mirror-" + phase + "-" + run["head_sha"] for phase in ("prepare", "left", "right")}
@@ -345,6 +353,8 @@ def publish(run_id):
         raise ValueError("unexpected practice layout diagnostic")
     if run["path"] == CALIBRATION_LVS and set(meta["files"]) != CALIBRATION_REPORTS:
         raise ValueError("unexpected first-vehicle device evidence")
+    if run["path"] == MONITORS and set(meta["files"]) != MONITOR_FILES:
+        raise ValueError("incomplete paired monitor comparison")
     if run["path"] == ANALYSIS and set(meta["files"]) != ANALYSIS_FILES:
         raise ValueError("unexpected first-vehicle timing evidence")
     if run["path"] == REMEDY and set(meta["files"]) != REMEDY_FILES:
