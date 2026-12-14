@@ -28,3 +28,28 @@ python3 -m unittest manufacturing.panels.test_extract
 ```
 
 To repeat the tool checks, the workflow [fill-demo.yml](../../.github/workflows/fill-demo.yml) takes `panel_base`, `panel_exchange` and `panel_mask`. Rerun against the original source geometries. Keep the three edited streams out of the TT submission files. A project precheck, equivalent schematic, clean isolated block deck and integrated-die signoff answer different questions.
+
+## Recover complete review packages
+
+The original submissions, their repeat builds, the matching Verilog test models and a deduplicated copy of every selected report are retained in each design's `inputs.zip`. Each [review package](package.py) adds a standalone verifier, source, forecast, unedited rule results, device controls, a separate diagnostic recipe, firmware, raw pin traces and a replayable data collector. All three packages default to a fabrication hold.
+
+```sh
+python3 -m manufacturing.panels.package --out build/panel-review
+python3 -m unittest manufacturing.panels.test_package
+python3 -m manufacturing.panels.package --fetch
+```
+
+The first command is offline. The last also compares every recovered object with the corresponding public evidence and original build input. It requires Git history and public network access. With the objects cached you can use `--raw`. To test one package in isolation, verify its public digest, unpack it to a new directory, and use its enclosed instructions. Example for the exchanged assignment follows.
+
+```sh
+python3 -m zipfile -e build/panel-review/silicon-verdict-panel-exchange-review.zip build/only-exchange
+cd build/only-exchange
+python3 verify.py --recover reports --diagnostic separate-diagnostic.gds
+make -C source/test LIB=../../models
+cd operator
+python3 -m bench.panels exercise exchange example
+python3 -m bench.panels.wires exchange test/exchange
+python3 -m bench.panels.readback --layout exchange --directory test
+```
+
+The `--gate` option to `verify.py` checks the package, prints the held status and exits 2 on this revision. A successful offline reconstruction has no authority to clear this gate. The original archive byte identities and dated builds stay independent of the optional diagnostic GDS.

@@ -27,7 +27,11 @@ FIXED = (
     "fpga/accumulator-evidence/silicon-verdict-accumulator.bin",
     "fpga/snapshot-evidence/linux-x64/legacy/silicon-verdict-sv5-legacy.bin",
     "fpga/snapshot-evidence/linux-x64/dsp/silicon-verdict-sv5-dsp.bin",
+    "fpga/matched-evidence/linux-x64/base/silicon-verdict-matched-base.bin",
+    "fpga/matched-evidence/linux-x64/exchange/silicon-verdict-matched-exchange.bin",
+    "fpga/product-evidence/linux-x64/silicon-verdict-products.bin",
 )
+PANELS = {f"silicon-verdict-panel-{k}-review.zip":k for k in ("base","exchange","mask")}
 TESTS = {
     "reference-review": 15180,
     "counter_two-review": 16717,
@@ -38,6 +42,9 @@ TESTS = {
     "outline-review": 16717,
     "accumulator-review": 8320,
     "dsp-review": 12480,
+    "panel-base-review": 12480,
+    "panel-exchange-review": 12480,
+    "panel-mask-review": 18432,
 }
 PORTABLE = ("Silicon-Verdict.bundle", "Silicon-Verdict.zip", "public-history.json")
 INDEX = "release.json"
@@ -170,6 +177,11 @@ def kit(path):
             sys.path.insert(0, str(ROOT))
         from manufacturing.recurrence import verify_package as verify_dsp
         verify_dsp(parts)
+    if path.name in PANELS:
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0,str(ROOT))
+        from manufacturing.panels.package import verify_package as verify_panel
+        require(verify_panel(parts)["layout"]==PANELS[path.name],"panel mislabeled")
     return parts, identity
 
 
@@ -186,7 +198,7 @@ def exercise(path, expected, work):
         log = work / (path.stem + ".log")
         with log.open("wb") as stream:
             rc = subprocess.run(
-                ["make", "-C", "test"],
+                ["make", "-C", "test", *(["LIB=../../models"] if path.name in PANELS else [])],
                 cwd=base / "source",
                 timeout=600,
                 stdout=stream,
@@ -198,6 +210,9 @@ def exercise(path, expected, work):
             if "accumulator" in path.name or "dsp-review" in path.name
             else f"PASS trials=276 checks={expected}"
         )
+        if path.name in PANELS:
+            signature=(f"PASS trials=288 checks={expected} guards=18" if PANELS[path.name]=="mask"
+                       else f"PASS trials=260 checks={expected} guards=37")
         require(
             rc == 0 and signature in text,
             "unexpected HDL result for " + path.name + " in " + str(log),
@@ -273,6 +288,28 @@ def exercise(path, expected, work):
                     [sys.executable, *args], cwd=base / "source", text=True, timeout=360,
                 )
                 require(signature in message, "outline rehearsal incomplete")
+        if path.name in PANELS:
+            layout=PANELS[path.name]
+            sandbox=base/"operator"
+            message=subprocess.run(
+                [sys.executable,"verify.py","--recover","reports","--diagnostic","separate-diagnostic.gds","--gate"],
+                cwd=base,text=True,capture_output=True,timeout=320)
+            info=json.loads(parts["review.json"])
+            require(message.returncode==2 and "Verified 192 reports" in message.stdout and "HOLD" in message.stdout
+                and sum(f.is_file() for f in (base/"reports").rglob("*"))==192
+                and digest(base/"separate-diagnostic.gds")==info["diagnostic_gds_sha256"]!=identity,
+                "wrong panel gate or separate diagnostic")
+            for task in (["bench.panels","exercise",layout,"exercise"],
+                         ["bench.panels.wires",layout,"registered/"+layout],
+                         ["bench.panels.readback","--layout",layout,"--directory","registered"]):
+                subprocess.run([sys.executable,"-m",*task],cwd=sandbox,check=True,
+                               timeout=1200,stdout=subprocess.DEVNULL)
+            frames=json.loads((sandbox/"registered"/layout/"result.json").read_bytes())
+            summary=json.loads((sandbox/"exercise/analysis.json").read_bytes())
+            require(frames["reads"]==(140288 if layout=="mask" else 3024)
+                and frames["physical"] is summary["origin_verified"] is False
+                and summary["source"]=="offline_fixture" and len(summary["events"])==68,
+                "incomplete panel verification")
         if "practice" in path.name:
             subprocess.run(
                 [sys.executable, "chip_score.py", "self-test"],
@@ -349,10 +386,10 @@ def package(dest, online, portable):
     dest.mkdir(parents=True, exist_ok=False)
     work = ROOT / "build/distribution-tests" / revision
     work.mkdir(parents=True, exist_ok=True)
-    for label in ("kit", "probe", "contest", "calibration", "accumulator", "recurrence", "outline"):
+    for label in ("kit", "probe", "contest", "calibration", "accumulator", "recurrence", "outline", "panels.package"):
         module = "bench.lineage.outline.package" if label == "outline" else "manufacturing." + label
         args = [sys.executable, "-m", module, "--out", dest]
-        if label in ("contest", "calibration", "outline") and online:
+        if label in ("contest", "calibration", "outline", "panels.package") and online:
             args.append("--fetch")
         with (work / (label + ".log")).open("wb") as f:
             rc = subprocess.run(
