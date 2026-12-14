@@ -9,6 +9,7 @@ BASE = Path(__file__).resolve().parent
 ROOTS = {
     "exercise": BASE / "exercise",
     "devices": BASE / "monitor",
+    "pulses": BASE / "pulses",
     "period": BASE / "period",
 }
 # SHA-256 digests of the individual public workflow manifests.
@@ -24,6 +25,10 @@ LOCKS = {
     "period": (
         "71ab7633630736983fcda548ada88be871adc9bb",
         "af6dc09ee62d7c0076c66980d201fd456216f1397a311eeafbac50dca6d9c8cc",
+    ),
+    "pulses": (
+        "e290d5fed7b112828c7b28600cbe031ead4b6b9a",
+        "7a3e998a3829f8495acbee5d97e7d92af659a2ee5d4ca54fda507cf79d29f55a",
     ),
 }
 
