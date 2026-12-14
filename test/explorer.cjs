@@ -1,5 +1,6 @@
 // Isolated offline replay or checks against the public GitHub Pages deployment.
 const { chromium }=require('playwright');
+require('../benchmark/mirror/test_web.cjs');
 const { resolve }=require('node:path');
 const { pathToFileURL }=require('node:url');
 const { readFileSync, mkdirSync }=require('node:fs');
@@ -18,7 +19,7 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js','research.css','tile/index.html','tile/data.js','tile/tile.css','tile/tile.js','charging/index.html','charging/data.js','charging/charge.css','charging/charge.js','recoding/index.html','recoding/data.js','recoding/recoding.js','recoding/recoding.css','portability/index.html','portability/data.js','portability/study.css','portability/study.js']){
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js','research.css','tile/index.html','tile/data.js','tile/tile.css','tile/tile.js','charging/index.html','charging/data.js','charging/charge.css','charging/charge.js','recoding/index.html','recoding/data.js','recoding/recoding.js','recoding/recoding.css','portability/index.html','portability/data.js','portability/study.css','portability/study.js','mirror/index.html','mirror/decision.js','mirror/mirror.js','mirror/data.js','mirror/mirror.css','mirror/trace.js']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
@@ -525,6 +526,95 @@ const assert=require('node:assert/strict');
   for(const width of [1024,768,390,320]){
     await size(width,860);await screen('sv4-'+width);
   }
+  await size(1440,1000);
+  await page.locator('header .brand').click();
+  await page.locator('[data-tab="holdout"]').click();
+  await page.locator('#mirror').click();
+  const readMirror=name=>JSON.parse(readFileSync('benchmark/mirror/records/'+name+'.json'));
+  const both=readMirror('certificates'), before=readMirror('before-right'), secondary=readMirror('sensitivity');
+  const evaluate=async(id,method)=>{
+    await page.locator('#task').selectOption(id);
+    await page.locator('#policy').selectOption(method);
+    const steps=both[id].priority[method];
+    const q=page.locator('#next'), title=page.locator('#headline');
+    assert.equal(await title.textContent(),'Start with '+capitalize(steps[0].choice));
+    for (const m of steps.at(-1).completed){
+      assert.equal(await q.textContent(),'Reveal '+capitalize(m));
+      await q.click();
+    }
+    assert.equal(await q.isDisabled(),true);
+    assert.equal(await title.textContent(),capitalize(steps.at(-1).choice)+' is optimal');
+    assert.equal(await page.locator('#loss').textContent(),'0.000%');
+  };
+  function capitalize(s){return s[0].toUpperCase()+s.slice(1)}
+  assert.equal(await page.locator('#task').inputValue(),'k13x23');
+  assert.equal(await page.locator('#task option').count(),51);
+  await screen('mirror');
+  await evaluate('k13x23','baseline');
+  await page.reload();
+  assert.match(await page.locator('#headline').textContent(),/optimal/);
+  await page.locator('#undo').click();
+  assert.equal(await page.locator('#next').isDisabled(),false);
+  await evaluate('k13x23','learned');
+  const three=Object.keys(both).find(t=>both[t].priority.baseline.at(-1).completed.length===3&&secondary.complete.includes(t));
+  await evaluate(three,'baseline');
+  await page.locator('#reset').click();
+  await page.getByRole('button',{name:'Reveal right cost for Direct'}).click();
+  assert.match(await page.locator('#progress').textContent(),/^1 of 6/);
+  await page.locator('#whole summary').click();
+  assert.equal(await page.locator('#cohort').inputValue(),'complete');
+  const checkBars=async expected=>assert.deepEqual((await page.locator('#calls strong').allTextContents()).map(Number),expected);
+  const matched=secondary.complete_case.resources;
+  await checkBars([matched.exact_minimum,matched.priorities.baseline.calls,matched.priorities.learned.calls,matched.all_right]);
+  await page.locator('#cohort').selectOption('all');
+  assert.match(await page.locator('#sampleNote').textContent(),/diagnostic/);
+  const total=readMirror('scores');
+  await checkBars([total.minimum_calls,total.budget.baseline.at(-1).calls,total.budget.learned.at(-1).calls,306]);
+  await page.locator('#cohort').selectOption('complete');
+  const [downloadPairs]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);
+  await downloadPairs.saveAs(resolve(folder,'mirror.csv'));
+  const exportPairs=readFileSync(resolve(folder,'mirror.csv'),'utf8').trim().split('\n').slice(1).map(x=>x.split(','));
+  assert.equal(exportPairs.length,306);
+  assert.deepEqual(exportPairs.filter(x=>x[7]!=='1').map(x=>x.slice(0,5)),[['k27x31','signed','1843803','','']]);
+  let quoted=0;
+  const readRight=readMirror('right').panel;
+  for(const [t,m,l,r,w,p,s,ok] of exportPairs){
+    assert.equal(Number(l),before.features[t][m].left_tt);
+    assert.equal(Number(p),before.features[t][m].corrected_fs);
+    const row=readRight.find(v=>v.task===t&&v.method===m).right;
+    assert.equal(ok==='1',row.eligible);
+    assert.equal(s,both[t].task_status);
+    if(ok==='1'){
+      assert.equal(Number(r),row.views.tt.period_fs);
+      assert.equal(Number(w),Math.max(Number(l),Number(r)));
+      quoted++;
+    }
+  }
+  assert.equal(quoted,305);
+  await page.locator('#wire summary').click();
+  assert.match(await page.locator('#connection').textContent(),/two-node/);
+  assert.match(await page.locator('#distance').textContent(),/13.14.*4 layer changes/);
+  assert.equal(await page.locator('#route text').count(),6);
+  await page.locator('#sink').selectOption('_109_:B');
+  assert.match(await page.locator('#connection').textContent(),/both connect/);
+  await page.locator('#sink').selectOption('_159_:B');
+  await page.locator('#examine').click();
+  assert.equal(await page.locator('#headline').textContent(),'No certificate');
+  assert.equal(await page.locator('#rows .missing').count(),1);
+  assert.equal(await page.locator('#next').isDisabled(),true);
+  await page.locator('#reveal').click();
+  assert.equal(await page.locator('#rows .leader').count(),0);
+  assert.equal(await page.locator('#headline').textContent(),'No certificate');
+  assert.equal(await page.locator('#reveal').isDisabled(),true);
+  assert.equal(await page.locator('#loss').textContent(),'Unavailable');
+  assert.equal(await page.locator('#rows').getByRole('button').count(),0);
+  for(const width of [1440,1024,768,390,320]){
+    await size(width,860);await screen('mirror-rejection-'+width);
+  }
+  await page.locator('#task').selectOption('k13x23');
+  await page.locator('#reveal').click();
+  await screen('mirror-compact');
+  console.log('PASS paired explorer, all rows, control subsets, three-query case and failed group');
   assert.deepEqual(errors,[]);
   console.log('PASS isolated explorer, navigation, CSV, oracle, four responsive widths');
  }finally{await browser.close();}

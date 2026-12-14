@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Reveal opposite pin placements one at a time. Check the evidence needed to choose the faster of six equivalent byte circuits.">
+<title>When can you stop routing? · Silicon Verdict</title>
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../research.css">
+<link rel="stylesheet" href="mirror.css">
+<script defer src="data.js"></script>
+<script defer src="decision.js"></script>
+<script defer src="mirror.js"></script>
+<script defer src="trace.js"></script>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to placements</a>
+<header><div class="width line">
+<a class="brand" href="../index.html"><img src="../mark.svg" alt="" width="32" height="32">Silicon Verdict</a>
+<span>Extracted ASIC timing models · No hardware measurements</span>
+</div></header>
+<main class="width" id="workspace">
+<nav class="line"><a href="../portability/index.html">← FPGA to ASIC</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/benchmark/mirror">Experiment and source ↗</a></nav>
+<h1>When can you stop routing?</h1>
+<p class="intro">Six equivalent circuits have already been routed with the inputs on the left. Reveal the other side one circuit at a time. The winner has the shortest period in its slower placement.</p>
+<noscript>This offline experiment uses JavaScript. The linked experiment folder contains the complete tables.</noscript>
+<div class="tools">
+<label>Byte function<select id="task"></select></label>
+<label>Query order<select id="policy"><option value="baseline">Shortest left period first</option><option value="learned">Predicted worst period first</option></select></label>
+<div class="action-row"><button type="button" id="next" class="primary">Reveal next</button><button type="button" id="undo">Undo</button><button type="button" id="reset">Reset</button></div>
+</div>
+<section class="board" aria-label="Placement experiment">
+  <div id="decision">
+    <div id="spent" class="meter" aria-hidden="true"></div>
+    <div role="status" aria-atomic="true" id="outcome">
+      <p class="eyebrow" id="progress"></p>
+      <h2 id="headline">Checking costs…</h2>
+      <p id="explain"></p>
+    </div>
+    <dl>
+      <div><dt>Best observed pair</dt><dd id="upper"></dd></div>
+      <div><dt>Lower bound</dt><dd id="lower"></dd></div>
+      <div><dt>Worst possible regret</dt><dd id="loss"></dd></div>
+    </dl>
+    <p id="sensitivity"></p>
+    <p id="eligibility"></p>
+  </div>
+  <div class="table-wrap">
+    <div class="line head"><h2>Placement costs</h2><span class="unit">Period in ps · Lower is better</span></div>
+    <div class="legend"><span><i class="dot"></i>Inputs left</span><span><i class="square"></i>Inputs right</span><span><i class="cut"></i>Best pair</span></div>
+    <table id="costs">
+      <caption class="hidden">Periods by circuit. Reveal a right-hand cost with its button.</caption>
+      <thead><tr><th scope="col">Circuit</th><th class="tracks" scope="col">Period</th><th scope="col">Left</th><th scope="col">Right</th><th scope="col">Slower</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="line bottom"><span id="floorNote"></span><button id="reveal">Reveal all</button></div>
+  </div>
+</section>
+<details id="whole">
+<summary>Compare both policies across 51 functions</summary>
+<div class="cohort"><label>Functions in the summary<select id="cohort"><option value="complete">50 fully checked</option><option value="all">All 51 · diagnostic</option></select></label></div>
+<p id="sampleNote" class="note"></p>
+<div class="study">
+  <div>
+    <h2>How much work was necessary?</h2>
+    <div id="calls"></div>
+    <p id="totals" class="note"></p>
+  </div>
+  <div>
+    <h2>Did learning change the choice?</h2>
+    <table id="results">
+    <caption class="hidden">Mean and largest regret, measured as excess modeled period.</caption>
+    <thead><tr><th>Rule</th><th>Best</th><th>Mean</th><th>Worst</th></tr></thead>
+    <tbody id="rules"></tbody>
+    </table>
+    <p id="studyNote" class="note"></p>
+  </div>
+</div>
+<div class="line">
+  <p id="specific"></p>
+  <button type="button" id="save">Download all 306 pairs ↓</button>
+</div>
+</details>
+<details id="wire">
+<summary>Why one decision is missing</summary>
+<div class="layout-grid">
+<div>
+<h2>One wire, two descriptions</h2>
+<p>For 27A + 31B, the Signed circuit sent the lowest input bit to five gates. On the right placement, a path through three metal layers reaches every gate in the routing file. The extracted resistor network leaves one sink in a separate component. The timing tool flags it in all three process views.</p>
+<p>Choose a terminal to trace its path. The drawing uses coordinates from the design files. It omits wire widths and surrounding cells.</p>
+<label>Destination<select id="sink"></select></label>
+<p id="connection" role="status"></p>
+<button id="examine">Inspect this function</button>
+</div>
+<figure>
+<svg id="route" role="img" aria-label="Routed paths to five gate pins. The missing sink is marked in brown." viewBox="0 0 360 380"></svg>
+<figcaption id="distance"></figcaption>
+</figure>
+</div>
+<p class="note">A 1 Ω threshold for combining series resistors, separate via resistance, and both together leave this sink isolated. Changing the placement density from 0.60 to either 0.55 or 0.65 produced complete networks. Those are new layouts. The original choice stays unresolved.</p>
+<div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/mirror/records/witness.json">Coordinates and paths</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/mirror/incomplete/plan.md">Follow-up protocol</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/mirror/records/remedy-report.json">All 72 outcomes</a></div>
+</details>
+<section class="fine">
+<h2>What the bound means</h2>
+<p>Each left period is a lower bound on that circuit’s cost. Once the best completed pair is no slower than every remaining lower bound, further queries cannot improve the decision. A tie may remain. A unique choice at the assumed ±25 ps error radius needs a gap strictly above 50 ps.</p>
+<p>We computed both placements for all 306 candidates. A separate experiment made only the requests chosen by each rule. This interactive replay uses the complete records and withholds the rejected delay. It assumes each missing right-side period can be any positive value. A model certificate says nothing about hardware qualification or how many wafers to order.</p>
+<div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/mirror/plan.md">Protocol</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/mirror/certificate.md">Minimum proof</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/mirror/records/before-right.json">Forecast</a><a href="../studio/index.html">Try your own circuit →</a></div>
+</section>
+</main>
+</body>
+</html>

@@ -190,6 +190,8 @@ function holdout(){
  <p>On a third, held-out set of coefficients, a signed-digit expansion reached the best estimated period on eleven tasks, including two ties. The discrepancy model did so on seven. A local language model chose Skew on all twelve and missed every winner. Inspect each selection, its prompts and the effects of changing the routing seed.</p></section>
  <section class="section"><div class="lineup"><h2>SV4 · From FPGA to ASIC</h2><a id="sv4" class="action" href="portability/index.html">Follow the rankings →</a></div>
  <p>On twelve new filters, FPGA and ASIC timing models disagreed on 15 of 72 circuit pairs. The pre-placement ASIC rule picked ten winners. Its learned correction made all the same choices.</p></section>
+ <section class="section"><div class="lineup"><h2>How many layouts decide a winner?</h2><a id="mirror" class="action" href="mirror/index.html">Reveal a placement →</a></div>
+ <p>Choose among six implementations of each of 51 filters. Try the queries in any order and see when another layout could change the result. For one function, a missing wire in the timing model prevents a decision.</p></section>
  <section class="section"><h2>Interpretation</h2><p>Regret is the chosen period divided by the fastest period, minus one. In the first test, direct synthesis won on both tasks. The residual model learned from FPGA implementation estimates. This small test cannot establish performance on other generators, devices or silicon.</p></section>`;
  $("csv").onclick=()=>download(D.losses,"sv1-holdout");
  document.querySelectorAll("[data-policy]").forEach(el=>el.onclick=()=>{
