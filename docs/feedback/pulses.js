@@ -3,8 +3,7 @@
 (() => {
   "use strict";
   const d = globalThis.SV_PULSES;
-  if (!d || d.schema !== "sv5-pulse-inspector-1" || d.physical !== false || d.approved !== false)
-    return;
+  if (!d || d.schema !== "sv5-pulse-inspector-1" || d.physical !== false || d.approved !== false) return;
   const $ = (s) => document.querySelector(s),
     all = (s) => Array.from(document.querySelectorAll(s));
   const node = $("#stage"),
@@ -28,6 +27,11 @@
     heavy: "Double load",
   };
   const views = { capture: "Capture", preload: "Preload", rank: "Rankings", clock: "Clock path" };
+  const receiver = globalThis.SV_RECEIVER;
+  if (receiver) {
+    views.receiver = "Receiver";
+    $('[data-view="receiver"]').hidden = false;
+  }
   const uart = globalThis.SV_UART;
   if (uart) {
     views.uart = "UART";
@@ -48,6 +52,8 @@
     focus: "project",
     byte: "25",
     speed: "0",
+    drive: "high-current",
+    mesh: "base",
   });
   const formats = new Map();
   function n(value, digits = 3) {
@@ -67,6 +73,7 @@
     capture: ["corner", "prep", "copy", "pulse", "zoom"],
     preload: ["corner", "prep", "copy"],
     rank: ["corner", "copy", "prep", "grid", "extra"],
+    receiver: ["corner", "drive", "copy", "mesh", "zoom"],
     uart: ["speed", "byte"],
     clock: ["corner", "pad", "site", "run", "focus"],
   };
@@ -101,6 +108,8 @@
       focus: stageNames,
       byte: uart?.slots ?? {},
       speed: uart?.speeds ?? {},
+      mesh: receiver?.meshes ?? {},
+      drive: receiver?.sources(pick(cornerNames, s.corner, "tt")) ?? {},
     })) {
       s[field] = pick(dict, s[field], fresh(s.view)[field]);
     }
@@ -154,7 +163,7 @@
     );
     const copy = showCopy ? option("copy", "Replicas", { 1: "Pair 1", 2: "Pair 2" }) : "";
     const prep =
-      s.view === "clock" || Object.keys(prepOptions()).length < 2
+      ["clock", "receiver"].includes(s.view) || Object.keys(prepOptions()).length < 2
         ? ""
         : option("prep", "Preparation", prepOptions());
     filters.innerHTML = `<div class="rowFilters">${corner}${prep}${copy}${extras}
@@ -823,6 +832,7 @@
     <p>The path follows TT0004 geometry. The two locations have the lowest and highest passive wire scores among 40 populated sites. The hypothetical project load and two pad schematics are diagnostic choices.</p>
     <p>The circuit omits the package, board and supply noise. A later shuttle can have different routing, pin cells and selection logic. This model cannot set a laboratory clock.</p>
     ${smallLink(repo + "/blob/main/characterization/carrier/delivery.md", "Selection and pulse rules")}
+    ${receiver ? "<br>" + button("receiver", "Inspect register outcomes") : ""}
    </section></div>`;
     download = () => [
       [
@@ -870,6 +880,27 @@
       preload,
       rank: ranking,
       clock,
+      receiver: () => {
+        summary =
+          "Compare an imposed clock waveform with a connected circuit at the same external spacing.";
+        download = receiver.show({
+          s,
+          node,
+          n,
+          ps,
+          toolbar,
+          option,
+          strip,
+          table,
+          meta,
+          source,
+          smallLink,
+          repo,
+          scopeTrial,
+          showCode,
+          button,
+        });
+      },
       uart: () => {
         summary = "Decode the 12 MHz FPGA demonstration from its simulated serial pin transitions.";
         download = uart.serial({
@@ -895,6 +926,7 @@
       {
         capture: key().endsWith("-capture") ? "transient/preflight.md" : "transient/capture-plan.md",
         preload: "transient/preflight.md",
+        receiver: "carrier/joint.md",
         clock: "carrier/delivery.md",
         uart: "../fpga/scope/protocol.md",
         rank: "../asic/recurrence/extension.md",
@@ -908,7 +940,7 @@
       repo +
       (s.view === "uart"
         ? "/tree/main/fpga/scope"
-        : s.view === "clock"
+        : ["clock", "receiver"].includes(s.view)
           ? "/tree/main/characterization/carrier"
           : "/tree/main/characterization/transient");
     document.title = views[s.view] + " · Pulse inspector · Silicon Verdict";

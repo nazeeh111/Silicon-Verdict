@@ -24,6 +24,8 @@ const assert = require("node:assert/strict");
         "feedback/data.js",
         "feedback/serial.js",
         "feedback/serial-data.js",
+        "feedback/receiver.js",
+        "feedback/load-data.js",
       ]) {
         const response = await ctx.request.get(origin + name + "?build=" + process.env.GITHUB_SHA);
         assert.equal(response.status(), 200, name);
@@ -56,7 +58,8 @@ const assert = require("node:assert/strict");
     assert.equal(app.physical, false);
     assert.equal(app.approved, false);
     const count = Object.values(app.capture).reduce((t, s) => t + Object.keys(s.trials).length, 0);
-    const rows = { capture: 4 * count, preload: 36, clock: 660, rank: 6, uart: 96 };
+    const stored = await p.evaluate(() => globalThis.SV_LOAD.bits);
+    const rows = { capture: 4 * count, preload: 36, clock: 660, rank: 6, uart: 96, receiver: stored };
     const text = async (k) => p.locator(k).innerText();
     const grab = async (name, width) => {
       await p.evaluate(() => window.scrollTo(0, 0));
@@ -164,6 +167,35 @@ const assert = require("node:assert/strict");
     assert.match(await text(".facts"), /2,200.356/);
     assert.deepEqual(failures, []);
     console.log("PASS pulse filters, exports, time cursor, raw lookup and mobile layout", count);
+    await p.click('[data-view="receiver"]');
+    await exercise("receiver");
+    assert.match(await text(".facts"), /1,413\.939 ps/);
+    assert.match(await text("#receiverRead"), /Binary 10/);
+    assert.equal(await p.locator("#receiverRead td .state.wrong").count(), 2);
+    assert.equal(await p.locator("#receiverRead td .state.good").count(), 6);
+    assert.match(await text("#clockStages"), /Skew only/);
+    await p.selectOption("#drive", "direct");
+    assert.match(await text(".facts"), /1,462\.5 ps/);
+    await p.selectOption("#mesh", "fine");
+    await p.selectOption("#copy", "2");
+    await p.click('[data-choose="zoom"][data-pick="read"]');
+    await p.locator("#cursor").press("ArrowLeft");
+    assert.equal(await p.locator("#scope .channel").count(), 7);
+    await p.selectOption("#corner", "ff");
+    assert.match(await text(".facts"), /965 ps/);
+    if (await p.evaluate(() => !!globalThis.SV_LOAD.corners.ff.joint.bank.refined)) {
+      assert.equal(await p.locator("#wholeBank tbody tr").count(), 16);
+    }
+    await p.click("#reset");
+    await p.selectOption("#corner", "ss");
+    const available = await p.evaluate(() => !!globalThis.SV_LOAD.corners.ss.sources.direct);
+    if (available) {
+      await p.selectOption("#drive", "high-legacy");
+      assert.match(await text(".facts"), /2,199\.897 ps/);
+    } else {
+      assert.match(await text("#stage"), /No replay/);
+    }
+    console.log("PASS direct, replay and coupled comparison", stored, "stored bits");
     await p.click('[data-view="uart"]');
     await exercise("uart");
     assert.equal(await text("#selectedHex"), "0x1C · 28");

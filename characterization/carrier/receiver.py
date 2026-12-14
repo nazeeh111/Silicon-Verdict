@@ -1,0 +1,189 @@
+"""Publish checked drive, terminal, stored bit and reference records together."""
+
+import argparse
+import json
+from pathlib import Path
+
+from asic.recurrence import stage
+from manufacturing.records import digest, require
+
+from . import composite, joint, replay
+
+PATH = Path(__file__).resolve().parents[2] / "docs/feedback/load-data.js"
+CORNERS = ("tt", "ff", "ss")
+QUALITY = ("base", "fine")
+FILENAMES = {"base": "probe", "fine": "refined"}
+STAGES = ("direct", "high-current", "slice", "bank")
+LANES = (10, 11, 12, 13)
+
+
+def reference():
+    return [
+        [(row[j // 8] >> (j % 8)) & 1 for j in range(124)]
+        for row in (stage.words(205, 2, k) for k in (0, 1, 2))
+    ]
+
+
+def status(states):
+    expected = reference()[2]
+    wrong = []
+    unclear = []
+    for j in sorted(map(int, states)):
+        stored = states[str(j)]
+        if stored[2] is None or stored[2] != stored[3]:
+            unclear.append(j)
+        elif stored[2] != expected[j]:
+            wrong.append(j)
+    return wrong, unclear
+
+
+def common(entry, setup, kind, score, samples, size):
+    states = entry["states"]
+    wrong, ambiguous = status(states)
+    require(
+        len(states) == size and samples["checked"] + samples["unavailable"] == 4 * size,
+        "replay coverage",
+    )
+    require(sorted(map(int, score["observed"])) == list(LANES), "missing target lane")
+    if kind == "joint":
+        require(
+            wrong == score["wrong"] and ambiguous == score["ambiguous"], "wrong word"
+        )
+    return {
+        "name": entry["name"],
+        "states": states,
+        "observed": score["observed"],
+        "wrong": wrong,
+        "ambiguous": ambiguous,
+        "qualified": score["qualified"],
+        "label": score["classification"],
+        "bits": size,
+        "run": setup,
+        "sampling": samples,
+        "rows": entry["rows"],
+    }
+
+
+def oneway(corner, group):
+    result = {}
+    for k, item in group["trials"].items():
+        prefix, quality = k.rsplit("-" + corner + "-", 1)
+        label = common(item, group["run"], "oneway", item, item["sampling"], 36)
+        label.update(
+            traces_as=item["traces_as"],
+            source=item["source"],
+            period_fs=round(item["period_ps"] * 1000),
+            highs_fs=[round(t * 1000) for t in item["highs_ps"]],
+            decision=group["supported"][prefix + "-" + corner],
+            solver=item["solver"],
+            local=item["local"],
+        )
+        result.setdefault(prefix, {})[quality] = label
+    require(
+        {"direct", "high-current", "low-current"} <= set(result)
+        and all(set(v) == set(QUALITY) for v in result.values()),
+        "incomplete waveforms",
+    )
+    return result
+
+
+def joint_case(trial, decision):
+    row = common(
+        trial,
+        trial["run"],
+        "joint",
+        trial["score"],
+        trial["report"]["sensitivity"],
+        trial["registers"],
+    )
+    row.update(
+        source=trial["raw_sha256"],
+        decision=decision,
+        period_fs=trial["terminal"].get("period_fs"),
+        highs_fs=trial["terminal"].get("highs_fs"),
+        timing=trial["timing"],
+        guard_clear=trial["score"]["all_bits"],
+    )
+    return row
+
+
+def project(complete=False):
+    model = composite.check()
+    drives = replay.inspect()
+    groups = {}
+    count = 0
+    pairs = 0
+    evidence = set()
+    for c in CORNERS:
+        tests = model["results"][c]
+        sources = oneway(c, drives[c]) if c in drives else {}
+        records = {}
+        for size in joint.SIZES:
+            data = {}
+            for mode in composite.MODES:
+                key = f"{c}-{size}-{mode}"
+                if key in model["records"]:
+                    v = model["records"][key]
+                    verdict = tests["groups"][size]["decision"]
+                    data[mode] = joint_case(v, verdict if mode != "guard" else "guard")
+            records[size] = data
+        groups[c] = {"results": tests, "sources": sources, "joint": records}
+        for tab in (sources, records):
+            for sample in tab.values():
+                for item in sample.values():
+                    require(item["source"] not in evidence, "duplicate raw evidence")
+                    evidence.add(item["source"])
+                    count += 1
+                    pairs += item["bits"]
+    if complete:
+        require(
+            count == 40
+            and len(drives) == 3
+            and set(model["records"]) == set(composite.COMBINATIONS),
+            "expected 22 direct and replay trials and 18 joint trials",
+        )
+    return {
+        "schema": "sv5-receiver-1",
+        "physical": False,
+        "approved": False,
+        "evidence": "transistor_simulation",
+        "corners": groups,
+        "ledger": count,
+        "bits": pairs,
+        "reference": reference(),
+        "modes": FILENAMES,
+    }
+
+
+def body(data):
+    out = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return (
+        "// Generated by characterization/carrier/receiver.py\n"
+        + "globalThis.SV_LOAD="
+        + out.replace("<", "\\u003c")
+        + ";\n"
+    ).encode()
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--write", action="store_true")
+    cli.add_argument("--complete", action="store_true")
+    cli.add_argument("--dest", type=Path, default=PATH)
+    args = cli.parse_args()
+    data = project(args.complete)
+    blob = body(data)
+    if args.write:
+        args.dest.write_bytes(blob)
+    require(args.dest.read_bytes() == blob, "different receiver payload")
+    print(
+        digest(blob),
+        len(blob),
+        "bytes",
+        data["ledger"],
+        "trials",
+        data["bits"],
+        "stored bits",
+    )
+    for k, r in data["corners"].items():
+        print(k, r["results"], flush=True)
