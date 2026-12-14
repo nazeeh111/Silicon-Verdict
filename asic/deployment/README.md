@@ -49,3 +49,9 @@ python3 -m asic.product.cost exchange --fetch
 ```
 
 The [second calculation](recount.py) reads the 576 endpoint rows directly and independently recomputes all 54 decisions, their costs and the sensitivity conditions. The [timing study](../product/timing.md) asks a separate question about estimates on a known path.
+
+### Independent rebuild of the exchanged assignment
+
+The [repeat exchange build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49401992410) extends the planned base repeat to the second assignment. In [both](records/launch/base-comparison.json) [comparisons](records/launch/exchange-comparison.json), 80 of 96 files are byte-identical. The GDS comparison excludes only date records, 43 on the base and 44 on the exchange. The OASIS files and post-route timing reports match directly in each pair. These are repeated executions under the same toolchain.
+
+The [separate fill reconstructions](../../manufacturing/panels/) give zero standalone markers with hierarchical device agreement on each diagnostic copy. The 23,534 and 23,580 device references both reject the two known schematic faults. The original TT streams still have four density markers each. Keep all copies on hold for integration review.
