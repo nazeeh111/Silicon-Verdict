@@ -1,0 +1,3 @@
+# Clock input sensitivity
+
+Before the first closed-cone transient, retain the 50 ps full-swing input ramps fixed in the [plan](protocol.md) and add one comparison with a 250 ps full-swing clock ramp at each corner, baseline solver and original loads. The routed SDC declares a 150 ps clock transition. The three Liberty files use a 20–80% slew range and unity derating. A linear 250 ps full-swing ramp crosses that range in 150 ps. The propagated clock, external impedance and actual waveform can still differ. Report the second input slew separately. Use 250 ps and nominal loads for any later second-edge sweep. Data and command ramps stay at 50 ps.

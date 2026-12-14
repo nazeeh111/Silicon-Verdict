@@ -184,7 +184,7 @@ class Circuit:
             if D(v)>0:
                 counts[group]+=1
                 sums[group]+=D(v)
-                lines.append(f"C{len(lines)} {self.node[a]} {self.node[b] if b else '0'} {v}p")
+                lines.append(f"C{len(lines)} {self.node[a]} {self.node[b] if b else '0'} {D(v):f}p")
 
         for net in sorted(self.kept):
             resistors,ground,pins=self.nets[net]
