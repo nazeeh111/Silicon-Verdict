@@ -155,7 +155,7 @@
   <h3>Reply · TX</h3>${packet(reply, 8)}
   <p class="hint">Select a byte to inspect its actual digital transitions. The two decoded images and RTL agree at this host timing.</p>
   </section>`;
-    const side = `<section class="card aside"><h2>What the board model did</h2>
+    const side = `<section class="card aside" id="uartReport" aria-labelledby="uartHeading"><h2 id="uartHeading">What the board model did</h2>
  <p>It loaded 2, captured 3 and then 28 in the four selected lanes. Two scans verified each of the fifteen outputs. The status went from 0xA3 to 0xAB as scanning set the extra-edge flag.</p>
  ${meta("Serial timing", [
    ["Receiver cycles per bit", n(trial.symbol / hz, 4)],

@@ -14,6 +14,7 @@ from . import cone, integrity, simulator
 HOME = integrity.HOME
 PROTOCOL = integrity.protocol("sampling")
 PINS = {
+    "tt-capture": "3f46af03d165cbd93069062e541fdede0091d8c12c84be2d76567c9d487c50be",
     "ss-capture": "c8ffeea0ca03efcea10b977d5d8650fbdb005c907cf3c343850f298a65191022",
     "ff-capture": "4bcc3aee8ca2484dca9f89a0c1094037361cfede98eecd2b69f5773dde6e1049",
     "ss": "c2d02ea2b0ab8711aef6ffc717c2ed86329dda701056c41ccacd44991f8e0911",

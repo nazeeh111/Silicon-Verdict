@@ -169,11 +169,11 @@ const assert = require("node:assert/strict");
     assert.equal(await text("#selectedHex"), "0x1C · 28");
     assert.equal(await p.locator(".octets button").count(), 32);
     await p.selectOption("#speed", "1");
-    assert.match(await text(".aside"), /41\.18 cycles/);
+    assert.match(await text("#uartReport"), /41\.18 cycles/);
     await p.click('.octets [data-pick="31"]');
     assert.equal(await text("#selectedHex"), "0xAD · 173");
     await p.selectOption("#speed", "2");
-    assert.match(await text(".aside"), /67\.5 cycles/);
+    assert.match(await text("#uartReport"), /67\.5 cycles/);
     const ex = await p.evaluate(() => globalThis.SV_SERIAL.examples);
     const upload = async (pane, incorrect = false) => {
       const payload = ex[pane];

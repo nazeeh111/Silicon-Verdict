@@ -40,14 +40,34 @@ Changing the DC starting hint did not change any of the twelve baseline interval
 
 The [registered sweep](capture-plan.md) enlarges the circuit to 36 state bits, 458 cells and 3,296 transistor calls. It retains the echo, both XORs and monitor. It reads Q twice after each pair and requires stable references. The original slow preparation [fails the wide guard](records/ss/ss-boundaries.json) and all seven shorter trials. All 32 target observations are unqualified. A revised sweep has its own identity. A boundary, if resolved, applies to that bit, pulse shape, load and corner only. The reported integrated rail covers the retained circuit and a specified time window. It is unsuitable for assigning energy to an implementation or comparing periods with different observation windows.
 
+### When bit 1 first reads correctly
+
+[Explore the paired waveforms](https://nazeeh111.github.io/Silicon-Verdict/feedback/#view=capture&corner=tt&prep=patient) · [Score reconstruction](comparison.py) · [Voltage grid check](sampling.md) · [Clock delivery](../carrier/)
+
+For this single transition, both copies of Skew reached the correct value of bit 1 at a shorter tested spacing than Binary in every qualified sweep. For each lane the lower endpoint is the last observed failure and the upper endpoint the first pass. Subtract the Skew upper endpoint from the Binary lower endpoint for the conservative difference, then exchange endpoints for the other limit. This interpretation assumes monotonicity within the bracket. Each reported interval survived repeats of the endpoints with a tighter solver. Trials include repeats, so the counts are not independent sample sizes.
+
+| Model and preparation | Trials | Unqualified target reads | Binary 10 minus Skew 11 (ps) | Binary 13 minus Skew 12 (ps) |
+|---|---:|---:|---:|---:|
+| [Fast, original](records/ff/ff-boundaries.json) | 19 | 0 | 120–160 | 140–180 |
+| [Typical, original](records/tt/tt-boundaries.json) | 24 | 0 | 210–240 | 210–240 |
+| [Slow, original](records/ss/ss-boundaries.json) | 8 | 32 | Withheld | Withheld |
+| [Fast, 8 ns lead](records/ff-capture/ff-boundaries.json) | 19 | 0 | 120–160 | 140–180 |
+| [Typical, 8 ns lead](records/tt-capture/tt-boundaries.json) | 24 | 0 | 210–240 | 210–240 |
+| [Slow, 8 ns lead](records/ss-capture/ss-boundaries.json) | 21 | 4 | 340–380 | 360–400 |
+
+One revised slow trial at 1,400 ps failed a reference, outside the four brackets. Every trial was re-read at four points for each of the 36 stored signals, including all invalid trials. Both enclosing samples and linear interpolation agreed with the classification at all 16,560 checkpoints. No bracketing gap exceeded 8 ps. This addresses dependence on sample selection. Accuracy of the device models, delivery of the clock and behavior of the other bits remain separate questions.
+
 ## Reproduce
 
-Run the first two commands from the repository root without a simulator or network. The third fetches the pinned public objects and libraries, regenerates the decks and checks all original samples and the failed panel. Use `--raw` in an existing full checkout with the pinned library cache.
+Run the first four commands at the repository root with Python alone. The two fetch commands retrieve the pinned public objects and libraries, regenerate the decks and check the original samples including the failed panel. Use `--raw` in an existing full checkout with the pinned library cache.
 
 ```sh
 python3 -m characterization.transient.wide
-python3 -m unittest characterization.transient.test_capture characterization.transient.test_preparation
+python3 -m characterization.transient.comparison
+python3 -m characterization.transient.export --check
+python3 -m unittest characterization.transient.test_capture characterization.transient.test_preparation characterization.transient.test_sampling
 python3 -m characterization.transient.wide --fetch
+python3 -m characterization.transient.comparison --fetch
 ```
 
 To regenerate simulations on Linux x86-64 follow [the clean job](../../.github/workflows/reproduce.yml) and [the simulator build](build.sh). Each job uses a fresh build tree. Run the inverter pilot first, then `python3 -m characterization.transient.settle ss --patient --fetch` for a revised wide panel or `python3 -m characterization.transient.capture ss --patient --fetch` for the corresponding capture sweep. Replace `ss` with `ff` or `tt` for the other corners. Omitting `--patient` keeps the earlier procedure. The terminal guard and unqualified results are expected evidence. Changing the read time or threshold to turn them into passes violates the study rules.

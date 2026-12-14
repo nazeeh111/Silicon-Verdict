@@ -8,6 +8,7 @@ from manufacturing.records import digest, require
 from . import integrity, sampling, views, wide
 
 PINS = {
+    "tt-capture": "fbb49a2040306d08674013d73d5fee6481a56ea30dd58186b5140cec1d868f31",
     "ss-capture": "fba68aa72b3c7c45959742aa98fdb9e73089cad44a0706d5b7ae692865892a9d",
     "ff-capture": "0b0f3dba19f59c9153a5d69a839257d5d36ce4b77ba4f456255575a451c505b5",
     "ff": "bb2d72a507b74f6de0e7b2eef77574e58ac8d8a00407f453263e8603e847f25d",
@@ -15,6 +16,7 @@ PINS = {
     "ss": "c966e6041394aeea89eabf6116983c8a2207f27ae0216b8fc849def8990b46df",
 }
 DISPLAY = {
+    "tt-capture": "22b65b991f42c07842460f065cdceade4c55f349d8a0116b0240749609845609",
     "ss-capture": "aa2577456d0b66d89d30eb0674dd7a3ce63bf398b44ca90022f48bbf191ed662",
     "ff-capture": "d770a02a80f0dc1f53504c5a678c680dafa6bc4e936f3386181d13f42eec7b54",
     "ff": "db31feb5c8608b36d490d7f79de2e464ecaff4549d7429992c2af041a12a8a7b",
