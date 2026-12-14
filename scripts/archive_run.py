@@ -414,8 +414,9 @@ def publish(run_id):
         raise ValueError("incomplete pulse comparison")
     if run["path"] == PERIOD and set(meta["files"]) != PERIOD_RECORDS:
         raise ValueError("incomplete period comparison")
-    if run["path"] == THERMAL and set(meta["files"]) != {"audit/frame.json"}:
-        raise ValueError("publish only the aggregate temperature-axis report")
+    if run["path"] == THERMAL and set(meta["files"]) not in (
+            {"audit/frame.json"}, {"audit/issue.json"}, {"audit/assessment.json"}):
+        raise ValueError("publish exactly one aggregate temperature report")
     if run["path"] == OUTLINE_PEX and set(meta["files"]) != CAPS_FILES:
         raise ValueError("missing outline capacitor outputs")
     if run["path"] == OUTLINE_CHECK and set(meta["files"]) != OUTLINE_TIMES:

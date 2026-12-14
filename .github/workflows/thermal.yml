@@ -1,12 +1,22 @@
-name: Inspect published FPGA temperature axes with counter values withheld
-on: workflow_dispatch
+name: Verify external FPGA timing across ambient temperatures
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        required: true
+        default: frame
+        options: [frame, issue, assessment]
+        description: Inspect metadata, issue forecasts or check a previously committed issue
 permissions:
   contents: read
 jobs:
-  dimensions:
+  temperature:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      PHASE: ${{ inputs.phase }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -17,13 +27,23 @@ jobs:
       - name: Install HDF5 reader
         run: |
           python3 -m pip install --only-binary=:all: numpy==2.2.6 h5py==3.14.0
-      - name: Verify each public source and inspect the metadata only
+      - name: Check the declared decision rules on synthetic inputs
+        if: inputs.phase != 'frame'
         run: |
-          python3 -m external.thermal.source --fetch --save
+          python3 -m unittest external.thermal.test_thermal -v
+          python3 -m external.thermal.fixture
+      - name: Verify each public source and run only the requested phase
+        run: |
+          case "$PHASE" in
+            frame) python3 -m external.thermal.source --fetch --save ;;
+            issue) python3 -m external.thermal.issue --fetch --save ;;
+            assessment) python3 -m external.thermal.analysis --fetch --save ;;
+            *) exit 1 ;;
+          esac
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         with:
           name: audit-thermal-${{ github.sha }}
-          path: build/thermal/reports/frame.json
+          path: build/thermal/reports/${{ inputs.phase }}.json
           if-no-files-found: error
           retention-days: 7
