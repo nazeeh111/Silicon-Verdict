@@ -5,7 +5,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from ..model import digest, dumps, loads, require, sha
-from . import catalog, model
+from . import catalog, compressed, model, plan
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -14,12 +14,16 @@ VIEWS = ("source", "routed")
 FAULTS = ("short", "extra", "bad_preflight")
 
 
-def vectors(key):
+def vectors(key, suite=None):
     """Compile one complete stopped transaction for each registered command."""
     actions = []
     snapshots = []
     count = edges = queries = 0
-    for i, case in enumerate(catalog.read(key)["vectors"].values()):
+    arms = plan.menu_for(key, suite)["vectors"]
+    grouped = compressed.groups(arms) if suite is not None else None
+    ids = sorted(grouped) if grouped else list(arms)
+    for i, tag in enumerate(ids):
+        case = arms[tag]
         word = case["operands"]
         rec = model.Recorder(key)
         result = model.transact(rec, key, word, 80000, lambda *_: None)
@@ -58,7 +62,8 @@ def vectors(key):
             "reads": queries,
             "clocks": edges,
             "actions": len(actions),
-            "menu": catalog.PIN,
+            "menu": plan.binding({"suite": suite}),
+            **({"suite": suite, "targets": len(arms)} if grouped else {}),
             "bench": sha(HERE / "wires.sv"),
         },
     )
@@ -103,14 +108,14 @@ def roots(key, fetch):
     )
 
 
-def simulate(key, dest, fetch=False):
+def simulate(key, dest, fetch=False, suite=None):
     lib, sources, rtl = roots(key, fetch)
     require(
         digest(sources["routed"]) == catalog.read(key)["netlist"]
         and digest(sources["source"]) == rtl,
         "source identity",
     )
-    requests, expected, facts = vectors(key)
+    requests, expected, facts = vectors(key, suite)
     dest.mkdir(parents=True, exist_ok=False)
     (dest / "records.txt").write_bytes(requests)
     for file, contents in lib.items():
@@ -200,5 +205,6 @@ if __name__ == "__main__":
     cli.add_argument("layout", choices=catalog.MODES)
     cli.add_argument("out", type=Path)
     cli.add_argument("--fetch", action="store_true")
+    cli.add_argument("--suite", choices=compressed.MODES)
     a = cli.parse_args()
-    simulate(a.layout, a.out, a.fetch)
+    simulate(a.layout, a.out, a.fetch, a.suite)

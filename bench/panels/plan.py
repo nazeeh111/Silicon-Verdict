@@ -7,10 +7,11 @@ from firmware import mask, matched
 
 from ..feedback import protocol
 from ..model import digest, dumps, loads, names, require, sha
-from . import catalog
+from . import catalog, compressed
 
 FIELDS = protocol.SETTINGS + " selected"
 SCHEMA = "sv-locked-capture-1"
+GROUPED = "sv-shared-capture-1"
 EXAMPLE = "offline_fixture"
 EXPERIMENT = "operator_declaration"
 SOURCES = (EXAMPLE, EXPERIMENT)
@@ -24,6 +25,21 @@ HEX = r"[0-9a-f]{64}"
 
 def firmware(key):
     return mask if key == "mask" else matched
+
+
+def fields(cfg):
+    return FIELDS + (" suite" if "suite" in cfg else "")
+
+
+def menu_for(layout, suite=None):
+    if suite is None:
+        return catalog.read(layout)
+    require(layout == "mask", "shared acquisitions require the multiplier")
+    return compressed.read(suite)
+
+
+def binding(cfg):
+    return compressed.PIN if cfg.get("suite") in compressed.PACKED else catalog.PIN
 
 
 def forecast_bytes(x, config):
@@ -40,6 +56,8 @@ def forecast_bytes(x, config):
             "selected",
         )
     }
+    if "suite" in config:
+        params["suite"] = config["suite"]
     manifest = {
         k: x[k] for k in HARDWARE.split() if k != "post_integration_forecast_sha256"
     }
@@ -48,7 +66,7 @@ def forecast_bytes(x, config):
             dict(
                 manifest,
                 condition=params,
-                catalog=catalog.PIN,
+                catalog=binding(config),
                 endpoint="second_clock_target_bit",
             )
         )
@@ -83,9 +101,11 @@ def verify_forecast(x, arms, menu, config):
 
 
 def build(config, procedure, integration=None):
-    names(config, FIELDS)
+    names(config, fields(config))
     layout = config["layout"]
-    menu = catalog.read(layout)
+    shared = "suite" in config
+    require(not shared or config["suite"] in compressed.MODES, "unknown suite")
+    menu = menu_for(layout, config.get("suite"))
     ids = config["selected"]
     require(
         type(ids) is list
@@ -95,8 +115,9 @@ def build(config, procedure, integration=None):
         "sorted distinct registered tests required",
     )
     arms = {k: menu["vectors"][k] for k in ids}
+    groups = compressed.groups(arms) if shared else {}
     protocol.validate_conditions(
-        config, len(arms) + int(config["calibration"]["energy"] is not None)
+        config, len(groups or arms) + int(config["calibration"]["energy"] is not None)
     )
     require(isinstance(procedure, bytes) and procedure.strip(), "procedure bytes")
     if integration is not None:
@@ -108,11 +129,12 @@ def build(config, procedure, integration=None):
             "gds": menu["gds"],
             "net": menu["netlist"],
             "source": menu["proof"],
+            **({"groups": groups} if shared else {}),
         },
         exposure=integration,
         source=EXAMPLE if integration is None else EXPERIMENT,
-        schema=SCHEMA,
-        catalog=catalog.PIN,
+        schema=GROUPED if shared else SCHEMA,
+        catalog=binding(config),
         procedure=digest(procedure),
         authorizes_operation=False,
         firmware=sha(Path(firmware(layout).__file__)),
@@ -126,10 +148,10 @@ def resolve(p, procedure, pin):
     f = loads(payload)
     names(
         f,
-        FIELDS
+        fields(f)
         + " profile exposure source schema catalog procedure authorizes_operation firmware endpoint",
     )
-    config = {k: f[k] for k in FIELDS.split()}
+    config = {k: f[k] for k in fields(f).split()}
     expected = build(config, procedure.read_bytes(), f["exposure"])
     require(dumps(expected) == dumps(f), "different setup, program or comparison")
     return f
@@ -137,20 +159,21 @@ def resolve(p, procedure, pin):
 
 def sequence(plan):
     refs = plan["calibration"]["reference_ps"]
+    runs = sorted(plan["profile"]["groups"]) if "suite" in plan else plan["selected"]
     yield ["before", None, 0, refs]
-    for name in plan["selected"]:
+    for name in runs:
         yield ["guard", name, 0, plan["guard_ps"]]
     baseline = plan["calibration"]["energy"] is not None
     for rep in range(plan["repeats"]):
         all_cases = []
         for period in plan["sweep_ps"]:
-            all_cases.extend(["sample", k, rep, period] for k in plan["selected"])
+            all_cases.extend(["sample", k, rep, period] for k in runs)
             if baseline:
                 all_cases.append(["null", None, rep, period])
         yield from sorted(
             all_cases, key=lambda row: digest(dumps([plan["seed"], row]).encode())
         )
-    for name in reversed(plan["selected"]):
+    for name in reversed(runs):
         yield ["guard", name, 1, plan["guard_ps"]]
     yield ["after", None, 0, refs]
 
@@ -163,7 +186,8 @@ def inputs(f, cmd):
 
 def metadata(f, pin):
     return {
-        "schema": "sv-stopped-events-1",
+        "schema": "sv-shared-events-1" if "suite" in f else "sv-stopped-events-1",
+        **({"suite": f["suite"]} if "suite" in f else {}),
         "source": f["source"],
         "endpoint": f["endpoint"],
         "plan": pin,

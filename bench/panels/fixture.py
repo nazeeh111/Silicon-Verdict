@@ -3,11 +3,15 @@
 from ..feedback.acquire import settings as artificial
 from ..feedback.acquire import waveform
 from ..model import dumps, require, sha
-from . import archive, model, plan
+from . import archive, compressed, model, plan
 
 
-def settings(layout, energy=True, selected=None):
+def settings(layout, energy=True, selected=None, suite=None):
     params = artificial(layout, energy)
+    if suite is not None:
+        params["suite"] = suite
+        if selected is None:
+            selected = sorted(plan.menu_for(layout, suite)["vectors"])
     params["selected"] = (
         sorted(plan.catalog.read(layout)["vectors"])[:3]
         if selected is None
@@ -45,6 +49,8 @@ class Fixture:
         kind, tag, _, period = event
         if kind != "sample":
             return {}
+        if "suite" in self.f:
+            return compressed.faults(self.f, event)
         spec = self.f["profile"]["arms"][tag]
         cfg = self.f["selected"].index(tag) % 3
         limits = [
@@ -87,9 +93,9 @@ class Fixture:
         return Mimic(self.f["layout"])
 
 
-def exercise(dest, layout, energy=True, selected=None):
+def exercise(dest, layout, energy=True, selected=None, suite=None):
+    cfg = settings(layout, energy, selected, suite)
     dest.mkdir(parents=True, exist_ok=False)
-    cfg = settings(layout, energy, selected)
     (dest / "settings.json").write_bytes(archive.line(cfg))
     doc = dest / "procedure.txt"
     doc.write_bytes(b"Artificial pulse and readback exercise. No hardware.\n")

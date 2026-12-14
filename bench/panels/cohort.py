@@ -20,6 +20,7 @@ SCORE_FILES = (
             "plan",
             "model",
             "catalog",
+            "compressed",
             "cohort",
         ]
     ),
@@ -70,6 +71,8 @@ def design(frame):
                 "catalog",
             )
         }
+        if "suite" in f:
+            values["suite"] = f["suite"]
         extra = f["exposure"]
         if extra:
             values["hardware"] = {

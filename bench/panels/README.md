@@ -91,3 +91,38 @@ python3 -m bench.panels.readback --directory build/pin-check
 An unpacked review kit includes its own Verilog models and routed gates. Run `wires` and `readback --layout` only for its listed design. Use a new output directory.
 
 For multiple devices or temperatures, [freeze a cohort before collecting data](cohorts.md). The scorer keeps disagreements between copies, uncertain intervals and missing devices visible. It also distinguishes an actual change of winner between environments from a change of forecast.
+
+## Share a multiplier acquisition across several targets
+
+Choose a single [tested schedule](../../asic/compaction/README.md) for a new experiment. Without `--suite`, earlier command sequences and the individual target catalog are unchanged. With `--suite` the example includes the whole specified schedule. Here are the [complete software exercises](shared.json) with five periods, three repetitions, two guards for each command, 15 zero-input references and two calibration events.
+
+| Selection | Acquisitions per repeat and period | Logical tests | Example events | Read bytes per RTL or gate firmware run |
+|---|---:|---:|---:|---:|
+| Original with `--all` | 548 | 548 | 9,333 | 140,288 |
+| `deduplicated` | 236 | 548 | 4,029 | 60,416 |
+| `position` | 46 | 548 | 799 | 11,776 |
+| `directed` | 182 | 1,978 | 3,111 | 46,592 |
+
+```sh
+python3 -m bench.panels menu mask --suite position > positions.json
+python3 -m bench.panels exercise mask run-46 --suite position
+python3 -m bench.panels replay run-46/plan.json run-46/procedure.txt \
+    "$(cat run-46/pin.txt)" run-46/raw "$(cat run-46/digest.txt)" > replay-46.json
+cmp run-46/analysis.json replay-46.json
+python3 -m bench.panels.rehearsal --shared --generate test-all-schedules
+python3 -m unittest bench.panels.test_compression
+```
+
+Each `profile.groups` entry maps one command ID to its assigned target IDs. The command ID is the lexicographically first selected ID with that pair of operands. In a command list `targets` shows the entire grouping. For a sample, `target_misses` maps every assigned ID to its own missed lanes. The event has one waveform, one interval and at most one rail integral and baseline subtraction. The reader fails closed if a control byte, repeated scan, target set or group identity differs. It never infers per-target energy.
+
+In an operator plan, use `suite` in the settings and specify the sorted `selected` list of logical IDs. All profiles are reconstructed from the binding. Each ID still needs its own integration prediction. The ensemble of selected IDs, suite, catalog hash, environmental condition and hardware bind the forecast. To preserve every originally registered word, choose `deduplicated`. For `position`, suffix `-cover` identifies a reassignment. For `directed`, `-d01` for instance denotes an input rising from zero and a result falling from one. Each recording needs its own public plan digest. Never count two logical results from one event as independent devices or waveforms.
+
+To repeat the circuit checks offline, run the following from the project with the pinned IHP models and evidence objects available, or from the multiplier kit's `operator/` directory with Icarus. Omit the simulation step and `--directory` to check only the bundled observations.
+
+```sh
+for suite in deduplicated position directed
+do
+    python3 -m bench.panels.wires mask "build/short/mask-$suite" --suite "$suite"
+    python3 -m bench.panels.readback --suite "$suite" --directory build/short
+done
+```

@@ -38,7 +38,17 @@ def summarize(f, events):
     for row in events:
         kind, tag, rep, period = row["event"]
         if kind == "sample":
-            points[tag][period].append((*row["interval_ps"], row["target_misses"]))
+            misses = row["target_misses"]
+            if "suite" in f:
+                targets = f["profile"]["groups"][tag]
+                require(
+                    type(misses) is dict and sorted(misses) == targets,
+                    "target coverage",
+                )
+            else:
+                misses = {tag: misses}
+            for key, lanes in misses.items():
+                points[key][period].append((*row["interval_ps"], lanes))
         if kind == "null":
             quiet[rep, period] = row["rail_pj"]
     if power is not None:

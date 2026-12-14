@@ -5,7 +5,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from asic.accumulator import devices
-from bench.panels import catalog, wires
+from bench.panels import catalog, compressed, wires
 from manufacturing.kit import archive
 from manufacturing.records import TOP, compare, digest, formatted, from_zip, require
 
@@ -125,6 +125,10 @@ def operator():
         "analysis.py",
         "catalog.py",
         "cohort.py",
+        "compressed.py",
+        "suites.json",
+        "shared.json",
+        "test_compression.py",
         "estimates.py",
         "fixture.py",
         "model.py",
@@ -141,6 +145,11 @@ def operator():
         "cohorts.md",
         "rehearsal.json",
         *(f"readback/{k}/{n}" for k in MODES for n in ("result.json", "scans.txt.gz")),
+        *(
+            f"readback/mask-{k}/{n}"
+            for k in compressed.MODES
+            for n in ("result.json", "scans.txt.gz")
+        ),
     ]
     for name in public:
         f = wires.HERE / name

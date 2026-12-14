@@ -125,8 +125,12 @@ def commands(f, pin):
                 "compiler oracle",
             )
             actions = recipe.actions
+        shared = {}
+        if "suite" in f:
+            shared["targets"] = f["profile"]["groups"].get(event[1], [])
         yield {
             **plan.metadata(f, pin),
+            **shared,
             "index": index,
             "event": event,
             "actions": actions,
@@ -194,16 +198,24 @@ def measure(f, event, reads):
     if event[0] in ("guard", "null"):
         require(not wrong, "unsuccessful guard or baseline")
         return [], []
-    profile = f["profile"]["arms"][event[1]]
 
     def lane(data, i):
         return data[2 * i] + 256 * data[2 * i + 1] if layout == "mask" else data[i]
 
     old = snapshot(layout, values, 1)
-    bit = profile["bit"]
-    require(
-        all((lane(old, i) ^ lane(want, i)) >> bit & 1 for i in profile["lanes"]),
-        "inactive target",
-    )
-    misses = [i for i in profile["lanes"] if (lane(left, i) ^ lane(want, i)) >> bit & 1]
-    return wrong, misses
+
+    def misses(tag):
+        profile = f["profile"]["arms"][tag]
+        require(profile["operands"] == values, "mismatched shared stimulus")
+        bit = profile["bit"]
+        require(
+            all((lane(old, i) ^ lane(want, i)) >> bit & 1 for i in profile["lanes"]),
+            "inactive target",
+        )
+        return [
+            i for i in profile["lanes"] if (lane(left, i) ^ lane(want, i)) >> bit & 1
+        ]
+
+    if "suite" in f:
+        return wrong, {k: misses(k) for k in f["profile"]["groups"][event[1]]}
+    return wrong, misses(event[1])

@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 from ..model import dumps, loads, sha
-from . import archive, fixture, model, plan
+from . import archive, compressed, fixture, model, plan
 
 
 def main():
@@ -17,6 +17,11 @@ def main():
     )
     for p in (menu, example):
         p.add_argument("layout", choices=plan.catalog.MODES)
+        p.add_argument(
+            "--suite",
+            choices=compressed.MODES,
+            help="Share all identical commands in this multiplier suite",
+        )
     example.add_argument("dest", type=Path)
     example.add_argument("--all", action="store_true", help="Rehearse the full menu")
     example.add_argument("--timing-only", action="store_true")
@@ -41,10 +46,16 @@ def main():
     replay.add_argument("end")
     args = ap.parse_args()
     if args.action == "menu":
-        print(dumps(plan.catalog.read(args.layout)))
+        print(dumps(plan.menu_for(args.layout, args.suite)))
     elif args.action == "exercise":
-        tags = sorted(plan.catalog.read(args.layout)["vectors"]) if args.all else None
-        report = fixture.exercise(args.dest, args.layout, not args.timing_only, tags)
+        tags = (
+            sorted(plan.menu_for(args.layout, args.suite)["vectors"])
+            if args.all
+            else None
+        )
+        report = fixture.exercise(
+            args.dest, args.layout, not args.timing_only, tags, args.suite
+        )
         print(
             dumps(
                 {
