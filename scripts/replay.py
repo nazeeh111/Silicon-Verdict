@@ -95,6 +95,7 @@ AUDITS = (
     ("transfer-rehearsal", "-m bench.lineage.audit"),
     ("paired-controls", "-m bench.lineage.physical"),
     ("calibration-devices", "-m manufacturing.calibration_devices --check"),
+    ("calibration-diagnostic", "-m manufacturing.calibration_fill"),
     ("competition", "benchmark/entry.py benchmark/example/entry.json"),
     ("board-image", "fpga/build.py --verify"),
     ("probe-image", "fpga/probe.py --verify"),

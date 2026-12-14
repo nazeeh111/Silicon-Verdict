@@ -70,3 +70,13 @@ make -C source/test
 ```
 
 On a disconnected full bundle checkout omit `--fetch`. The archive retains the two original submission-format ZIPs, both complete build inventories and 28 additional analysis files. Its checker verifies the SHA-256 digests and reconstructs 220 report paths from a shared content store. Verify the outer archive against a trusted release before executing any bundled code. No modified fill stream belongs in this kit.
+
+## Density and integration
+
+The [first control layout](implementation/devices/drc.json) violates M2.j, M3.j, M4.j and TM1.c in the full standalone deck. Its original M2 coverage is 14.0852%. Using the [stricter IHP parameter files](../../manufacturing/density/conservative.md) with 2 µm minimum width and 600 nm gap, the new [grid bound](implementation/diagnostic/density.json) caps coverage at 32.629% even before considering many integration constraints. Against a 35% requirement, that rules out this class of fixed-block local repairs.
+
+Under the [manual's smaller rectangle and gap](../../manufacturing/density/plan.md), a separate copy adds 4,352 rectangles. M2 reaches 37.00247%, M3 reaches 37.00735%, M4 reaches 37.00078% and TM1 reaches 32.01548%. The [full tool replay](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49254856962) reports zero markers and identical hierarchical device results, including both deliberate failures. Removing the one 278,528-byte insertion recovers the original GDS. A Mac run recovered the exact Linux rectangle list.
+
+Run `python3 -m manufacturing.calibration_fill` to check published summaries and `python3 -m manufacturing.calibration_fill --fetch` to also reconstruct both streams in memory. Use `--raw` in the offline bundle. A new `--geometry` run needs C++17, KLayout Python 0.30.14 and a fresh build directory. Follow the [pinned workflow](../../.github/workflows/calibration-fill.yml) to repeat full DRC and LVS.
+
+This result does not settle which integration rule applies. Do not substitute that copy for the original kit or apply the old timing, power or interconnect predictions to changed metal. Resolve the policy with the integrator and requalify the actual assembled design before any physical commitment.

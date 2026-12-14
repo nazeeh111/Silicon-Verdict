@@ -205,13 +205,45 @@ def verify(folder, raw=None):
     )
 
 
+def audit_record(raw=False, fetch=False):
+    from .records import tree
+
+    material = (RECORDS / "manifest.json").read_bytes()
+    require(
+        digest(material)
+        == "21324db031edb727810a3774312bda3a0ea11dbd0b11ee2d680934e8c0c2dcec",
+        "unknown diagnostic archive",
+    )
+    doc = json.loads(material)
+    names = {
+        "audit/" + n + ".json": (RECORDS / (n + ".json")).read_bytes() for n in NAMES
+    }
+    require(
+        doc["files"] == {key: digest(v) for key, v in names.items()}
+        and doc["conclusion"] == "success"
+        and doc["path"] == ".github/workflows/calibration-fill.yml",
+        "published filler record drift",
+    )
+    original = None
+    if raw or fetch:
+        public = tree("8f1a7319e09649ff852735923c3df8001319b7ab", fetch)
+        require(
+            public["manifest.json"] == material
+            and all(public[k] == v for k, v in names.items()),
+            "different public report",
+        )
+        original = inspect(fetch)[1][GDS]
+    verify(RECORDS, original)
+
+
 if __name__ == "__main__":
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("--fetch", action="store_true")
+    cli.add_argument("--raw", action="store_true")
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--geometry", action="store_true")
     args = cli.parse_args()
     if args.pdk or args.geometry:
         build(args.fetch, args.pdk.resolve() if args.pdk else None)
     else:
-        verify(RECORDS, inspect(True)[1][GDS] if args.fetch else None)
+        audit_record(args.raw, args.fetch)
