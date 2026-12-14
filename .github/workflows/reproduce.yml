@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -29,7 +29,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.stage == 'transient-joint' && 324 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || inputs.stage == 'transient-joint' && 324 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -228,6 +228,14 @@ jobs:
       - name: Build OpenSTA and CUDD from fixed revisions
         if: startsWith(inputs.stage, 'feedback-') && steps.feedbacksta.outputs.cache-hit != 'true'
         run: python3 characterization/exercise/instrument.py
+      - name: Check all compiler assignment states, clocks and timing predicates
+        if: inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange'
+        env:
+          FEEDBACK: ${{ inputs.stage }}
+        run: |
+          python3 -m unittest asic.deployment.test_contrast asic.deployment.test_witness asic.deployment.test_panel asic.deployment.test_delivery -v
+          python3 -u -m asic.deployment.testbench "${FEEDBACK#feedback-}" --fetch --sta build/timing-tools/bin/sta
+          git diff --exit-code
       - name: Prove the DSP state and enumerate the reachable held-command feedback paths
         if: inputs.stage == 'feedback-screen'
         run: |
@@ -414,6 +422,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/app-test" --ignore-scripts --no-package-lock --no-save playwright@1.56.1
           export NODE_PATH="$RUNNER_TEMP/app-test/node_modules"
           export SV_CHROMIUM="$(command -v google-chrome)"
+          node test/receiver.cjs
           node test/pulses.cjs
           if [[ '${{ inputs.stage }}' == 'interface-pulses' ]]; then exit 0; fi
           python3 -m bench.lineage.export --check
@@ -448,6 +457,7 @@ jobs:
             build/sv4/records
             build/unmapped/records
             build/recurrence/analysis
+            build/deployment/verification
             build/transient/reports
             build/carrier/reports
             build/pex/dsp/reports
