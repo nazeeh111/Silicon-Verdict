@@ -53,7 +53,7 @@ def inspect(fetch,name="physical"):
     return inspect_vehicle(pin,v,VEHICLE,".github/workflows/round-chip.yml",fetch)
 
 
-def inspect_vehicle(pin,v,vehicle_hash,workflow,fetch, *, johnson=False):
+def inspect_vehicle(pin,v,vehicle_hash,workflow,fetch, *, johnson=False, tiles="1x2"):
     """Bind both the complete tool ZIP and the retained report tree before use."""
     require(v["role"]=="practice" and v["approved_for_submission"] is False
             and v["physical"] is False and len(v["chosen"])==2, "unrecognized practice chip")
@@ -77,6 +77,9 @@ def inspect_vehicle(pin,v,vehicle_hash,workflow,fetch, *, johnson=False):
     for name in info["files"]:
         if name.startswith("submission/"):
             require(kit["tt_"+name]==files[name],"output mismatch "+name)
+    require(tiles in {"1x2","2x1","3x1","2x2","4x1"} and
+            kit["info.yaml"].splitlines().count(f'  tiles: "{tiles}"'.encode()) == 1,
+            "wrong practice outline")
     count = 16717 if johnson else 15180
     if johnson:
         require(b"EDGE PASS cycles=512 added=1537" in files["gatelevel/results.xml"],
@@ -85,7 +88,7 @@ def inspect_vehicle(pin,v,vehicle_hash,workflow,fetch, *, johnson=False):
     result.update(schema="sv-practice-layout-1",evidence="asic_implementation",
                   vehicle_sha256=vehicle_hash,kit_sha256=digest(raw),roster_sha256=v["roster_sha256"],
                   role="practice",physical=False,submission_allowed=False,gate_checks=count,
-                  synthesis="AREA 0",tasks=[row["task"] for row in v["chosen"]],tiles="1x2")
+                  synthesis="AREA 0",tasks=[row["task"] for row in v["chosen"]],tiles=tiles)
     return result,files,raw
 
 

@@ -110,7 +110,7 @@ def path_report(blob, kind, table, regs):
     return len(rows)
 
 
-def recount(data, files, reports, prefix):
+def recount(data, files, reports, prefix, *, shape="1x2"):
     """Require each corner and timing mode to account for every routed register."""
     net = files["submission/" + TOP + ".v"]
     require(
@@ -149,7 +149,7 @@ def recount(data, files, reports, prefix):
                 )
     require(inspected == 12 * n, "incomplete replay")
     print(data["tasks"], inspected, "timing endpoints, independently reconstructed")
-    return outline(data)
+    return outline(data, shape=shape)
 
 
 def load(sha, expected, fetch=False):

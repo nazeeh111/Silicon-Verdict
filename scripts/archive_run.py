@@ -74,6 +74,20 @@ MONITOR_FILES = {
     for key in ("calibration", "later") for item in ANALYSIS_FILES
 } | {"audit/monitor-study/" + k + "/verification.json" for k in ("calibration", "later")} | {
     "audit/monitor-study/study.json"}
+OUTLINE_CHECK = ".github/workflows/outline-check.yml"
+OUTLINE_DEVICES = ".github/workflows/outline-devices.yml"
+OUTLINES = ("2x1", "3x1", "2x2", "4x1")
+OUTLINE_TIMES = {
+    item.replace("practice_calibration", "outline_" + shape).replace(
+        "paired-calibration", "outline-study/" + shape)
+    for shape in OUTLINES for item in ANALYSIS_FILES
+} | {"audit/outline-study/" + k + "/reports/" + item + ".json"
+     for k in OUTLINES for item in ("timing", "paths")}
+OUTLINE_FILES = {
+    "audit/outline_" + k + "/" + name + ".json"
+    for k in OUTLINES
+    for name in ("inventory", "deep", "bound", "drc", "density", "rectangles", "comparisons")
+}
 ADAPTIVE = ".github/workflows/adaptive.yml"
 REMEDY = ".github/workflows/remedy.yml"
 REMEDY_FILES = {"audit/remedy.json"} | {
@@ -257,7 +271,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, MONITORS, PULSE, STORED, PERIOD, MONITOR_EXERCISE, MONITOR_DEVICES, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, MONITORS, OUTLINE_CHECK, OUTLINE_DEVICES, PULSE, STORED, PERIOD, MONITOR_EXERCISE, MONITOR_DEVICES, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -298,6 +312,8 @@ def publish(run_id):
                 or run["path"] == STORED and a["name"] != "audit-stored-" + run["head_sha"]
                 or run["path"] == PULSE and a["name"] != "audit-pulses-" + run["head_sha"]
                 or run["path"] == PERIOD and a["name"] != "audit-period-" + run["head_sha"]
+                or run["path"] == OUTLINE_CHECK and a["name"] != "audit-outline-check-" + run["head_sha"]
+                or run["path"] == OUTLINE_DEVICES and a["name"] != "audit-outline-devices-" + run["head_sha"]
                 or run["path"] == MONITOR_DEVICES and a["name"] != "audit-monitor-devices-" + run["head_sha"]
                 or run["path"] == MONITOR_EXERCISE and a["name"] != "audit-monitor-exercise-" + run["head_sha"]
                 or run["path"] == MONITORS and a["name"] != "audit-monitors-" + run["head_sha"]
@@ -390,6 +406,10 @@ def publish(run_id):
         raise ValueError("incomplete pulse comparison")
     if run["path"] == PERIOD and set(meta["files"]) != PERIOD_RECORDS:
         raise ValueError("incomplete period comparison")
+    if run["path"] == OUTLINE_CHECK and set(meta["files"]) != OUTLINE_TIMES:
+        raise ValueError("missing outline timing reports")
+    if run["path"] == OUTLINE_DEVICES and set(meta["files"]) != OUTLINE_FILES:
+        raise ValueError("missing outline device reports")
     if run["path"] == MONITOR_DEVICES and set(meta["files"]) != MONITOR_DEVICES_REPORTS:
         raise ValueError("incomplete monitor-devices comparison")
     if run["path"] == MONITOR_EXERCISE and set(meta["files"]) != MONITOR_EXERCISE_REPORTS:

@@ -251,6 +251,11 @@ def readback(db, layout, path, levels, report):
 
 
 def source(key, fetch):
+    if key.startswith("outline_"):
+        from bench.lineage.outline.sources import inspect
+
+        report, files = inspect(key.removeprefix("outline_"), fetch)
+        return files, report["run"], None
     if key in ("monitor_calibration", "monitor_later"):
         from manufacturing.monitor import inspect
 
@@ -347,6 +352,14 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
         reference = (
             TARGET.with_suffix("") if counts is not None else sc.HERE / "suite" / key
         )
+        if key.startswith("outline_"):
+            from bench.lineage.outline.devices import WORK as outline_work
+
+            reference = outline_work / key / "devices"
+            require(
+                json.loads((reference / "bound.json").read_bytes()) == expected,
+                "wrong outline reference for filled diagnostic",
+            )
         if key == "accumulator_two":
             reference = ROOT / "asic/recurrence/silicon-checks/two"
         if key in ("monitor_calibration", "monitor_later"):

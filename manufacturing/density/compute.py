@@ -20,6 +20,10 @@ TARGET = ROOT / "asic/accumulator/silicon-checks/area.json"
 
 
 def scope(key):
+    if key.startswith("outline_"):
+        from bench.lineage.outline.sources import inspect
+
+        return inspect(key.removeprefix("outline_"))[0]["gds_sha256"]
     if key in ("monitor_calibration", "monitor_later"):
         from manufacturing.monitor import inspect
 

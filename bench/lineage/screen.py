@@ -133,13 +133,14 @@ def one_view(record, view):
     )
 
 
-def outline(data):
+def outline(data, *, shape="1x2"):
     """This record cannot be loaded as a bench layout or a signoff."""
     require(
         data["role"] == "practice"
         and data["submission_allowed"] is data["physical"] is False
         and data["evidence"] == "asic_implementation"
-        and data["tiles"] == "1x2"
+        and data["tiles"] == shape
+        and shape in {"1x2", "2x1", "3x1", "2x2", "4x1"}
         and data["synthesis"] == "AREA 0"
         and data["firmware_model_reads"] == 14688
         and len(data["prechecks"]) == len(set(data["prechecks"])) == 10,
