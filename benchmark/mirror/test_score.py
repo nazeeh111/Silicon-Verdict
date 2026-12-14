@@ -1,0 +1,89 @@
+"""Adversarial decisions and a complete simulated scoring run without reading a new route."""
+
+import csv
+import io
+import unittest
+from fractions import Fraction as Q
+
+import score
+
+
+class TestScoring(unittest.TestCase):
+    def test_equality(self):
+        same = [Q(k % 3, 6) for k in range(51)]
+        output = score.contrast(same, same)
+        self.assertEqual(output["equal"], 51)
+        self.assertEqual(output["paired_percentiles_pp"], ["0.000000000"] * 2)
+        changed = score.contrast([x + Q(1, 10) for x in same], same)
+        self.assertEqual(set(changed["paired_percentiles_pp"]), {"0.100000000"})
+        self.assertEqual(changed["worse"], 51)
+
+    def test_all_views(self):
+        # Fabricated numbers for the test harness only. One close placement
+        # removes the strict 1% margin while preserving the nominal reversal.
+        fixture = {}
+        frozen = {"left": {"decisions": {}}, "right": {"decisions": {}}}
+        for task in score.p.TASKS:
+            group = fixture[task] = {}
+            for i, m in enumerate(score.METHODS):
+                group[m] = {
+                    k: 1000000 + i * 120000
+                    for k in {*score.METRICS, *score.VIEWS, "target_fs"}
+                }
+                group[m].update(fpga=20000 - i * 1000, rtl=m, mapped=m)
+            group["binary"]["right_ff"] = 1010000
+            frozen["left"]["decisions"][task] = {
+                "pick": {
+                    k: "direct" for k in ("ticks", "depth", "ideal", "lut", "fpga")
+                },
+                "comparisons": {"reference": "direct", "challenge": "joint"},
+            }
+            frozen["left"]["decisions"][task]["pick"]["fpga"] = "joint"
+            frozen["right"]["decisions"][task] = {
+                "baseline": list(score.METHODS),
+                "learned": list(reversed(score.METHODS)),
+            }
+        summary, tables = score.analyze(fixture, frozen)
+        self.assertEqual(summary["rules"]["baseline"]["best"], 51)
+        self.assertEqual(summary["rules"]["learned"]["best"], 0)
+        self.assertEqual(
+            summary["contrasts"]["learned_minus_baseline"]["mean_pp"], "60.000000000"
+        )
+        ranks = summary["orders"]["all"]["fpga__target_fs"]
+        self.assertEqual(ranks["reversed_all_views"], 765)
+        self.assertEqual(ranks["both_over_one_percent_all_views"], 714)
+        self.assertEqual(summary["minimum_calls"], 51)
+        self.assertEqual(summary["budget"]["baseline"][-1]["calls"], 51)
+        self.assertEqual(summary["budget"]["learned"][-1]["calls"], 306)
+        self.assertEqual(summary["budget"]["learned"][1]["worst_pct"], "60.000000000")
+        for fn, size in (
+            ("placements", 306),
+            ("decisions", 663),
+            ("pairs", 765),
+            ("budgets", 714),
+        ):
+            data = csv.DictReader(io.StringIO(tables[fn + ".csv"].decode()))
+            self.assertEqual(len(list(data)), size)
+
+    def test_signed_tie(self):
+        group = {
+            m: {
+                **dict.fromkeys([*score.METRICS, *score.VIEWS, "target_fs"], 1),
+                "rtl": "x",
+                "mapped": m,
+            }
+            for m in score.METHODS
+        }
+        rows = list(
+            score.pairs(
+                "synthetic", group, {"reference": "direct", "challenge": "direct"}
+            )
+        )
+        self.assertEqual(sum(r["challenge"] and r["reference"] for r in rows), 1)
+        self.assertTrue(
+            all(r["same_rtl"] and not r["same_map"] and r["left_tt"] == 0 for r in rows)
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
