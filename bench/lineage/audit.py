@@ -19,6 +19,55 @@ EXAMPLE = (
     "sealed/model.json",
     "sealed/prediction.json",
 )
+CHECKED = DATA / "qualified"
+REPLAY = {
+    "example-hashes.json": "38f648e7666873eb53fb4817c323d6d74a905d25077e99bb3f4465cfe14870cc",
+    "result.json": "916dd9fcb72dcb2a0d260bf5ee947e73871e676e473144ca1368fc89d88ab507",
+    "sealed/model.json": "fd0ed8bd1e56d93a5390773f5de6f85767ccd905e3172ff2c76b844dfd6d54b5",
+    "sealed/prediction.json": "2acc6fe38eea4d4a123af75b53f647b8ef12a1e207fb9d847bda78e1682cc5c2",
+}
+
+
+def original_reader():
+    reader = traceable()
+    saved = FOLDER.parents[1] / "benchmark/rehearsal/original"
+    for name in ("trace.py", "model.py"):
+        reader[name] = digest((saved / (name + ".txt")).read_bytes())
+    return reader
+
+
+def check_revision(base):
+    """Preserve the original public record and verify the current reader separately."""
+    require(
+        set(REPLAY) == set(EXAMPLE)
+        and all(digest((CHECKED / k).read_bytes()) == v for k, v in REPLAY.items()),
+        "updated fixture identity",
+    )
+    new = {n: read(CHECKED / n) for n in EXAMPLE}
+    old = {n: read(base / n) for n in EXAMPLE}
+    records = new["result.json"]
+    forecast = new["sealed/prediction.json"]
+    require(
+        new["sealed/model.json"]["reader"] == traceable()
+        and records["published_sha256"]
+        == new["example-hashes.json"]["frozen"]
+        == REPLAY["sealed/prediction.json"]
+        and records["model_sha256"]
+        == forecast["model_sha256"]
+        == REPLAY["sealed/model.json"],
+        "current model or prediction",
+    )
+    for records in (old, new):
+        del records["sealed/model.json"]["reader"]
+        del records["sealed/prediction.json"]["model_sha256"]
+        del records["example-hashes.json"]["frozen"]
+        for field in ("model_sha256", "published_sha256"):
+            del records["result.json"][field]
+        for row in records["result.json"]["records"]:
+            # The raw header and setup commit to the changed prediction.
+            del row["raw"]
+            del row["setup"]
+    require(old == new, "fixture decisions or uncertainty changed")
 
 
 def verify(example=None, *, raw=False, fetch=False):
@@ -64,7 +113,7 @@ def verify(example=None, *, raw=False, fetch=False):
     scores = read(base / "result.json")
     pins = read(base / "example-hashes.json")
     require(
-        m["reader"] == traceable()
+        m["reader"] == original_reader()
         and scores["evidence"] == p["evidence"] == m["evidence"] == "fixture"
         and pins["frozen"]
         == digest((base / "sealed/prediction.json").read_bytes())
@@ -83,15 +132,20 @@ def verify(example=None, *, raw=False, fetch=False):
         is False,
         "wrong fixture identities",
     )
+    check_revision(base)
     if example:
         require(
-            all((base / n).read_bytes() == (example / n).read_bytes() for n in EXAMPLE),
+            all(
+                (CHECKED / n).read_bytes() == (example / n).read_bytes()
+                for n in EXAMPLE
+            ),
             "different host result",
         )
     print(
         "Two practice RTL checks, 30 fixture intervals, 2 + 3 fixture decisions. Zero measurements."
     )
-    print("Software forecast", pins["frozen"])
+    print("Original software forecast", pins["frozen"])
+    print("Stricter waveform reader", REPLAY["sealed/prediction.json"])
 
 
 if __name__ == "__main__":

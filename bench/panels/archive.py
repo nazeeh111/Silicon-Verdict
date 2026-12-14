@@ -102,12 +102,22 @@ def collect(rig, lock, procedure, pin, root):
                     "firmware and replay disagree",
                 )
             count += 1
-        push(complete=count)
-    return replay(lock, procedure, pin, root, tail)
+        # Check the whole recording before writing the successful footer.
+        # No adapter-specific log, stale waveform or changed plan may be
+        # accompanied by our completion record.
+        footer = line({"complete": count, "previous": tail})
+        result = _read(lock, procedure, pin, root, digest(footer), footer)
+        stream.write(footer)
+        stream.flush()
+    return result
 
 
 def replay(lock, procedure, pin, root, end=None):
     """Recompute events, verify the chain, raw traces and optional public final hash."""
+    return _read(lock, procedure, pin, root, end, None)
+
+
+def _read(lock, procedure, pin, root, end, pending):
     f = plan.resolve(lock, procedure, pin)
     header = plan.metadata(f, pin)
     require(root.is_dir() and not root.is_symlink(), "archive directory")
@@ -128,9 +138,9 @@ def replay(lock, procedure, pin, root, end=None):
         require(stream.readline() == line(header), "wrong recording identity")
         tail = digest(line(header))
 
-        def pull(keys):
+        def pull(keys, proposed=None):
             nonlocal tail
-            raw = stream.readline()
+            raw = stream.readline() if proposed is None else proposed
             require(raw, "unfinished recording")
             obj = loads(raw)
             names(obj, keys + " previous")
@@ -184,7 +194,7 @@ def replay(lock, procedure, pin, root, end=None):
                 }
             )
         require(
-            dumps(pull("complete")) == dumps({"complete": len(events)})
+            dumps(pull("complete", pending)) == dumps({"complete": len(events)})
             and not stream.read(1),
             "invalid run footer",
         )

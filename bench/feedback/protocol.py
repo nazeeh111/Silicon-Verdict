@@ -75,7 +75,8 @@ def validate_conditions(f, arm_count):
     levels=f["sweep_ps"]
     require(type(levels) is list and 2<=len(levels)<=10000 and
             all(type(v) is int and v>0 for v in levels+[f["guard_ps"],c["reference_ps"]])
-            and levels==sorted(set(levels)) and f["guard_ps"]>max(levels)
+            and levels==sorted(set(levels))
+            and f["guard_ps"]-c["tolerance_ps"]>max(levels)+c["tolerance_ps"]
             and min(levels+[c["reference_ps"]])-c["tolerance_ps"]>=c["min_period_ps"],
             "unsupported grid")
     require(type(f["seed"]) is int and 0<=f["seed"]<2**64 and type(f["repeats"]) is int

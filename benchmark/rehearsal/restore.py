@@ -10,7 +10,9 @@ from tempfile import TemporaryDirectory
 
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parents[1]
-HISTORICAL = {"NOTICE": "NOTICE", "bench/reduce.py": "reduce.py.txt"}
+HISTORICAL = {"NOTICE": "NOTICE", "bench/reduce.py": "reduce.py.txt",
+              "bench/protocol.md": "protocol.md.txt", "bench/model.py": "model.py.txt",
+              "bench/trace.py": "trace.py.txt"}
 COMMITMENT = "3d8b50753396a14f008371e5872e4cea0702ed1e9ee02453b70a631df6e668fc"
 VEHICLE = "14e7d06deda424f117a262f2c273a2af791eab023b7d1010928d7bea976bf0fb"
 

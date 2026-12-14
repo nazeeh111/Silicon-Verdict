@@ -165,6 +165,7 @@ def check_setup(s, p, frozen, plan_sha, prediction_sha):
     require(c["max_sample_ps"] * 2 < min(c["min_high_ps"], c["min_low_ps"])
             and c["min_period_ps"] >= c["min_high_ps"] + c["min_low_ps"]
             and min(p["sweep_ps"]) - c["tolerance_ps"] >= c["min_period_ps"]
+            and p["guard_ps"] - c["tolerance_ps"] > max(p["sweep_ps"]) + c["tolerance_ps"]
             and c["max_sample_ps"] + c["u_ps"] <= c["tolerance_ps"],
             "insufficient sampling or timing headroom")
     require(c["u_mv"] <= p["tolerance_mv"] and c["u_c"] <= p["tolerance_c"],

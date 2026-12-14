@@ -61,6 +61,8 @@ def inputs():
     )
     for name, expected in roster["inputs"].items():
         source = BASE / "original/NOTICE" if name == "NOTICE" else ROOT / name
+        if name in {"bench/model.py", "bench/trace.py", "bench/protocol.md"}:
+            source = ROOT / "benchmark/rehearsal/original" / (Path(name).name + ".txt")
         data = source.read_bytes()
         require(digest(data) == expected, "different calibration source " + name)
         yield name, data

@@ -29,6 +29,24 @@ def _integral(rows, first_edge, spec):
     return area / 1e9  # ps · mV · µA -> pJ
 
 
+def _plateau(rows, start, stop, high, c):
+    """Require one uninterrupted, uncertainty-qualified plateau per logic level."""
+    dv = c["u_clock_mv"]
+    bound = c["high_min_mv"] + dv if high else c["low_max_mv"] - dv
+    first = last = None
+    for index in range(start, stop):
+        v = rows[index][1]
+        if (v >= bound if high else v <= bound):
+            if first is None:
+                first = index
+            elif index != last + 1:
+                raise ValueError("interrupted clock plateau")
+            last = index
+    limit = c["min_high_ps" if high else "min_low_ps"]
+    require(first is not None and rows[last][0] - rows[first][0] - c["u_ps"] >= limit,
+            "runt pulse or incomplete guard")
+
+
 def pair(path, calibration, requested_ps=None, energy_plan=None):
     """requested_ps=None denotes an independent calibration reference."""
     c = calibration
@@ -57,7 +75,10 @@ def pair(path, calibration, requested_ps=None, energy_plan=None):
         if i:
             require(0 < t - rows[i - 1][0] <= c["max_sample_ps"], "clock sample spacing")
         if abs(y - threshold) <= dv:
-            continue  # uncertainty band cannot locate an edge
+            # Two consecutive uncertain samples can conceal a reversal even
+            # when their bounding samples are on opposite sides.
+            require(i == last + 1, "ambiguous threshold excursion")
+            continue
         next_high = y > threshold
         if next_high != high:
             crosses.append((rows[last][0], t, i))
@@ -67,13 +88,11 @@ def pair(path, calibration, requested_ps=None, energy_plan=None):
     require(len(crosses) == 4, "expected exactly two clock pulses")
     a, b, d, e = crosses
     u = c["u_ps"]
-    if requested_ps is not None:
-        require(min(b[0] - a[1], e[0] - d[1]) - u >= c["min_high_ps"] and
-                min(a[0] - rows[0][0], d[0] - b[1], rows[-1][0] - e[1]) - u >=
-                c["min_low_ps"], "runt pulse or incomplete guard")
-    for lo, hi in ((a, b), (d, e)):
-        require(max(r[1] for r in rows[lo[2]:hi[2]]) >= c["high_min_mv"] + dv, "insufficient high")
-    require(min(r[1] for r in rows[b[2]:d[2]]) <= c["low_max_mv"] - dv, "insufficient low")
+    # A single full-swing sample does not establish the high or low time.
+    # Check the independent reference as well as requests and guards.
+    cuts = [0, a[2], b[2], d[2], e[2], len(rows)]
+    for j, (start, stop) in enumerate(zip(cuts, cuts[1:])):
+        _plateau(rows, start, stop, j % 2 == 1, c)
 
     lower = d[0] - a[1] - u
     upper = d[1] - a[0] + u

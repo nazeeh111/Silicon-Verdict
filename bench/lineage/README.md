@@ -44,6 +44,12 @@ For the source records, add `--fetch` to the first two commands and the device c
 
 The artificial training cohort includes three present devices contributing 12, 12 and 6 intervals and one absent device. An absent test device and a missing bracket leave two complete subtraction decisions and three weighted-sum decisions. The fixture intentionally favors different policies. Its periods, features and control eligibility are invented to test the analysis. They have no relation to the actual timing entries above.
 
+### What changed in the clock reader
+
+The [original software run](implementation/fixture/lineage-demo/) is frozen. It predates the checks for ambiguous threshold reversals, uninterrupted logic plateaus and guards with strictly separated tolerance intervals. The two old practice builds use the [original reader files](../../benchmark/rehearsal/original/) for byte-level reproducibility. Do not use those historical readers to qualify new recordings.
+
+The [updated exercise](implementation/fixture/qualified/) repeats the same artificial inputs. The audit pins both versions and compares all fitted values, uncertainty intervals, choices and outcome fields. The changed reader hashes propagate through the model, prediction, setup and raw journal. The two complete subtraction and three complete weighted-sum decisions are unchanged. The current command above compares a new replay with this second version.
+
 ## Record a future study
 
 Start with two accepted, externally verified projects. Use [the competition procedure](../../benchmark/bench-guide.md) and [measurement contract](../protocol.md). Keep device identity and evidence review separate from this offline calculation. Place no identifying material in a public submission.
