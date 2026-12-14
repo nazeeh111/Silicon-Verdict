@@ -39,8 +39,7 @@ def verify_sources():
 
 def materialize(dest):
     project=dest/"chip"
-    subprocess.run([sys.executable,"benchmark/vehicle.py","build","--roster",BASE/"roster",
-        "--commitment",COMMITMENT,"--beacon","31".zfill(64),"--out",project],
+    subprocess.run([sys.executable,"benchmark/rehearsal/restore.py",project],
         cwd=ROOT,check=True,timeout=300)
     require(digest((project/"vehicle.json").read_bytes())==VEHICLE,"cannot regenerate vehicle")
     subprocess.run([sys.executable,"chip_score.py","self-test"],cwd=project,
@@ -51,6 +50,13 @@ def materialize(dest):
 def inspect(fetch,name="physical"):
     v=verify_sources()
     pin=json.loads((BASE/(name+".json")).read_bytes())
+    return inspect_vehicle(pin,v,VEHICLE,".github/workflows/round-chip.yml",fetch)
+
+
+def inspect_vehicle(pin,v,vehicle_hash,workflow,fetch):
+    """Bind both the complete tool ZIP and the retained report tree before use."""
+    require(v["role"]=="practice" and v["approved_for_submission"] is False
+            and v["physical"] is False and len(v["chosen"])==2, "unrecognized practice chip")
     files=tree(pin["evidence"],fetch)
     package=tree(pin["kit_tree"],fetch)
     meta=files["manifest.json"]
@@ -58,7 +64,7 @@ def inspect(fetch,name="physical"):
     info=json.loads(meta)
     require(info["conclusion"]=="success" and info["html_url"]==REPOSITORY+"/actions/runs/"+pin["run"]
             and info["head_sha"]==pin["revision"] and
-            info["path"]==".github/workflows/round-chip.yml","unexpected source")
+            info["path"]==workflow,"unexpected source")
     for name,h in info["files"].items():
         require(digest(files[name])==h,"altered report "+name)
     raw=package["tt_submission.zip"]
@@ -73,9 +79,9 @@ def inspect(fetch,name="physical"):
             require(kit["tt_"+name]==files[name],"output mismatch "+name)
     result=check(info,files)
     result.update(schema="sv-practice-layout-1",evidence="asic_implementation",
-                  vehicle_sha256=VEHICLE,kit_sha256=digest(raw),roster_sha256=COMMITMENT,
+                  vehicle_sha256=vehicle_hash,kit_sha256=digest(raw),roster_sha256=v["roster_sha256"],
                   role="practice",physical=False,submission_allowed=False,gate_checks=15180,
-                  synthesis="AREA 0",tasks=["sub","fir57"],tiles="1x2")
+                  synthesis="AREA 0",tasks=[row["task"] for row in v["chosen"]],tiles="1x2")
     return result,files,raw
 
 
@@ -95,18 +101,23 @@ def compare_runs(fetch):
 def regenerate(sta,fetch):
     verify()
     info,files,_=inspect(fetch)
+    analyze_vehicle(sta,info,files,PAIR,WORK,"contest",materialize,PUBLIC)
+
+
+def analyze_vehicle(sta,info,files,coefficients,work,label,create,public):
+    """Use the same capture, controls, transition proof and PDK for either practice vehicle."""
     text=files["submission/"+TOP+".v"].decode()
     sdc=files["final/sdc/"+TOP+".sdc"]
     spef=files["submission/"+TOP+".nom.spef"]
     require(b"-period 20.0000" in sdc and b"set_clock_uncertainty 0.2500" in sdc,"changed clock")
     lib=CMOS/"lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib"
-    info["transition"],groups=prove(WORK/"proof",text,lib,False,False,coefficients=PAIR)
+    info["transition"],groups=prove(work/"proof",text,lib,False,False,coefficients=coefficients)
     require(info["transition"]["registers"]==392,"all 392 registers required")
-    info["timing"]={c:timing(sta,"contest",c,text,spef,sdc,groups) for c in LIB}
+    info["timing"]={c:timing(sta,label,c,text,spef,sdc,groups) for c in LIB}
     info["sdc_sha256"]=digest(sdc)
     info["netlist_sha256"]=digest(text.encode())
-    with TemporaryDirectory(dir=WORK,ignore_cleanup_errors=True) as tmp:
-        chip=materialize(Path(tmp))
+    with TemporaryDirectory(dir=work,ignore_cleanup_errors=True) as tmp:
+        chip=create(Path(tmp))
         full=chip/"gate_with_cells.v"
         with full.open("wb") as gate:
             for filename in ("sg13cmos5l_udp.v","sg13cmos5l_stdcell.v"):
@@ -116,12 +127,12 @@ def regenerate(sta,fetch):
                                        cwd=chip,timeout=360,text=True)
         require("272 firmware trials and 14688 byte reads" in result,"incomplete gate firmware replay")
         info["firmware_model_reads"]=14688
-    file=WORK/"reports/implementation.json"
+    file=work/"reports/implementation.json"
     file.parent.mkdir(exist_ok=True)
     file.write_bytes(formatted(info))
     print(file.name,digest(file.read_bytes()))
-    if PUBLIC.exists():
-        require(PUBLIC.read_bytes()==file.read_bytes(),"record drift")
+    if public.exists():
+        require(public.read_bytes()==file.read_bytes(),"record drift")
 
 
 def check_record():

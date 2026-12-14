@@ -4,6 +4,8 @@ These two project-authored graphs exercise a different function pair. They are n
 
 The two-tile experiment fixes unsigned-byte subtraction and `(5A + 7B) mod 256`. Each has Direct, a conventional implementation chosen from three disclosed FPGA estimates, and a graph. Each design is instantiated twice. The graph for subtraction computes XOR minus twice the borrow mask. The second adds A − B to 4A + 8B. Use AREA 0 on the same IHP SG13CMOS5L target as the earlier study. Keep any placement, timing, test or verification failures. Do not rank the illustrative forecasts.
 
+The [historical input adapter](restore.py) checks the complete original roster, uses the archived [notice](original/NOTICE) and [period reducer](original/reduce.py.txt) and verifies every emitted file. The two files changed in the main checkout after the practice build. Do not use the historical reducer to score measurements. The [current reducer](../../bench/reduce.py) checks contradictions across mixed repeats. See the [two-vehicle test](../../bench/lineage/) for a later software rehearsal.
+
 Regenerate the [locked vehicle](vehicle.json) in a clean checkout. Check the wrapper, generated arithmetic, host, and actual firmware pin sequence before layout.
 
 ```sh
