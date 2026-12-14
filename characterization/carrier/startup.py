@@ -5,7 +5,7 @@ import subprocess
 from characterization.transient import simulator as sim
 from manufacturing.records import digest, formatted, require
 
-from . import matrix
+from . import console, matrix
 
 SPEC = matrix.SPEC.with_name("startup.md")
 PIN = "dff61be7261daa0c1a89484059d5473f4e3d0abd0ae376817091a082abc3f8dc"
@@ -63,13 +63,11 @@ def checked(info):
 
 def simulate(name, deck, cols):
     active = change(name, deck)
-    launched = {**matrix.metadata(deck), "start": PIN}
+    launched = {**matrix.metadata(deck), "start": PIN, "console": console.policy()}
     print("Direct gmin start", PIN, digest(active.encode()), flush=True)
     log = sim.BASE / "jobs" / name / "log"
     try:
-        values, result = sim.simulate(
-            name, active, cols, timeout=matrix.LIMIT, io_models=True
-        )
+        values, result = console.simulate(name, active, cols, timeout=matrix.LIMIT)
         text = log.read_text()
         summary = checked({**matrix.progress(text), "sequence": messages(text)})
     except (ValueError, subprocess.TimeoutExpired) as err:
@@ -100,8 +98,15 @@ def simulate(name, deck, cols):
 
 def replay(name, deck, case):
     require(case["matrix"].get("start") == PIN, "initialization missing")
+    require(case["matrix"].get("console") == console.policy(), "unwrapped log")
+    text = console.replay(case)
+    require(
+        case["matrix_log"] == {**matrix.progress(text), "sequence": messages(text)},
+        "log mismatch",
+    )
     checked(case["matrix_log"])
     control = dict(case["matrix"])
     del control["start"]
+    del control["console"]
     matrix.replay(name, deck, {**case, "matrix": control})
     return change(name, deck)

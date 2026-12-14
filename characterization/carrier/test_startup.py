@@ -40,3 +40,42 @@ class Startup(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "diagnostic"):
             simulator.startup(text)
+
+    def test_wrapped_identity(self):
+        from asic.accumulator.study import pack
+        from characterization.transient import cone
+
+        from . import console, joint
+
+        name = "joint-tt-slice-probe"
+        circuit = joint.circuit(cone.evidence.record("two", False), "slice")
+        body, cols, meta = joint.configure(circuit, "tt", "slice", "probe")
+        deck = joint.restrict_recording(body, cols, meta)
+        tags = [matrix.SELECTED, g.START, g.SUCCESS, *g.TAIL]
+
+        def case(events):
+            text = "\n".join(events).replace(g.TAIL[1], "No. of Data Rows : 128")
+            return {
+                "matrix": {
+                    **matrix.metadata(deck),
+                    "start": g.PIN,
+                    "console": console.policy(),
+                },
+                "matrix_log": {**matrix.progress(text), "sequence": g.messages(text)},
+                "console_log": pack(text),
+                "rows": 128,
+            }
+
+        s = case(tags)
+        self.assertEqual(g.replay(name, deck, s), g.change(name, deck))
+        delayed = case([g.START, g.SUCCESS, matrix.SELECTED, *g.TAIL])
+        with self.assertRaisesRegex(ValueError, "unverified solver startup"):
+            g.replay(name, deck, delayed)
+        for bad in [
+            {**s, "rows": 129},
+            {**s, "console_log": delayed["console_log"]},
+            {**s, "matrix": {**s["matrix"], "console": {}}},
+            case(tags + ["Warning: unsupported command"]),
+        ]:
+            with self.assertRaises(ValueError):
+                g.replay(name, deck, bad)

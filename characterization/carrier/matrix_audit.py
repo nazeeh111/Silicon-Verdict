@@ -5,7 +5,7 @@ from itertools import product
 
 from manufacturing.records import formatted, require
 
-from . import audit, joint, matrix, recording, startup
+from . import audit, console, joint, matrix, recording, startup
 from . import composite as c
 
 PINS = {}
@@ -153,6 +153,7 @@ def verify(raw=False, fetch=False):
         "schema": "sv-direct-gmin-control-1",
         "matrix": matrix.PLAN,
         "start": startup.PIN,
+        "console": console.policy(),
         "physical": False,
         "approved": False,
         "evidence": joint.LABEL,

@@ -1,0 +1,7 @@
+# Preserve the order of solver messages
+
+The unmodified [direct initialization protocol](startup.md) rejected the first [typical 36-register probe](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49395563046). Its archived startup record lists dynamic gmin start and completion before the KLU announcement. A completed trace marker does not satisfy our criterion. Keep this record and the initial guard outside the numerical comparison.
+
+The simulator prints [the KLU selection](https://github.com/danchitnis/ngspice-sf-mirror/blob/ebdaf58ec76a06ffaac7e0f138360dd1cf5ee4b6/src/spicelib/analysis/cktsetup.c#L155) to standard output and sends [initialization diagnostics](https://github.com/danchitnis/ngspice-sf-mirror/blob/ebdaf58ec76a06ffaac7e0f138360dd1cf5ee4b6/src/spicelib/analysis/cktop.c#L173) through a separate reporting function. Buffered output to a pipe is a plausible confound. Use GNU `stdbuf -oL -e0` on the same binary, before joining both streams on one pipe. Preserve the normalized transcript in the raw artifact. Check its digest, command, convergence and order again at replay. Keep all warnings and the original strict acceptance test. Never sort messages.
+
+Repeat the two smaller typical cases first. If they pass, run the remaining 16 assignments with the identical wrapper, circuits, precision, stimulus, selection and [cross-solver controls](matrix.md). Do not pool the unwrapped cases with this experiment. All outcomes here are simulations.

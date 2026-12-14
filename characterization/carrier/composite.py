@@ -263,7 +263,7 @@ def layout(
     )
     report = json.loads(store.read_bytes())
     if gmin:
-        from . import matrix, recording, startup
+        from . import console, matrix, recording, startup
 
         opt = report["initialization"]
         require(
@@ -274,6 +274,7 @@ def layout(
                 "message": matrix.SELECTED,
                 "limit_seconds": matrix.LIMIT,
                 "start": startup.PIN,
+                "console": console.policy(),
             },
             "missing solver receipt",
         )
