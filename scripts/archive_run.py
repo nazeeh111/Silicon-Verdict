@@ -158,17 +158,26 @@ def adaptive_inventory(summary):
     methods = {"direct", "binary", "signed", "skew", "shared", "joint"}
     doc = json.loads(summary)
     groups = doc["groups"]
-    if (doc["schema"] != "mirror-adaptive-1" or doc["evidence"] != "asic_model"
+    if (doc["schema"] != "mirror-adaptive-2" or doc["evidence"] != "asic_model"
             or doc["device_tested"] is not False or doc["manufacture"] is not False or len(groups) != 51):
         raise ValueError("wrong adaptive endpoint")
     want = {"audit/adaptive.json"}
     for task, trial in groups.items():
         requested = trial["executed"]
+        rejected = trial["unavailable"]
         if (not re.fullmatch(r"k[0-3][0-9]x[0-3][0-9]", task) or not requested
                 or len(set(requested)) != len(requested) or not set(requested) <= methods
-                or set(requested) != set(trial["observed_fs"]) or set(requested) != set(trial["checks"])
-                or set(requested) != set(trial["baseline"]["completed"] + trial["learned"]["completed"])):
+                or set(requested) != set(trial["checks"])
+                or {m for m in requested if trial["checks"][m]["eligible"] is True} != set(trial["observed_fs"])):
             raise ValueError("unplanned adaptive route")
+        if rejected is None:
+            if (set(requested) != set(trial["observed_fs"]) or
+                    set(requested) != set(trial["baseline"]["completed"] + trial["learned"]["completed"])):
+                raise ValueError("mismatched decisions")
+        elif (trial["baseline"] is not None or trial["learned"] is not None
+              or requested[-1] != rejected or trial["checks"][rejected]["eligible"] is not False
+              or set(requested[:-1]) != set(trial["observed_fs"])):
+            raise ValueError("inconsistent rejection")
         want.update(f"audit/{task}_{m}.json" for m in requested)
     return want
 

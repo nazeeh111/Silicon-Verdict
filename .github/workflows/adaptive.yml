@@ -24,6 +24,7 @@ jobs:
         run: |
           python3 benchmark/mirror/test_budget.py -v
           python3 benchmark/mirror/test_adaptive.py -v
+          python3 benchmark/mirror/test_resume.py -v
           python3 benchmark/mirror/checker.py --through left
           python3 benchmark/mirror/analysis_lock.py
           python3 benchmark/portability/flow.py libraries
@@ -38,7 +39,7 @@ jobs:
           if [ "$REPEAT" = true ]; then extra+=(--repeat); fi
           docker run --rm --network none -u "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
             -v "$PWD:/project:ro" -v "$PWD/build/mirror:/project/build/mirror:rw" -w /project \
-            --entrypoint /bin/sh "$image" -c 'exec python3 -u benchmark/mirror/adaptive.py "$@"' run "${extra[@]}"
+            --entrypoint /bin/sh "$image" -c 'exec python3 -u benchmark/mirror/resume.py "$@"' run "${extra[@]}"
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: always()
