@@ -6,7 +6,13 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
+      corner:
+        description: Transistor capture sweep view
+        type: choice
+        options: [tt, ff, ss]
+        required: false
+        default: tt
 permissions:
   contents: read
 jobs:
@@ -243,6 +249,11 @@ jobs:
       - name: Run three transistor corners and load, tolerance, clock and monitor controls
         if: inputs.stage == 'transient-panel'
         run: python3 -u -m characterization.transient.cone panel --fetch
+      - name: Bracket second-edge failure in the 36-register circuit including controls
+        if: inputs.stage == 'transient-sweep'
+        env:
+          LIBRARY_CORNER: ${{ inputs.corner }}
+        run: python3 -u -m characterization.transient.capture "$LIBRARY_CORNER" --fetch
       - name: Cache only the public CC BY 4.0 V1 oscillator measurements
         if: startsWith(inputs.stage, 'process-')
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
