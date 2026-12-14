@@ -46,3 +46,5 @@ python3 fpga/product_read.py --host darwin-arm64 --replay build/product-capture.
 ```
 
 For a timing experiment on actual chip hardware, [firmware/mask.py](../firmware/mask.py) requires a separately qualified adapter. It records two independent reads of every preload and output, checks one, two and three slow edges from separate resets, primes a new trial, requests exactly one pair and keeps the unexamined trace. A control mismatch or inconsistent read blocks comparison. The routine never authorizes a test or certifies the waveform.
+
+[Check all 548 routed multiplier tests](catalog/) in the two packed images and the source simulation. The replay includes both launch and capture states at three serial input periods.

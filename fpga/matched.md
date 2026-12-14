@@ -43,3 +43,5 @@ python3 fpga/matched_audit.py --host linux-x64 --panel base --replay build/board
 ```
 
 A replay verifies a declaration and its arithmetic. It cannot authenticate the source of the bytes. Include an independent build log, board identification, actual oscillator observation, photograph or instrument trace and any failed attempts in a replication. The ASIC [stopped-clock procedure](../firmware/matched.py) requires a separate fixture and two stable reads.
+
+[Run the full routed-test menu](catalog/) to inspect both serial replies at three rates on each packed image. These additional tests include every command selected for the two DSP layouts.
