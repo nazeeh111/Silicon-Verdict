@@ -8,12 +8,14 @@ from manufacturing.records import digest, require
 from . import integrity, sampling, views, wide
 
 PINS = {
+    "ss-capture": "fba68aa72b3c7c45959742aa98fdb9e73089cad44a0706d5b7ae692865892a9d",
     "ff-capture": "0b0f3dba19f59c9153a5d69a839257d5d36ce4b77ba4f456255575a451c505b5",
     "ff": "bb2d72a507b74f6de0e7b2eef77574e58ac8d8a00407f453263e8603e847f25d",
     "tt": "3b66e608059aa5365a4f448a549874a5de02545d2bdde07caf21210c611b02ad",
     "ss": "c966e6041394aeea89eabf6116983c8a2207f27ae0216b8fc849def8990b46df",
 }
 DISPLAY = {
+    "ss-capture": "aa2577456d0b66d89d30eb0674dd7a3ce63bf398b44ca90022f48bbf191ed662",
     "ff-capture": "d770a02a80f0dc1f53504c5a678c680dafa6bc4e936f3386181d13f42eec7b54",
     "ff": "db31feb5c8608b36d490d7f79de2e464ecaff4549d7429992c2af041a12a8a7b",
     "tt": "6441eda9eac4aca9722fa6597143d1fb04bde5eb21efa0807cf7bb7ea2f599f5",
@@ -34,8 +36,7 @@ def audit(raw=False, fetch=False):
             "view key",
         )
         require(
-            digest((integrity.HOME / folder / (stage + ".json")).read_bytes())
-            == pin
+            digest((integrity.HOME / folder / (stage + ".json")).read_bytes()) == pin
             and digest(views.filename(view, patient).read_bytes()) == DISPLAY[folder],
             "view binding",
         )
