@@ -19,20 +19,28 @@ TARGET=[81,89,97,105]
 MONITOR=[120,121,122,123]
 FIRST=14500
 WIDE=6000
+PATIENT=30000
 LANES=[10,13,11,12]
 
 
+def preparation(launch):
+    require(launch in (FIRST,FIRST+4500,PATIENT),"unknown preparation")
+    if launch==PATIENT:
+        return [1500,11000,20500],[3000,12500,22000]
+    return [1500,5500,9250],[3000,7000,11000]
+
+
 def table(clock=50,period=WIDE,monitor=False,launch=FIRST):
-    require(launch in (FIRST,FIRST+4500),"unknown preparation")
+    pre,(load,clear,command)=preparation(launch)
     require(clock in (50,250) and type(period) is int and 450<=period<=WIDE,
             "pulse settings")
     # Each PWL edge is specified by its midpoint in ps.
-    pulses=[(1500,1000),(5500,1000),(9250,1000),(launch,min(1000,period/2)),
+    pulses=[(t,1000) for t in pre]+[(launch,min(1000,period/2)),
             (launch+period,min(1000,period/2))]
     if monitor:
         pulses.append((launch+period*2,1000))
-    ctrl=[(0,0),(3000,31),(7000,48),(11000,47)]
-    operand=[(0,0),(3000,2),(7000,205)]
+    ctrl=[(0,0),(load,31),(clear,48),(command,47)]
+    operand=[(0,0),(load,2),(clear,205)]
     io={"ena":[(0,1)],"rst_n":[(0,0),(3000,1)],
         "clk":[(0,0)]+[e for start,length in pulses for e in ((start,1),(start+length,0))]}
     for kind,vals in [("ui_in",operand),("uio_in",ctrl)]:
@@ -126,7 +134,7 @@ def result(data,columns,info):
     positions={k:i+1 for i,k in enumerate(columns)}
     require(data[0][0]==0 and abs(data[-1][0]*1e12-end)<.1,"incomplete transient")
     input_edges=edges(data,positions["clk"],v,True,0,end)
-    when=[1500,5500,9250,launch,launch+period]+([launch+2*period] if monitor else [])
+    when=preparation(launch)[0]+[launch,launch+period]+([launch+2*period] if monitor else [])
     require(len(input_edges)==len(when) and all(abs(a-b)<.1 for a,b in zip(input_edges,when)),
             "wrong clock stimulus")
     points=[(launch-400,0),(launch+period-400,1),(launch+period+2900,2)]

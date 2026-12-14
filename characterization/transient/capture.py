@@ -57,6 +57,7 @@ def sample(data,columns,meta):
     v=float(s.VIEWS[meta["corner"]][0])
     require(data[0][0]==0 and abs(data[-1][0]*1e12-end)<.1,"incomplete analysis")
     p=meta["period_ps"]
+    launch=meta.get("first_ps",c.FIRST)
     clocks={}
     def pairs(key):
         up=c.edges(data,pos[key],v,True,0,end)
@@ -67,7 +68,7 @@ def sample(data,columns,meta):
                          ordered=ok)
         return up,down,ok
 
-    periods=[1500,5500,9250,c.FIRST,c.FIRST+p]
+    periods=c.preparation(launch)[0]+[launch,launch+p]
     rise,fall,ok=pairs("clk")
     widths=[1000,1000,1000,min(1000,p/2),min(1000,p/2)]
     top_ok=ok and all(abs(x-y)<.1 and abs(z-y-w)<.1
@@ -80,9 +81,9 @@ def sample(data,columns,meta):
         key=str(bit)
         q=pos[key+"_Q"]
         local,_,ordered=pairs(key+"_CLK")
-        before=c.level(data,q,v,c.FIRST-400)
+        before=c.level(data,q,v,launch-400)
         first=c.level(data,q,v,local[4]-100) if ordered and local[4]>100 else None
-        a,b=[c.level(data,q,v,c.FIRST+p+d) for d in (2700,3300)]
+        a,b=[c.level(data,q,v,launch+p+d) for d in (2700,3300)]
         states[key]=[before,first,a,b]
         if before!=expected(bit,0) or first!=expected(bit,1):
             bad_first.append(bit)
@@ -104,8 +105,8 @@ def sample(data,columns,meta):
         observed[str(lane)]=dict(target=high,low=low,both=high==low=="good")
     return dict(qualified=valid,clock=clocks,top_ok=top_ok,malformed=malformed,
                 control_errors=bad_controls,initial_errors=bad_first,states=states,
-                observed=observed,rail_aj=c.charge(data,pos["current"],v,c.FIRST-500,end-200),
-                window_ps=[c.FIRST-500,end-200])
+                observed=observed,rail_aj=c.charge(data,pos["current"],v,launch-500,end-200),
+                window_ps=[launch-500,end-200])
 
 
 def lane_result(wave,lane):
@@ -202,7 +203,7 @@ def experiment(corner,acquire):
                 for p,r in rows.items()},verdict=conclude(data["base"],data["fine"]))
 
 
-def run(corner,fetch,jobs):
+def run(corner,fetch,jobs,patient=False):
     c.verify(fetch)
     original=c.evidence.record("two",fetch)
     design=Circuit(original,ALL)
@@ -216,7 +217,8 @@ def run(corner,fetch,jobs):
     def one(q,p):
         start=time.monotonic()
         key=tag(q,p)
-        deck,columns,meta=c.configuration(design,corner,q,clock=250,period=p)
+        deck,columns,meta=c.configuration(design,corner,q,clock=250,period=p,
+                                               launch=c.PATIENT if patient else c.FIRST)
         trace,raw=s.simulate(corner+"-"+key,deck,columns,timeout=2400)
         fp=corner+"-"+key+".json"
         blob=formatted(dict(raw,network=meta,physical=False,evidence="reduced_circuit_simulation"))
@@ -240,6 +242,8 @@ def run(corner,fetch,jobs):
     report=dict(schema="sv5-transistor-boundary-1",prior=digest(PLAN.read_bytes()),
                 corner=corner,physical=False,approved=False,evidence="reduced_circuit_simulation",
                 tools=tools,traces=records,**result)
+    if patient:
+        report["preparation"]=digest((c.HOME/"preflight.md").read_bytes())
     (s.OUT/(corner+"-boundaries.json")).write_bytes(formatted(report))
 
 
@@ -248,5 +252,6 @@ if __name__=="__main__":
     p.add_argument("corner",choices=BASE)
     p.add_argument("--fetch",action="store_true")
     p.add_argument("--jobs",type=int,default=3,choices=range(1,5))
+    p.add_argument("--patient", action="store_true")
     opt=p.parse_args()
-    run(opt.corner,opt.fetch,opt.jobs)
+    run(opt.corner,opt.fetch,opt.jobs,opt.patient)

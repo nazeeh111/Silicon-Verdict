@@ -25,7 +25,7 @@ def sample(trace,columns,meta):
 
 def one(params,panel,counter,delay,tool):
     corner,q,cut,clock,tag,monitor=params
-    name=("extended-" if delay else "original-")+tag
+    name=("patient-" if delay>4500 else "extended-" if delay else "original-")+tag
     start=time.monotonic()
     circuit=counter if monitor else panel
     deck,cols,meta=c.configuration(circuit,corner,q,cut,clock,monitor=monitor,
@@ -41,21 +41,24 @@ def one(params,panel,counter,delay,tool):
     return name,dict(observed,raw_sha256=digest(formatted(blob)))
 
 
-def run(corner,fetch):
+def run(corner,fetch,patient=False):
     c.verify(fetch)
     tools=s.tools()
     source=c.evidence.record("two",fetch)
     require(source[0]["netlist"]==c.replay.frozen()["two"]["net"],"changed source")
     panel,monitor=(c.Circuit(source,b) for b in (c.TARGET,c.MONITOR))
     s.OUT.mkdir(parents=True,exist_ok=True)
-    items=[(p,d) for d in (0,4500) for p in c.schedule() if p[0]==corner]
+    shifts=[c.PATIENT-c.FIRST] if patient else [0,4500]
+    items=[(p,d) for d in shifts for p in c.schedule() if p[0]==corner]
     # Report unresolved preflights explicitly. Solver or transfer failures
     # still abort the execution and cannot become a scored record.
     with ThreadPoolExecutor(max_workers=3) as workers:
         results=dict(workers.map(lambda v:one(v[0],panel,monitor,v[1],tools),items))
-    require(len(results)==14,"incomplete condition table")
+    require(len(results)==7*len(shifts),"incomplete condition table")
     study=dict(conditions=results,protocol=digest((c.HOME/"settling.md").read_bytes()),
                device_tested=False,approved=False,corner=corner)
+    if patient:
+        study["preparation"]=digest((c.HOME/"preflight.md").read_bytes())
     (s.OUT/"assessment.json").write_bytes(formatted(study))
 
 
@@ -63,5 +66,6 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("corner",choices=s.VIEWS)
     p.add_argument("--fetch",action="store_true")
+    p.add_argument("--patient",action="store_true")
     a=p.parse_args()
-    run(a.corner,a.fetch)
+    run(a.corner,a.fetch,a.patient)
