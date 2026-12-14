@@ -157,7 +157,7 @@ def prove(text, dest, *, expression=None):
     return record
 
 
-def mapping(dest, *, expression=None):
+def mapping(dest, *, expression=None, checker=None):
     lib = os.path.relpath(LIB, dest)
     source = (dest / "src/project.v").read_bytes()
     recipe = [
@@ -179,7 +179,9 @@ def mapping(dest, *, expression=None):
     (area,) = re.findall(
         r"Chip area for module .*?:\s+([0-9.]+)", (dest / "map.log").read_text()
     )
-    record = prove((dest / "mapped.v").read_text(), dest / "map-proof", expression=expression)
+    mapped = (dest / "mapped.v").read_text()
+    record = (prove(mapped, dest / "map-proof", expression=expression) if checker is None
+              else checker(mapped, dest / "map-proof"))
     return dict(
         record,
         area_um2=float(area),
