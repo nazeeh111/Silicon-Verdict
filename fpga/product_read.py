@@ -13,7 +13,9 @@ from asic.recurrence import archives
 from manufacturing.records import digest, require
 
 ROOT = Path(__file__).resolve().parent / "product-evidence"
-PINS = {}
+PINS = {
+    "darwin-arm64": "5178fcfc29fefd5f8539489dfe70e79ce57b3f71d716aae0f103ff0d84fc5df3",
+}
 RECEIPT = None
 CLASS = "declared_product_fpga_serial"
 
