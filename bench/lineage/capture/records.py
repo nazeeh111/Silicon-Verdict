@@ -18,8 +18,8 @@ INDEX = None
 FILES = [arm + ".json" for arm in p.ARMS]
 
 
-def raw_check(files, doc, arm, case, widths):
-    _, s = common.unpack_traces(files, doc, arm, PREFIX)
+def raw_check(files, doc, arm, case, widths, prefix=PREFIX):
+    _, s = common.unpack_traces(files, doc, arm, prefix)
     points = simulator.parse(s, doc["record"]["columns"])
     require(
         simulate.review(points, doc["model"], truth=run.expected)
@@ -32,14 +32,28 @@ def raw_check(files, doc, arm, case, widths):
     return audit
 
 
-def accept(data, case, check, arm, c, s, files, reference, widths):
+def accept(
+    data,
+    case,
+    check,
+    arm,
+    c,
+    s,
+    files,
+    reference,
+    widths,
+    *,
+    plan=p.PLAN,
+    prefix=PREFIX,
+    channel=None,
+):
     n = case["registers"]
     evidence = common.checked_fields(data, case, arm, c, s, reference, n)
     model = data["model"]
     require(
         model["task"] == case["task"]
         and model["stimulus"] == case["stimulus"]
-        and model["plan"] == p.PLAN
+        and model["plan"] == plan
         and model["output"] == case["output"]
         and model["design"] == case["gds_sha256"]
         and model["preparation_high_ps"] == 1000
@@ -50,7 +64,7 @@ def accept(data, case, check, arm, c, s, files, reference, widths):
         "incorrect reduction",
     )
     if files is not None:
-        actual = raw_check(files, data, arm, case, widths)
+        actual = raw_check(files, data, channel or arm, case, widths, prefix)
         require(check is None or check == actual, "diagnostic disagreement")
         check = actual
     require(
