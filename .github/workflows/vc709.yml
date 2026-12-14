@@ -1,0 +1,37 @@
+name: Rebuild the VC709 digital rehearsal
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  exercise:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install pinned open synthesis and simulation tools
+        run: bash scripts/ci-toolchain.sh
+      - name: Check both interfaces, including six invalid requests per panel
+        run: |
+          yosys -V
+          iverilog -V
+          python3 -u fpga/vc709/test_board.py -v
+          python3 -u fpga/vc709/port.py --build vc709
+          python3 -u fpga/vc709/clocking.py build/vc709
+          cat build/vc709/receipt.json
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: vc709-receipts-${{ github.sha }}
+          path: |
+            build/vc709/receipt.json
+            build/vc709/*/rtl-replies.json
+            build/vc709/*/mapped-replies.json
+          if-no-files-found: warn
+          retention-days: 7
