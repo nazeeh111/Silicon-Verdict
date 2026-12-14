@@ -181,7 +181,7 @@ def edge_key(item):
             item["ab"][0]+256*item["ab"][1])
 
 
-def frame(files,panel,controls,prior=None):
+def frame(files,panel,controls,prior=None,*,catalog=None):
     report,raw,_,_,sdfs=files
     net=Network(raw)
     shared=net.overlap()
@@ -211,6 +211,16 @@ def frame(files,panel,controls,prior=None):
                 pair_only+=mask.bit_count()*int(max(pair)>50000)
                 joint+=mask.bit_count()*int(min(control,max(pair))>50000)
                 first=(mask&-mask).bit_length()-1
+                if catalog is not None:
+                    # Preserve the full path class, including every A+256*B word.
+                    # Side values at other members may differ. Recompute them on use.
+                    words=[]
+                    rest=mask
+                    while rest:
+                        words.append((rest&-rest).bit_length()-1)
+                        rest &= rest-1
+                    record=describe_group(net,lanes,bit,mask,quad,controls,first,xy)
+                    catalog.setdefault(key,[]).append(dict(record,words=words))
                 if prior is not None:
                     # No selection on a second implementation.
                     lock=prior[key]
