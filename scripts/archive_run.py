@@ -53,6 +53,9 @@ def key(path):
     return path
 
 
+PEX_REPORTS = frozenset(("macro.json", "probe.json", "stack.json"))
+
+
 def select(name, path):
     """Returns destination or None. Zip paths may have a common prefix."""
     p = PurePosixPath(path)
@@ -67,7 +70,7 @@ def select(name, path):
         return key("audit/"+path)
     if name.startswith("audit-accumulator-board-") and path=="fpga-accumulator/frames.jsonl":
         return key("audit/"+path)
-    if name.startswith("probe-data-") and path in {"macro.json", "probe.json", "stack.json"}:
+    if name.startswith("probe-data-") and path in PEX_REPORTS:
         return key("audit/" + path)
     if name.startswith("audit-"):
         if suffix in {".csv", ".json", ".bin", ".png", ".spef", ".gds", ".rpt"}:
@@ -237,7 +240,7 @@ def publish(run_id):
         meta["artifacts"].append(dict(receipt, selected=count))
     if run["path"] == FOOTPRINT and len(meta["files"]) != 193:
         raise ValueError("missing footprint reports")
-    if run["path"] == PEX and set(meta["files"]) != {"audit/macro.json", "audit/probe.json"}:
+    if run["path"] == PEX and set(meta["files"]) != {"audit/" + k for k in PEX_REPORTS}:
         raise ValueError("missing extraction summaries")
     if run["path"] == CELL_AUDIT and len(meta["files"]) != 3:
         raise ValueError("missing one-tile LVS or DRC result")
