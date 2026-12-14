@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -29,7 +29,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || inputs.stage == 'transient-joint' && 324 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || inputs.stage == 'transient-joint' && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,15 +38,20 @@ jobs:
         with:
           python-version: '3.12'
       - name: Get pinned open EDA tools
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
         run: bash scripts/ci-toolchain.sh
       - name: Tool versions
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
         run: |
           yosys -V
           nextpnr-ice40 --version
           iverilog -V
           verilator --version
+      - name: Verify published and generated multipliers, then execute one sealed stage
+        if: startsWith(inputs.stage, 'products-')
+        env:
+          PHASE: ${{ inputs.stage }}
+        run: bash benchmark/product/run.sh "${PHASE#products-}"
       - name: Check the source commitment and run the chosen compiler stage
         if: startsWith(inputs.stage, 'rewrite-')
         env:
@@ -456,6 +461,7 @@ jobs:
             build/recoding/data
             build/sv4/records
             build/unmapped/records
+            build/product/records
             build/recurrence/analysis
             build/deployment/verification
             build/transient/reports

@@ -187,7 +187,7 @@ def overlapping(groups):
     return join(join(a, b), join(c, d))
 
 
-def recount(net, tasks, probes=None, catalog=None):
+def recount(net, tasks, probes=None, catalog=None, *, verify_mask=None):
     driver = design(net)
     summary = {}
     claims = defaultdict(list)
@@ -218,6 +218,8 @@ def recount(net, tasks, probes=None, catalog=None):
                     for mask in overlapping([t[lane][out] for lane in lanes]):
                         expect(not used & mask, "intersecting classes")
                         used |= mask
+                        if verify_mask is not None:
+                            verify_mask(key, out, bit, mask)
                         allclasses[key].add(
                             (
                                 out,
