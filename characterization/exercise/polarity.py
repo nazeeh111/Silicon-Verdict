@@ -174,6 +174,11 @@ def cross_check(raw_text, paths, annotated_paths):
 
 def capture(sta, label, record, signed):
     net, groups, views, asset = inputs(label, record, signed)
+    return measure(sta, label, record, net, groups, views, asset)
+
+
+def measure(sta, label, record, net, groups, views, asset):
+    """Require the instrumented timing run to reproduce each exact data path."""
     spef = asset(f"submission/{TOP}.nom.spef")
     sdc = asset(f"final/sdc/{TOP}.sdc")
     require(sha(spef) == record["spef_sha256"], "parasitic mismatch")

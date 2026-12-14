@@ -7,9 +7,10 @@ from .model import vector
 from .polarity import BUILD, CMOS, ROOT, require, sha
 
 
-def bench(net, scenes, ring):
+def bench(net, scenes, ring, *, template=None):
     """A scene is a transition, shared by any number of path/corner claims."""
-    template = (ROOT / "test/tb.sv").read_text()
+    if template is None:
+        template = (ROOT / "test/tb.sv").read_text()
     require(template.count("  task automatic trial(") == 1, "changed scoreboard")
     first = template.split("  task automatic trial(")[0]
     prologue = [
@@ -119,8 +120,8 @@ def bench(net, scenes, ring):
     return body, stats
 
 
-def execute(label, verilog, net, scenes, ring, check_fault):
-    body, stats = bench(net, scenes, ring)
+def execute(label, verilog, net, scenes, ring, check_fault, *, template=None):
+    body, stats = bench(net, scenes, ring, template=template)
     work = BUILD / label / "simulate"
     work.mkdir(parents=True, exist_ok=True)
     (work / "chip.v").write_bytes(verilog)

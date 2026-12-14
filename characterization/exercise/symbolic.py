@@ -60,7 +60,7 @@ def source(wire):
 
 
 class Lane:
-    def __init__(self, lane, cone):
+    def __init__(self, lane, cone, *, coefficients=None):
         self.lane = lane
         self.body = []
         self.serial = 0
@@ -79,6 +79,11 @@ class Lane:
                 if lane < 8
                 else f"(bvadd (bvmul #x03 {a}) (bvmul #x05 {b}))"
             )
+            if coefficients is not None:
+                x, y = coefficients
+                require(type(x) is type(y) is int and 0 < x < 256 and 0 < abs(y) < 256,
+                        "invalid function")
+                arithmetic = f"(bvadd (bvmul #x{x:02x} {a}) (bvmul #x{y%256:02x} {b}))"
             checks.extend(
                 equal(self.signals[net][index], testbit(arithmetic, j))
                 for j, net in enumerate(ends)
