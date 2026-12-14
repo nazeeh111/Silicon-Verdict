@@ -5,6 +5,7 @@ const { resolve }=require('node:path');
 const { pathToFileURL }=require('node:url');
 const { readFileSync, mkdirSync }=require('node:fs');
 const assert=require('node:assert/strict');
+const { createHash }=require('node:crypto');
 (async()=>{
  const folder=resolve('build/ui');
  mkdirSync(folder,{recursive:true});
@@ -271,6 +272,27 @@ const assert=require('node:assert/strict');
     const input=page.locator('#'+id),previous=await input.inputValue();
     await input.fill(value);assert.ok(await page.locator('#download').isDisabled());await input.fill(previous);
   }
+  // Exercise real text insertion. A browser maxlength can otherwise silently
+  // submit an allowed prefix of an out-of-range forecast.
+  const originalCode=await page.locator('#program').inputValue();
+  for(const [id,text] of Object.entries({
+      period:'100000000',direct:'100000000',prob:'100.00001',identity:'a'.repeat(64),
+      creator:'b'.repeat(64),version:'v'.repeat(64),program:originalCode.padEnd(4096,' ')+'\nxor 0 1'
+  })){
+    const field=page.locator('#'+id),initial=await field.inputValue();
+    await field.fill('');
+    await field.focus();
+    await page.keyboard.insertText(text);
+    assert.equal(await field.inputValue(),text);
+    assert.equal(await field.getAttribute('aria-invalid'),'true');
+    assert.ok(await page.locator('#download').isDisabled());
+    assert.ok(await page.locator('#preview').isHidden());
+    await field.fill(initial);
+  }
+  await page.locator('#a').fill('1250');
+  assert.equal(await page.locator('#trace button').count(),0);
+  await page.locator('#a').fill('125');
+  assert.match(await page.locator('#chanceSummary').textContent(),/651234 ppm/);
   assert.ok(await page.locator('#download').isEnabled());
   const [graph]=await Promise.all([page.waitForEvent('download'),page.locator('#download').click()]);
   assert.equal(graph.suggestedFilename(),'practice.json');
@@ -279,8 +301,18 @@ const assert=require('node:assert/strict');
   assert.equal(entry.forecast.win_ppm,651234);
   assert.equal(entry.nodes.length,4);
   assert.equal(entry.task,'add');
+  const digest=createHash('sha256').update(readFileSync(resolve(folder,'practice.json'))).digest('hex');
+  if(await page.evaluate(()=>Boolean(globalThis.crypto?.subtle))){
+   await page.waitForFunction(hash=>document.getElementById('payloadHash').textContent===hash,digest);
+  }else{
+   assert.match(await page.locator('#payloadHash').textContent(),/Python/);
+  }
   await page.locator('#reset').click();
   assert.match(await page.locator('#message').textContent(),/Practice graph/);
+  await page.locator('#restore').press('Enter');
+  assert.equal(await page.locator('#program').inputValue(),originalCode);
+  assert.equal(await page.locator('#target').inputValue(),'add');
+  await page.locator('#reset').click();
   for(const width of [1024,768,390,320]){
    await size(width,860);
    await screen('studio-'+width);

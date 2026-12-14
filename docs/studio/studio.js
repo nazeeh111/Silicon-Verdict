@@ -14,6 +14,7 @@ const exampleGraph=parse(EXAMPLE);
 let nodes=null,wrong=null,active=-1;
 
 function parse(source){
+ if(source.length>4096)failure("Use 4,096 characters or fewer. Your full program is still in the editor.");
  const rows=source.trimEnd().split("\n");
  if(!source.trim()||rows.length>64)failure("Use 1 to 64 operations, one per line.");
  const used=new Set();
@@ -61,6 +62,8 @@ function inspect(){
  const a=integer($("a").value),b=integer($("b").value);
  const [x,y]=TASKS[$("target").value];
  const valid=a<=255&&b<=255;
+ $("a").setAttribute("aria-invalid",String(!(a<=255)));
+ $("b").setAttribute("aria-invalid",String(!(b<=255)));
  $("depth").textContent=nodes?nodes.length+" operations":"";
  $("trace").replaceChildren();
  if(!valid){
@@ -87,23 +90,66 @@ function inspect(){
  }
 }
 
+let currentFile=null, previousProgram=null;
+
 function payload(){
+ const target=$("target").value,source=$("source").value,stage=$("stage").value;
+ const id=$("identity").value, creator=$("creator").value, version=$("version").value;
+ const period_ps=integer($("period").value), direct_ps=integer($("direct").value);
+ const probability=$("prob").value;
+ let issue="";
+ function validate(key,label,ok,message){
+  const input=$(key), invalid=Boolean(input.value)&&!ok;
+  input.setAttribute("aria-invalid",String(invalid));
+  $(key+"Issue").textContent=invalid?message:"";
+  if(invalid&&!issue)issue=label+" needs attention. "+message;
+ }
+ const publicName=/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/;
+ for(const [key,label] of [["identity","Entry ID"],["creator","Creator handle"],["version","Version"]]){
+  validate(key,label,publicName.test($(key).value),"Use 1–63 characters, starting with a letter or digit. No spaces.");
+ }
+ for(const [key,label,value] of [["period","Your period",period_ps],["direct","Direct period",direct_ps]]){
+  validate(key,label,value>=1&&value<=10000000,"Enter whole picoseconds from 1 to 10,000,000.");
+ }
+ const validChance=/^(0|[1-9]\d{0,2})(\.\d{1,4})?$/.test(probability)&&Number(probability)<=100;
+ validate("prob","Strict win chance",validChance,"Use 0–100 with up to four decimal places.");
  if(!nodes||wrong)failure("Correct the program before export.");
- const name=key=>{
-  const v=$(key).value.trim();
-  if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/.test(v))failure("Supply a valid "+(key==="identity"?"entry ID":key)+".");
-  return v;
- };
- const task=$("target").value, id=name("identity"), creator=name("creator"), version=name("version");
- const source=$("source").value;
- if(!source)failure("Choose a design source.");
- const stage=$("stage").value, period_ps=integer($("period").value), direct_ps=integer($("direct").value);
- if(![period_ps,direct_ps].every(p=>p>=1&&p<=10000000))failure("Use whole periods from 1 to 10,000,000 ps.");
- const p=$("prob").value;
- if(!/^(0|[1-9]\d{0,2})(\.\d{1,4})?$/.test(p)||Number(p)>100)failure("Give a percentage from 0 to 100 with at most four decimal places.");
- const win_ppm=Math.round(Number(p)*10000);
- return {schema:"sv-open-01",id,creator,version,source,task,nodes,
+ if(!["ice40_route","ihp_extracted","die_pair"].includes(stage))failure("Choose an evidence track.");
+ if(source&&!["human","model","hybrid","conventional"].includes(source))failure("Choose a design source.");
+ if(issue)failure(issue);
+ if(![id,creator,version,source,probability,$("period").value,$("direct").value].every(Boolean)){
+  failure("Complete the forecast, identity and design source.");
+ }
+ const [whole,fraction=""]=probability.split(".");
+ const win_ppm=Number(whole)*10000+Number(fraction.padEnd(4,"0"));
+ return {schema:"sv-open-01",id,creator,version,source,task:target,nodes,
          forecast:{stage,period_ps,direct_ps,win_ppm},license:"Apache-2.0"};
+}
+
+async function digest(file){
+ let text;
+ try{
+  const result=await globalThis.crypto.subtle.digest("SHA-256",file.bytes);
+  text=Array.from(new Uint8Array(result),x=>x.toString(16).padStart(2,"0")).join("");
+ }catch{
+  text="Use the Python check below to read the file digest.";
+ }
+ // A slower result for a previous draft must never label a newer file.
+ if(currentFile===file)$("payloadHash").textContent=text;
+}
+
+function preview(entry){
+ const {stage,period_ps,direct_ps,win_ppm}=entry.forecast;
+ const bytes=new TextEncoder().encode(JSON.stringify(entry,null,2)+"\n");
+ currentFile={name:entry.id+".json",bytes};
+ $("byteCount").textContent=bytes.length+" bytes";
+ $("fileSummary").textContent=currentFile.name+" · "+entry.task;
+ $("entryDetails").textContent=entry.creator+" · "+entry.version+" · "+entry.source;
+ $("forecastSummary").textContent=period_ps+" vs "+direct_ps+" ps · "+stage;
+ $("chanceSummary").textContent=$("prob").value+"% · "+win_ppm+" ppm";
+ $("payloadHash").textContent="Calculating locally…";
+ $("preview").hidden=false;
+ digest(currentFile);
 }
 
 function ready(){
@@ -112,10 +158,14 @@ function ready(){
   ?"Forecast the median period across the three routing seeds for your graph and direct synthesis. No board timing is implied."
   :stage==="die_pair"?"This physical forecast is provisional. Device selection, approval, equipment and a later prediction freeze are required."
   :"This layout forecast is provisional until a specific process, placement and test are fixed.";
+ currentFile=null;
+ $("preview").hidden=true;
+ $("payloadHash").textContent="";
  $("download").disabled=true;
  $("command").textContent="python3 benchmark/entry.py entries/YOUR-ID.json";
  try{
   const r=payload();
+  preview(r);
   $("command").textContent="python3 benchmark/entry.py entries/"+r.id+".json";
   const example=JSON.stringify(nodes)===JSON.stringify(exampleGraph);
   $("message").textContent=example?"Practice graph only. Replace it before entering the competition.":"Ready for independent Python validation.";
@@ -126,7 +176,7 @@ function ready(){
 function verify(){
  active=-1;nodes=null;wrong=null;$("jump").hidden=true;
  const src=$("program").value,check=$("check");
- $("numbering").textContent=src.split("\n").map((_,k)=>k+2).join("\n")+"\n ";
+ $("numbering").textContent=src.split("\n",65).map((_,k)=>k+2).join("\n")+"\n ";
  $("numbering").scrollTop=$("program").scrollTop;
  check.className="bad";
  try{
@@ -141,22 +191,34 @@ function verify(){
    check.textContent="All 65,536 input pairs match the target.";
   }
  }catch(err){nodes=null;check.textContent=err.message;}
+ $("program").setAttribute("aria-invalid",String(!nodes||Boolean(wrong)));
  inspect();ready();
 }
 $("program").oninput=$("target").onchange=verify;
 $("program").onscroll=()=>{$("numbering").scrollTop=$("program").scrollTop;};
 $("jump").onclick=()=>{$("a").value=wrong.a;$("b").value=wrong.b;inspect();};
-$("reset").onclick=()=>{$("program").value=EXAMPLE;$("target").value="fir35";verify();};
+function switchProgram(draft){
+ previousProgram={source:$("program").value,target:$("target").value};
+ $("program").value=draft.source;
+ $("target").value=draft.target;
+ $("restore").hidden=false;
+ verify();
+}
+$("reset").onclick=()=>{
+ if($("program").value!==EXAMPLE||$("target").value!=="fir35"){
+  switchProgram({source:EXAMPLE,target:"fir35"});
+ }
+};
+$("restore").onclick=()=>{if(previousProgram)switchProgram(previousProgram);};
 $("a").oninput=$("b").oninput=inspect;
 for(const key of ["identity","creator","version","period","direct","prob","source","stage"]){
  $(key).oninput=$(key).onchange=ready;
 }
 $("download").onclick=()=>{
  verify();
- if($("download").disabled)return;
- const r=payload(),bytes=JSON.stringify(r,null,2)+"\n";
- const url=URL.createObjectURL(new Blob([bytes],{type:"application/json"}));
- const link=document.createElement("a");link.href=url;link.download=r.id+".json";link.click();
+ if(!currentFile)return;
+ const url=URL.createObjectURL(new Blob([currentFile.bytes],{type:"application/json"}));
+ const link=document.createElement("a");link.href=url;link.download=currentFile.name;link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 verify();

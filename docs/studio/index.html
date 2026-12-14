@@ -22,15 +22,15 @@
 <option value="fir35" selected>3A + 5B</option><option value="fir57">5A + 7B</option><option value="fir93">9A + 3B</option>
 <option value="fir117">11A + 7B</option><option value="fir1311">13A + 11B</option><option value="fir197">19A + 7B</option>
 </select></label>
-<label>Input A<input id="a" value="125" inputmode="numeric" maxlength="3"></label>
-<label>Input B<input id="b" value="1" inputmode="numeric" maxlength="3"></label>
+<label>Input A<input id="a" aria-describedby="values" value="125" inputmode="numeric"></label>
+<label>Input B<input id="b" aria-describedby="values" value="1" inputmode="numeric"></label>
 <div id="values" aria-live="polite"></div>
 </div>
 <div class="split">
 <section class="editor">
-<div class="line"><h2>Byte program</h2><button id="reset" type="button">Load example</button></div>
+<div class="line"><h2>Byte program</h2><div class="line"><button id="restore" type="button" hidden>Restore previous program</button><button id="reset" type="button">Load example</button></div></div>
 <p class="note" id="syntax">Inputs A and B are 0 and 1. Start at node 2. Each line gives one operation and two arguments. Return the last byte.</p>
-<div class="code"><pre aria-hidden="true" id="numbering"></pre><textarea id="program" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Operations, one per line" aria-describedby="syntax" maxlength="4096">add 0 1
+<div class="code"><pre aria-hidden="true" id="numbering"></pre><textarea id="program" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Operations, one per line" aria-describedby="syntax check">add 0 1
 shl 2 2
 sub 0 1
 sub 3 4</textarea></div>
@@ -49,17 +49,28 @@ sub 3 4</textarea></div>
 <p class="note" id="stageInfo"></p>
 <div class="grid">
 <label>Evidence track<select id="stage"><option value="ice40_route">FPGA route estimate</option><option value="ihp_extracted">Extracted IHP timing</option><option value="die_pair">Fabricated pair</option></select></label>
-<label>Your period · ps<input id="period" inputmode="numeric" maxlength="8" placeholder="1 to 10,000,000"></label>
-<label>Direct period · ps<input id="direct" inputmode="numeric" maxlength="8" placeholder="1 to 10,000,000"></label>
-<label>Strict win chance · %<input id="prob" inputmode="decimal" maxlength="8" placeholder="0 to 100"></label>
+<label>Your period · ps<input id="period" aria-describedby="periodIssue" inputmode="numeric" placeholder="1 to 10,000,000"><span class="issue" id="periodIssue"></span></label>
+<label>Direct period · ps<input id="direct" aria-describedby="directIssue" inputmode="numeric" placeholder="1 to 10,000,000"><span class="issue" id="directIssue"></span></label>
+<label>Strict win chance · %<input id="prob" aria-describedby="probIssue" inputmode="decimal" placeholder="0 to 100"><span class="issue" id="probIssue"></span></label>
 </div>
 <div class="grid">
-<label>Entry ID<input id="identity" maxlength="63" placeholder="my-rewrite" autocomplete="off"></label>
-<label>Public creator handle<input id="creator" maxlength="63" autocomplete="off" placeholder="Public alias"></label>
-<label>Version<input id="version" maxlength="63" autocomplete="off" placeholder="v1"></label>
+<label>Entry ID<input id="identity" aria-describedby="identityIssue" placeholder="my-rewrite" autocomplete="off"><span class="issue" id="identityIssue"></span></label>
+<label>Public creator handle<input id="creator" aria-describedby="creatorIssue" autocomplete="off" placeholder="Public alias"><span class="issue" id="creatorIssue"></span></label>
+<label>Version<input id="version" aria-describedby="versionIssue" autocomplete="off" placeholder="v1"><span class="issue" id="versionIssue"></span></label>
 <label>Design source<select id="source"><option value="">Choose a source</option><option value="human">Human</option><option value="hybrid">Human + AI</option><option value="model">AI model</option><option value="conventional">Conventional</option></select></label>
 </div>
-<p class="note">Use letters, digits, dots, underscores or hyphens in public IDs. Start with a letter or digit. Submit only original work you can license under Apache-2.0. The example is for practice and cannot enter the standings.</p>
+<p class="note">Use 1 to 63 letters, digits, dots, underscores or hyphens per name or version. Start with a letter or digit. Submit only original work you can license under Apache-2.0. The example is for practice and cannot enter the standings.</p>
+<section id="preview" aria-labelledby="previewTitle" hidden>
+<div class="line"><h3 id="previewTitle">Check the file before submission</h3><code id="byteCount"></code></div>
+<dl>
+<div><dt>File and target</dt><dd id="fileSummary"></dd></div>
+<div><dt>Creator, version and source</dt><dd id="entryDetails"></dd></div>
+<div><dt>Forecast and stage</dt><dd id="forecastSummary"></dd></div>
+<div><dt>Strict win prediction</dt><dd id="chanceSummary"></dd></div>
+</dl>
+<div class="digest"><span>Payload SHA-256</span><code id="payloadHash"></code></div>
+<p class="note">Compare this digest with <code>payload_sha256</code> from the Python check below. It identifies the file bytes. It cannot establish timing or ownership.</p>
+</section>
 <div class="ending"><button type="button" id="download" disabled>Download JSON ↓</button><span id="message" aria-live="polite">Complete the forecast and identity fields.</span></div>
 </section>
 <footer>
