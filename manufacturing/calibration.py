@@ -2,11 +2,13 @@
 
 import argparse
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from characterization.library import verify
+
 from . import contest
 from .records import HERE, compare, digest, formatted, require
 
@@ -48,27 +50,55 @@ def verify_sources():
     return v
 
 
-def materialize(dest):
-    v = verify_sources()
-    project = dest / "chip"
-    subprocess.run(
-        [
-            sys.executable,
-            "benchmark/vehicle.py",
-            "build",
-            "--roster",
-            BASE / "roster",
-            "--commitment",
-            COMMITMENT,
-            "--beacon",
-            "27".zfill(64),
-            "--out",
-            project,
-        ],
-        cwd=ROOT,
-        check=True,
-        timeout=300,
+def inputs():
+    """Return exactly the public calibration inputs, including the period NOTICE."""
+    verify_sources()
+    roster = json.loads((BASE / "roster/roster.json").read_bytes())
+    require(
+        roster["role"] == "practice"
+        and roster["commit"] == "b4474d92f0cad05f39cec7f82931f20d5d4c435c",
+        "calibration origin",
     )
+    for name, expected in roster["inputs"].items():
+        source = BASE / "original/NOTICE" if name == "NOTICE" else ROOT / name
+        data = source.read_bytes()
+        require(digest(data) == expected, "different calibration source " + name)
+        yield name, data
+
+
+def materialize(dest):
+    return stage(dest / "chip")
+
+
+def stage(project):
+    v = verify_sources()
+    require(not project.exists(), "use a new calibration output directory")
+    scratch = ROOT / "build"
+    scratch.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=scratch, ignore_cleanup_errors=True) as tmp:
+        for name, data in inputs():
+            target = Path(tmp) / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "benchmark/vehicle.py",
+                "build",
+                "--roster",
+                BASE / "roster",
+                "--commitment",
+                COMMITMENT,
+                "--beacon",
+                "27".zfill(64),
+                "--out",
+                project.resolve(),
+            ],
+            cwd=tmp,
+            check=True,
+            timeout=300,
+        )
     require(
         digest((project / "vehicle.json").read_bytes()) == VEHICLE, "different vehicle"
     )
@@ -118,12 +148,18 @@ def main():
     opts = argparse.ArgumentParser(description=__doc__)
     opts.add_argument("--fetch", action="store_true")
     mode = opts.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--sources", action="store_true")
+    mode.add_argument("--stage", type=Path)
     mode.add_argument("--inspect", action="store_true")
     mode.add_argument("--out", type=Path)
     mode.add_argument("--sta", type=Path)
     mode.add_argument("--repeat", action="store_true")
     a = opts.parse_args()
-    if a.out:
+    if a.sources:
+        print(len(dict(inputs())), "verified inputs to the practice generator")
+    elif a.stage:
+        stage(a.stage)
+    elif a.out:
         from .calibration_package import make_kit
 
         make_kit(a.out, a.fetch)

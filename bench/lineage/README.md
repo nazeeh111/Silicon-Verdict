@@ -23,6 +23,10 @@ The [controlled replacement](monitor/README.md) clears the same six-lane static 
 
 The [limiting path test](exercise/) shows how individual witnesses can fail to exist jointly. The [four-lane input comparison](period/) retained 32 baseline choices. A [separate control model](pulses/) added eight and found two shared timing openings. The [interactive replay](https://nazeeh111.github.io/Silicon-Verdict/readout/) covers all 40 probes. The [next experiment](aperture/plan.md) challenges the assumption that missing a guarded setup time predicts an incorrect bit.
 
+## Rebuild the original calibration source
+
+The [roster](roster/roster.json) binds 34 generator inputs at [b4474d9](https://github.com/nazeeh111/Silicon-Verdict/commit/b4474d92f0cad05f39cec7f82931f20d5d4c435c). Later product credits expanded the root notice. The [isolated rebuild](../../manufacturing/calibration.py) uses the [original notice](original/NOTICE) only for this practice vehicle, verifies all 34 hashes before invoking its generator, then checks every generated member and the exact vehicle receipt. The current repository keeps all credits. Run `python3 -m manufacturing.calibration --sources` to check the inputs or `python3 -m manufacturing.calibration --stage build/first-example` to rebuild in a new directory and exercise the byte oracle. The generic competition generator still requires an exact match to its own committed roster.
+
 ## Replay the evidence
 
 Use a fresh checkout with Python 3.12 or later. No software here accesses lab equipment.
