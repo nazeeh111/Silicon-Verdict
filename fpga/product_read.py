@@ -14,9 +14,10 @@ from manufacturing.records import digest, require
 
 ROOT = Path(__file__).resolve().parent / "product-evidence"
 PINS = {
+    "linux-x64": "4d818d14556befac9502c97492c0033e3525137becb072fd21f0dc1bb08d024d",
     "darwin-arm64": "5178fcfc29fefd5f8539489dfe70e79ce57b3f71d716aae0f103ff0d84fc5df3",
 }
-RECEIPT = None
+RECEIPT = "cbe9ea833708edc4a2f4251be66cdbdac2076938846952b2075f61bf126724a4"
 CLASS = "declared_product_fpga_serial"
 
 

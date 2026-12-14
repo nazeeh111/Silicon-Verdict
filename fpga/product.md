@@ -21,6 +21,9 @@ The [translation](product_logic.py) implements 23 one-bit cell types with their 
 | Build | Logic cells | nextpnr | IceTime | Replies in each simulation |
 |---|---:|---:|---:|---:|
 | [macOS arm64](product-evidence/darwin-arm64/summary.json) | 2,152 / 5,280 | 20.32 MHz | 19.60 MHz | 51 |
+| [Linux x64](product-evidence/linux-x64/summary.json) | 2,152 / 5,280 | 20.74 MHz | 19.83 MHz | 51 |
+
+The [second build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49285640042) produced a [different image](product-evidence/linux-x64/silicon-verdict-products.bin) with the [same reply bytes](product-evidence/linux-x64/frames.jsonl). Keep the host label with its image. Use `python3 fpga/product_read.py --fetch` to check the Linux archive against its published manifest.
 
 Both frequency figures are tool estimates for the complete monitor. Every simulation checks seven invalid frames including a bad CRC and a valid packet for the previous DSP bridge. The RTL bench additionally checks all 42 active command cycles and forces one erroneous second read. Its committed transcript contains the expected fault notification. Host tests independently reconstruct each result by shift and add, inject changed bytes with valid checksums and preserve truncated replies. The simulated logs stay separate from operator declarations.
 

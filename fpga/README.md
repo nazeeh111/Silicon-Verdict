@@ -1,5 +1,7 @@
 # iCEBreaker bench
 
+Additional functional prototypes cover [paired DSP assignments](matched.md), [programmable multipliers](product.md) and [burst capture with two scans](snapshot.md). Each has its own image, simulation evidence and host checks. No board run has been recorded.
+
 The [VC709 rehearsal](vc709/) runs both snapshot designs through Virtex-7 logic mapping and checks the same serial protocol. Vendor timing verification and a physical board test remain open.
 
 Send two operand pairs over the board's USB serial port, run the [chip RTL](../src/project.v) at 12 MHz, then read the raw captured bytes. This exercises the launch, capture, address selection and serial transport. The LED responds to accepted commands. The host checks arithmetic independently.

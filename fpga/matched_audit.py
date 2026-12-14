@@ -14,12 +14,16 @@ from manufacturing.records import digest, require
 
 HERE = Path(__file__).resolve().parent / "matched-evidence"
 PINS = {
+    "linux-x64": {
+        "base": "a1d57044c666964c93c4d4a0a8abbe41e17a80dfbdd72795eb3df70412f1d95b",
+        "exchange": "c7e653d5c8b1e2a85425cf04b3805447ad42188be94580a787d103688fa2641a",
+    },
     "darwin-arm64": {
         "base": "172d44ec301d38abc081dec782c126aa0a708200a77de6115965bfc487f10c78",
         "exchange": "5fdf821039dbbeab73f8402b1e6b7f4db4676c089601afc29442cdc86a394d63",
-    }
+    },
 }
-RECEIPT = None
+RECEIPT = "1d5507f604c3147ce581d310db987cf1b6924e80e16a7764e8c6e162bf51116d"
 CLASS = "declared_matched_fpga_serial"
 DEMO = matched.board.demo
 
