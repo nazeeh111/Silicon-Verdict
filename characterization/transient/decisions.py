@@ -14,11 +14,11 @@ ARITH = set(cone.TARGET + capture.SOURCES)
 REFERENCE = set(BITS) - ARITH
 
 
-def check_row(row, launch, p):
+def check_row(row, launch, p, *, declared_highs=None):
     """Recompute each label from digital levels without the search's oracle."""
     require(
         set(row["states"]) == set(map(str, BITS))
-        and row["window_ps"] == [launch - 500, launch + p + 3300]
+        and row["window_ps"] == [launch - 500, (launch + p + 3500) - 200]
         and type(row["rail_aj"]) is int
         and row["rail_aj"] > 0,
         "checkpoint coverage",
@@ -35,6 +35,9 @@ def check_row(row, launch, p):
             malformed.add(k)
     target = cone.preparation(launch)[0] + [launch, launch + p]
     width = [1000] * 3 + [min(1000, p / 2)] * 2
+    if declared_highs is not None:
+        require(len(declared_highs) == 2, "missing replay widths")
+        width[3:] = declared_highs
     top = timings["clk"]
     top_ok = top["ordered"] and all(
         abs(y * 1000 - x) < 100

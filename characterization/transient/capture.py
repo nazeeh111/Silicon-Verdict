@@ -48,7 +48,7 @@ def expected(bit,count):
     return (word>>(bit%8))&1
 
 
-def sample(data,columns,meta):
+def sample(data,columns,meta,*,declared_highs=None):
     """Retain diagnostics for failed, irregular and ambiguous events."""
     require(meta["registers"]==sorted(ALL+SOURCES) and len(meta["registers"])==36
             and meta["cells"]==458 and meta["clock_ps"]==250,"scope of capture")
@@ -71,6 +71,11 @@ def sample(data,columns,meta):
     periods=c.preparation(launch)[0]+[launch,launch+p]
     rise,fall,ok=pairs("clk")
     widths=[1000,1000,1000,min(1000,p/2),min(1000,p/2)]
+    if declared_highs is not None:
+        require("replay_source" in meta and len(declared_highs)==2
+                and 0<declared_highs[0]<p and 0<declared_highs[1]<3500,
+                "invalid replay pulse widths")
+        widths[3:]=declared_highs
     top_ok=ok and all(abs(x-y)<.1 and abs(z-y-w)<.1
                       for x,y,z,w in zip(rise,periods,fall,widths))
     states={}

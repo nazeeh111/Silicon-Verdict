@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -19,7 +19,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -263,6 +263,11 @@ jobs:
         run: |
           bash characterization/carrier/extras.sh
           python3 -u -m characterization.carrier.delivery "$LIBRARY_CORNER"
+      - name: Replay the historical terminal voltages into the retained DSP registers
+        if: inputs.stage == 'transient-cascade'
+        env:
+          LIBRARY_CORNER: ${{ inputs.corner }}
+        run: python3 -u -m characterization.carrier.cascade "$LIBRARY_CORNER" --fetch
       - name: Run three transistor corners and load, tolerance, clock and monitor controls
         if: inputs.stage == 'transient-panel'
         run: python3 -u -m characterization.transient.cone panel --fetch
