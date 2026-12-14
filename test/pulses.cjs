@@ -57,6 +57,7 @@ const assert = require("node:assert/strict");
     const rows = { capture: 4 * count, preload: 36, clock: 660, rank: 6 };
     const text = async (k) => p.locator(k).innerText();
     const grab = async (name, width) => {
+      await p.evaluate(() => window.scrollTo(0, 0));
       await p.setViewportSize({ width, height: width > 600 ? 960 : 844 });
       await p.waitForFunction(
         () =>
@@ -79,6 +80,18 @@ const assert = require("node:assert/strict");
         path: resolve(shots, "scope-" + name + "-" + width + ".png"),
         fullPage: true,
       });
+      if (name !== "rank" && width <= 390) {
+        await p.locator("#scope").evaluate((el) => el.scrollIntoView({ block: "center" }));
+        const frame = await p.locator("#scope").boundingBox();
+        const nav = await p.locator(".rail").boundingBox();
+        assert(frame.y >= 0 && frame.y + frame.height < nav.y, "navigation covers the plot");
+        assert(
+          !(await p.locator("#scope text").evaluateAll((a) => a.some((t) => t.textContent === "−0"))),
+        );
+        assert((await p.locator("#scope .vert").count()) >= 2, "insufficient time scale");
+        await p.screenshot({ path: resolve(shots, "plot-" + name + "-" + width + ".png") });
+        await p.evaluate(() => window.scrollTo(0, 0));
+      }
       assert.equal(pageW, w, name + " at " + width);
       assert(appW <= w);
       assert(!rect.some(([, dx]) => dx > 1), JSON.stringify(rect));
@@ -116,7 +129,7 @@ const assert = require("node:assert/strict");
     await p.selectOption("#corner", "ss");
     await p.selectOption("#pulse", "base-5000");
     assert.match(await text(".facts"), /Invalid/);
-    assert.match(await text(".aside"), /guard failed/);
+    assert.match(await text(".plot + .aside"), /guard failed/);
     await grab("guard", 1280);
     await p.click('[data-open="preload"]');
     assert.match(await text(".facts"), /1 of 4/);
@@ -132,9 +145,9 @@ const assert = require("node:assert/strict");
     await p.click('[data-view="clock"]');
     await exercise("clock");
     assert.match(await text(".facts"), /One rise/);
-    assert.match(await text(".aside"), /40.9%/);
+    assert.match(await text(".plot + .aside"), /40.9%/);
     await p.selectOption("#run", "ideal");
-    assert.match(await text(".aside"), /Both pulses arrived/);
+    assert.match(await text(".plot + .aside"), /Both pulses arrived/);
     await p.selectOption("#run", "base");
     await p.selectOption("#pad", "current");
     assert.match(await text(".facts"), /1,414.123/);

@@ -261,6 +261,7 @@ function chip(){
  <section class="section"><div class="lineup"><h2>FPGA wrapper simulation · lane 8</h2><button id="trace" class="action">Export trace</button></div>${wave()}
  <p>The trace above is a saved RTL simulation. The first filter value is 0x11 and the captured byte is 0x45. A fixed-clock UART bridge replays the transaction for each lane. There is no board readout in this trace.</p></section>
  <section class="section"><div class="lineup"><h2>New experiments</h2></div>
+ <p><a href="feedback/index.html">Inspect two simulated clock pulses in SV5 →</a></p>
  <p><a href="tile/index.html">Compare five one-tile placements →</a> · <a href="charging/index.html">Inspect clock and data charging →</a></p>
  <p class="help">The single-edge test measures a different endpoint from a paired clock. The charging study models the two-tile design. Both still await hardware.</p></section>
  <section class="section"><div class="lineup"><h2>From RTL to a routed layout</h2><a href="#layouts/reference/reg/tt/25">Compare ASIC timing →</a></div>

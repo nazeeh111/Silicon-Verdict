@@ -47,7 +47,10 @@
     if (value == null || !Number.isFinite(value)) return "—";
     if (!formats.has(digits))
       formats.set(digits, new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }));
-    return formats.get(digits).format(value).replace("-", "−");
+    return formats
+      .get(digits)
+      .format(value === 0 ? 0 : value)
+      .replace("-", "−");
   }
   const absent = "—";
   const ps = (v, k = 3) => (v == null ? absent : n(v / 1000, k));
@@ -209,7 +212,7 @@
       x = (t) => left + ((t - start) * xw) / (end - start);
     const base = (i) => top + pitch * i + pitch - 9,
       y = (i, v) => base(i) - ((pitch - 17) * v) / scale;
-    const step = tickStep(start, end, Math.max(2, Math.floor(xw / 69)));
+    const step = tickStep(start, end, Math.max(4, Math.floor(xw / (compact ? 49 : 69))));
     const grid = [];
     for (let tick = Math.ceil(start / step) * step; tick <= end; tick += step) {
       grid.push(
@@ -759,7 +762,7 @@
     const code = terminal.status === "pair";
     const prefix = code ? "Both pulses arrived" : "Pulse pair lost";
     const reason = fail
-      ? `The first incomplete pair is at the ${stageNames[firstIssue].toLowerCase()}.${gap > 200 ? " Its low valley is " + n(gap / 10) + "% of supply. The criterion is 20% or lower." : ""}`
+      ? `The first incomplete pair is at the ${stageNames[firstIssue].toLowerCase()}.${gap > 200 ? " Between pulses the voltage falls to " + n(gap / 10) + "% of supply. The required low is 20% or less." : ""}`
       : "Every monitored stage shows two ordered cycles and sufficient swing. Register capture is a separate check.";
     const spacing = terminal.period_fs;
     const stats = strip([
