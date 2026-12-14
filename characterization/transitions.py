@@ -164,14 +164,39 @@ class DelayTables:
                     # Envelope over all listed conditional and default cell paths.
                     pair = interval(triplet)
                     self.arcs[key] = merge(self.arcs.get(key, pair), pair)
+            # A collapsed dictionary cannot distinguish duplicates from one check.
+            # Accept only the standalone forms in the pinned timing files.
             for edge, triplet in re.findall(
-                r"\(SETUP \((pos|neg)edge D\) \(posedge CLK\) \(([^()]*)\)\)", chunk
+                r"(?m)^[ \t]*\(SETUP \((pos|neg)edge D\) \(posedge CLK\) \(([^()]*)\)\)[ \t]*$",
+                chunk,
             ):
-                self.setup[ins, int(edge == "neg")] = interval(triplet)
+                key = ins, int(edge == "neg")
+                if key in self.setup:
+                    raise ValueError("duplicate setup timing constraint")
+                self.setup[key] = interval(triplet)
             for edge, triplet in re.findall(
-                r"\(WIDTH \((pos|neg)edge CLK\) \(([^()]*)\)\)", chunk
+                r"(?m)^[ \t]*\(WIDTH \((pos|neg)edge CLK\) \(([^()]*)\)\)[ \t]*$", chunk
             ):
-                self.width[ins, int(edge == "neg")] = interval(triplet)
+                key = ins, int(edge == "neg")
+                if key in self.width:
+                    raise ValueError("duplicate pulse timing constraint")
+                self.width[key] = interval(triplet)
+            # The nominal reset is held inactive during our registered transition.
+            reset = re.findall(
+                r"(?m)^[ \t]*\(WIDTH \(negedge RESET_B\) \(([^()]*)\)\)[ \t]*$", chunk
+            )
+            if len(reset) > 1:
+                raise ValueError("duplicate reset width")
+            for value in reset:
+                interval(value)
+            seen["reset"] += len(reset)
+        clauses = len(re.findall(r"\(\s*(?:SETUP(?:HOLD)?|WIDTH)\b", raw, re.I))
+        if clauses != len(self.width) + len(self.setup) + seen["reset"]:
+            raise ValueError("unsupported SDF timing check")
+        if self.width.keys() != self.setup.keys() or any(
+            (reg, 1 - e) not in self.width for reg, e in self.width
+        ):
+            raise ValueError("unmatched data and pulse constraints")
         if (len(self.wires), seen["arcs"], len(self.setup), len(self.width)) != census:
             raise ValueError(
                 "unexpected SDF coverage "
