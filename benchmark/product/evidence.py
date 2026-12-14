@@ -13,6 +13,7 @@ from . import acquire, asic, io, issue, rank, timing
 from .sources import DATA, GROUPS, LABELS, ROOT, STORE, dump, need, put, sha
 
 PINS = {
+    "route": "3f091ba03f934c167d2f41ac1a3849a7cc7c98a0eda8ff31d0bf96c3c3859e1d",
     "screen": "2f5f1cecbc251564837001bf7e4f496b850501ed4de6dc6eb6c0930e2a2969b3",
 }
 PREFIX = "audit/product/records/"

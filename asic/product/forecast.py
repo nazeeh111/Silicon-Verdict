@@ -13,7 +13,7 @@ from . import coverage, device, preflight, stage
 OUTPUT = coverage.OUTPUT / "integrated-forecast.json"
 ACTIVATION = "67e41e581364329551ecc7712db7e56fcfc40c4fada9c5dc8c28f8f59d285b6c"
 FALLBACK = None
-PIN = None
+PIN = "69815dc975099b7f47f9fbdf02156616d5779a61b1bfc2b81a967b9a2617ec55"
 
 
 def unit_pair(a, b, table):
