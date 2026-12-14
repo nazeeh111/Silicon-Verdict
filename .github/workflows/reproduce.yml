@@ -6,13 +6,18 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
         options: [tt, ff, ss]
         required: false
         default: tt
+      readout:
+        description: Subtraction pulse condition
+        type: choice
+        options: [wide, initial, center, fine, shift]
+        default: wide
       closure:
         description: Feedback registers for the direct clock connection
         type: choice
@@ -29,7 +34,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || inputs.stage == 'transient-joint' && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -294,6 +299,16 @@ jobs:
       - name: Check the RC time constant, model cards, inverter delays and convergence
         if: startsWith(inputs.stage, 'transient-')
         run: python3 -u -m characterization.transient.simulator
+      - name: Check both subtraction choices with the registered commands and clock
+        if: inputs.stage == 'transient-aperture'
+        env:
+          CORNER: ${{ inputs.corner }}
+          READOUT: ${{ inputs.readout }}
+        run: |
+          python3 characterization/library.py --fetch
+          python3 -m unittest bench.lineage.aperture.test_readout -v
+          python3 -u -m bench.lineage.aperture.simulate "$CORNER" "$READOUT" --fetch
+          git diff --exit-code
       - name: Test the full sequential dependency cone of four DSP bits at nominal conditions
         if: inputs.stage == 'transient-trial'
         run: python3 -u -m characterization.transient.cone trial --fetch
