@@ -12,6 +12,26 @@ The [local circuit editor](https://nazeeh111.github.io/Silicon-Verdict/studio/) 
 4. Run `python3 benchmark/entry.py entries/<id>.json` from the root, with Python 3.10 or newer. You should see 65,536 checked inputs. Add `--implement` for proof and the three FPGA routes if you have the [hardware tools](../README.md#reproduce). Public development results are open book. Do not claim a blind trial after viewing a result.
 5. Open a [pull request](https://github.com/nazeeh111/Silicon-Verdict/compare). Keep the frozen content hash unchanged after acceptance. Corrections need a new version, ID and forecast. Only the first accepted distinct graph per creator and task is eligible for a given physical draw. Public Git history preserves all attempts. This round accepts rolling entries until a closing commit and date are announced publicly in the repository. Later entries roll to the next announced draw.
 
+### Check the downloaded file
+
+The preview lists the filename, target, creator, source, stage and both
+periods. For example, a strict-win forecast of `65.1234%` exports exactly
+`651234` parts per million. Overlong fields stay in the editor for
+correction. **Load example** keeps your current byte program and target
+behind **Restore previous program**. Neither survives a page reload.
+
+1. Save the file under the name in the preview. Check the displayed
+   forecast before sharing it.
+2. Run the generated `python3 benchmark/entry.py` command on that file.
+   Expect `checked_inputs` to be `65536`. This is functional enumeration.
+   It does not measure a period.
+3. Compare `payload_sha256` to the preview's SHA-256. The other digest,
+   `rtl_sha256`, identifies generated RTL. Changing even a line ending
+   can change the payload digest. If it differs, keep both copies and
+   check the intended download again. If the browser lacks
+   [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest),
+   the Python command still reports the file digest.
+
 ## Circuit contract
 
 Every input, intermediate and output is an unsigned byte reduced modulo 256. The operands are nodes 0 and 1. Number subsequent nodes in order beginning with 2. A graph contains 1 to 64 live nodes, ordered by dependency, no loops. All earlier nodes and both inputs must feed the final output. Each node is a three-item JSON array. `["add",0,1]` computes a+b. Choose a binary operation from add, sub, and, or, xor. For shl and shr only, the last argument is a **literal** shift count from 1 to 7. Both shifts zero-fill. Use UTF-8 JSON under 16 KiB. IDs, aliases and versions begin with a letter or digit and contain at most 63 letters, digits, dots, underscores or hyphens. The [validator](entry.py) is authoritative. It enumerates every input before using a fixed HDL emitter. Submitted strings never become program text.

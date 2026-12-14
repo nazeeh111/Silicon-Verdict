@@ -233,59 +233,7 @@ const assert=require('node:assert/strict');
   await size(1440,970);
   await page.locator('a[href="../index.html#join"]').click();
   await page.locator('a[href="studio/index.html"]').first().click();
-  // The static text area can be ready while the deferred checker is still loading.
-  await page.locator('#check:not(:empty)').waitFor();
-  await page.locator('#trace button').first().waitFor();
-  assert.match(await page.locator('#check').textContent(),/65,536/);
-  assert.equal(await page.locator('#trace button').count(),6);
-  assert.equal(await page.locator('#values .result b').textContent(),'124');
-  await page.locator('[data-node="3"]').click();
-  assert.equal(await page.locator('.trace-row.parent').count(),1);
-  await screen('studio');
-  await page.locator('#program').fill('add 0 1');
-  assert.match(await page.locator('#check').textContent(),/A = 0, B = 1.*Got 1, expected 5/);
-  await page.locator('#jump').click();
-  assert.equal(await page.locator('#a').inputValue(),'0');
-  assert.equal(await page.locator('#b').inputValue(),'1');
-  assert.equal(await page.locator('#values .result b').textContent(),'1');
-  await screen('studio-failure');
-  for(const text of ['add 0 2','add 0 1\nxor 0 1','shl 0 0','sub 1 0\nshr 2 8',
-       'div 0 1','constructor 0 1','add 0 1\n'.repeat(65),'<svg onload=alert(1)> 0 1']){
-    await page.locator('#program').fill(text);
-    assert.equal(await page.locator('#trace button').count(),0,text);
-    assert.ok(await page.locator('#download').isDisabled());
-  }
-  await page.locator('#target').selectOption('sub');
-  await page.locator('#program').fill('sub 0 1');
-  assert.equal(await page.locator('#values .result b').textContent(),'255');
-  await page.locator('#target').selectOption('add');
-  await page.locator('#program').fill('xor 0 1\nand 0 1\nshl 3 1\nadd 2 4');
-  assert.match(await page.locator('#check').textContent(),/65,536/);
-  for(const [id,x] of Object.entries({period:'8765',direct:'9200',prob:'65.1234',
-      identity:'practice',creator:'local-test',version:'v1'}))await page.locator('#'+id).fill(x);
-  await page.locator('#source').selectOption('conventional');
-  await page.locator('#stage').selectOption('die_pair');
-  assert.match(await page.locator('#stageInfo').textContent(),/provisional/);
-  await page.locator('#stage').selectOption('ice40_route');
-  for(const [id,value] of Object.entries({identity:'../bad',period:'0',direct:'2.5',prob:'100.01'})){
-    const input=page.locator('#'+id),previous=await input.inputValue();
-    await input.fill(value);assert.ok(await page.locator('#download').isDisabled());await input.fill(previous);
-  }
-  assert.ok(await page.locator('#download').isEnabled());
-  const [graph]=await Promise.all([page.waitForEvent('download'),page.locator('#download').click()]);
-  assert.equal(graph.suggestedFilename(),'practice.json');
-  await graph.saveAs(resolve(folder,'practice.json'));
-  const entry=JSON.parse(readFileSync(resolve(folder,'practice.json'),'utf8'));
-  assert.equal(entry.forecast.win_ppm,651234);
-  assert.equal(entry.nodes.length,4);
-  assert.equal(entry.task,'add');
-  await page.locator('#reset').click();
-  assert.match(await page.locator('#message').textContent(),/Practice graph/);
-  for(const width of [1024,768,390,320]){
-   await size(width,860);
-   await screen('studio-'+width);
-  }
-  await size(1440,970);
+  await require('./studio.browser.cjs')(page,folder,size,screen);
   await page.locator('.brand').first().click();
   await page.locator('a[href="oscillators/index.html"]').first().click();
   await page.locator('#rules button').first().waitFor();
