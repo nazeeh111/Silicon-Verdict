@@ -15,6 +15,10 @@ from . import references as ref
 
 HOME = trace.HOME / "joint"
 PINS = {
+    "ss-slice-guard": (
+        "3f2d22b45881cca449de494cde960ef77c873bdd54c04e76b80a4f00537db2fc",
+        "4914be4acb50aa972c360857d00eeba3741cade27f03e3bc658be666fdc011d7",
+    ),
     "ff-slice-guard": (
         "9966bdc9d41ef5ada811b9991b3d39cbc44e165a454dc08d6a95b0313ba781e3",
         "64bdb5ea9403d5c1eb86cd94cd13247cbd7a7ee50d7be18c39de5a5b3f3391f0",
