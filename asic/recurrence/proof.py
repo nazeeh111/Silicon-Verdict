@@ -16,8 +16,8 @@ from .stage import gold, TOP
 from manufacturing.records import digest, require, formatted
 
 
-def partition(text):
-    h=proof.harness(text,expression=gold)
+def partition(text, *, expression=gold):
+    h=proof.harness(text,expression=expression)
     claims=[]
     for i in range(15):
         claims.append(f"assign check_{i} = observed[{8*i}+:8] != want[{8*i}+:8];")
@@ -33,9 +33,9 @@ def partition(text):
     return h
 
 
-def prove(text,dest,workers=3):
+def prove(text,dest,workers=3, *, expression=gold):
     dest.mkdir(exist_ok=True,parents=True)
-    h=partition(text)
+    h=partition(text,expression=expression)
     (dest/"partition.v").write_text(h)
     lib=os.path.relpath(proof.LIB,dest)
     checks=[f"check_{i}" for i in range(16)]+["joint"]+["corrupt_"+k for k in proof.FAULTS]
