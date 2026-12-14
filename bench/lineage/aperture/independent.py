@@ -66,7 +66,7 @@ def crossings(times, signal, middle, start):
     return out
 
 
-def reduce(raw, meta, case):
+def reduce(raw, meta, case, *, truth=expected):
     count, times, y = samples(raw, meta["columns"], meta["step_ps"], meta["stop_ps"])
     v = {"tt": 1.2, "ss": 1.08, "ff": 1.32}[meta["corner"]]
 
@@ -78,12 +78,13 @@ def reduce(raw, meta, case):
     p = float(meta["period_ps"])
     old, new = case["stimulus"][:2], case["stimulus"][2:]
     devices = meta["registers"]
-    targets = [f"lane_{n}.sampled[7]" for n in case["lanes"]]
+    output = case.get("output", 7)
+    targets = [f"lane_{n}.sampled[{output}]" for n in case["lanes"]]
     require(meta["targets"] == targets, "changed channels")
     failures = []
     measured = {}
     for j, fin in [(before, False), (-1, True)]:
-        values = expected(old, new, fin)
+        values = truth(old, new, fin)
         for wire in devices:
             if fin and wire in targets:
                 continue
@@ -127,12 +128,14 @@ def reduce(raw, meta, case):
     return count, failures, bits, differences, details
 
 
-def verify(raw, summary, case):
+def verify(raw, summary, case, *, truth=expected, size=122):
     report = summary["observations"]
-    count, reasons, bits, delta, details = reduce(raw, summary["model"], case)
+    count, reasons, bits, delta, details = reduce(
+        raw, summary["model"], case, truth=truth
+    )
     require(
         count == summary["record"]["rows"]
-        and report["clocks"] == 122
+        and report["clocks"] == size
         and report["bits"] == bits
         and sorted(map(tuple, report["wrong"])) == sorted(reasons)
         and report["state"] == ("unqualified" if reasons else "qualified"),

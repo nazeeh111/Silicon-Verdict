@@ -123,11 +123,11 @@ def construct(deck, model, net, case, arm, corner, condition):
     return changed, meta
 
 
-def clock_limits(fetch):
-    raw = monitor.inspect("later", fetch)[1]
+def clock_limits(fetch, layout="later"):
+    raw = monitor.inspect(layout, fetch)[1]
     net = backwards.design(raw["submission/" + TOP + ".v"])
     combined = {}
-    for c, h in replay.lock()[0]["later"]["sdf_sha256"].items():
+    for c, h in replay.lock()[0][layout]["sdf_sha256"].items():
         (table,) = [
             v for key, v in raw.items() if key.endswith(".sdf") and digest(v) == h
         ]
@@ -141,6 +141,9 @@ def clock_limits(fetch):
                 if q == "Q"
             },
         }
+        if layout != "later":
+            require(layout == "calibration", "unexpected vehicle")
+            continue
         worst = combined[c]["worst_fall_ps"]
         require(
             worst == {"ff": 254, "tt": 356, "ss": 534}[c]

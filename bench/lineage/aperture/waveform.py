@@ -69,7 +69,7 @@ def transitions(t, y, v, old, new, bit, capture):
     }
 
 
-def inspect(data, summary, case, widths):
+def inspect(data, summary, case, widths, *, truth=independent.expected):
     meta = summary["model"]
     observation = summary["observations"]
     t = [row[0] * 1e12 for row in data]
@@ -87,8 +87,8 @@ def inspect(data, summary, case, widths):
         return [r[col] for r in data]
 
     issues = []
-    old = independent.expected(case["stimulus"][:2], case["stimulus"][2:], False)
-    new = independent.expected(case["stimulus"][:2], case["stimulus"][2:], True)
+    old = truth(case["stimulus"][:2], case["stimulus"][2:], False)
+    new = truth(case["stimulus"][:2], case["stimulus"][2:], True)
     tail = t[-1] - 1000
     first = bisect_left(t, tail)
     checked = []

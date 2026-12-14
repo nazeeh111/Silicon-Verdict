@@ -40,7 +40,7 @@ def command(case, delta):
     return inputs, math.ceil(FIRST + delta * 1.5) + 6000
 
 
-def setup(net, case, arm, corner, which):
+def setup(net, case, arm, corner, which, *, capture=None):
     require(
         which in CONDITIONS and corner in predict.VIEWS and arm in predict.PERIODS,
         "test case",
@@ -53,22 +53,30 @@ def setup(net, case, arm, corner, which):
         p = Decimal(8000)
     if which == "shift":
         p -= 250
-    require(Decimal(1000) < p <= 8000, "period")
+    require(Decimal(1000 if capture is None else 800) < p <= 8000, "period")
     block, meta = net.wires(corner)
     inputs, stop = command(case, float(p))
-    require(inputs.keys() == net.bindings.keys(), "port set")
+    if capture is None:
+        require(inputs.keys() == net.bindings.keys(), "port set")
+    else:
+        require(
+            net.bindings.keys() <= inputs.keys()
+            and {"clk", "rst_n", "ena"} <= net.bindings.keys(),
+            "reduced port set",
+        )
     stimuli = [
         drive(i, k, n, inputs[k], v, 50)
         for i, (k, n) in enumerate(net.bindings.items())
     ]
     watch = {"clk": "v(" + net.bindings["clk"] + ")"}
-    target, refs, count = circuit.labels(case)
+    target, refs, count = circuit.labels(case) if capture is None else capture["roots"]
+    expected_size = 122 if capture is None else capture["registers"]
     for wire, g in sorted(net.state.items()):
         for pin in ("Q", "CLK", "D") if wire in target else ("Q", "CLK"):
             watch[wire + "/" + pin] = "v(" + net.pin[g, pin] + ")"
     require(
-        len(net.state) == 122
-        and len(watch) == 249
+        len(net.state) == expected_size
+        and len(watch) == 5 + 2 * expected_size
         and len(set(watch.values())) == len(watch),
         "missing probes",
     )
@@ -137,7 +145,7 @@ def expected(w, stimulus, last):
     return (z >> k) & 1
 
 
-def review(data, meta):
+def review(data, meta, *, truth=expected):
     v = float(sim.VIEWS[meta["corner"]][0])
     columns = {k: i + 1 for i, k in enumerate(meta["columns"])}
     t0 = meta["launch_ps"]
@@ -180,12 +188,12 @@ def review(data, meta):
         for final, j in [(False, before), (True, end)]:
             if w in target and final:
                 continue
-            if level(w + "/Q", j) != expected(w, meta["stimulus"], final):
+            if level(w + "/Q", j) != truth(w, meta["stimulus"], final):
                 missing.append([w, "final" if final else "preload"])
     bits = []
     signals = []
     for w in target:
-        old, new = (expected(w, meta["stimulus"], j) for j in (False, True))
+        old, new = (truth(w, meta["stimulus"], j) for j in (False, True))
         d = w + "/D"
         q = w + "/Q"
         arrivals = edges(d, new == 1)
@@ -238,6 +246,11 @@ def job(sources, doc, arm, corner, which, tool, transform=None):
     if transform is not None:
         tag = "renewed-" + tag
         deck, meta = transform(deck, meta, net, case, arm, corner, which)
+    return solve(tag, deck, meta, arm, tool)
+
+
+def solve(tag, deck, meta, arm, tool, *, truth=expected, output=OUTPUT):
+    """Run an already checked deck and retain all saved samples."""
     print(
         "Starting",
         tag,
@@ -249,12 +262,12 @@ def job(sources, doc, arm, corner, which, tool, transform=None):
     start = time.monotonic()
     trace, raw = sim.simulate(tag, deck, meta["columns"], timeout=18000)
     seconds = round(time.monotonic() - start, 1)
-    score = review(trace, meta)
+    score = review(trace, meta, truth=truth)
     lines = (sim.BASE / "jobs" / tag / "raw.dat").read_text().splitlines(keepends=True)
     trace_digest = raw.pop("trace")["sha256"]
     for i, j in enumerate(range(0, len(lines), 2000)):
         record = pack("".join(lines[j : j + 2000]))
-        (OUTPUT / f"{arm}-{i:03}.json").write_bytes(formatted(record))
+        (output / f"{arm}-{i:03}.json").write_bytes(formatted(record))
     out = {
         "physical": False,
         "approval": False,
@@ -266,7 +279,7 @@ def job(sources, doc, arm, corner, which, tool, transform=None):
         "observations": score,
         "status": "HOLD",
     }
-    (OUTPUT / (arm + ".json")).write_bytes(formatted(out))
+    (output / (arm + ".json")).write_bytes(formatted(out))
     print(
         "Complete",
         tag,
