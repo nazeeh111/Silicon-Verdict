@@ -385,17 +385,17 @@ def restrict_recording(deck, cols, meta):
     return deck.replace(marker, marker + "save " + fields + "\n")
 
 
-def run(corner, size, mode, fetch, selective=False):
+def run(corner, size, mode, fetch, selective=False, solver="sparse"):
     from characterization.transient.journal import Journal
 
     name = tag(corner, size, mode)
     progress = Journal(name, [name])
     with progress.call(name):
-        simulate(corner, size, mode, fetch, selective)
+        simulate(corner, size, mode, fetch, selective, solver)
     progress.complete()
 
 
-def simulate(corner, size, mode, fetch, selective=False):
+def simulate(corner, size, mode, fetch, selective=False, solver="sparse"):
     t = time.monotonic()
     verify(fetch)
     ref.verify(fetch)
@@ -422,7 +422,14 @@ def simulate(corner, size, mode, fetch, selective=False):
         meta["join"],
         flush=True,
     )
-    data, raw = sim.simulate(name, deck, cols, timeout=17600, io_models=True)
+    if solver == "klu":
+        from . import matrix
+
+        require(selective, "KLU needs the verified output-only recording")
+        data, raw = matrix.simulate(name, deck, cols)
+    else:
+        require(solver == "sparse", "unknown matrix solver")
+        data, raw = sim.simulate(name, deck, cols, timeout=17600, io_models=True)
     print(
         "Complete", name, round(time.monotonic() - t, 2), len(data), "steps", flush=True
     )
@@ -462,5 +469,6 @@ if __name__ == "__main__":
     p.add_argument("mode", choices=CONDITIONS)
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--selective", action="store_true")
+    p.add_argument("--solver", choices=("sparse", "klu"), default="sparse")
     args = p.parse_args()
-    run(args.corner, args.size, args.mode, args.fetch, args.selective)
+    run(args.corner, args.size, args.mode, args.fetch, args.selective, args.solver)

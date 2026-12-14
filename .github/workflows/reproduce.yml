@@ -28,13 +28,18 @@ on:
         type: choice
         options: [guard, probe, refined]
         default: guard
+      solver:
+        description: Linear solver for the coupled clock experiment
+        type: choice
+        options: [sparse, klu]
+        default: sparse
 permissions:
   contents: read
 jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'budget-') && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'transient-joint' && inputs.solver == 'klu') && 354 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'budget-') && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -396,9 +401,10 @@ jobs:
           LIBRARY_CORNER: ${{ inputs.corner }}
           CLOSURE: ${{ inputs.closure }}
           STIMULUS: ${{ inputs.stimulus }}
+          MATRIX: ${{ inputs.solver }}
         run: |
           bash characterization/carrier/extras.sh
-          python3 -u -m characterization.carrier.joint "$LIBRARY_CORNER" "$CLOSURE" "$STIMULUS" --fetch --selective
+          python3 -u -m characterization.carrier.joint "$LIBRARY_CORNER" "$CLOSURE" "$STIMULUS" --fetch --selective --solver "$MATRIX"
       - name: Replay the historical terminal voltages into the retained DSP registers
         if: inputs.stage == 'transient-cascade'
         env:
