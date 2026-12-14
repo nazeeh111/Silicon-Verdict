@@ -17,7 +17,7 @@ REPO = "nazeeh111/Silicon-Verdict"
 BUILD = {".github/workflows/gds.yaml", ".github/workflows/phase.yaml",
          ".github/workflows/counter.yaml", ".github/workflows/matrix.yaml",
          ".github/workflows/toggle.yaml", ".github/workflows/round-chip.yml",
-         ".github/workflows/accumulator.yaml"}
+         ".github/workflows/accumulator.yaml", ".github/workflows/recurrence.yaml"}
 AUDIT = ".github/workflows/reproduce.yml"
 EXERCISE = ".github/workflows/exercise.yml"
 FOOTPRINT = ".github/workflows/footprint.yml"

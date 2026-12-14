@@ -47,7 +47,7 @@ def state_map(text):
     return pins
 
 
-def harness(text):
+def harness(text, *, expression=None):
     pins = state_map(text)
 
     def cut(match):
@@ -90,6 +90,8 @@ def harness(text):
             if i < 8
             else f"ui_in * 8'd3 + {q} * 8'd5"
         )
+        if expression is not None and 2 <= i <= 13:
+            answer = expression(i, q)
         code.append(f"wire [7:0] expected_{i}={answer};")
         code.append(f"""assign want[{i * 8}+:8]=!rst_n ? 8'd0 :
             !ena ? {q} : cmd_test==2 ? expected_{i} :
@@ -110,9 +112,9 @@ def harness(text):
     return raw.replace("endmodule", "\n".join(code) + "\nendmodule")
 
 
-def prove(text, dest):
+def prove(text, dest, *, expression=None):
     dest.mkdir(parents=True, exist_ok=True)
-    h = harness(text)
+    h = harness(text, expression=expression)
     f = dest / "miter.v"
     f.write_text(h)
     body = [
@@ -155,7 +157,7 @@ def prove(text, dest):
     return record
 
 
-def mapping(dest):
+def mapping(dest, *, expression=None):
     lib = os.path.relpath(LIB, dest)
     source = (dest / "src/project.v").read_bytes()
     recipe = [
@@ -177,7 +179,7 @@ def mapping(dest):
     (area,) = re.findall(
         r"Chip area for module .*?:\s+([0-9.]+)", (dest / "map.log").read_text()
     )
-    record = prove((dest / "mapped.v").read_text(), dest / "map-proof")
+    record = prove((dest / "mapped.v").read_text(), dest / "map-proof", expression=expression)
     return dict(
         record,
         area_um2=float(area),
