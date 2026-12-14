@@ -20,6 +20,8 @@ BUILD = {".github/workflows/gds.yaml", ".github/workflows/phase.yaml",
          ".github/workflows/accumulator.yaml"}
 AUDIT = ".github/workflows/reproduce.yml"
 EXERCISE = ".github/workflows/exercise.yml"
+FOOTPRINT = ".github/workflows/footprint.yml"
+PEX = ".github/workflows/metal-pex.yml"
 PAIRED = ".github/workflows/paired.yml"
 TOGGLE = ".github/workflows/stimulus.yml"
 ACCUMULATOR = ".github/workflows/accumulator-study.yml"
@@ -61,6 +63,8 @@ def select(name, path):
         return key("demo/"+path)
     if name.startswith("audit-accumulator-board-") and path=="fpga-accumulator/frames.jsonl":
         return key("audit/"+path)
+    if name.startswith("probe-data-") and path in {"macro.json", "probe.json"}:
+        return key("audit/" + path)
     if name.startswith("audit-"):
         if suffix in {".csv", ".json", ".bin", ".png", ".spef", ".gds", ".rpt"}:
             return key("audit/" + path)
@@ -140,7 +144,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -171,6 +175,8 @@ def publish(run_id):
                 or run["path"] == CELL_AUDIT and a["name"] != "audit-accumulator-devices-" + run["head_sha"]
                 or run["path"] == ACCUMULATOR and a["name"] != "audit-accumulator-" + run["head_sha"]
                 or run["path"] == TOGGLE and a["name"] != "audit-toggle-" + run["head_sha"]
+                or run["path"] == FOOTPRINT and a["name"] != "audit-footprint-" + run["head_sha"]
+                or run["path"] == PEX and a["name"] != "probe-data-" + run["head_sha"]
                 or run["path"] == PAIRED and a["name"] != "audit-paired-" + run["head_sha"]
                 or run["path"] == EXERCISE and a["name"] != "audit-exercise-" + run["head_sha"]
                 or run["path"] == AUDIT and not re.fullmatch(
@@ -203,6 +209,9 @@ def publish(run_id):
             if run["path"] == TOGGLE and not re.fullmatch(
                     r"audit/(implementation|selection|paths|trials|reports|gates)\.json", dest):
                 raise ValueError("unexpected perturbation file")
+            if run["path"] == FOOTPRINT and dest != "audit/replay.json" and not re.fullmatch(
+                    r"audit/(separate|common)-phase_(two|four_area)/(add|fir)_(draw|search)-(ff|tt|ss)-[01][0-9]\.json", dest):
+                raise ValueError("unexpected footprint report")
             if run["path"] == PAIRED and dest != "audit/replay.json" and not re.fullmatch(
                     r"audit/(period/(reference|dual|counter_two)|lead/dual)/(add|fir)_(draw|search)-(ff|tt|ss)-[01][0-9]\.json", dest):
                 raise ValueError("unexpected timed path")
@@ -218,6 +227,10 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
+    if run["path"] == FOOTPRINT and len(meta["files"]) != 193:
+        raise ValueError("missing footprint reports")
+    if run["path"] == PEX and set(meta["files"]) != {"audit/macro.json", "audit/probe.json"}:
+        raise ValueError("missing extraction summaries")
     if run["path"] == CELL_AUDIT and len(meta["files"]) != 3:
         raise ValueError("missing one-tile LVS or DRC result")
     if run["path"] == ACCUMULATOR and len(meta["files"]) != 5:
