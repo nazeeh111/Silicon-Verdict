@@ -67,6 +67,7 @@ AUDITS = (
     ("sv5-kit", "-m manufacturing.recurrence"),
     ("sv5-diagnostic", "-m manufacturing.dsp_fill"),
     ("sv5-extraction", "-m manufacturing.dsp_pex"),
+    ("sv5-explorer", "-m characterization.transient.export --check"),
     ("sv5-delivery", "-m characterization.carrier.audit"),
     ("sv5-pads", "-m characterization.carrier.pad_audit"),
     ("sv5-capture", "-m characterization.transient.comparison"),
