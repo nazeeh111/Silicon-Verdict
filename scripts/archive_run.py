@@ -24,6 +24,7 @@ FOOTPRINT = ".github/workflows/footprint.yml"
 PEX = ".github/workflows/metal-pex.yml"
 MIRROR = ".github/workflows/mirror.yml"
 WIRES = ".github/workflows/wires.yml"
+DSP_LAYER = ".github/workflows/fill-demo.yml"
 PAIRED = ".github/workflows/paired.yml"
 TOGGLE = ".github/workflows/stimulus.yml"
 ACCUMULATOR = ".github/workflows/accumulator-study.yml"
@@ -152,7 +153,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, WIRES, MIRROR, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, WIRES, DSP_LAYER, MIRROR, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -186,6 +187,7 @@ def publish(run_id):
                 or run["path"] == FOOTPRINT and a["name"] != "audit-footprint-" + run["head_sha"]
                 or run["path"] == MIRROR and a["name"] not in {
                     "audit-mirror-" + phase + "-" + run["head_sha"] for phase in ("prepare", "left", "right")}
+                or run["path"] == DSP_LAYER and a["name"] != "audit-dsp-density-" + run["head_sha"]
                 or run["path"] == WIRES and a["name"] != "audit-wires-" + run["head_sha"]
                 or run["path"] == PEX and a["name"] != "probe-data-" + run["head_sha"]
                 or run["path"] == PAIRED and a["name"] != "audit-paired-" + run["head_sha"]
@@ -202,6 +204,9 @@ def publish(run_id):
                     r"audit/(?:k[0-3][0-9]x[0-3][0-9]_(?:direct|binary|signed|skew|shared|joint)\.json|"
                     r"(?:prepare|left|right|fpga)\.json|fpga\.csv)", dest):
                 raise ValueError("unexpected mirror study record")
+            if run["path"] == DSP_LAYER and dest not in {
+                    "audit/density.json", "audit/rectangles.json", "audit/comparisons.json"}:
+                raise ValueError("unexpected DSP density file")
             if run["path"] == WIRES and not re.fullmatch(
                     r"audit/(summary|(?:area[123]?|clock35)(?:-(?:9|10|11)){3})\.json",dest):
                 raise ValueError("unexpected wire sensitivity artifact")
@@ -256,6 +261,8 @@ def publish(run_id):
             files.update(["audit/fpga.json", "audit/fpga.csv"])
         if len(groups) != 51 or set(meta["files"]) != files:
             raise ValueError("incomplete mirror study")
+    if run["path"] == DSP_LAYER and len(meta["files"]) != 3:
+        raise ValueError("incomplete DSP density audit")
     if run["path"] == FOOTPRINT and len(meta["files"]) != 193:
         raise ValueError("missing footprint reports")
     if run["path"] == PEX and set(meta["files"]) != {"audit/" + k for k in PEX_REPORTS}:

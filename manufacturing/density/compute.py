@@ -20,6 +20,8 @@ TARGET = ROOT / "asic/accumulator/silicon-checks/area.json"
 
 
 def scope(key):
+    if key == "accumulator_two":
+        return json.loads((ROOT / "asic/recurrence/silicon-checks/two.json").read_bytes())["gds"]
     if key == "accumulator_area":
         return json.loads(TARGET.read_bytes())["gds"]
     return binding(key)[1]["gds_sha256"]

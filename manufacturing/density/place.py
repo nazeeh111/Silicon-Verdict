@@ -251,6 +251,10 @@ def readback(db, layout, path, levels, report):
 
 
 def source(key, fetch):
+    if key == "accumulator_two":
+        from asic.recurrence import evidence
+        panel = json.loads((evidence.BASE / "silicon-checks/two.json").read_bytes())
+        return evidence.inputs("two", fetch)[2], panel["run"], panel["devices"]
     if key == "sv1":
         return verify()[0][1], binding(key)[1]["run"], None
     if key == "accumulator_area":
@@ -333,6 +337,8 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
         reference = (
             TARGET.with_suffix("") if counts is not None else sc.HERE / "suite" / key
         )
+        if key == "accumulator_two":
+            reference = ROOT / "asic/recurrence/silicon-checks/two"
         inv = json.loads((reference / "inventory.json").read_bytes())
         prepared = sc.stage(
             inputs[PNL],

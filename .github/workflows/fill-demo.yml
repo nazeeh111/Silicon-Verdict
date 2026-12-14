@@ -5,7 +5,7 @@ on:
       design:
         description: Diagnostic copies only
         type: choice
-        options: [sv1, all, counter_two, dual, toggle_area, toggle_delay, practice, plain, ring, phase_two, phase_four_area, phase_four, accumulator_area]
+        options: [sv1, all, counter_two, dual, toggle_area, toggle_delay, practice, plain, ring, phase_two, phase_four_area, phase_four, accumulator_area, accumulator_two]
         default: sv1
       refine:
         description: Use design all to combine M2 scans on the three unresolved designs
@@ -64,7 +64,20 @@ jobs:
           python3 -m venv build/db-reader
           build/db-reader/bin/python -m pip install --only-binary=:all: klayout==0.30.14
           klayout -b -v
+      - name: Run both bounds and inspect a separate DSP copy
+        if: inputs.design == 'accumulator_two'
+        run: |
+          build/db-reader/bin/python -u -m manufacturing.dsp_fill --fetch --pdk build/ihp
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        if: inputs.design == 'accumulator_two'
+        with:
+          name: audit-dsp-density-${{ github.sha }}
+          path: build/dsp-density/reports/*.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Compare copies and summarize after all designs
+        if: inputs.design != 'accumulator_two'
         env:
           DESIGN: ${{ inputs.design }}
           REFINE: ${{ inputs.refine }}
@@ -84,7 +97,7 @@ jobs:
           if [ "$result" != 0 ]; then tail -110 build/probe.log; exit "$result"; fi
           git diff --exit-code
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && inputs.design != 'accumulator_two'
         with:
           name: fill-diagnostics-${{ github.sha }}
           path: build/fill-diagnostic/**/receipts/*.json
