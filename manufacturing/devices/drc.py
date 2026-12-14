@@ -17,6 +17,11 @@ from .sources import GDS, MODELS, binding, original
 RUNNER = "7bf5ee6f150e9e4704cc75bd61085eeed25e34b8aa8e176aedb82f6e59a5d8eb"
 MAIN = "44956c78b4e66b495e830d4b58fe062bd6af8d7f593c0c183f0f72f2b8d288b6"
 OUT = HERE.parents[1] / "build/drc"
+FOOTPRINTS = {
+    **dict.fromkeys(("area", "area1", "area2", "area3", "delay", "clock35"), "1x1"),
+    **dict.fromkeys(("two", "base", "exchange", "mask"), "1x2"),
+    "maskwide": "2x2",
+}
 
 
 def inventory(raw):
@@ -69,7 +74,8 @@ def record(label, pdk, fetch, *, delivered=None):
         source, gds = delivered
         require(
             label == "accumulator_" + source["stage"]
-            and source["tiles"] == ("1x2" if label == "accumulator_two" else "1x1")
+            and source["stage"] in FOOTPRINTS
+            and source["tiles"] == FOOTPRINTS[source["stage"]]
             and source["physical"] is source["approved_for_submission"] is False
             and source["process"]["PDK_VERSION"] == REV,
             "unexpected feedback macro footprint",

@@ -1,0 +1,69 @@
+"""Check the handoff that precedes the full IHP rule deck."""
+
+import json
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from manufacturing.records import REV, digest
+
+from . import drc
+
+
+class Footprint(unittest.TestCase):
+    def setUp(self):
+        self.home = Path(__file__).resolve().parents[2]
+        self.table = {
+            "1x1": ("area", "area1", "area2", "area3", "clock35", "delay"),
+            "1x2": ("two", "base", "exchange", "mask"),
+            "2x2": ("maskwide",),
+        }
+
+    def check(self, body, expect, label=None, data=b"example"):
+        name = "accumulator_" + (label or body["stage"])
+        with patch.object(Path, "mkdir"), patch.object(drc, "run_deck") as runner:
+            if expect:
+                drc.record(name, None, False, delivered=(body, data))
+                runner.assert_called_once_with(
+                    name, None, drc.OUT / name, body["run"], data
+                )
+            else:
+                with self.assertRaises(ValueError):
+                    drc.record(name, None, False, delivered=(body, data))
+                runner.assert_not_called()
+
+    def test_inventory(self):
+        self.assertEqual(
+            drc.FOOTPRINTS,
+            {mode: k for k, stages in self.table.items() for mode in stages},
+        )
+        for tile, stages in [*self.table.items(), (None, ["unknown"])]:
+            for stage in stages:
+                for value in (*self.table, "2x1"):
+                    body = {
+                        "stage": stage,
+                        "tiles": value,
+                        "physical": False,
+                        "approved_for_submission": False,
+                        "gds_sha256": digest(b"example"),
+                        "process": {"PDK_VERSION": REV},
+                        "run": "fixture",
+                    }
+                    self.check(body, value == tile)
+
+    def test_matched_reports(self):
+        home = self.home / "asic/deployment/records/launch"
+        for mode in ("base", "exchange"):
+            body = json.loads((home / (mode + "-report.json")).read_bytes())
+            self.assertEqual(body["tiles"], drc.FOOTPRINTS[mode])
+            with patch.object(drc, "digest", return_value=body["gds_sha256"]):
+                self.check(body, True)
+                self.check(body, False, "two")
+                for k, v in [
+                    ("physical", True),
+                    ("approved_for_submission", True),
+                    ("tiles", "1x1"),
+                    ("process", {"PDK_VERSION": "mismatch"}),
+                ]:
+                    self.check({**body, k: v}, False)
+            self.check(body, False)
