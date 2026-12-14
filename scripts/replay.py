@@ -111,6 +111,7 @@ AUDITS = (
     ("compiler-sensitivity", "-m benchmark.sensitivity.study --vertices"),
     ("tile-templates", "-m bench.lineage.outline.templates"),
     ("matched-footprints", "-m bench.lineage.outline.stage --check"),
+    ("register-traces", "-m bench.lineage.aperture.window"),
     ("common-clock-view", "-m bench.lineage.aperture.export --check"),
     ("monitor-view", "-m bench.lineage.export --check"),
     ("calibration-devices", "-m manufacturing.calibration_devices --check"),

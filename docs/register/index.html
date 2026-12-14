@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Explore 120 register traces from reduced transistor simulations. Check local clock, input and stored bit against three forecasts.">
+<title>Stored bits · Silicon Verdict</title>
+<link href="../mark.svg" type="image/svg+xml" rel="icon">
+<link href="../research.css?v=cb48ccb559d5" rel="stylesheet">
+<link href="scope.css?v=2cb8d96f562d" rel="stylesheet">
+<script defer src="samples.js?v=df96783ebb1a"></script>
+<script defer src="scope.js?v=5cc43bbce6a3"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to the experiment</a>
+<header><div class="line width"><a class="brand" href="../index.html"><img width="32" height="32" alt="" src="../mark.svg">Silicon Verdict</a><span>Transistor simulations · No hardware measurements</span></div></header>
+<main id="main" class="width">
+<nav class="line"><a href="../readout/index.html">← Digital forecasts</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/0d271dc81e5a579e99b83d6093ba172e24fa69c3/bench/lineage/aperture">Experiment and evidence ↗</a></nav>
+<h1>Which bit did the register store?</h1>
+<p class="intro">Two copies of the same circuit can disagree. Inspect the clock, data and output of each register as the arithmetic result changes. Time zero is the second rising edge at that register.</p>
+<noscript>JavaScript enables trace selection. Read the <a href="crossings.csv">120 recorded simulator results</a> or the linked report.</noscript>
+<section id="interactive" hidden aria-label="Trace explorer">
+<div class="tools">
+<label>Alternative to direct subtraction<select id="arm"><option value="conventional">Prefix · B from 0 to 2</option><option value="graph">Graph · B from 8 to 0</option></select></label>
+<label>Operating corner<select id="corner"><option value="ff">Fast · 1.32 V · −40 °C</option><option value="tt">Typical · 1.20 V · 25 °C</option><option value="ss">Slow · 1.08 V · 125 °C</option></select></label>
+<label>Clock and solver<select id="test"><option value="center">Midpoint · 8 ps step</option><option value="fine">Midpoint · 4 ps step</option><option value="shift">250 ps shorter · 8 ps</option><option value="wide">8 ns control · 8 ps</option><option value="initial">8 ns with initial guess</option></select></label>
+<button type="button" id="reset">Reset</button>
+</div>
+<div class="workbench">
+<section class="record" aria-label="Four copies">
+<div class="line"><h2 id="copies"></h2><b id="verdict"></b></div>
+<p class="note" id="setup"></p>
+<div class="labels" aria-hidden="true"><span>Design</span><span>D vs clock</span><span>Q</span></div>
+<div role="group" id="channels" aria-label="Select a lane"></div>
+<p class="note" id="question" aria-live="polite"></p>
+</section>
+<section class="scope" aria-label="Voltage over time">
+<div class="line"><h2 id="title"></h2>
+<div class="zoom" role="group" aria-label="Time scale"><button type="button" aria-pressed="true" id="full">±1,200 ps</button><button type="button" aria-pressed="false" id="zoom">±240 ps</button></div></div>
+<div id="graphic"><svg id="plot" role="img" aria-labelledby="title description"></svg></div>
+<div class="line"><span class="label">Sample relative to local capture</span><output for="cursor" id="relative"></output></div>
+<input aria-label="Sample relative to capture" id="cursor" type="range" min="0" max="1" step="1" value="0">
+<div class="meter"><div>CLK <b id="clk"></b></div><div>D <b id="input"></b></div><div>Q <b id="output"></b></div></div>
+<p class="note" id="description"></p>
+</section>
+</div>
+<section class="review">
+<div class="line"><h2>What the models predicted</h2><a id="receipt" rel="noopener" href="https://github.com/nazeeh111/Silicon-Verdict">Original simulation files ↗</a></div>
+<p class="note" id="policy"></p>
+<div id="forecasts" aria-label="Predicted and simulated values"></div>
+<div class="line links"><a href="crossings.csv" download>Download 120 crossing records ↓</a>
+<button id="save" type="button">Download selected waveforms ↓</button></div>
+</section>
+</section>
+<section class="fine">
+<h2>What changed at capture?</h2>
+<div class="reading">
+<div><h3>A split between copies</h3><p>At the fast Prefix midpoint, data reached half supply 18 ps before the clock in lane 2. It kept the old bit. The other direct copy in lane 7 had a 96 ps lead and stored the new bit. Both results held at the finer solver setting.</p></div>
+<div><h3>What the scores cover</h3><p>All six cases passed the initialization and recording checks. The arrival rule matched four vectors, the guarded rule three, and the fixed all-new rule two. These six selected cases share logic and models. No result measures process variation or silicon yield.</p></div>
+</div>
+<p class="note">Each plot uses saved ngspice samples from a circuit with 122 retained registers. Curves join successive samples. Times are rounded to 1 fs, voltages to 0.1 mV. The cursor snaps to a recorded sample. Classification uses the complete original traces. The comparison excludes the carrier, supply variation, added fill and interactions beyond the retained circuit.</p>
+<div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/0d271dc81e5a579e99b83d6093ba172e24fa69c3/bench/lineage/aperture/prime.md">Why the first clock test failed</a><a href="../controls/index.html">Controller margins</a><a href="../feedback/index.html">Pulse delivery</a></div>
+</section>
+</main>
+</body>
+</html>

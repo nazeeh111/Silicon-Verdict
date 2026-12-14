@@ -70,3 +70,9 @@ python3 -m bench.lineage.aperture.records --prime
 python3 -m bench.lineage.aperture.records --fetch
 python3 -m bench.lineage.aperture.records --prime --fetch
 ~~~
+
+## Inspect the waveforms
+
+[Open the registered cases](https://nazeeh111.github.io/Silicon-Verdict/register/) or open the [local page](../../../docs/register/index.html) offline. It contains 120 traces of local clock, data and Q across all 30 repaired runs. Each lane's origin is its own second rising half-supply crossing. The slider selects actual samples within 1.2 ns on either side. The plot rounds time to 1 fs and voltage to 0.1 mV. The download includes all four lanes of that case. The [crossing table](../../../docs/register/crossings.csv) retains times, the printed inputs' period, the stored bit and links by evidence commit. A D transition before the displayed range remains in the table.
+
+Run `python3 -m bench.lineage.aperture.window` to check against the published summaries, or add `--fetch` to recreate every displayed sample from the full Git archives. Run `node test/register.cjs` for a separate count of every bit and check of each clock time.
