@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -53,10 +53,14 @@ jobs:
           iverilog -V
           verilator --version
       - name: Verify published and generated multipliers, then execute one sealed stage
-        if: startsWith(inputs.stage, 'products-')
+        if: inputs.stage == 'products-screen' || inputs.stage == 'products-route'
         env:
           PHASE: ${{ inputs.stage }}
         run: bash benchmark/product/run.sh "${PHASE#products-}"
+      - name: Route both FPGA input sets again with the Linux executable
+        if: inputs.stage == 'products-cross'
+        run: |
+          python3 -u -m benchmark.product.cross --fetch --host linux --run build/product/crossover
       - name: Check the source commitment and run the chosen compiler stage
         if: startsWith(inputs.stage, 'rewrite-')
         env:
@@ -477,6 +481,7 @@ jobs:
             build/sv4/records
             build/unmapped/records
             build/product/records
+            build/product/crossover/data
             build/recurrence/analysis
             build/deployment/verification
             build/transient/reports
