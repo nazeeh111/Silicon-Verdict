@@ -43,10 +43,15 @@ def regime(stage):
 
 
 def accepted_fields(row, case, arm, corner, condition, stage=STAGE):
+    reference = regime(stage)[1].inputs()[f"{arm}/{corner}/{condition}"]
+    return checked_fields(row, case, arm, corner, condition, reference, 122)
+
+
+def checked_fields(row, case, arm, corner, condition, reference, size):
+    """The two experiments share this gate. Inputs and populations differ."""
     meta = row["model"]
     info = row["record"]
     stat = row["observations"]
-    reference = regime(stage)[1].inputs()[f"{arm}/{corner}/{condition}"]
     require(
         [meta["arm"], meta["corner"], meta["which"]] == [arm, corner, condition]
         and info["input_sha256"] == reference["deck"]
@@ -67,7 +72,7 @@ def accepted_fields(row, case, arm, corner, condition, stage=STAGE):
     )
     require(
         stat["state"] == ("unqualified" if stat["wrong"] else "qualified")
-        and stat["clocks"] == 122
+        and stat["clocks"] == size
         and min(stat["sample_ps"]) < 73000 < max(stat["sample_ps"])
         and abs(stat["sample_ps"][-1] - meta["stop_ps"]) < 0.001
         and len(stat["clock_sha256"]) == 64
@@ -96,11 +101,11 @@ def accepted_fields(row, case, arm, corner, condition, stage=STAGE):
     return stat
 
 
-def read_waves(files, summary, arm, case):
+def unpack_traces(files, summary, arm, prefix=BASE):
     records = []
     total = 0
     for i in range(summary["chunks"]):
-        item = files[BASE + f"{arm}-{i:03}.json"]
+        item = files[prefix + f"{arm}-{i:03}.json"]
         block = unpack(json.loads(item))
         require(
             isinstance(block, str)
@@ -116,6 +121,11 @@ def read_waves(files, summary, arm, case):
         digest((json.dumps(s) + "\n").encode()) == summary["uncompressed_sha256"],
         "wrong time series",
     )
+    return total, s
+
+
+def read_waves(files, summary, arm, case):
+    total, s = unpack_traces(files, summary, arm)
     points = run.sim.parse(s, summary["record"]["columns"])
     require(
         run.review(points, summary["model"]) == summary["observations"],
