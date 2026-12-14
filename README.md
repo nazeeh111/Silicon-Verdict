@@ -20,6 +20,8 @@ For bring-up, an [11-pair diagnostic](fpga/workload.md#compact-diagnostic) reach
 
 In a [second chip experiment](characterization/toggle/README.md), **zero of four** frozen one-bit tests transferred between two mappings of the same RTL. One predicted order reversed at both copies and all three corners. A [follow-up search](characterization/crossmap/README.md) tested every eligible input and bit across the two disclosed layouts. Ignoring reference timing would admit 156,400 combinations. Including it leaves none, even with no added uncertainty. [Explore the four predictions](https://nazeeh111.github.io/Silicon-Verdict/decisions/).
 
+The [two- versus four-tile test](characterization/footprint/) used the same inputs and observed bits on both layouts. The larger layout cleared two conditional timing comparisons when allowed its own inputs. Neither survived the second timing model.
+
 The [transistor comparison](manufacturing/devices/) matches all eleven original GDS layouts hierarchically and rejects 22 deliberate faults. The reference block still fails flat port recognition and four standalone density checks. Fabrication remains on hold.
 
 ## What changed the choice?

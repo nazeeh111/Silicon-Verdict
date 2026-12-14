@@ -50,7 +50,10 @@ def main():
                 )
                 print(name, mode, k, gates[k], flush=True)
             paths = run_sta(opts.sta.resolve(), "lead", name, data, files, work)
-            shutil.move(work / "records" / "lead" / name, output / (mode + "-" + name))
+            if paths:
+                shutil.move(
+                    work / "records" / "lead" / name, output / (mode + "-" + name)
+                )
             contrasts = {
                 k: interpret(data, row, k, paths)
                 for k, row in data["comparisons"].items()
