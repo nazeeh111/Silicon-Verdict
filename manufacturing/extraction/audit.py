@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from manufacturing.records import REV, digest, formatted, require
 
-from . import full, macro, network
+from . import full, macro, network, repeat
 from .probe import HERE, LAYERS, MAGIC, PINS, fixture
 
 FIXTURES = "82e0bd50365408f4cb57e00ac4872a0b8088c8691febd2ff8bc81283a6d6f985"
@@ -202,6 +202,34 @@ def routed(data, counts):
     return total
 
 
+def retry():
+    doc = saved(
+        "retry", "286055f735695495e3f87a3dd75091c0ad16a062541a0435d00a54a44769a884"
+    )
+    previous = saved("macro", MACRO)["result"]
+    matching = repeat.check_panel(doc)
+    changes = {}
+    for name in full.MACROS:
+        delta = []
+        for kind in full.VARIANTS:
+            row = matching[name][kind]
+            require(row["original_strict"] is False, "lost strict mismatch")
+            delta.append(
+                row["ext_counts"]["cap"] - previous[name][kind]["ext_counts"]["cap"]
+            )
+        changes[name] = delta
+    require(
+        changes
+        == {
+            "sv1": [-1, 3, -1],
+            "toggle_area": [7, -12, -12],
+            "accumulator_area": [6, -7, -24],
+        },
+        "changed intermediate discrepancy",
+    )
+    return changes
+
+
 def main():
     full.bound()
     source = saved("probe", FIXTURES)
@@ -214,6 +242,10 @@ def main():
     print("PASS 27 EXT/SPICE fixtures, dual elimination and terminal charge checks")
     total = routed(saved("macro", MACRO), saved("counts", COUNTS))
     print(f"PASS nine macro receipts accounting for {total} raw entries")
+    print(
+        "Preserved failed strict check, nine matched SPICE exports. EXT count changes",
+        retry(),
+    )
     print("No post-fill delay or energy evidence. HOLD.")
 
 

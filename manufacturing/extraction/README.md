@@ -47,6 +47,10 @@ In each layout the increase in top-level nodes equaled the number of added datat
 
 The [first](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49037678978) and [second](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49218282131) attempts ended at the original time limit after six views. Those six exported capacitor digests agreed with the [first complete run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49222091259). Top-level intermediate EXT digests varied. For example the three raw SV1 bare cap counts were 1,292,555, 1,292,562 and 1,292,565. The SPICE total was always 510,148. We retain the [separate reproducibility questions](repeat.md). Every macro log had six warning-related lines, including resource and unit messages and warnings on two decoupling cells. These do not constitute signoff.
 
+## Did every file reproduce?
+
+The [strict retry](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49227983146/job/151444864393) failed. All nine SPICE capacitor digests and value digests matched the first complete run. All nine tracked top-level EXT digests differed. Counts of cap records changed by −1, +3, −1 on SV1, +7, −12, −12 on area toggle and +6, −7, −24 on AREA 0, each ordered bare, filler, drawing. The [retry rows](retry.json) reconstructed from the printed JSON match the run's full macro SHA-256 beginning `286055f735695495`. Replaying them checks that these failures were preserved. It does not turn the failed comparison into a success.
+
 ## Checks
 
 ```sh

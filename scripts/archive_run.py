@@ -72,7 +72,7 @@ def select(name, path):
         return key("audit/"+path)
     if name.startswith("audit-accumulator-board-") and path=="fpga-accumulator/frames.jsonl":
         return key("audit/"+path)
-    if name.startswith("probe-data-") and path in PEX_REPORTS:
+    if name.startswith("probe-data-") and path in PEX_REPORTS | {"repeat.json"}:
         return key("audit/" + path)
     if name.startswith("audit-"):
         if suffix in {".csv", ".json", ".bin", ".png", ".spef", ".gds", ".rpt"}:
@@ -265,8 +265,10 @@ def publish(run_id):
         raise ValueError("incomplete DSP density audit")
     if run["path"] == FOOTPRINT and len(meta["files"]) != 193:
         raise ValueError("missing footprint reports")
-    if run["path"] == PEX and set(meta["files"]) != {"audit/" + k for k in PEX_REPORTS}:
-        raise ValueError("missing extraction summaries")
+    if run["path"] == PEX:
+        core = {"audit/" + k for k in PEX_REPORTS}
+        if set(meta["files"]) not in (core, core | {"audit/repeat.json"}):
+            raise ValueError("missing extraction summaries")
     if run["path"] == CELL_AUDIT and len(meta["files"]) != 3:
         raise ValueError("missing one-tile LVS or DRC result")
     if run["path"] == ACCUMULATOR and len(meta["files"]) != 5:
