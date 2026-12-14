@@ -18,7 +18,7 @@
     products:
       "Follow two unsigned 8-bit multipliers through simulation, FPGA routing and ASIC placement.",
     capture:
-      "Find single-bit input changes that exercise the same output bit in two pairs of mapped multipliers.",
+      "Compare the same multiplier test before and after routing. Select a bit to see which transitions work on both copies of each method.",
   };
   const decimals = [0, 1, 2, 3].map(
     (n) =>
@@ -552,7 +552,8 @@
   }
 
   function capture() {
-    const grid = d.capture.grid,
+    const active = d.capture[s.stage],
+      grid = active.grid,
       pos = a.probe(s),
       w = pos.witness,
       num = Object.keys(a.supports).indexOf(s.support) + 3;
@@ -611,7 +612,10 @@
  ]
    .map(([key, name]) => `<span><i class="${key}"></i>${name}</span>`)
    .join("")}</div>
- <p class="hint">The selected pair requires the same test to work on four mapped copies. Each cell counts starting words out of 65,536. A single transition may change several output bits.</p>`;
+ <p class="hint">Each cell counts starting words out of 65,536. A transition may change several output bits.</p>
+ <h3>What changes after routing?</h3>
+ <p>All six copies still share 174 positions. One position gains a test and another loses its last one.</p>
+ <div class="jumps">${d.capture.changes.map(([i, x, y]) => btn(`${i >> 4} → ${i % 16} · ${signed(y - x, 0)}`, "change-" + i, `data-compare="${i}" aria-label="Compare all six copies from input ${i >> 4} to output ${i % 16}"`)).join("")}</div>`;
     const bytes = (v) => v.toUpperCase().match(/../g).join(" ");
     const stamp = w
       ? `<div class="flow">${["U", "V", "Q₂"].map((k, i) => `<span><small>${k}</small>${fmt([w.u, w.v, w.q2][i])}</span>`).join('<span aria-hidden="true">→</span>')}</div>
@@ -633,11 +637,22 @@
       ) +
       stamp +
       `<h3>Coverage at this position</h3>` +
+      table(
+        ["Stable cases", "Mapped", "Routed"],
+        [
+          [
+            "Selected four",
+            fmt(pos.pairCounts.mapped),
+            fmt(pos.pairCounts.routed),
+          ],
+          ["All six", fmt(pos.allSix.mapped), fmt(pos.allSix.routed)],
+        ],
+        "Matching single-bit transitions at both stages",
+      ) +
       list([
         ["Output changes", fmt(pos.changing)],
-        ["Selected four copies", fmt(pos.count)],
-        ["All six · stable pins", fmt(pos.strict)],
         ["All six · Boolean test", fmt(pos.relaxed)],
+        ...(pos.registration ? [["Firmware test ID", pos.registration]] : []),
       ]);
     const packet = d.capture.packet;
     const demo = card(
@@ -649,12 +664,13 @@
  <p>In the checked FPGA example, U = 259 and V = 771 give a mask of 768. All six readbacks equal 777. The two lines below are a simulated request and reply.</p>
  <div class="record"><code>${bytes(packet.request_hex)}</code><code>${bytes(packet.reply_hex)}</code></div>
  <p class="hint">The functional checks compare settled logic. The extra Boolean test allows a changing pin when it cannot affect the Boolean output. Such a change can still affect delay.</p>
- <div class="sources">${link("fpga/product.md", "FPGA procedure")}${link("asic/product/README.md", "Coverage")}${link("asic/product/records/mapped-pins.json.gz", "All checked pins")}</div>`,
+ <div class="sources">${link("fpga/product.md", "FPGA procedure")}${link("asic/product/README.md", "Coverage")}${link(active.pin_file, "All checked pins")}${link("bench/panels/README.md", "Replay the firmware")}</div>`,
       "gap",
     );
     const positions = grid.filter((v) => v[num] !== 0).length;
     return {
       controls:
+        select("stage", "Logic stage", a.stages) +
         select("support", "Methods", a.supports) +
         select("launch", "Launch bit", range) +
         select("bit", "Output bit", range),
@@ -666,8 +682,8 @@
           "Transition and bit cases",
         ],
         [
-          "Checks before placement",
-          "549",
+          a.stages[s.stage] + " · tests",
+          fmt(active.trials),
           "One witness per usable pair and bit position",
         ],
       ],
@@ -678,7 +694,7 @@
       evidence: {
         ...pos,
         simulatedPacket: packet,
-        scope: "mapped_logic",
+        scope: s.stage + "_logic",
         matrix: grid,
       },
     };
@@ -783,7 +799,18 @@
     if (b.dataset.view) commit({ view: b.dataset.view }, b.id);
     else if (b.dataset.task) commit({ task: b.dataset.task }, b.id);
     else if (b.dataset.cell !== undefined) jump(+b.dataset.cell, true);
-    else if (b.id === "reset") commit({ ...a.initial, view: s.view }, "reset");
+    else if (b.dataset.compare !== undefined) {
+      const target = +b.dataset.compare;
+      commit(
+        {
+          launch: String(target >> 4),
+          bit: String(target % 16),
+          stage: "routed",
+        },
+        "c-" + target,
+      );
+    } else if (b.id === "reset")
+      commit({ ...a.initial, view: s.view }, "reset");
     else if (b.id === "swap")
       commit({ first: s.second, second: s.first }, "swap");
     else if (b.id === "nextPair") {
@@ -801,7 +828,7 @@
       let i = +s.launch * 16 + Number(s.bit),
         n = 3 + Object.keys(a.supports).indexOf(s.support);
       do i = (i + 1) % 256;
-      while (!d.capture.grid[i][n]);
+      while (!d.capture[s.stage].grid[i][n]);
       jump(i, true);
     } else if (b.id === "evaluate") operate();
     else if (b.id === "share") {

@@ -61,6 +61,7 @@ globalThis.SV_TRACE = ((data) => {
   };
   const corners = { tt: "Typical", ff: "Fast", ss: "Slow" };
   const samples = { sample: "24 ordinary", stress: "8 stress" };
+  const stages = { mapped: "Mapped gates", routed: "Routed gates" };
   const supports = {
     pair01: "Direct and CSA-Wallace",
     pair02: "Direct and Prefix",
@@ -76,6 +77,7 @@ globalThis.SV_TRACE = ((data) => {
     first: families,
     second: families,
     support: supports,
+    stage: stages,
   };
   const initial = {
     view: "integration",
@@ -88,6 +90,7 @@ globalThis.SV_TRACE = ((data) => {
     first: "direct",
     second: "u_CSAwallace_cla8",
     support: "pair02",
+    stage: "mapped",
     launch: "9",
     bit: "1",
     operandA: "205",
@@ -284,8 +287,18 @@ globalThis.SV_TRACE = ((data) => {
   function probe(s) {
     const i = 16 * Number(s.launch) + Number(s.bit),
       j = Object.keys(supports).indexOf(s.support);
-    const [changing, strict, relaxed, ...counts] = data.capture.grid[i],
-      sample = data.capture.examples[3 * i + j];
+    const stage = s.stage ?? "mapped";
+    if (
+      !own(stages, stage) ||
+      j < 0 ||
+      !Number.isInteger(i) ||
+      i < 0 ||
+      i >= 256
+    )
+      throw RangeError("Unknown selection");
+    const view = data.capture[stage],
+      [changing, strict, relaxed, ...counts] = view.grid[i],
+      sample = view.examples[3 * i + j];
     if (Boolean(counts[j]) !== Boolean(sample)) throw Error("Missing witness");
     const row = {
       launch: +s.launch,
@@ -295,6 +308,17 @@ globalThis.SV_TRACE = ((data) => {
       relaxed,
       count: counts[j],
       support: s.support,
+      stage,
+      allSix: Object.fromEntries(
+        Object.keys(stages).map((k) => [k, data.capture[k].grid[i][1]]),
+      ),
+      pairCounts: Object.fromEntries(
+        Object.keys(stages).map((k) => [k, data.capture[k].grid[i][3 + j]]),
+      ),
+      registration:
+        stage === "routed" && sample
+          ? "p" + s.support.slice(-2) + "-" + s.launch + "-" + s.bit
+          : null,
     };
     if (!sample) return { ...row, witness: null };
     const [u, v, m, q, ...lengths] = sample;
@@ -319,6 +343,7 @@ globalThis.SV_TRACE = ((data) => {
     families,
     samples,
     supports,
+    stages,
     decision,
     filter,
     choice,

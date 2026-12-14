@@ -231,12 +231,12 @@ def multiplier():
     return {"methods": rows, "pairs": pairs}
 
 
-def capture():
-    projection = read(TEST + "mapped-projection.json")
-    cases = read(TEST + "mapped-pins.json.gz")
+def capture_stage(stem, expected, pin):
+    projection = read(TEST + stem + "-projection.json")
+    filename = TEST + stem + "-pins.json.gz"
+    cases = read(filename)
     need(
-        sha256(gzip.decompress(positions.PATH.read_bytes())).hexdigest()
-        == positions.PIN,
+        sha256(gzip.decompress((ROOT / filename).read_bytes())).hexdigest() == pin,
         "pin corpus",
     )
     grid = []
@@ -264,9 +264,41 @@ def capture():
             evidence[k] = [row["u"], row["v"], row["mask"], row["q2"], *probes]
     need(
         len(grid) == 256
-        and len(evidence) == sum(int(n > 0) for r in grid for n in r[3:]) == 549,
+        and len(evidence) == sum(int(n > 0) for r in grid for n in r[3:]) == expected,
         "probe count",
     )
+    return {
+        "grid": grid,
+        "labels": projection["labels"],
+        "examples": evidence,
+        "pin_file": filename,
+        "trials": len(evidence),
+    }
+
+
+def capture():
+    mapped = capture_stage("mapped", 549, positions.PIN)
+    routed = capture_stage("mask", 548, positions.ROUTED_PIN)
+    need(mapped["labels"] == routed["labels"], "different method pairs")
+    changes = []
+    for i, (before, after) in enumerate(
+        zip(mapped["grid"], routed["grid"], strict=True)
+    ):
+        need(before[0] == after[0], "changed function")
+        if before[1] != after[1]:
+            changes.append([i, before[1], after[1]])
+    need(changes == [[17, 0, 24576], [204, 788, 0]], "coverage changes")
+    registered = read("bench/panels/catalog.json")["mask"]["vectors"]
+    need(len(registered) == routed["trials"], "incorrect menu")
+    for tag, trial in registered.items():
+        index = trial["launch"] * 16 + trial["bit"]
+        first, second = trial["lanes"][::2]
+        pos = 3 * index + first + second - 1
+        need(
+            tag == f"p{first}{second}-{trial['launch']}-{trial['bit']}"
+            and routed["examples"][pos][:2] == trial["operands"],
+            "wrong command",
+        )
     packet = read(FPGA)[10]
     need(
         packet["evidence"] == "fpga_simulation"
@@ -274,9 +306,9 @@ def capture():
         "UART transcript",
     )
     return {
-        "grid": grid,
-        "labels": projection["labels"],
-        "examples": evidence,
+        "mapped": mapped,
+        "routed": routed,
+        "changes": changes,
         "packet": packet,
     }
 

@@ -22,16 +22,40 @@ for (const sample of Object.keys(a.samples))
     assert(t.rows.every((r) => r.a.pct >= 0));
   }
 let n = 0;
-for (let launch = 0; launch < 16; launch++)
-  for (let bit = 0; bit < 16; bit++)
-    for (const support of Object.keys(a.supports)) {
-      const r = a.probe({ launch, bit, support });
-      if (r.witness) n++;
-      assert(
-        r.strict <= r.count && r.count <= r.changing && r.strict <= r.relaxed,
-      );
-    }
-assert.equal(n, 549);
+const menu = JSON.parse(fs.readFileSync("bench/panels/catalog.json", "utf8"))
+  .mask.vectors;
+const inspected = new Set();
+for (const stage of Object.keys(a.stages)) {
+  let found = 0;
+  for (let launch = 0; launch < 16; launch++)
+    for (let bit = 0; bit < 16; bit++)
+      for (const support of Object.keys(a.supports)) {
+        const r = a.probe({ launch, bit, support, stage });
+        if (r.witness) {
+          found++;
+          if (stage === "routed") {
+            const v = menu[r.registration];
+            assert.deepEqual([r.witness.u, r.witness.v], v.operands);
+            assert.deepEqual([launch, bit], [v.launch, v.bit]);
+            inspected.add(r.registration);
+          }
+        } else assert.equal(r.registration, null);
+        assert.equal(r.allSix[stage], r.strict);
+        assert.equal(r.pairCounts[stage], r.count);
+        assert(
+          r.strict <= r.count && r.count <= r.changing && r.strict <= r.relaxed,
+        );
+      }
+  assert.equal(found, stage === "mapped" ? 549 : 548);
+  assert.equal(d.capture[stage].trials, found);
+  n += found;
+}
+assert.deepEqual(inspected, new Set(Object.keys(menu)));
+assert.deepEqual(d.capture.changes, [
+  [17, 0, 24576],
+  [204, 788, 0],
+]);
+assert.equal(a.sanitize({ stage: "unknown" }).stage, "mapped");
 assert.equal(a.packet(259, 768), d.capture.packet.request_hex);
 assert.deepEqual(a.transition(259, 771), {
   u: 259,

@@ -73,7 +73,7 @@ async function main() {
       assert.equal(body.measured, false);
       assert.equal(body.approved, false);
       assert.equal(body.scope, view);
-      assert(Object.keys(body.inputs).length >= 21);
+      assert(Object.keys(body.inputs).length >= 24);
       assert.match(
         file.suggestedFilename(),
         new RegExp("verdict-" + view + "[.]json"),
@@ -126,7 +126,24 @@ async function main() {
         await page.click("#reset");
       } else {
         assert.equal(data.witness.q2, 515);
+        assert.equal(data.stage, "mapped");
         assert.equal(await page.locator(".matrix button").count(), 256);
+        await page.click("#change-17");
+        const added = await download(tab);
+        assert.equal(added.stage, "routed");
+        assert.deepEqual(added.allSix, { mapped: 0, routed: 24576 });
+        assert.equal(added.registration, "p02-1-1");
+        await page.reload();
+        assert.equal(await page.inputValue("#stage"), "routed");
+        await check("routing", 390, true);
+        await check("routing", 1440, true);
+        await page.click("#change-204");
+        const removed = await download(tab);
+        assert.deepEqual(removed.allSix, { mapped: 788, routed: 0 });
+        assert.equal(removed.witness, null);
+        await check("lost", 320, false);
+        await page.selectOption("#stage", "mapped");
+        assert.equal((await download(tab)).strict, 788);
         await page.click("#c-0");
         await page.keyboard.press("ArrowDown");
         assert.equal(await page.inputValue("#launch"), "1");
