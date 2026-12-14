@@ -85,8 +85,8 @@ def extract(db, ly, cell):
         ):
             continue
         for tr in inst.cell_inst.each_trans():
-            label = f"{kind}@{tr.disp.x},{tr.disp.y}"
-            require(label not in instances, "instance collision")
+            label = f"{kind}@{tr.to_s()}"
+            require(label not in instances, "same transformed instance " + label)
             instances[label] = tr.to_s()
             if top:
                 for n in METAL:
