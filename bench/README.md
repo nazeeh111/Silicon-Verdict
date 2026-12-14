@@ -4,12 +4,14 @@ The endpoint is an **observed passing period for specified transitions**. A slow
 
 No fabricated chip, carrier revision, instrument calibration or qualified operating envelope accompanies this checkout.
 
+For the newer two-tile layouts, use the [compiler and multiplier capture kit](panels/). It exercises all 602 registered test vectors, checks clock traces and stopped reads independently, and retains partial records on failure. The [DSP reader](feedback/) handles the earlier feedback circuit. Read the general equipment guidance below before considering a physical campaign.
+
 ## Exercise the chain without hardware
 
 Use Python 3.10+ from the repository root. The host code uses the standard library. The bus replay additionally needs Icarus Verilog and `vvp` in `PATH`.
 
 ```sh
-python3 -m unittest discover -s bench -p 'test_*.py'
+python3 -m unittest discover -s bench -t . -p 'test_*.py'
 python3 -m bench.rtl
 python3 -m bench rehearse build/bench/demo
 python3 -m bench summarize build/bench/demo/run --frozen build/bench/demo/prediction.json

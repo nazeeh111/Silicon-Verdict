@@ -50,6 +50,12 @@ def validate(f):
         names(x,BINDING)
         require(all(re.fullmatch(RX,v) for v in x.values()) and len(set(x.values()))==3
                 and x["integrated_gds_sha256"]!=f["profile"]["gds"],"missing final geometry or forecast")
+    validate_conditions(f, len(f["profile"]["arms"]))
+
+
+def validate_conditions(f, arm_count):
+    """Shared instrument limits for stopped two-pulse readout."""
+    require(type(arm_count) is int and arm_count > 0, "trial arms")
     require(all(label(f[k]) for k in ("lab_id","device_id","lot_id","condition_id","run_id")),"identifiers")
     require(positive(f["voltage_mv"]) and positive(f["tolerance_mv"]) and
             number(f["temperature_c"]) and positive(f["tolerance_c"]),"environment")
@@ -73,7 +79,7 @@ def validate(f):
             and min(levels+[c["reference_ps"]])-c["tolerance_ps"]>=c["min_period_ps"],
             "unsupported grid")
     require(type(f["seed"]) is int and 0<=f["seed"]<2**64 and type(f["repeats"]) is int
-            and 2<=f["repeats"]<=10000 and len(levels)*f["repeats"]*len(f["profile"]["arms"])<=100000,
+            and 2<=f["repeats"]<=10000 and len(levels)*f["repeats"]*arm_count<=100000,
             "sweep size")
     if c["energy"] is not None:
         e=c["energy"]
