@@ -5,8 +5,8 @@ on:
       mode:
         required: true
         type: choice
-        description: SV5 footprint or compiler assignment
-        options: [one, two, base, exchange]
+        description: DSP footprint, compiler assignment or programmable product macro
+        options: [one, two, base, exchange, mask, maskwide]
 permissions:
   contents: read
 concurrency:
@@ -33,6 +33,9 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            mask|maskwide)
+              python3 -m asic.product.forecast --stage "$DESIGN" --fetch
+              root="build/masked/$DESIGN" ;;
             *) exit 3 ;;
           esac
           for f in src/project.v src/config.json info.yaml test/tb.sv test/xunit.py docs/info.md; do
@@ -75,6 +78,9 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            mask|maskwide)
+              python3 -m asic.product.forecast --stage "$DESIGN" --fetch
+              root="build/masked/$DESIGN" ;;
             *) exit 3 ;;
           esac
           for f in src/project.v src/config.json info.yaml test/tb.sv test/xunit.py docs/info.md; do
