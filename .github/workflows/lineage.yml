@@ -35,6 +35,18 @@ jobs:
               python3 -u -m bench.rtl
             )
           done
+      - name: Rebuild the offline calibration kit and exercise it from the extracted ZIP
+        run: |
+          python3 -u -m manufacturing.calibration --out build/review --fetch
+          cd build/review
+          echo 'fe73450d6d1b719d6487008a489afdcebd7fdd42e25d8e58a62e7c7b08dd418f  silicon-verdict-calibration-practice.zip' | sha256sum -c
+          unzip -q silicon-verdict-calibration-practice.zip
+          sha256sum -c SHA256SUMS
+          python3 verify.py --recover recovered
+          test "$(find recovered -type f | wc -l)" = 220
+          make -C source/test
+          (cd source && python3 -m bench.rtl && python3 chip_score.py self-test)
+          cd ../..
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@v7

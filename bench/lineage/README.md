@@ -53,3 +53,20 @@ python3 -m bench.lineage score "$TRAIN" "$TARGET" "$SEAL" \
 ```
 
 The fit uses equal weight per informative device and squared distance to complete log-period intervals. It records the recomputed gradient and a convergence diagnostic. The checker reconstructs all training events and requires identical forecasts before reading target runs. Strict replica agreement and the cost of picking by the slower copy answer separate questions. For each cost box, both policies share the same realized costs and best competitor when bounding their regret difference. Leave-one-device-out means condition on complete banks. They do not account for selection bias, shared instrumentation, lot effects or physical aliasing. Neither software nor an uploaded archive can authorize a device test.
+
+## Offline calibration package
+
+The [second build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49249656955) used the same revision as the first. [80 of 96 files](implementation/reproduction.json) match byte for byte. All others agree after the specified metadata normalizations, including the GDS dates and SPEF export date. The original block has four standalone density violations despite passing ten shuttle macro prechecks. Both schematic mutations were localized in the [transistor study](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49252055115). There is no approved hardware.
+
+```sh
+python3 -m manufacturing.calibration --repeat --fetch
+python3 -m manufacturing.calibration --out build/calibration-review
+cd build/calibration-review
+unzip -q silicon-verdict-calibration-practice.zip
+shasum -a 256 -c SHA256SUMS
+python3 verify.py --recover reports
+make -C source/test
+(cd source && python3 chip_score.py self-test && python3 -m bench.rtl)
+```
+
+On a disconnected full bundle checkout omit `--fetch`. The archive retains the two original submission-format ZIPs, both complete build inventories and 28 additional analysis files. Its checker verifies the SHA-256 digests and reconstructs 220 report paths from a shared content store. Verify the outer archive against a trusted release before executing any bundled code. No modified fill stream belongs in this kit.

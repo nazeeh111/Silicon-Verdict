@@ -119,10 +119,15 @@ def main():
     opts.add_argument("--fetch", action="store_true")
     mode = opts.add_mutually_exclusive_group(required=True)
     mode.add_argument("--inspect", action="store_true")
+    mode.add_argument("--out", type=Path)
     mode.add_argument("--sta", type=Path)
     mode.add_argument("--repeat", action="store_true")
     a = opts.parse_args()
-    if a.sta:
+    if a.out:
+        from .calibration_package import make_kit
+
+        make_kit(a.out, a.fetch)
+    elif a.sta:
         regenerate(a.sta, a.fetch)
     elif a.repeat:
         result = compare_runs(a.fetch)

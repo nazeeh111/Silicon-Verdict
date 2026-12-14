@@ -1,4 +1,4 @@
-"""Build the inert research distribution and exercise all seven standalone projects.
+"""Build the inert research distribution and exercise all eight standalone projects.
 
 Run from a clean checkout. Nothing is uploaded, ordered, programmed or submitted.
 Only freshly generated, locally checked files are passed to the simulation tools.
@@ -34,6 +34,7 @@ TESTS = {
     "dual-review": 24909,
     "toggle-area-review": 29005,
     "open01-practice": 15180,
+    "calibration-practice": 15180,
     "accumulator-review": 8320,
     "dsp-review": 12480,
 }
@@ -145,6 +146,12 @@ def kit(path):
         from manufacturing.devices.review import verify_package
 
         verify_package(parts)
+    if path.name == "silicon-verdict-calibration-practice.zip":
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from manufacturing.calibration_package import verify_package as verify_calibration
+
+        verify_calibration(parts)
     if path.name == "silicon-verdict-accumulator-review.zip":
         if str(ROOT) not in sys.path:
             sys.path.insert(0, str(ROOT))
@@ -226,6 +233,20 @@ def exercise(path, expected, work):
                 cwd=base / "operator", timeout=150,
             )
             require(json.loads(details)==summary, "repeated exercise changed")
+        if path.name == "silicon-verdict-calibration-practice.zip":
+            message = subprocess.check_output(
+                [sys.executable, "verify.py", "--recover", "reports"],
+                cwd=base, text=True, timeout=300,
+            )
+            require("220 reports" in message and "HOLD" in message and
+                    sum(1 for f in (base / "reports").rglob("*") if f.is_file()) == 220,
+                    "incomplete calibration reports")
+            replay = subprocess.check_output(
+                [sys.executable, "-m", "bench.rtl"],
+                cwd=base / "source", text=True, timeout=360,
+            )
+            require("272 firmware trials and 14688 byte reads" in replay,
+                    "partial calibration firmware replay")
         if "practice" in path.name:
             subprocess.run(
                 [sys.executable, "chip_score.py", "self-test"],
@@ -302,9 +323,9 @@ def package(dest, online, portable):
     dest.mkdir(parents=True, exist_ok=False)
     work = ROOT / "build/distribution-tests" / revision
     work.mkdir(parents=True, exist_ok=True)
-    for label in ("kit", "probe", "contest", "accumulator", "recurrence"):
+    for label in ("kit", "probe", "contest", "calibration", "accumulator", "recurrence"):
         args = [sys.executable, "-m", "manufacturing." + label, "--out", dest]
-        if label == "contest" and online:
+        if label in ("contest", "calibration") and online:
             args.append("--fetch")
         with (work / (label + ".log")).open("wb") as f:
             rc = subprocess.run(
