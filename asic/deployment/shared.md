@@ -1,0 +1,19 @@
+# Can the same logical test distinguish both physical assignments?
+
+This follow-up starts after seeing the [integrated results](README.md). Two pairs reverse their isolated typical ranking in both assignments. No worst endpoint passes the stable-side rule. We have seen those path masks, the original controls, unconditional timing, SDF residual fits and earlier SV5 stimulus studies. The new constraint intersects all eight instances of an implementation pair. No joint eight-instance selection or conditional timing query for these assignments has been run.
+
+## Frame and query budget
+
+For each of 39A + 45Q, 37A + 45Q and 53A + 59Q use the already placed methods, order and lane assignments. Iterate over all 256 stored bytes B and each of the eight possible single-bit changes to C. The coefficient x of A is odd, so A = (C − yB) x⁻¹ mod 256 is unique. The second update gives D = xA + yC mod 256. For each bit on which C differs from D, count one request. A physical transaction can cover more than one requested bit. Do not count requests as independent functions or devices.
+
+Trace each changing capture D pin back to a single Q launch through the actual gates. At every step require all other pins on the gate to be structurally stable in the ternary model. Require a unique path for identical (A,B,input bit,output bit) in all four copies of a layout. Count each layout's support and their intersection bit for bit. Keep different electrical polarities on intermediate wires. Count loss and acquisition of matching stimuli separately.
+
+Predict before running conditional STA. Use the existing unscaled SDF delay interval, actual clock paths, setup checks, 250 ps uncertainty and the per-layout, per-corner maximum static control requirement. These are engineering scores. The earlier interval calibration already demonstrated misses. For each possible winner compare corresponding local copies, slower candidate lower endpoint minus faster candidate upper endpoint. Also compute the smallest lower endpoint less the control ceiling. Take the minimum of all those gaps across both layouts and all three cell libraries. A gap above 50 ps is the declared ±25 ps sensitivity test. Do not drop a request with a smaller or negative margin.
+
+Choose one common target per arm by maximizing that minimum. Break ties by winner index (first before second), output bit and then A + 256B. Draw up to eight common requests in SHA-256 order of the ASCII text `cross-layout|arm|bit|word` where arm is ordinary, compiler or digits and word is A + 256B, both numbers in decimal. Ties break by bit and word. The reference draw may contain the target. Report overlap and never count a duplicate request twice within one set. No new selection if an arm is empty or a query fails.
+
+## Checks and interpretation
+
+Publish the exact selection, including held side-pin values and each directed path, before acquiring conditional timing. Check the full buses, the changing pins and the held pins in each original routed model from a fresh preload. Inject a bad data value and an extra pulse separately. Then use the same single-path OpenSTA settings as SV5. Require the requested Q, D, wire sequence and every polarity. Report a missing or different path as unresolved. Keep the exact lane periods and separately report the slower-copy estimate in each assignment. Compare the signed minimum gap over all 24 local paths against 50 ps, zero and the predicted winner. Keep the full reference draw and target separate. Do not subtract a guessed controller cost.
+
+A failed criterion withholds a test from comparative hardware scoring. Slow functional checks can remain useful even when the proposed spacing would fail a control. Any physical integration would require a fresh forecast, carrier timing, environmental limits and an approved procedure before testing. No bench access, spending or submission is authorized.
