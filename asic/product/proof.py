@@ -36,6 +36,12 @@ def register_map(source):
             i, j = map(int, m.groups())
             need(0 <= j < 16, "unexpected register alias")
             w = f"q{2 * i + j // 8}[{j % 8}]"
+        elif (m := re.fullmatch(r"mask\[([0-9]|1[0-5])\]", w)) is not None:
+            # The released RTL names the concatenation {q13, q12} "mask".
+            # Translate just that bus. The arbitrary-state miter still checks
+            # every bit, independent write, output and clock on the routed graph.
+            offset = int(m[1])
+            w = f"q{12 + offset // 8}[{offset % 8}]"
         need(w in names and name not in result, "unrecognized state " + w)
         result[name] = (names.pop(w), pins)
     need(not names and len(result) == 124, "wrong register bank")

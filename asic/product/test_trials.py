@@ -11,6 +11,22 @@ from . import conditioned as replay
 
 
 class Tests(unittest.TestCase):
+    def test_sdf_aliases(self):
+        from .escaped import adapt
+
+        s = rb"(INSTANCE bank0\.g0) (INTERCONNECT bank0\.g0.X bank1\.g20.A) (INSTANCE bank1\.g20)"
+        labels = {"bank0.g0", "bank1.g20", "plain"}
+        self.assertEqual(adapt(s, labels), s.replace(rb"\.", b"."))
+        for broken in (
+            s.replace(rb"\.", b".", 1),
+            s + s,
+            s.replace(rb"bank1\.g20.A", rb"bank2\.g20.A"),
+            s.replace(rb"bank0\.g0.X", rb"bank0\.g00.X"),
+            s.replace(rb"bank0\.g0)", rb"bank0\.g1)"),
+        ):
+            with self.assertRaises(ValueError):
+                adapt(broken, labels)
+
     @classmethod
     def setUpClass(cls):
         raw = json.loads(gzip.decompress(preflight.BUNDLE.read_bytes()))
@@ -31,6 +47,21 @@ class Tests(unittest.TestCase):
         self.assertRaises(
             ValueError, trials.formal, self.job, self.gates + b"\n", self.logs
         )
+
+    def test_mask_aliases(self):
+        text = self.gates.decode()
+        names = proof.register_map(text)
+        for i in range(16):
+            old = f".Q(q{12 + i // 8}[{i % 8}])"
+            self.assertEqual(text.count(old), 1)
+            text = text.replace(old, f".Q(\\mask[{i}] )")
+        actual = proof.register_map(text)
+        self.assertEqual(len(actual), 124)
+        for name, (i, _) in names.items():
+            self.assertEqual(actual[name][0], i)
+        for bad in ("mask[1]", "mask[16]", "mask[00]", "bank6.u[0]", "q14[2]"):
+            with self.assertRaisesRegex(ValueError, "unrecognized state"):
+                proof.register_map(text.replace("mask[0]", bad))
 
     def test_launch_roles(self):
         body = caseview.command(self.gates)

@@ -21,6 +21,7 @@ from . import (
     delivery,
     derates,
     device,
+    escaped,
     feasibility,
     forecast,
     integrated,
@@ -257,7 +258,7 @@ def inspect(mode, reference, design, views, raw, projected):
     circuit = integrated.Circuit(net.decode())
     locations = witness.position(design, circuit.io)
     checks = bounds(net, views)
-    delays = budget.tables(circuit, reference)
+    delays = escaped.tables(circuit, reference)
     data = measured(circuit, delays, views, checks)
     choices = sampler.select(circuit, projected, delays, checks)
     grid = digest_rows(data)
@@ -327,7 +328,34 @@ def acquire(mode, sta, fetch):
     simulate(trials, net, logs)
     raw = {"proof": job, "proofs": archive, "exercise": trials, "logs": logs}
     put(WORK / "gates.json", dump(pack(raw)))
-    views = caseview.run(sta, reference, dest / "timing")
+    try:
+        views = caseview.run(sta, reference, dest / "timing")
+    except (ValueError, KeyError, IndexError):
+        # Preserve the exact incomplete report set under a name the study
+        # reader rejects. Never score these partial views or rerank a design.
+        partial = {
+            k: {
+                p.name: p.read_text()
+                for p in (dest / "timing" / k).glob("*")
+                if p.suffix in (".rpt", ".json") or p.name in ("trace.log", "query.tcl")
+            }
+            for k in CORNERS
+        }
+        put(
+            WORK / "withheld.json",
+            dump(
+                pack(
+                    {
+                        "reports": partial,
+                        "physical": False,
+                        "approved": False,
+                        "decision": "withheld",
+                        "net": sha(net),
+                    }
+                )
+            ),
+        )
+        raise
     for corner, content in views.items():
         put(WORK / ("views-" + corner + ".json"), dump(pack(content)))
     print("Full clock and data reports", sorted(views), flush=True)
