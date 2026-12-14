@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, product-board, fpga-scope, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, product-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -296,6 +296,12 @@ jobs:
           esac
           python3 -u -m "asic.product.$study" "$layout" --fetch --sta build/timing-tools/bin/sta
           git diff --exit-code
+      - name: Query all 648 directed chains from the public eight-copy selection
+        if: inputs.stage == 'feedback-shared'
+        run: |
+          python3 -m unittest asic.deployment.test_shared -v
+          python3 -u -m asic.deployment.conditional --fetch --sta build/timing-tools/bin/sta
+          git diff --exit-code
       - name: Check all compiler assignment states, clocks and timing predicates
         if: inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange'
         env:
@@ -575,6 +581,7 @@ jobs:
             build/product/crossover/data
             build/recurrence/analysis
             build/deployment/verification
+            build/deployment/conditional
             build/masked/analysis
             build/masked/conditional
             build/transient/reports
