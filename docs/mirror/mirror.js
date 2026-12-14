@@ -14,7 +14,11 @@
   for(const t of ui.tasks) $('task').add(new Option(formula(t)+'  mod 256'+(t.unavailable.length?' · incomplete':''),t.id));
   $('task').value=ui.tasks.some(t=>t.id===parameters.get('task')) ? parameters.get('task'):ui.example;
   if(parameters.get('policy')==='learned')$('policy').value='learned';
-  const recommendation=()=>inspectCosts(selected().left,revealed,selected()[$('policy').value]);
+  for(const e of Object.keys(ui.margins))$('radius').add(new Option('±'+e+' ps',e));
+  const preset=parameters.get('ps');
+  $('radius').value=Object.hasOwn(ui.margins,preset)?preset:'25';
+  const radius=()=>Number($('radius').value);
+  const recommendation=()=>inspectCosts(selected().left,revealed,selected()[$('policy').value],1000*radius());
 
   function open(i) {
     if(i!==null && ids.includes(i) && !revealed.has(i) && !selected().unavailable.includes(i))revealed.set(i,selected().right[i]);
@@ -60,7 +64,7 @@
     }
     $('decision').classList.toggle('won',q.certified&&ready);
     $('decision').classList.toggle('unresolved',!ready);
-    $('meter').innerHTML=ids.map(i=>i<count?'<span class="used"></span>':'<span></span>').join('');
+    $('meter').innerHTML=ids.map(i=>!ready&&i===5?'<span class="lost"></span>':i<count?'<span class="used"></span>':'<span></span>').join('');
     text('progress',count+' of 6 right placements revealed');
     text('upper',q.upper===null?'Unknown':ps(q.upper)+' ps');
     text('lower',ps(q.lower)+' ps');
@@ -72,22 +76,27 @@
       'A second placement can make a circuit slower. Reveal the suggested cost or choose any row.':
       q.certified ? 'No remaining placement can beat '+ps(q.upper)+' ps. '+(q.gap===0?'A tie is possible.':'') :
       left+(left===1?' circuit could still win.':' circuits could still win.')+' The next suggested check is '+label(q.next)+'.');
-    let note='The bound assumes a missing cost can be any positive value.';
+    const threshold=2*radius();
+    let note='A unique lead must exceed '+threshold+' ps. Each missing period may be any positive value.';
     if(count && !q.certified)note='The current cost exceeds the lower bound by '+ps(-q.gap)+' ps.';
     if(q.certified){
-      note=q.strict?'The gap is at least '+ps(q.gap)+' ps. This clears the 50 ps sensitivity test.':
-        (q.possibleStrict && q.unresolved.length?'A unique lead above 50 ps needs more evidence. Check '+q.unresolved.map(label).join(', ')+'.':
-        'A unique lead above 50 ps cannot be established from these pairs.');
+      note=q.strict?'The gap is at least '+ps(q.gap)+' ps. It exceeds '+threshold+' ps, twice the assumed error.':
+        (q.marginNext!==null?'A lead above '+threshold+' ps is still uncertain. Check '+label(q.marginNext)+' before stopping.':
+        'A unique lead above '+threshold+' ps cannot be established from these pairs.');
     }
     text('sensitivity',note);
+    $('marginCall').hidden=!ready||q.marginNext===null;
+    if(q.marginNext!==null)text('marginCall','Check '+label(q.marginNext)+' for the margin');
     text('eligibility',t.status==='qualified_model'?'':'Diagnostic only. This function failed a routing screen.');
     text('floorNote',q.certified?'Further reveals test the margin or expose ties.':'Each left period bounds the slower placement from below.');
     $('next').disabled=q.next===null;
     text('next',q.next===null?'Optimality proved':'Reveal '+label(q.next));
     $('undo').disabled=$('reset').disabled=count===0;
     $('reveal').disabled=count===ids.length;
-    text('specific',formula(t)+' had an exact minimum of '+t.minimum+' right-side '+(t.minimum===1?'query.':'queries.')+
-      (t.strict===null?' No robust unique winner.':' Proving a unique lead above 50 ps needed '+t.strict+'.'));
+    if(ready){
+      const [needed,survives]=t.stability[radius()];
+      text('specific',formula(t)+' needs at least '+t.minimum+' right-side '+(t.minimum===1?'query':'queries')+' for optimality and '+needed+' in total to settle stability at ±'+radius()+' ps. '+(survives?'The lead survives.':'The lead is too small.'));
+    }
     if(!ready){
       text('progress',count+' of '+(6-t.unavailable.length)+' usable right placements revealed');
       text('headline','No certificate');
@@ -101,7 +110,7 @@
       text('specific',formula(t)+' remains unresolved. Its complete-case row is excluded.');
     }
     try {
-      const query=new URLSearchParams({task:t.id,policy:$('policy').value,seen:[...revealed.keys()].join('')});
+      const query=new URLSearchParams({task:t.id,ps:radius(),policy:$('policy').value,seen:[...revealed.keys()].join('')});
       history.replaceState(null,'','#'+query);
     }catch{ /* A local reader can disable history updates. */ }
   }
@@ -114,8 +123,12 @@
       'The secondary comparison includes '+n+' functions with all twelve placements checked. One function failed. Selecting complete cases can favor easier designs.':
       'The locked 51-function table includes one rejected delay. All counts and regrets below are diagnostic calculations with that delay. They cannot certify all 51 choices.');
     const bars=[['Minimum with hindsight',s.minimum],['Shortest left first',s.first],['Predicted worst first',s.fitted],['Full second sweep',all]];
+    const ext=ui.margins[radius()];
+    if(complete)bars.splice(3,0,['Minimum including stability',ext.minimum]);
     $('calls').innerHTML=bars.map(([k,v])=>'<div><div class="line"><span>'+k+'</span><strong>'+v+'</strong></div><div class="bar" aria-hidden="true"><i style="width:'+(100*v/all)+'%"></i></div></div>').join('');
-    text('totals','At a 25 ps error radius per period, '+s.strict+' of '+n+' calculated leads exceeded 50 ps. '+(complete?'Both rules made '+r.union_executed+' distinct right-side calls in total for these functions, after '+all+' initial routes.':'The summed counts assume all estimates are usable.'));
+    text('totals',complete?
+       'Both rules used the same '+r.union_executed+' queries after '+all+' initial routes. At ±'+radius()+' ps, '+ext.positive+' of '+n+' winners withstand the error. Settling every lead costs at least '+ext.minimum+' queries in a replay. The two orders use '+ext.baseline+' and '+ext.learned+'.':
+       'The summed counts use all estimates, including the rejected one. The stability study is restricted to the checked set.');
     const names={baseline:'Shortest left',learned:'Learned',ideal:'Pre-placement',fpga:'FPGA',direct:'Direct',binary:'Binary',signed:'Signed',skew:'Skew',shared:'Shared',joint:'Joint'};
     const html=Object.entries(names).map(([k,name])=>{
       const r=s.rules[k];return '<tr><th scope="row">'+name+'</th><td>'+r.best+'</td><td>'+pct(r.mean_pct)+'</td><td>'+pct(r.worst_pct)+'</td></tr>';
@@ -124,6 +137,8 @@
     text('studyNote','Best includes ties. Mean and worst show excess period before any right-side query. Learning changed '+s.switches+' of 51 initial choices. A correction can move a forecast without changing the winner.');
   }
   $('cohort').onchange=aggregate;
+  $('radius').onchange=()=>{aggregate();draw()};
+  $('marginCall').onclick=()=>{open(recommendation().marginNext);draw();if($('marginCall').hidden)$('radius').focus()};
   $('examine').onclick=()=>{$('task').value='k27x31';clear();$('task').focus();$('task').scrollIntoView({block:'center'})};
   function clear(){revealed.clear();draw()}
   $('task').onchange=clear;

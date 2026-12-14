@@ -76,3 +76,29 @@ assert.deepEqual(view.tasks.filter(x=>x.unavailable.length).map(x=>x.id),['k27x3
 assert.deepEqual(view.matched,doc('sensitivity').complete_case);
 assert.deepEqual(view.trace.path,doc('witness').paths['_159_:B']);
 assert.deepEqual(view.trace.report,doc('remedy-report').policies);
+const ext = doc('margins');
+assert.deepEqual(view.margins,ext.radius_ps);
+for (const radius of [-1,1.4,100001,NaN])assert.throws(()=>calc(left,new Map(),order,radius));
+let played=0;
+for (const [e,records] of Object.entries(ext.records)){
+  for(const t of view.tasks){
+    if(t.unavailable.length){assert.deepEqual(t.stability,{});continue}
+    assert.deepEqual(t.stability[e],[records[t.id].joint_min,records[t.id].robust]);
+    for(const rule of ['baseline','learned']){
+      const seen=new Map();
+      let outcome;
+      for(let k=0;k<=6;k++){
+        outcome=calc(t.left,seen,t[rule],Number(e)*1000);
+        const ask=outcome.next??outcome.marginNext;
+        if(ask===null)break;
+        assert(!seen.has(ask)); seen.set(ask,t.right[ask]);
+      }
+      assert(outcome.certified);
+      assert.equal(outcome.strict,records[t.id].robust);
+      assert.deepEqual([...seen.keys()].map(i=>view.methods[i]),records[t.id][rule]);
+      played++;
+    }
+  }
+}
+assert.equal(played,700);
+console.log('PASS',played,'joint decisions across seven error radii');

@@ -13,6 +13,7 @@ def payload():
     solutions = checker.doc("certificates")
     sensitivity = checker.doc("sensitivity")
     witness = checker.doc("witness")
+    limits = checker.doc("margins")
     follow = checker.doc("remedy-report")
     incomplete = sensitivity["excluded_readings"]
     checker.expect(
@@ -45,7 +46,11 @@ def payload():
             ],
             "attempts": [methods.index(m) for m in physical[name]["executed"]],
             "minimum": check["complete"]["minimum"],
-            "strict": check["complete"]["strict_minimum"],
+            "stability": {
+                e: [row[name]["joint_min"], row[name]["robust"]]
+                for e, row in limits["records"].items()
+                if name in row
+            },
         }
         for invalid in item["unavailable"]:
             item["right"][invalid] = None
@@ -75,6 +80,7 @@ def payload():
             "report": follow["policies"],
         },
         "matched": cases,
+        "margins": limits["radius_ps"],
         "stats": {
             "rules": analysis["rules"],
             "minimum": analysis["minimum_calls"],

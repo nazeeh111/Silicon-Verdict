@@ -42,10 +42,11 @@
       add('circle',{cx:x(a),cy:y(b),r:4,fill:color});
       if(key===current)add('circle',{cx:x(a),cy:y(b),r:10,fill:'none',stroke:color,'stroke-width':2});
       const left=key==='_154_:B'||key==='_132_:B';
-      add('text',{x:x(a)+(left?-18:22),y:y(b)+4,fill:color,'font-size':13,'text-anchor':left?'end':'start','font-weight':key===current?700:500},name(key));
+      const onBranch=key==='_132_:B';
+      const tx=onBranch?x(a)-7:x(a)+(left?-18:key===lost?34:22);
+      const ty=onBranch?y(b)-14:y(b)+4;
+      add('text',{x:tx,y:ty,fill:color,'font-size':13,'text-anchor':left?'end':'start','font-weight':key===current?700:500},name(key));
     }
-    const [,,endY]=track.at(-1);
-    if(!Number.isFinite(endY)) throw new Error('Invalid path');
     document.getElementById('distance').textContent=(length/1000).toFixed(2)+' μm of planar centerline · '+changes+' layer changes. Metal widths and via heights are omitted.';
     document.getElementById('connection').textContent=gap?
       'The blue path reaches this pin. The resistor file puts it in a two-node component without the driver.':
