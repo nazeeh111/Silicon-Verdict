@@ -61,6 +61,7 @@ def bench(net, scenes, ring, *, template=None):
         )
         active = {}
         quiet = set()
+        expected_side = {}
         for desc in descriptions:
             count += 1
             for wire, sense, src, dst in desc["path"]:
@@ -69,6 +70,13 @@ def bench(net, scenes, ring, *, template=None):
                         active.setdefault(p, sense) == sense, "conflicting transitions"
                     )
             quiet.update(desc["side"])
+            if "case" in desc:
+                require(set(desc["side"]) == set(desc["case"]), "missing side input")
+                for pin, bit in desc["case"].items():
+                    require(
+                        bit in (0, 1) and expected_side.setdefault(pin, bit) == bit,
+                        "different forced value for the same input",
+                    )
         require(not quiet.intersection(active), "quiet input supposed to switch")
         transitions += len(active)
         held += len(quiet)
@@ -82,6 +90,10 @@ def bench(net, scenes, ring, *, template=None):
             steps.append(f"""if ({port(p)}!==1'b{n}) $fatal(1,"initial pin {p}");""")
         for i, p in enumerate(sorted(quiet)):
             steps.append(f"saved[{i}]={port(p)};")
+            if p in expected_side:
+                steps.append(
+                    f"""if (saved[{i}]!==1'b{expected_side[p]}) $fatal(1,"case pin {p}");"""
+                )
         steps.append("clk=1;#30;clk=0;#30;")
         for p, n in sorted(active.items()):
             steps.append(f"""if ({port(p)}!==1'b{1 - n}) $fatal(1,"final pin {p}");""")
