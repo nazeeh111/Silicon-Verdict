@@ -26,6 +26,8 @@ A [separate Yosys miter](../deployment/confirm.py) reads the original cell pins 
 
 An unsupported path can still contribute a transient hazard. Other paths to the same endpoint, and tied paths absent from the reports, could give different results. These checks do not bound the physical clock of any lane.
 
+A [fresh Linux workflow](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49268358253) recovered the same 288-path report byte for byte as the local run. Both negative controls triggered. A wrong gate input failed the first directed snapshot. A third pulse returned 0xA7 where 0xA3 was expected. The [original clean-checkout attempt](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49267445382) stopped on an absent timing library. Moving library verification ahead of the first path traversal resolved it. Run `python3 -m asic.deployment.confirmation --fetch` to check all five public result files against the [archived identity](../deployment/reference/path-check.json). This is a second execution of our own check. Independent laboratory replication remains open.
+
 ## When the comparison is reachable
 
 The [frozen panel](forecast.json) has one hash draw and two deliberate disagreements, with two copies of each program. The controller holds fifteen separately writable bytes plus a four-bit pulse monitor. The original conditional screen cleared **zero of the three DSP questions** at a 25 ps sensitivity radius. Across those and the twenty earlier adder and FIR questions, three passed, all for the searched adder comparison. The [full table](records/contrasts.csv) has two copies per corner for every question. Keep those dependent observations together.

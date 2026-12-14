@@ -12,6 +12,10 @@ from . import audit, cascade, trace
 
 ROOT = trace.HOME / "cascade"
 PINS = {
+    "ss": (
+        "6dcfc090338ca1ef7e2a3f796f90f0e4c4de96ab97c9f9d77a8848d942aeed23",
+        "8408a754c00f2acb35b4a51e134cf0ce1797e7bcc072a82889bf666cc534cdac",
+    ),
     "ff": (
         "4b25ae3568044df4f7e5af665d201bfae2efb1bed1ccd955d0e06c746e970422",
         "afe2061f67489ba604c32c08196798f0a8c4af1895a3a79fc7558024bcf3f4a4",
