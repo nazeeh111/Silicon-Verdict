@@ -48,3 +48,11 @@ python3 -m asic.product.exercise mapped --eda --fetch
 ```
 
 The chip [assembly recipe](device.py) detaches the 32 shell registers, keeps the three mapped networks and places them twice in reverse order. Its repeated words have separate state. The XOR, write controls and replicated clock tree will contribute to integrated timing. The [source manifest](records/implementation.json) and [matched build inputs](records/suite.json) preserve exact identities. The two-tile build is the planned option. No manufacturing approval, operating permission or measurement follows from this experiment.
+
+## State and readback before placement
+
+[The proof archive](records/preflight.json.gz) contains the released core, mapped design, mapping recipe, cell totals, regenerated miter, per-claim scripts and solver logs, testbenches and simulation outputs. Check the [summary](records/preflight.json) with `python3 -m asic.product.preflight` and exercise the corruption tests with `python3 -m unittest asic.product.test_preflight`. For a fresh tool run use `python3 -m asic.product.preflight --fetch --rerun build/masked/repeated` in a new build directory. Binary tool versions matter for strict netlist comparisons.
+
+Each of the six data claims includes all 16 bits of one word. The controller claim covers the other 28 state bits, the output ports, clocks and inactive asynchronous resets. A final claim checks that this decomposition covers the complete next-state and port relation. Each symbolic transition starts with an arbitrary 124-bit state. Eight deliberately incorrect properties all yield a counterexample. Yosys estimates 32,096.2824 µm² of cell area before placement.
+
+The source with functional cell models passed 65,568 trials and 4,196,352 stopped readbacks. Its 65,536-pair sequence uses each U and each V once, with V = (9817 U + 33823) mod 65536. This permutation covers one V per U. The other 32 tests include equal-product controls and separate lane writes. The independent mapped-netlist simulation took the first 256 sequence pairs and all 32 controls. Both simulations exercised 18 extra guards and detected each of five deliberate input, mask, pulse and readback errors. The additional delays in the bench allow settling and have no interpretation as measured cycle times.
