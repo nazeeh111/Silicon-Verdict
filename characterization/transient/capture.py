@@ -209,6 +209,11 @@ def experiment(corner,acquire):
 
 
 def run(corner,fetch,jobs,patient=False):
+    from .journal import Journal
+    def filename(q,p):
+        return corner+"-"+tag(q,p)
+    progress=Journal(("revised-" if patient else "original-")+corner,
+            [filename("base",p) for p in [GUARD,*coarse(corner)]],adaptive=True)
     c.verify(fetch)
     original=c.evidence.record("two",fetch)
     design=Circuit(original,ALL)
@@ -220,6 +225,10 @@ def run(corner,fetch,jobs,patient=False):
     print("Registered plan before sweep",digest(PLAN.read_bytes()),corner,design.stats,flush=True)
 
     def one(q,p):
+        with progress.call(filename(q,p)):
+            return simulated(q,p)
+
+    def simulated(q,p):
         start=time.monotonic()
         key=tag(q,p)
         deck,columns,meta=c.configuration(design,corner,q,clock=250,period=p,
@@ -235,6 +244,9 @@ def run(corner,fetch,jobs,patient=False):
         return p,r,fp,digest(blob)
 
     def group(q,points):
+        more=[filename(q,p) for p in points if filename(q,p) not in progress.data["calls"]]
+        if more:
+            progress.schedule(more)
         result={}
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             for p,r,file,h in pool.map(lambda p:one(q,p),points):
@@ -243,6 +255,7 @@ def run(corner,fetch,jobs,patient=False):
         return result
 
     result=experiment(corner,group)
+    progress.complete()
     print("Boundary",result["verdict"],flush=True)
     report=dict(schema="sv5-transistor-boundary-1",prior=digest(PLAN.read_bytes()),
                 corner=corner,physical=False,approved=False,evidence="reduced_circuit_simulation",

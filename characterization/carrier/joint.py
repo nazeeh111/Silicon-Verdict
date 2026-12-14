@@ -369,6 +369,16 @@ def tag(corner, size, mode):
 
 
 def run(corner, size, mode, fetch):
+    from characterization.transient.journal import Journal
+
+    name = tag(corner, size, mode)
+    progress = Journal(name, [name])
+    with progress.call(name):
+        simulate(corner, size, mode, fetch)
+    progress.complete()
+
+
+def simulate(corner, size, mode, fetch):
     t = time.monotonic()
     verify(fetch)
     ref.verify(fetch)

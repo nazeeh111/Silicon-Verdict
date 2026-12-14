@@ -5,14 +5,16 @@ import json
 
 from manufacturing.records import digest, require
 
-from . import integrity, views, wide
+from . import integrity, sampling, views, wide
 
 PINS = {
+    "ff-capture": "0b0f3dba19f59c9153a5d69a839257d5d36ce4b77ba4f456255575a451c505b5",
     "ff": "bb2d72a507b74f6de0e7b2eef77574e58ac8d8a00407f453263e8603e847f25d",
     "tt": "3b66e608059aa5365a4f448a549874a5de02545d2bdde07caf21210c611b02ad",
     "ss": "c966e6041394aeea89eabf6116983c8a2207f27ae0216b8fc849def8990b46df",
 }
 DISPLAY = {
+    "ff-capture": "d770a02a80f0dc1f53504c5a678c680dafa6bc4e936f3386181d13f42eec7b54",
     "ff": "db31feb5c8608b36d490d7f79de2e464ecaff4549d7429992c2af041a12a8a7b",
     "tt": "6441eda9eac4aca9722fa6597143d1fb04bde5eb21efa0807cf7bb7ea2f599f5",
     "ss": "99ee89ac3d0592d65b9b8312ee5b6c8e00d461bdc9cb6f4b21e37defe79882cb",
@@ -23,7 +25,7 @@ def audit(raw=False, fetch=False):
     reader = integrity.Replay(raw, fetch)
     result = {}
     require(set(PINS) == set(DISPLAY), "unpaired displays")
-    for folder in PINS:
+    for folder, pin in PINS.items():
         view = folder[:2]
         patient = folder.endswith("-capture")
         stage = "transient-capture" if patient else "transient-sweep"
@@ -33,7 +35,7 @@ def audit(raw=False, fetch=False):
         )
         require(
             digest((integrity.HOME / folder / (stage + ".json")).read_bytes())
-            == PINS[folder]
+            == pin
             and digest(views.filename(view, patient).read_bytes()) == DISPLAY[folder],
             "view binding",
         )
@@ -45,6 +47,11 @@ def audit(raw=False, fetch=False):
                 "unreproducible curve data",
             )
         curves, r = views.verify(integrity.Replay(), view, patient)
+        sensitivity = sampling.replay(folder, raw, fetch)
+        require(
+            not sensitivity["summary"]["blocked"],
+            "grid-sensitive measurements cannot support a comparison",
+        )
         for pair in r["verdict"]["pairs"]:
             a, b = [r["verdict"]["lanes"][str(pair[k])] for k in ("binary", "skew")]
             if not a["status"] == b["status"] == "resolved":
@@ -70,6 +77,7 @@ def audit(raw=False, fetch=False):
             run=archive["pin"],
             view=view,
             patient=patient,
+            sampling=sensitivity["summary"],
             displayed=curves["curves"],
         )
     return result

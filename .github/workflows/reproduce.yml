@@ -389,6 +389,9 @@ jobs:
           if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/pulses.cjs --live; fi
           python3 benchmark/entry.py build/ui/practice.json
           if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/explorer.cjs --live; fi
+      - name: Inventory pending, interrupted and retained calls without scoring an incomplete panel
+        if: (failure() || cancelled()) && startsWith(inputs.stage, 'transient-')
+        run: python3 -m characterization.transient.journal
       - uses: actions/upload-artifact@v7
         if: always()
         with:

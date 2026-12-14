@@ -162,17 +162,25 @@ def summarize(cases):
 
 
 def run(corner, fetch, jobs):
+    from characterization.transient.journal import Journal
+
+    study = audit.load()
+    configs = plan(corner, study)
+    progress = Journal(
+        "cascade-" + corner, ["couple-" + k + "-" + q for k, q in configs]
+    )
     c.verify(fetch)
     tools = sim.tools()
     record = c.evidence.record("two", fetch)
     require(record[0]["netlist"] == c.replay.frozen()["two"]["net"], "wrong core")
     circuit = c.Circuit(record, capture.ALL)
-    study = audit.load()
-    configs = plan(corner, study)
-    sim.OUT.mkdir(parents=True, exist_ok=True)
     print("Frozen", digest(PLAN.read_bytes()), SOURCE, corner, configs, flush=True)
 
     def solve(spec):
+        with progress.call("couple-" + "-".join(spec)):
+            return simulated(spec)
+
+    def simulated(spec):
         start = time.monotonic()
         key, q = spec
         code = f"{key}-{q}"
@@ -210,6 +218,7 @@ def run(corner, fetch, jobs):
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         cases = dict(pool.map(solve, configs))
+    progress.complete()
     study = {
         "schema": "sv-oneway-clock-1",
         "prior": digest(PLAN.read_bytes()),

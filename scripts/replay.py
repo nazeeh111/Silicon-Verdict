@@ -128,7 +128,7 @@ SUITES = (
     ("snapshot-serial", "fpga/test_snapshot.py -v"),
     ("sv5-wires", "-m unittest characterization.carrier.test_surface characterization.carrier.test_pulses characterization.carrier.test_delivery -v"),
     ("sv5-cases", "-m unittest asic.recurrence.test_frame asic.recurrence.test_replay -v"),
-    ("sv5-transient", "-m unittest characterization.transient.test_capture characterization.transient.test_preparation -v"),
+    ("sv5-transient", "-m unittest characterization.transient.test_capture characterization.transient.test_preparation characterization.transient.test_sampling -v"),
     ("one-tile-tests", "-m unittest asic.accumulator.test_accumulator -v"),
     ("release-controls", "scripts/test_distribution.py -v"),
     ("portable-controls", "scripts/test_portable.py -v"),
