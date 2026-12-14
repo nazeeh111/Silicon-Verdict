@@ -11,7 +11,7 @@ from characterization.exercise.model import Signal, logic
 from characterization.library import CMOS, FIVE
 
 DFF = "sg13cmos5l_dfrbpq_1"
-ENTRY = re.compile(r"(?m)^\s*(sg13cmos5l_\w+)\s+(\S+)\s*\(([^;]+)\);")
+ENTRY = re.compile(r"(?m)^\s*(sg13cmos5l_\w+)\s+(\S+)\s*\(([^;]*)\);")
 PORT = re.compile(r"\.(\w+)\s*\(\s*([^\s()]*)\s*\)")
 
 
@@ -75,7 +75,13 @@ def wire_map(text):
         pins = PORT.findall(block)
         need(
             name not in result
-            and pins
+            and (
+                pins
+                or (
+                    not block.strip()
+                    and kind.startswith(("sg13cmos5l_fill", "sg13cmos5l_decap"))
+                )
+            )
             and len(pins) == len(dict(pins))
             and not PORT.sub("", block).strip(" ,\t\n\r"),
             "gate port syntax " + name,
