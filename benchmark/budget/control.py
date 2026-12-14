@@ -19,7 +19,7 @@ INPUTS = (
     "control.py",
     "acquisition.py",
     "run.sh",
-    "score.py",
+    "budget_metrics.py",
     "study.py",
     "test_budget.py",
 )
@@ -95,6 +95,7 @@ def paths():
         *issue.FILES,
         r.HOME / "evidence.py",
         r.HOME / "responses.py",
+        r.HOME / "recipe_guard.py",
         r.TRAINING,
         *(g.HERE / f for f in INPUTS),
         g.HERE / "plan.md",

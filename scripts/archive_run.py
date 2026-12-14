@@ -188,7 +188,9 @@ def archive_limit(name):
     # High-resolution panels record up to 249 voltages at 4 ps steps.
     # Per-file and expanded bounds stay fixed, including for the pulse rerun.
     panel = re.fullmatch(r"audit-transient-(?:capture|cascade|aperture|prime)-[0-9a-f]{40}", name)
-    return 2 * LIMIT if panel else LIMIT
+    # 396 independent maps and complete proof and solver logs per batch.
+    full = re.fullmatch(r"audit-budget-(?:amber|blue)-(?:prepare|left|right)-[0-9a-f]{40}", name)
+    return 2 * LIMIT if panel or full else LIMIT
 
 
 def collect(artifact, kit=False):
