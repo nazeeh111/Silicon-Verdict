@@ -39,12 +39,12 @@ def plans():
     return data["layouts"], json.loads(body)
 
 
-def requests(plan):
+def requests(plan, *, policies=choose.POLICIES):
     scenes = defaultdict(list)
     links = {}
     queries = {}
     for case, row in sorted(plan["comparisons"].items()):
-        require(set(row["chosen"]) == set(choose.POLICIES), "dropped comparator")
+        require(set(row["chosen"]) == set(policies), "dropped comparator")
         for method, item in sorted(row["chosen"].items()):
             if item is None:
                 continue

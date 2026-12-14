@@ -29,6 +29,7 @@ MIRROR = ".github/workflows/mirror.yml"
 LINEAGE = ".github/workflows/lineage.yml"
 ANALYSIS = ".github/workflows/calibration-check.yml"
 MONITORS = ".github/workflows/monitor-check.yml"
+STORED = ".github/workflows/stored.yml"
 PULSE = ".github/workflows/pulses.yml"
 PULSE_RECORDS = {
     "audit/" + key + "-" + kind + ".json"
@@ -256,7 +257,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, MONITORS, PULSE, PERIOD, MONITOR_EXERCISE, MONITOR_DEVICES, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, MONITORS, PULSE, STORED, PERIOD, MONITOR_EXERCISE, MONITOR_DEVICES, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -294,6 +295,7 @@ def publish(run_id):
                 or run["path"] == LINEAGE and a["name"] != "audit-lineage-" + run["head_sha"]
                 or run["path"] == CALIBRATION_FILL and a["name"] != "audit-calibration-fill-" + run["head_sha"]
                 or run["path"] == CALIBRATION_LVS and a["name"] != "audit-calibration-devices-" + run["head_sha"]
+                or run["path"] == STORED and a["name"] != "audit-stored-" + run["head_sha"]
                 or run["path"] == PULSE and a["name"] != "audit-pulses-" + run["head_sha"]
                 or run["path"] == PERIOD and a["name"] != "audit-period-" + run["head_sha"]
                 or run["path"] == MONITOR_DEVICES and a["name"] != "audit-monitor-devices-" + run["head_sha"]
@@ -384,7 +386,7 @@ def publish(run_id):
         raise ValueError("unexpected practice layout diagnostic")
     if run["path"] == CALIBRATION_LVS and set(meta["files"]) != CALIBRATION_REPORTS:
         raise ValueError("unexpected first-vehicle device evidence")
-    if run["path"] == PULSE and set(meta["files"]) != PULSE_RECORDS:
+    if run["path"] in (PULSE, STORED) and set(meta["files"]) != PULSE_RECORDS:
         raise ValueError("incomplete pulse comparison")
     if run["path"] == PERIOD and set(meta["files"]) != PERIOD_RECORDS:
         raise ValueError("incomplete period comparison")

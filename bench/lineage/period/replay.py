@@ -116,7 +116,7 @@ def exercise(name, raw, scenes, *, prefix="period_"):
     )
 
 
-def timing(sta, work, queries, jobs):
+def timing(sta, work, queries, jobs, *, classify=None):
     def analyze(key):
         path, script, c = queries[key]
         d = work / key
@@ -140,7 +140,11 @@ def timing(sta, work, queries, jobs):
             "timing process failed " + key + " " + proc.stdout[-750:],
         )
         raw = (d / "result.json").read_bytes()
-        result = evaluate("period", path, raw)
+        result = (
+            evaluate("period", path, raw)
+            if classify is None
+            else classify(path, script, raw)
+        )
         return key, raw.decode(), dict(corner=c, **result, sha256=digest(raw))
 
     reports = {}
