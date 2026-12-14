@@ -460,6 +460,9 @@ jobs:
           if [[ '${{ inputs.stage }}' == 'interface-pulses' ]]; then exit 0; fi
           python3 -m bench.lineage.export --check
           node test/controls.cjs
+          python3 -m bench.lineage.aperture.export --check
+          node test/readout.cjs
+          if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/readout.cjs --live; fi
           node test/explorer.cjs
           if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/controls.cjs --live; fi
           if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/pulses.cjs --live; fi

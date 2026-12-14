@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Test the same input on two circuit designs with two copies each. Replay all 40 digital forecasts and see which clock intervals survive.">
+<title>Common clock test · Silicon Verdict</title>
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../research.css?v=cb48ccb559d5">
+<link rel="stylesheet" href="readout.css?v=c48dcc916265">
+<script defer src="data.js?v=3df7e62645ac"></script>
+<script defer src="compare.js?v=64d08b1e392a"></script>
+<script defer src="readout.js?v=9803ec731735"></script>
+</head>
+<body>
+<a class="skip" href="#experiment">Skip to the experiment</a>
+<header><div class="width line"><a href="../index.html" class="brand"><img src="../mark.svg" width="32" height="32" alt="">Silicon Verdict</a><span>Routed ASIC models · No hardware measurements</span></div></header>
+<main id="experiment" class="width">
+<nav class="line"><a href="../controls/index.html">← Control margins</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/8fc76558041392e4394cbec44adc90baef951de3/bench/lineage/pulses">Method and reports ↗</a></nav>
+<h1>Can one clock separate both copies?</h1>
+<p class="intro">Apply one input change to two copies of each design. Look for a period that clears the faster lanes and their controls while both slower lanes miss the guarded timing threshold.</p>
+<noscript>With ±25 ps per estimate, two subtraction comparisons qualify. The linked report contains the complete analysis.</noscript>
+<div class="tools">
+<label>Input selection<select id="method"><option value="executed">Optimize active controls</option><option value="common">Original common margin</option><option value="matched">Original matched margin</option><option value="ignoring">Ignore controls in selection</option><option value="uniform">Uniform draw</option></select></label>
+<label for="radius"><span class="line"><span>Uncertainty per estimate</span><output for="radius" id="amount">±25 ps</output></span><input id="radius" type="range" min="0" max="100" step="1" value="25"></label>
+<label>View timing corner<select id="corner"><option value="ff">Fast · 1.32 V · −40 °C</option><option value="tt">Typical · 1.20 V · 25 °C</option><option value="ss">Slow · 1.08 V · 125 °C</option></select></label>
+<button type="button" id="reset">Reset</button>
+</div>
+<div class="workspace">
+<section aria-label="All comparisons">
+  <div class="line"><h2>Against direct synthesis</h2></div>
+  <p id="count" aria-live="polite"></p>
+  <div class="columns"><span>Function</span><span>Alternative</span><span>Margin · ps</span></div>
+  <div id="matrix" role="group" aria-label="Choose one comparison"></div>
+  <p class="note">Margin is the smaller of the control and separation gaps, less twice the uncertainty. A zero margin fails.</p>
+</section>
+<section aria-label="Selected timing experiment" id="trial">
+  <div class="line"><h2 id="title">Selected input</h2><strong id="outcome"></strong></div>
+  <p id="stimulus"></p>
+  <div class="key"><span><i></i>SDF delay interval</span><span><i class="other"></i>OpenSTA point</span><span><i class="opening"></i>Open period</span></div>
+  <div id="plot" role="group" aria-label="Required periods in picoseconds"></div>
+  <div id="limits"><div>Control gap <strong id="control"></strong></div><div>Separation <strong id="separation"></strong></div><div>Required <strong id="need"></strong></div></div>
+  <p id="meaning" class="note"></p>
+</section>
+</div>
+<section class="review">
+<div class="line"><h2>Clock openings by corner</h2><button id="download" type="button">Download all 480 lane rows ↓</button></div>
+<p class="note">The clock can differ by corner. Within one corner it must be shared by both copies and both models. All three corners must pass.</p>
+<div id="windows"></div>
+<div id="forecast" hidden></div>
+</section>
+<section class="fine">
+<h2>How to read the test</h2>
+<div class="reading">
+<div><h3>What must clear</h3><p>In each timing model, every lane’s minimum required period must exceed that model’s active control limit by the required gap. Across both models, compare the fastest possible slow lane to the slowest possible fast lane. An open interval alone can fail the control check.</p></div>
+<div><h3>What stays uncertain</h3><p>The estimates include a 250 ps clock allowance. Missing a guarded threshold does not guarantee an incorrect bit. A readout experiment also needs verified pulses, references, load, temperature and independent physical measurements.</p></div>
+</div>
+<p class="note">Each input method receives eight comparisons. All use the active control rule for evaluation, including the four earlier methods whose inputs and predicted order remain fixed. The registered radii are 0, 25 and 50 ps. Other settings are exploratory.</p>
+<div class="links"><a href="../feedback/index.html">Pulse inspector</a><a href="../exercise/index.html">Path activation</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/lineage/period">Earlier forecast</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/lineage/aperture">Readout protocol</a></div>
+</section>
+</main></body></html>
