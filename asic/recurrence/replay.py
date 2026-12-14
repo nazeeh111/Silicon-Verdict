@@ -84,7 +84,7 @@ def command(path,corner):
     return "\n".join(lines)+"\n"
 
 
-def requests(data):
+def requests(data,*,multiple=False):
     queries={}
     for k,arm in data["arms"].items():
         choice=arm["selected"]
@@ -95,7 +95,8 @@ def requests(data):
         b,c,d=choice["states"]
         j=choice["target"]
         for path in choice["paths"]:
-            require(path["output"]==j and (b^c)==1<<choice["launch"] and
+            require(path["output"]==j and ((b^c)>>choice["launch"])&1 and
+                    (multiple or (b^c).bit_count()==1) and
                     path["path"][0][1]==(b>>choice["launch"]&1) and
                     (c^d)>>j&1 and path["path"][-1][1]==(c>>j&1),"polarity")
             for corner in CORNERS:
@@ -128,8 +129,8 @@ def run(sta,folder,files,queries,jobs):
         return dict(executor.map(job,sorted(queries)))
 
 
-def interpret(data,rows):
-    queries=requests(data)
+def interpret(data,rows,*,multiple=False):
+    queries=requests(data,multiple=multiple)
     require(set(rows)==set(queries),"missing directed timing report")
     scores={}
     for uid,(path,script) in queries.items():
