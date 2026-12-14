@@ -37,3 +37,11 @@ python3 -m manufacturing.monitor --fetch
 ```
 
 The first three commands are offline. The last retrieves the original CI records and both pairs of layouts. Use `--raw` with the public Git bundle already cloned. Reconstruct 392 or 400 timing endpoints in two modes, three corners and two delay directions, for 19,008 checks across four layouts. Run the [pinned source flow](../../../.github/workflows/monitor-check.yml) to regenerate the proofs and timing reports. The [path test](../exercise.md), [common-period protocol](../period/plan.md) and [device diagnostics](rules.md) have different endpoints. No benchmark entry gains credit from these practice chips.
+
+## What survived the extra checks?
+
+The [activation test](../exercise/) leaves only Add with stable witnesses on all its limiting paths and finds no common input on both Add copies for any limiting pair in the revised block. The [next search](../period/) therefore tests other paths.
+
+The [full device run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49265644636) checked 30,914 and 31,202 placed device calls respectively, all 45 ports and two schematic faults per block. Both original layouts have four isolated-block density markers on M2, M3, M4 and TM1. The [two interpretations](../../../manufacturing/density/conservative.md) differ materially. With 2 µm minimum side and 600 nm island spacing, the 5 nm grid upper bounds on M2 coverage are **30.5145% and 30.5141%** rounded up. Both fall short of 35%. With the manual's smaller constraints, diagnostic copies achieved 35.83141% and 35.67587% and zero markers in this deck. Removing the inserted rectangles recovered both original files. Device comparisons agreed before and after. See the [14 reports](https://github.com/nazeeh111/Silicon-Verdict/tree/3571e0371f18e7414c288566f6162b95cbe3daf3) or run `python3 -m bench.lineage.observe --fetch`.
+
+**Keep both layouts on hold.** Obtain the integrator's interpretation and check the assembled geometry, post-fill parasitics, timing and electrical behavior. The standalone copies cannot authorize submission.
