@@ -1,0 +1,11 @@
+# A second, clean three-stream extraction
+
+The first [unfilled, filler and drawing streams](../dsp/connectivity.md) gave identical size-and-terminal graphs. Counting individual fingers accounts for the difference between schematic and extracted device counts. All 9,389 transistor-connected nets were unique under port-preserving refinement in the pilot. We observed 126 changes of MOS records involving diffusion area or perimeter in both comparisons to bare metal. The first total fill capacitance over all terms was 23,545.67307 fF, compared with 23,596.09639 fF before fill. This total has no delay interpretation. This is a public repeat of a known diagnostic. The [other macros](../extraction/repeat.md) have varied in their intermediate records.
+
+Use the same committed workflow step, Magic revision, invocation, PDK, scripts and three exact GDS inputs. Require a new runner and a separate public, digest-verified archive. Score the following endpoints independently.
+
+* Byte-identical exported SPICE text in each case and separately the normalized **complete** capacitor multisets with node labels, annotations, zeros, values and repeated terms. Preserve the original ordered endpoints when normalizing. Report the intermediate extraction hashes and counts even if they disagree.
+* For each output, verify every channel using the published mapping if it remains valid. Compare indexed device statements, multisets without instance numbers and exact per-net sums of source and drain area and perimeter. Check whether the two fill interventions differ from the original on the same parameters and by the same amounts. A repeatable change associated with reordering or shape insertion does not imply a diffusion geometry change in the GDS.
+* For the four chosen paths and both local clocks check every printed capacitor incident on each mapped signal. Require identical multiset and exact summed loads for a repeat, without a tolerance or removal of anomalous entries. Report any missing or changed signals.
+
+Maintain the previous extraction, the different-density result and any failed repeat. The intervention preserves all original device polygons. The drawing control, diagnostic filler and their model-dependent loads cannot be used to clear the original design.
