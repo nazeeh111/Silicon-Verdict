@@ -19,6 +19,22 @@ SAMPLES = tuple(
     (corner, condition) for corner in predict.VIEWS for condition in run.CONDITIONS
 )
 PROTOCOL = "reduced_circuit_simulation"
+INDEX = {
+    STAGE: "c6e50d041d96dc1d53e2fc2939d9cd9533c1909929cae83ba4afab2ea38feb62",
+    prime.STAGE: "06823990198949e2c5c3f159fa2409844c13a8e042f35dc16de52f94a6a5d19e",
+}
+
+
+def registered(stage, raw):
+    require(stage in INDEX and digest(raw) == INDEX[stage], "unregistered waveforms")
+    scheduled = {
+        c + "/" + s
+        for c, s in SAMPLES
+        if stage == prime.STAGE or s in ("wide", "center", "fine")
+    }
+    rows = json.loads(raw)
+    require(scheduled == rows.keys(), "partial archive")
+    return rows
 
 
 def regime(stage):
@@ -375,7 +391,7 @@ if __name__ == "__main__":
     if a.retain:
         preserve(*a.retain, trial, stage)
     else:
-        table = json.loads((root / "index.json").read_bytes())
+        table = registered(stage, (root / "index.json").read_bytes())
         results = read(table, trial, a.raw, a.fetch, stage)
         doc = evaluate(results, trial)
         strict = evaluate(results, trial, True)

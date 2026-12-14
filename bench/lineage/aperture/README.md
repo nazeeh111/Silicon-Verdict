@@ -23,6 +23,29 @@ Use two copies each of direct subtraction and the alternative. A is zero. The fo
 
 For each stimulus and corner there are five inputs. An 8 ns control is repeated with an all-high initial guess. The primary period is repeated with a tighter timestep and tolerance. A separate stress run removes exactly 250 ps. The score uses neither replacements for bad trials nor a best pulse chosen after inspection. An absent condition withholds the aggregate. A failed control or disagreed bit excludes that cell from successes, leaving the denominators at six cells and 24 bits.
 
+## Captured bits in the reduced model
+
+All 30 repaired traces qualify under both the specified rule and the stricter waveform check. The six primary vectors agree bit for bit at the two numerical settings. The order in each matched pair is also unchanged. The greatest crossing movement from using the tighter integrator is 2.202 ps. With the DC hint the largest shift is below 0.001 ps. All 62,220 internal pulse-width checks pass. The 388,989 time points contain 96,858,261 individual voltages. The [checked measurements](repaired/outcomes.json) have simulation status only.
+
+| Model at the six registered midpoints | Exact four-bit vectors | Correct bits |
+|---|---:|---:|
+| Guarded threshold | 3 / 6 | 19 / 24 |
+| Compensated D arrival | 4 / 6 | 22 / 24 |
+| All new | 2 / 6 | 17 / 24 |
+
+| Circuit | Fast | Typical | Slow | Separate stress at 250 ps shorter, all corners |
+|---|---|---|---|---|
+| Prefix | 0111 | 0011 | 0011 | 0011 |
+| Graph | 0000 | 0000 | 1100 | 1100 |
+
+The two direct copies disagree in the [fast Prefix trace](https://github.com/nazeeh111/Silicon-Verdict/tree/7f4acb90ee1f1fd796a127fe9b08c76c343a9fa2/audit/transient/reports/aperture). D reaches half supply about 18.03 ps before the local clock at lane 2, yet Q stays at zero. D leads by 95.87 ps at lane 7 and Q becomes one. The faster alternatives both capture one. A half-supply crossing by itself does not fix a stored value. Graph at typical conditions also defeats the arrival rule, with both direct lanes capturing new. Every shortened case separates in the guarded direction, a predeclared sensitivity with one numerical setting. It supplies no new primary success and no evidence that subtracting a fixed allowance generalizes.
+
+The [four new probes](../capture/plan.md) use different operand changes or bits. Neither these six selected cases nor the 24 correlated bits are independent measurements of devices, clocks or operating yield.
+
+## Published records
+
+The [invalid clock run](records/index.json) contains nine paired jobs. Both readers reject all 18 waveforms. Each has the extra external falling edge and the same defect at all 122 internal clocks. The absent 12 auxiliary records get no credit. The [corrected index](repaired/index.json) identifies all 15 paired jobs. Each run has a JSON receipt in the matching corner and condition directory. Use its pin.commit to retrieve the full public evidence tree, including every voltage block. Each archive is verified against its original run, simulator and deck.
+
 ## Model boundary
 
 Each reduced circuit retains 122 registers, distributed signal and clock RC, retained mutual capacitance and the effects of omitted connections as grounded loads and typical pin capacitances for that corner. Prefix has 1,026 cells with 8,866 transistor calls. Graph has 1,003 cells with 8,606 calls. The two netlists use different lane subsets of the same routed macro. Each trial records 249 signals. Earlier tests of the separate feedback macro demonstrate why the external clock path cannot be assumed. No carrier, package, measured variation or readback calibration is included here.
@@ -38,3 +61,12 @@ python3 -m bench.lineage.aperture.prime
 ```
 
 The first two commands are offline. The last three bind the public IHP libraries, held netlist and nominal parasitics, generate all 30 model inputs, and independently decode the pin voltage commands before any simulation. The [Linux workflow](../../../.github/workflows/reproduce.yml) uses stage `transient-prime` for the revised trial and `transient-aperture` for the invalid clock sequence, corner `ff`, `tt` or `ss` and readout `wide`, `initial`, `center`, `fine` or `shift`. Each run simulates both alternatives. The [checker](records.py) binds the simulator build, input scripts, calibration pilot, time-series chunks and selected output fields. It reconstructs both waveform readings from each raw record.
+
+To recompute the summaries offline use the first two commands. To recover the complete raw archives, add the last two. These transfer large waveform files and make two independent readings of each trace. For a checkout whose Git objects include the public evidence, substitute `--raw` for `--fetch`.
+
+~~~sh
+python3 -m bench.lineage.aperture.records
+python3 -m bench.lineage.aperture.records --prime
+python3 -m bench.lineage.aperture.records --fetch
+python3 -m bench.lineage.aperture.records --prime --fetch
+~~~
