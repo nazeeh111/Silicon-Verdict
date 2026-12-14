@@ -107,6 +107,7 @@ def record(rows):
         "revision": REV,
         "inputs": PINS_CASE,
         "plan": digest((HERE / "macro.md").read_bytes()),
+        "stack_plan": digest((HERE / "stack.md").read_bytes()),
         "result": rows,
     }
 
@@ -134,7 +135,7 @@ def main():
                 for s in (dest / "run.log").read_text().splitlines()
                 if "error" in s.lower() or "warning" in s.lower()
             ]
-            print("Signals", key, kind, warnings[:5], flush=True)
+            print("Signals", key, kind, warnings[:12], flush=True)
             print(
                 "MACRO",
                 key,
@@ -149,6 +150,7 @@ def main():
                 "empty or incomplete",
             )
             results[key][kind] = row
+            (dest / "receipt.json").write_bytes(formatted(row))
     data = formatted(record(results))
     (BUILD / "macro.json").write_bytes(data)
     print("MACRO-DIGEST", digest(data), flush=True)

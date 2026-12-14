@@ -108,6 +108,25 @@ def setup(pdk):
     return (folder / (TECH + ".magicrc")).resolve()
 
 
+def signs(values):
+    """Interpret only the sign. Metric suffixes leave it unchanged."""
+    result = Counter()
+    for token in values:
+        match = re.fullmatch(
+            r"([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(?:[aAfFpPnNuUmM])?",
+            token,
+        )
+        if not match:
+            result["unparsed"] += 1
+            continue
+        number = match[1]
+        if not any(c in "123456789" for c in number.lower().split("e")[0]):
+            result["zero"] += 1
+        else:
+            result["negative" if number.startswith("-") else "positive"] += 1
+    return dict(result)
+
+
 def probe(rc, raw, dest, top, inspect=False):
     dest.mkdir(exist_ok=False, parents=True)
     (dest / "input.gds").write_bytes(raw)
@@ -117,7 +136,7 @@ def probe(rc, raw, dest, top, inspect=False):
         check=False,
         capture_output=True,
         text=True,
-        timeout=900,
+        timeout=1950,
         env={**os.environ, "SV_PARENT": top},
     )
     log = proc.stdout + "\n" + proc.stderr
@@ -163,6 +182,12 @@ def probe(rc, raw, dest, top, inspect=False):
 
     if top != "fixture":
         values = sorted(x.split()[2] for x in caps)
+        summary["signs"] = signs(values)
+        terms = [x.split() for x in rows if x.startswith("node ") and "fill " in x]
+        summary["node_types"] = dict(Counter(x[6] for x in terms))
+        summary["fill_terms"] = dict(
+            Counter("zero" if x[3] == "0" else "nonzero" for x in terms)
+        )
         summary["values_sha256"] = digest(formatted(values))
         summary["sample_values"] = values[:2] + values[-2:]
         (dest / "capacitors.json").write_bytes(formatted(caps))
