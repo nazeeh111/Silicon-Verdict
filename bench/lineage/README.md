@@ -21,7 +21,7 @@ For each lane take its minimum gap across three library corners with the command
 
 The [controlled replacement](monitor/README.md) clears the same six-lane static screen in all four tasks at an assumed ±25 ps per estimate. Three of eight revised contrasts also have a common order across copies and corners. The original practice forecasts and cohort stay fixed. [Explore the limiting controls](https://nazeeh111.github.io/Silicon-Verdict/controls/) before drawing conclusions about speed.
 
-The [limiting path test](exercise/) shows how individual witnesses can fail to exist jointly. The [four-lane input comparison](period/) retained 32 baseline choices. A [separate control model](pulses/) added eight and found two shared timing openings. The [interactive replay](https://nazeeh111.github.io/Silicon-Verdict/readout/) covers all 40 probes. The [next experiment](aperture/plan.md) challenges the assumption that missing a guarded setup time predicts an incorrect bit.
+The [limiting path test](exercise/) shows how individual witnesses can fail to exist jointly. The [four-lane input comparison](period/) retained 32 baseline choices. A [separate control model](pulses/) added eight and found two shared timing openings. The [interactive replay](https://nazeeh111.github.io/Silicon-Verdict/readout/) covers all 40 probes. The [next experiment](aperture/plan.md) challenges the assumption that missing a guarded setup time predicts an incorrect bit. The [old and new bit comparison](stored/) checks early arrival and late setup together. Four of eight inputs pass without added reserve, and none passes with 250 ps on both sides. The [footprint study](outline/) keeps the selected inputs fixed.
 
 ## Rebuild the original calibration source
 

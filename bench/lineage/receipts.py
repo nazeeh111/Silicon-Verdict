@@ -11,9 +11,14 @@ ROOTS = {
     "devices": BASE / "monitor",
     "pulses": BASE / "pulses",
     "period": BASE / "period",
+    "stored": BASE / "stored",
 }
 # SHA-256 digests of the individual public workflow manifests.
 LOCKS = {
+    "stored": (
+        "4f7bdb2081656de8f6875e8121d0fdb5f891f052",
+        "d09af1a4bccc0bbffd4750cb4f17bab36d71b88f257d0093f4751fd483fc1d8e",
+    ),
     "devices": (
         "3571e0371f18e7414c288566f6162b95cbe3daf3",
         "b1ec901a6f747cfda56eefcfd2d98bcfc1765b070b3f5d61dc922adbd3d84288",
