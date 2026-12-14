@@ -22,6 +22,8 @@ AUDIT = ".github/workflows/reproduce.yml"
 EXERCISE = ".github/workflows/exercise.yml"
 FOOTPRINT = ".github/workflows/footprint.yml"
 PEX = ".github/workflows/metal-pex.yml"
+RAW_PEX = ".github/workflows/pex-pack.yml"
+CAPACITORS = "2b69d5e1d00214430b86a12923ed8ce34be86abdc1d4c2ed587d6ee5e4815c6b"
 MIRROR = ".github/workflows/mirror.yml"
 ADAPTIVE = ".github/workflows/adaptive.yml"
 REMEDY = ".github/workflows/remedy.yml"
@@ -81,6 +83,8 @@ def select(name, path):
         return key("audit/"+path)
     if name.startswith("probe-data-") and path in PEX_REPORTS | {"repeat.json"}:
         return key("audit/" + path)
+    if name.startswith("audit-capacitors-"):
+        return "audit/capacitors.zip" if path == "capacitors.zip" else None
     if name.startswith("audit-"):
         if suffix in {".csv", ".json", ".bin", ".png", ".spef", ".gds", ".rpt"}:
             return key("audit/" + path)
@@ -191,7 +195,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, WIRES, DSP_LAYER, MIRROR, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -230,6 +234,7 @@ def publish(run_id):
                     "audit-mirror-" + phase + "-" + run["head_sha"] for phase in ("prepare", "left", "right")}
                 or run["path"] == DSP_LAYER and a["name"] != "audit-dsp-density-" + run["head_sha"]
                 or run["path"] == WIRES and a["name"] != "audit-wires-" + run["head_sha"]
+                or run["path"] == RAW_PEX and a["name"] != "audit-capacitors-" + run["head_sha"]
                 or run["path"] == PEX and a["name"] != "probe-data-" + run["head_sha"]
                 or run["path"] == PAIRED and a["name"] != "audit-paired-" + run["head_sha"]
                 or run["path"] == EXERCISE and a["name"] != "audit-exercise-" + run["head_sha"]
@@ -241,6 +246,10 @@ def publish(run_id):
         receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
         count = 0
         for dest, content in collect(a, kit):
+            if dest == "audit/capacitors.zip" or run["path"] == RAW_PEX:
+                if (run["path"] != RAW_PEX or dest != "audit/capacitors.zip" or
+                        len(content) != 23963086 or hashlib.sha256(content).hexdigest() != CAPACITORS):
+                    raise ValueError("unrecognized original extraction ZIP")
             if run["path"] == REMEDY and dest not in REMEDY_FILES:
                 raise ValueError("unexpected recovery study member")
             if run["path"] == ADAPTIVE:

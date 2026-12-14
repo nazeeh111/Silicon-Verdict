@@ -1,0 +1,38 @@
+name: Check every exported capacitor and preserve the original public data
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    if: github.event.repository.private == false && github.repository == 'nazeeh111/Silicon-Verdict' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Retrieve the original public extraction artifact only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/nazeeh111/Silicon-Verdict/actions/artifacts/16723632006/zip > "$RUNNER_TEMP/capacitors.zip"
+      - name: Verify the original digest, exact file set and all nine networks
+        run: |
+          python3 -u -m manufacturing.extraction.full --archive "$RUNNER_TEMP/capacitors.zip"
+          python3 - <<'PY'
+          import os, re, stat, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP']) / 'capacitors.zip') as pack:
+              assert not pack.comment
+              for entry in pack.infolist():
+                  assert not stat.S_ISLNK(entry.external_attr >> 16) and not entry.comment
+                  assert not re.search(rb'gh[pousr]_[A-Za-z0-9]{32,}|github_pat_|-----BEGIN [A-Z ]*PRIVATE KEY|https?://[^\s]+[?&]sig=|x-access-token:', pack.read(entry))
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: audit-capacitors-${{ github.sha }}
+          path: ${{ runner.temp }}/capacitors.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
