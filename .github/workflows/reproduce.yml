@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, matched-board, fpga-scope, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, matched-board, product-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -102,6 +102,14 @@ jobs:
             python3 fpga/accumulator.py --verify
             cmp fpga/accumulator-evidence/frames.jsonl build/fpga-accumulator/frames.jsonl
           fi
+          git diff --exit-code
+      - name: Verify the translated multiplier cores and simulate the decoded iCEBreaker image
+        if: inputs.stage == 'product-board'
+        run: |
+          python3 -u fpga/product_logic.py --fetch --repeat build/product-cell-repeat
+          python3 fpga/test_product.py -v
+          python3 -u fpga/product.py
+          python3 fpga/product.py --verify build/fpga-product
           git diff --exit-code
       - name: Build each predicted assignment with the complete UART and check the decoded bitstream
         if: inputs.stage == 'matched-board'
@@ -500,6 +508,13 @@ jobs:
             build/carrier/reports
             build/pex/dsp/reports
             build/fpga-matched/*/silicon-verdict-matched-*.bin
+            build/fpga-product/silicon-verdict-products.bin
+            build/fpga-product/summary.json
+            build/fpga-product/frames.jsonl
+            build/fpga-product/route.json
+            build/fpga-product/icetime.rpt
+            build/fpga-product/rtl-simulate.log
+            build/fpga-product/decoded-simulate.log
             build/fpga-matched/*/summary.json
             build/fpga-matched/*/frames.jsonl
             build/fpga-matched/*/route.json
