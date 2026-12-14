@@ -49,3 +49,17 @@ git status --porcelain
 The four distributable files are `Silicon-Verdict.zip`, `Silicon-Verdict.bundle`, `public-history.json` and `SHA256SUMS`. The temporary bare Git repository stays in the build directory. The index lists each run, originating main commit, manifest digest, conclusion, and artifact file count. Branch counts include failed attempts and separate records of the same run. They are not independent experiment counts. The checker verifies file membership and SHA-256 against the stored manifests without running artifact code. It checks the identified source commit against the captured history. These checks do not verify an instrument, replace external authentication, or confer submission approval. Compare the revision against GitHub before relying on a copy from someone else.
 
 The offline replay needs no PDK. Deeper EDA replays still need the exact toolchain, cell libraries and upstream licenses. Fetch and verify those separately before disconnecting. Never pass this source repository or a study stream to the shuttle as an approved design.
+
+## Build the eight review packages
+
+After the bundle steps above, run these commands **from the clean replica** with Make and [OSS CAD Suite 2026-10-25](../README.md#reproduce), including Yosys and Icarus, on the path. Keep the snapshot in its parent directory, and choose an absent distribution directory.
+
+```sh
+python3 scripts/distribute.py --out ../distribution --portable ..
+python3 scripts/distribute.py --check ../distribution
+git status --porcelain
+```
+
+The first command assembles the source package, paper, evidence, FPGA images and eight review archives. It regenerates the two practice projects from their rosters and runs the standalone regressions on every package. The second checks filenames, sizes, content hashes, geometry identities and recorded test counts. Use the first command for an independent replay. The second can check an existing delivery without the hardware design tools.
+
+Each archive is **for inspection only**. The two monitor replacements in the [control experiment](../bench/lineage/intervention.md) are separate diagnostic runs. They never replace the original practice devices in a release. The distributor does not upload anything, change a clock, power a board or grant fabrication clearance.
