@@ -25,6 +25,22 @@ PEX = ".github/workflows/metal-pex.yml"
 RAW_PEX = ".github/workflows/pex-pack.yml"
 CAPACITORS = "2b69d5e1d00214430b86a12923ed8ce34be86abdc1d4c2ed587d6ee5e4815c6b"
 MIRROR = ".github/workflows/mirror.yml"
+LINEAGE = ".github/workflows/lineage.yml"
+ANALYSIS = ".github/workflows/calibration-check.yml"
+LINEAGE_FILES = {
+    "audit/paired-calibration/build/verify/verification.json",
+    "audit/practice-ihp/build/verify/verification.json",
+    "audit/lineage-demo/example-hashes.json",
+    "audit/lineage-demo/sealed/model.json",
+    "audit/lineage-demo/sealed/prediction.json",
+    "audit/lineage-demo/result.json",
+}
+ANALYSIS_FILES = {
+    "audit/experiments/practice_calibration/" + c + "/" + k
+    for c in ("tt", "ff", "ss") for k in (
+        "annotation.rpt", "fanout.rpt", "held_max.json", "held_min.json", "limits.rpt",
+        "pulse.rpt", "reg_max.json", "reg_min.json", "setup.rpt")
+} | {"audit/paired-calibration/reports/implementation.json"}
 ADAPTIVE = ".github/workflows/adaptive.yml"
 REMEDY = ".github/workflows/remedy.yml"
 REMEDY_FILES = {"audit/remedy.json"} | {
@@ -202,7 +218,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -237,6 +253,8 @@ def publish(run_id):
                 or run["path"] == FOOTPRINT and a["name"] != "audit-footprint-" + run["head_sha"]
                 or run["path"] == REMEDY and a["name"] != "audit-remedy-" + run["head_sha"]
                 or run["path"] == ADAPTIVE and a["name"] != "audit-adaptive-" + run["head_sha"]
+                or run["path"] == LINEAGE and a["name"] != "audit-lineage-" + run["head_sha"]
+                or run["path"] == ANALYSIS and a["name"] != "audit-calibration-" + run["head_sha"]
                 or run["path"] == MIRROR and a["name"] not in {
                     "audit-mirror-" + phase + "-" + run["head_sha"] for phase in ("prepare", "left", "right")}
                 or run["path"] == DSP_LAYER and a["name"] != "audit-dsp-density-" + run["head_sha"]
@@ -314,6 +332,10 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
+    if run["path"] == LINEAGE and set(meta["files"]) != LINEAGE_FILES:
+        raise ValueError("unexpected two-vehicle evidence")
+    if run["path"] == ANALYSIS and set(meta["files"]) != ANALYSIS_FILES:
+        raise ValueError("unexpected first-vehicle timing evidence")
     if run["path"] == REMEDY and set(meta["files"]) != REMEDY_FILES:
         raise ValueError("incomplete recovery experiment")
     if incomplete_adaptive:

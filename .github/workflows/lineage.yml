@@ -1,0 +1,48 @@
+name: Verify two practice vehicles and a later forecast without devices
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check both rosters and independently generated oracles
+        run: |
+          bash bench/lineage/prepare.sh
+          bash benchmark/rehearsal/stage.sh
+          python3 -m unittest bench.lineage.test_replay -v
+          bash bench/lineage/rehearse.sh
+      - name: Install the pinned synthesis and simulation tools
+        run: bash scripts/ci-toolchain.sh
+      - name: Test independent RTL and formal harnesses in each generated project
+        run: |
+          for target in paired-calibration practice-ihp; do
+            (
+              cd "build/$target"
+              python3 -u test/verify.py --full
+              python3 -u -m bench.rtl
+            )
+          done
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: audit-lineage-${{ github.sha }}
+          path: |
+            build/paired-calibration/build/verify/verification.json
+            build/practice-ihp/build/verify/verification.json
+            build/lineage-demo/example-hashes.json
+            build/lineage-demo/sealed/*.json
+            build/lineage-demo/result.json
+          if-no-files-found: warn
+          retention-days: 7
