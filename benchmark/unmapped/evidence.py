@@ -15,6 +15,8 @@ from asic.recurrence import archives
 
 PREFIX = "audit/unmapped/records/"
 PINS = {
+    "right": "11b2240f789ab52c12c664c8479b754a479f330466951f34e65b6d2acec156c7",
+    "left": "1cd1c057d7f3a98f446cec5600c9565ae4325c21e854c03edd988bc8513595d8",
     "prepare": "a5ecb0ac3ea7b7b5d36babac8d9b549ba4f80660494ab8ec17124dca40d8f23b",
 }
 DATA = issue.DATA
