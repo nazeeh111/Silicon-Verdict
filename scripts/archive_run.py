@@ -124,6 +124,9 @@ def select(name, path):
     if name.startswith("probe-demo-") and path in {
             "summary.json", "route.json", "frames.jsonl", "icetime.rpt", "silicon-verdict-probe.bin"}:
         return key("demo/"+path)
+    if name.startswith("audit-matched-board-") and path in {
+            "fpga-matched/base/frames.jsonl", "fpga-matched/exchange/frames.jsonl"}:
+        return key("audit/"+path)
     if name.startswith("audit-snapshot-board-") and path in {
             "fpga-snapshot/legacy/frames.jsonl", "fpga-snapshot/dsp/frames.jsonl"}:
         return key("audit/"+path)
