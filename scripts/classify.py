@@ -1,9 +1,11 @@
 """Decode a public solver failure into fixed categories. Never echo log contents."""
 
+import io
 import json
 import os
 import re
 import subprocess
+import zipfile
 
 REPO = "nazeeh111/Silicon-Verdict"
 PATHS = {"reproduce.yml", "accumulator-devices.yml", "recurrence.yaml", "fill-demo.yml"}
@@ -29,6 +31,17 @@ SIGNALS = {
     "initial": "Initial Transient Solution",
     "waveform": "No. of Data Rows",
     "completion": "SV_TRANSIENT_COMPLETE",
+    "gmin-stepping": "Starting dynamic gmin stepping",
+    "gmin-completion": "True gmin stepping completed",
+    "cktsingular": "Warning: singular",
+    "model-warning": "Warning: Model",
+    "startup-warning": "Warning: No",
+    "timestep-warning": "Warning: Timestep",
+    "solver-warning": "Warning: KLU",
+    "sparse-warning": "Warning: sparse",
+    "convergence-warning": "Warning: convergence",
+    "aborted-simulation": "simulation(s) aborted",
+    "waveform-missing": "simulator execution",
     "raw-data": "trace data",
     "mechanical": "unexpected feedback macro footprint",
     "layout-failed": "Failed to complete flow",
@@ -82,7 +95,8 @@ MODULES = {
 
 
 def categories(log):
-    flags = [name for name, phrase in SIGNALS.items() if phrase.lower() in log.lower()]
+    lower = log.lower()
+    flags = [name for name, phrase in SIGNALS.items() if phrase.lower() in lower]
     positions = [
         f"{name}.{int(i)}"
         for name, i in re.findall(
@@ -101,8 +115,27 @@ def api(path):
         check=False,
     )
     if result.returncode:
-        raise ValueError("solver record unavailable")
+        code = re.search(rb"HTTP ([0-9]{3})", result.stderr)
+        raise ValueError("http-" + (code[1].decode() if code else "unavailable"))
     return result.stdout
+
+
+def readlog(job, base):
+    try:
+        return api(f"jobs/{job}/logs").decode(errors="replace")
+    except ValueError:
+        # Runs with multiple jobs require a job-specific attribution.
+        if len(json.loads(api(base + "/jobs"))["jobs"]) != 1:
+            raise
+        with zipfile.ZipFile(io.BytesIO(api(base + "/logs"))) as z:
+            items = [
+                s
+                for s in z.infolist()
+                if "/" not in s.filename and s.filename.endswith(".txt")
+            ]
+            if len(items) != 1 or items[0].file_size > 64 * 1024**2:
+                raise ValueError("unrecognized-run-log") from None
+            return z.read(items[0]).decode(errors="replace")
 
 
 def classify(rid):
@@ -128,16 +161,43 @@ def classify(rid):
         raise ValueError("no failed job")
     for j in selected:
         job = int(j["id"])
-        log = api(f"jobs/{job}/logs").decode(errors="replace")
-        print(f"::notice title=Failure {rid}::{job} {' '.join(categories(log))}")
+        log = readlog(job, base)
+        print(
+            f"::warning title=Failure {rid}::{job} {' '.join(categories(log))}",
+            flush=True,
+        )
 
 
 def main():
     ids = os.environ["RUNS"].split()
     if not 1 <= len(ids) <= 8 or not all(re.fullmatch("[0-9]{8,14}", i) for i in ids):
         raise ValueError("invalid IDs")
+    failed = False
     for k in ids:
-        classify(k)
+        try:
+            classify(k)
+        except (
+            KeyError,
+            AttributeError,
+            ValueError,
+            TypeError,
+            OSError,
+            zipfile.BadZipFile,
+            subprocess.TimeoutExpired,
+        ) as exc:
+            failed = True
+            msg = str(exc)
+            label = (
+                msg
+                if re.fullmatch(
+                    r"http-(?:\d{3}|unavailable)|no failed job|expected a failed original workflow on main|unrecognized-run-log",
+                    msg,
+                )
+                else type(exc).__name__
+            )
+            print(f"::warning title=Unavailable {k}::{label}", flush=True)
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
