@@ -1,0 +1,249 @@
+"""Check isolated diagnostic fill and the associated full KLayout reports."""
+
+import argparse
+import json
+import struct
+from pathlib import Path
+
+from asic.accumulator import devices
+from asic.accumulator.study import pack, unpack
+from manufacturing.density import compute, place
+from manufacturing.devices import drc, run
+from manufacturing.devices.sources import GDS
+from manufacturing.records import REV, digest, formatted, require
+
+from . import bounds
+
+PLAN = "43475ca1aaae67c602e0cf6661f3d2715e293a39fcc00dc2b5e432fb2a67f88e"
+FILES = ("density.json", "comparisons.json", "rectangles.json")
+PINS = {}
+
+
+def recover(raw, data, info):
+    insert = info["insert"]
+    offset = insert["position"]
+    payload = data[offset : offset + insert["length"]]
+    require(
+        0 < offset < len(raw)
+        and len(payload) > 0
+        and digest(payload) == insert["sha256"]
+        and data[:offset] + data[offset + len(payload) :] == raw,
+        "original bytes",
+    )
+    lookup = {v: k for k, v in place.LEVELS.items()}
+    levels = {k: [] for k in place.LEVELS}
+    for row in struct.iter_unpack(">10H10i2H", payload):
+        require(row[4] in lookup, "unexpected layer")
+        levels[lookup[row[4]]].append([row[i] for i in (10, 11, 14, 15)])
+    require(place.insert(raw, levels) == (data, insert), "unexpected stream records")
+    return levels
+
+
+def identity(mode, doc):
+    bound = json.loads(bounds.AREAS.read_bytes())[mode]
+    model = doc["original"]
+    width, height = bounds.SIZE
+    require(
+        digest((bounds.BASE / "plan.md").read_bytes()) == PLAN
+        and doc["protocol"] == PLAN
+        and doc["mode"] == mode
+        and doc["bounds"] == bound["bounds"]
+        and doc["gds"] == bound["gds"]
+        and model["geometry_sha256"] == bound["geometry"]
+        and model["rectangles"] == bound["raw"]
+        and model["metals_nm2"]["M2"] == bound["bounds"]["manual"]["drawn_nm2"]
+        and (model["width_nm"], model["height_nm"]) == (width, height)
+        and doc["physical"] is doc["approved"] is False
+        and doc["decision"] == "HOLD",
+        "different scope",
+    )
+
+
+def validate(mode, folder, fetch=False, raw=None):
+    doc = json.loads((folder / "density.json").read_bytes())
+    identity(mode, doc)
+    if raw is None:
+        raw = bounds.package(mode, fetch)[0][GDS]
+    item = doc["copy"]
+    groups = unpack(json.loads((folder / "rectangles.json").read_bytes()))
+    data, stamp = place.insert(raw, groups)
+    require(
+        item["original"] == doc["gds"] == digest(raw)
+        and item["design"] == "panel_" + mode
+        and digest(data) == item["diagnostic"]
+        and data != raw
+        and stamp == item["insert"]
+        and groups == recover(raw, data, item)
+        and item["physical"]
+        is item["approved"]
+        is item["operational"]
+        is item["postfill_pex"]
+        is False
+        and item["diagnostic_only"] is True,
+        "different filler or original",
+    )
+    width, height = bounds.SIZE
+    total = width * height
+    require(
+        groups.keys() == item["layers"].keys() == place.LEVELS.keys(), "fill layer set"
+    )
+    for name, boxes in groups.items():
+        stats = item["layers"][name]
+        policy = stats["policy"]
+        require(
+            policy in (("top",) if name == "TM1" else ("manual", "strict")),
+            "unknown policy",
+        )
+        lo, hi, grid, _, _ = place.VIEWS[policy]
+        require(
+            stats["count"] == len(boxes) == len({tuple(r) for r in boxes})
+            and stats["rectangles_sha256"] == digest(formatted(boxes))
+            and all(
+                0 <= x < u <= width
+                and 0 <= y < v <= height
+                and lo <= u - x <= hi
+                and lo <= v - y <= hi
+                and all(t % 5 == 0 for t in [x, y, u, v])
+                for x, y, u, v in boxes
+            ),
+            "invalid rectangles",
+        )
+        metal = doc["original"]["metals_nm2"][name]
+        occupied = metal + sum(map(place.square_area, boxes))
+        require(
+            occupied == stats["total_nm2"]
+            and occupied * 100 <= total * (70 if name == "TM1" else 60),
+            "coverage mismatch",
+        )
+        if name == "M2":
+            require(occupied <= doc["bounds"][policy]["upper_nm2"], "area bound")
+        print(
+            mode,
+            name,
+            policy,
+            "nm grid",
+            grid,
+            round(100 * metal / total, 5),
+            round(100 * occupied / total, 5),
+        )
+    orig = bounds.locations(mode)[0] / mode
+    old = json.loads((orig / "drc.json").read_bytes())
+    rules = item["rules"]
+    require(
+        rules["diagnostic_only"]
+        and rules["run"] == old["run"]
+        and rules["design"] == item["design"]
+        and rules["gds"] == item["diagnostic"]
+        and rules["decision"] == "HOLD"
+        and rules["physical"] is rules["authorized"] is False
+        and rules["tool"] == run.TOOL
+        and rules["main_deck"] == drc.MAIN
+        and rules["runner"] == drc.RUNNER
+        and rules["revision"] == REV
+        and rules["checks"] == ["main", "antenna", "density", "sg13cmos5l_maximal"]
+        and rules["markers"]
+        == sum(sum(r.values()) for r in rules["violations"].values())
+        and rules["markers_present"] is (rules["markers"] > 0)
+        and rules["runner_exit"] == int(rules["markers"] > 0),
+        "rule status mismatch",
+    )
+    prior = json.loads((orig / "deep.json").read_bytes())["results"]
+    comp = (folder / "comparisons.json").read_bytes()
+    results = json.loads(comp)
+    compare = item["lvs"]
+    require(
+        compare["original_pairs"] == digest(formatted(prior))
+        and compare["new_pairs"] == digest(comp)
+        and compare["identical"] is (prior == results)
+        and results.keys() == prior.keys() == set(devices.sc.FAULTS)
+        and {k: r["match"] for k, r in results.items()} == compare["outcomes"]
+        and all(r["match"] is (k == "reference") for k, r in results.items()),
+        "device controls",
+    )
+    print(mode, "markers", rules["markers"], rules["violations"], "HOLD")
+    return data
+
+
+def build(mode, pdk, fetch):
+    devices.audit(mode)
+    work = compute.ROOT / "build/dsp-density"
+    work.mkdir(exist_ok=False, parents=True)
+    out = work / "reports"
+    out.mkdir()
+    raw = bounds.package(mode, fetch)[0][GDS]
+    key = "panel_" + mode
+    geometry, rect = compute.project(key, raw, work)
+    report = {
+        "protocol": PLAN,
+        "original": geometry,
+        "mode": mode,
+        "gds": digest(raw),
+        "decision": "HOLD",
+        "physical": False,
+        "approved": False,
+        "bounds": {},
+    }
+    for policy in ("manual", "strict"):
+        report["bounds"][policy] = compute.apply(
+            compute.compile_grid(work, policy == "strict"),
+            geometry["width_nm"],
+            geometry["height_nm"],
+            rect,
+        )
+    identity(mode, report)
+    args = dict(geometry, design=key, gds=digest(raw), **report["bounds"]["manual"])
+    exe = work / "place"
+    place.compile_placer(exe)
+    trial = place.attempt(key, pdk, False, exe, args, True)
+    groups = recover(raw, (work / key / "layout.gds").read_bytes(), trial)
+    report["copy"] = trial
+    (out / "density.json").write_bytes(formatted(report))
+    (out / "rectangles.json").write_bytes(formatted(pack(groups)))
+    (out / "comparisons.json").write_bytes(
+        (work / key / "comparisons.json").read_bytes()
+    )
+    validate(mode, out, raw=raw)
+
+
+def verify(mode, fetch=False, admit=False):
+    folder = bounds.BASE / mode
+    meta = (folder / "manifest.json").read_bytes()
+    manifest = json.loads(meta)
+    require(
+        digest(meta) == PINS.get(mode) or (admit and mode not in PINS), "unverified run"
+    )
+    require(
+        manifest["path"] == ".github/workflows/fill-demo.yml"
+        and manifest["run_attempt"] == 1
+        and manifest["conclusion"] == "success"
+        and manifest["artifacts"][0]["name"]
+        == "audit-dsp-density-" + manifest["head_sha"]
+        and manifest["files"]
+        == {"audit/" + k: digest((folder / k).read_bytes()) for k in FILES},
+        "incomplete diagnostic",
+    )
+    devices.audit(mode)
+    data = validate(mode, folder, fetch)
+    print("DIAGNOSTIC", mode, digest(meta), digest(data))
+    return data
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("mode", choices=bounds.MODES)
+    p.add_argument("--pdk", type=Path)
+    p.add_argument("--fetch", action="store_true")
+    p.add_argument("--admit", action="store_true")
+    p.add_argument("--diagnostic", type=Path)
+    a = p.parse_args()
+    if a.pdk:
+        require(not (a.admit or a.diagnostic), "dedicated build")
+        build(a.mode, a.pdk.resolve(), a.fetch)
+    else:
+        data = verify(a.mode, a.fetch, a.admit)
+        if a.diagnostic:
+            require(
+                not a.admit and a.diagnostic.suffix == ".gds", "review before export"
+            )
+            with a.diagnostic.open("xb") as f:
+                f.write(data)

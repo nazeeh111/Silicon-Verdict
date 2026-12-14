@@ -251,6 +251,10 @@ def readback(db, layout, path, levels, report):
 
 
 def source(key, fetch):
+    if key in ("panel_base", "panel_exchange", "panel_mask"):
+        from manufacturing.panels import bounds
+
+        return bounds.package(key.removeprefix("panel_"), fetch)
     if key.startswith("outline_"):
         from bench.lineage.outline.sources import inspect
 
@@ -362,6 +366,11 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
             )
         if key == "accumulator_two":
             reference = ROOT / "asic/recurrence/silicon-checks/two"
+        if key in ("panel_base", "panel_exchange", "panel_mask"):
+            from manufacturing.panels import bounds
+
+            mode = key.removeprefix("panel_")
+            reference = bounds.locations(mode)[0] / mode
         if key in ("monitor_calibration", "monitor_later"):
             from manufacturing.monitor_devices import WORK
 

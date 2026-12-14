@@ -20,6 +20,12 @@ TARGET = ROOT / "asic/accumulator/silicon-checks/area.json"
 
 
 def scope(key):
+    if key in ("panel_base", "panel_exchange", "panel_mask"):
+        from manufacturing.panels import bounds
+
+        mode = key.removeprefix("panel_")
+        root, _ = bounds.locations(mode)
+        return json.loads((root / (mode + ".json")).read_bytes())["gds"]
     if key.startswith("outline_"):
         from bench.lineage.outline.sources import inspect
 

@@ -5,7 +5,7 @@ on:
       design:
         description: Diagnostic copies only
         type: choice
-        options: [sv1, all, counter_two, dual, toggle_area, toggle_delay, practice, plain, ring, phase_two, phase_four_area, phase_four, accumulator_area, accumulator_two]
+        options: [sv1, all, counter_two, dual, toggle_area, toggle_delay, practice, plain, ring, phase_two, phase_four_area, phase_four, accumulator_area, accumulator_two, panel_base, panel_exchange, panel_mask]
         default: sv1
       refine:
         description: Use design all to combine M2 scans on the three unresolved designs
@@ -69,15 +69,22 @@ jobs:
         run: |
           build/db-reader/bin/python -u -m manufacturing.dsp_fill --fetch --pdk build/ihp
           git diff --exit-code
+      - name: Recompute the bounds, add a separate metal layer and rerun device checks
+        if: startsWith(inputs.design, 'panel_')
+        env:
+          DESIGN: ${{ inputs.design }}
+        run: |
+          build/db-reader/bin/python -u -m manufacturing.panels.diagnostic "${DESIGN#panel_}" --fetch --pdk build/ihp
+          git diff --exit-code
       - uses: actions/upload-artifact@v7
-        if: inputs.design == 'accumulator_two'
+        if: inputs.design == 'accumulator_two' || startsWith(inputs.design, 'panel_')
         with:
           name: audit-dsp-density-${{ github.sha }}
           path: build/dsp-density/reports/*.json
           if-no-files-found: error
           retention-days: 7
       - name: Compare copies and summarize after all designs
-        if: inputs.design != 'accumulator_two'
+        if: inputs.design != 'accumulator_two' && !startsWith(inputs.design, 'panel_')
         env:
           DESIGN: ${{ inputs.design }}
           REFINE: ${{ inputs.refine }}
@@ -97,7 +104,7 @@ jobs:
           if [ "$result" != 0 ]; then tail -110 build/probe.log; exit "$result"; fi
           git diff --exit-code
       - uses: actions/upload-artifact@v7
-        if: always() && inputs.design != 'accumulator_two'
+        if: always() && inputs.design != 'accumulator_two' && !startsWith(inputs.design, 'panel_')
         with:
           name: fill-diagnostics-${{ github.sha }}
           path: build/fill-diagnostic/**/receipts/*.json
