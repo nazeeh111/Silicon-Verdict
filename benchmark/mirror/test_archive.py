@@ -61,6 +61,31 @@ class Archive(unittest.TestCase):
             a.publish("10000001")
             self.assertEqual(git.call_args.args[:3], ("git", "push", "origin"))
 
+    def test_adaptive(self):
+        doc = {
+            "schema": "mirror-adaptive-1",
+            "evidence": "asic_model",
+            "device_tested": False,
+            "manufacture": False,
+            "groups": {
+                t: {
+                    "executed": ["joint", "shared"],
+                    "observed_fs": {"joint": 55, "shared": 65},
+                    "checks": {"joint": {}, "shared": {}},
+                    "baseline": {"completed": ["joint"]},
+                    "learned": {"completed": ["shared", "joint"]},
+                }
+                for t in p.TASKS
+            },
+        }
+        names = a.adaptive_inventory(json.dumps(doc))
+        self.assertEqual(len(names), 103)
+        first = doc["groups"][next(iter(p.TASKS))]
+        for bad in (["joint"], ["direct", "shared"], ["shared", "joint", "joint"], []):
+            first["executed"] = bad
+            with self.assertRaises(ValueError):
+                a.adaptive_inventory(json.dumps(doc))
+
     def test_complete(self):
         for name in ("prepare", "left", "right"):
             self.replay(name)

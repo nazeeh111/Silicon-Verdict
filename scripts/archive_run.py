@@ -23,6 +23,7 @@ EXERCISE = ".github/workflows/exercise.yml"
 FOOTPRINT = ".github/workflows/footprint.yml"
 PEX = ".github/workflows/metal-pex.yml"
 MIRROR = ".github/workflows/mirror.yml"
+ADAPTIVE = ".github/workflows/adaptive.yml"
 WIRES = ".github/workflows/wires.yml"
 DSP_LAYER = ".github/workflows/fill-demo.yml"
 PAIRED = ".github/workflows/paired.yml"
@@ -147,13 +148,32 @@ def collect(artifact, kit=False):
             yield "tt_submission.zip", raw
 
 
+def adaptive_inventory(summary):
+    methods = {"direct", "binary", "signed", "skew", "shared", "joint"}
+    doc = json.loads(summary)
+    groups = doc["groups"]
+    if (doc["schema"] != "mirror-adaptive-1" or doc["evidence"] != "asic_model"
+            or doc["device_tested"] is not False or doc["manufacture"] is not False or len(groups) != 51):
+        raise ValueError("wrong adaptive endpoint")
+    want = {"audit/adaptive.json"}
+    for task, trial in groups.items():
+        requested = trial["executed"]
+        if (not re.fullmatch(r"k[0-3][0-9]x[0-3][0-9]", task) or not requested
+                or len(set(requested)) != len(requested) or not set(requested) <= methods
+                or set(requested) != set(trial["observed_fs"]) or set(requested) != set(trial["checks"])
+                or set(requested) != set(trial["baseline"]["completed"] + trial["learned"]["completed"])):
+            raise ValueError("unplanned adaptive route")
+        want.update(f"audit/{task}_{m}.json" for m in requested)
+    return want
+
+
 def publish(run_id):
     base = "runs/" + run_id
     run = json.loads(api(base))
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, WIRES, DSP_LAYER, MIRROR, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, WIRES, DSP_LAYER, MIRROR, ADAPTIVE, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success")):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -170,6 +190,7 @@ def publish(run_id):
         oid = execute("git", "hash-object", "-w", "--stdin", src=data).decode().strip()
         execute("git", "update-index", "--add", "--cacheinfo", "100644", oid, dest)
 
+    adaptive_expected = None
     for a in json.loads(api(base + "/artifacts"))["artifacts"]:
         if a["workflow_run"]["head_sha"] != run["head_sha"]:
             raise ValueError("wrong commit")
@@ -185,6 +206,7 @@ def publish(run_id):
                 or run["path"] == ACCUMULATOR and a["name"] != "audit-accumulator-" + run["head_sha"]
                 or run["path"] == TOGGLE and a["name"] != "audit-toggle-" + run["head_sha"]
                 or run["path"] == FOOTPRINT and a["name"] != "audit-footprint-" + run["head_sha"]
+                or run["path"] == ADAPTIVE and a["name"] != "audit-adaptive-" + run["head_sha"]
                 or run["path"] == MIRROR and a["name"] not in {
                     "audit-mirror-" + phase + "-" + run["head_sha"] for phase in ("prepare", "left", "right")}
                 or run["path"] == DSP_LAYER and a["name"] != "audit-dsp-density-" + run["head_sha"]
@@ -200,6 +222,11 @@ def publish(run_id):
         receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
         count = 0
         for dest, content in collect(a, kit):
+            if run["path"] == ADAPTIVE:
+                if dest == "audit/adaptive.json":
+                    adaptive_expected = adaptive_inventory(content)
+                elif not re.fullmatch(r"audit/k[0-3][0-9]x[0-3][0-9]_(?:direct|binary|signed|skew|shared|joint)\.json", dest):
+                    raise ValueError("unexpected adaptive file")
             if run["path"] == MIRROR and not re.fullmatch(
                     r"audit/(?:k[0-3][0-9]x[0-3][0-9]_(?:direct|binary|signed|skew|shared|joint)\.json|"
                     r"(?:prepare|left|right|fpga)\.json|fpga\.csv)", dest):
@@ -250,6 +277,8 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
+    if run["path"] == ADAPTIVE and set(meta["files"]) != adaptive_expected:
+        raise ValueError("adaptive coverage mismatch")
     if run["path"] == MIRROR:
         artifact, = meta["artifacts"]
         stage = artifact["name"].split("-")[2]
