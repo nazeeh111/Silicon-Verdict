@@ -233,7 +233,9 @@ const assert=require('node:assert/strict');
   await size(1440,970);
   await page.locator('a[href="../index.html#join"]').click();
   await page.locator('a[href="studio/index.html"]').first().click();
-  await page.locator('#program').waitFor();
+  // The static text area can be ready while the deferred checker is still loading.
+  await page.locator('#check:not(:empty)').waitFor();
+  await page.locator('#trace button').first().waitFor();
   assert.match(await page.locator('#check').textContent(),/65,536/);
   assert.equal(await page.locator('#trace button').count(),6);
   assert.equal(await page.locator('#values .result b').textContent(),'124');
@@ -530,6 +532,7 @@ const assert=require('node:assert/strict');
   await page.locator('header .brand').click();
   await page.locator('[data-tab="holdout"]').click();
   await page.locator('#mirror').click();
+  await page.locator('#rows button').first().waitFor();
   const readMirror=name=>JSON.parse(readFileSync('benchmark/mirror/records/'+name+'.json'));
   const both=readMirror('certificates'), before=readMirror('before-right'), secondary=readMirror('sensitivity');
   const evaluate=async(id,method)=>{
