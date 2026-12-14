@@ -170,11 +170,14 @@ def adaptive_inventory(summary):
 def publish(run_id):
     base = "runs/" + run_id
     run = json.loads(api(base))
+    incomplete_adaptive = (run_id == "49237423049" and run["path"] == ADAPTIVE
+                           and run["head_sha"] == "2077d0e865ad98f92a8f21f5ad9726cf9d202513"
+                           and run["conclusion"] == "failure" and run["run_attempt"] == 1)
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
             and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, WIRES, DSP_LAYER, MIRROR, ADAPTIVE, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
-            and (run["path"] == AUDIT or run["conclusion"] == "success")):
+            and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
     if kit and run["path"] not in BUILD:
@@ -277,6 +280,13 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
+    if incomplete_adaptive:
+        with open("benchmark/mirror/incomplete/requests.json") as fp:
+            request = json.load(fp)
+        if (len(request["successful"]) != 64 or request["source"] != run["head_sha"]
+                or request["interrupted"] != "k27x31_signed" or request["claims"]):
+            raise ValueError("different incomplete panel")
+        adaptive_expected = {"audit/" + k + ".json" for k in request["successful"] + [request["interrupted"]]}
     if run["path"] == ADAPTIVE and set(meta["files"]) != adaptive_expected:
         raise ValueError("adaptive coverage mismatch")
     if run["path"] == MIRROR:
