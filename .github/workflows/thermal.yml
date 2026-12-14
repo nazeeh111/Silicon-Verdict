@@ -1,0 +1,28 @@
+name: Inspect published FPGA temperature axes with counter values withheld
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  dimensions:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install HDF5 reader
+        run: python3 -m pip install --only-binary=:all: numpy==2.2.6 h5py==3.14.0
+      - name: Verify each public source and inspect the metadata only
+        run: |
+          python3 -m external.thermal.source --fetch --save
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        with:
+          name: audit-thermal-${{ github.sha }}
+          path: build/thermal/reports/frame.json
+          if-no-files-found: error
+          retention-days: 7
