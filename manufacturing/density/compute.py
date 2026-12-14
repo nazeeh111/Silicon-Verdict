@@ -20,6 +20,10 @@ TARGET = ROOT / "asic/accumulator/silicon-checks/area.json"
 
 
 def scope(key):
+    if key == "practice_calibration":
+        from manufacturing.calibration import PUBLIC
+
+        return json.loads(PUBLIC.read_bytes())["gds_sha256"]
     if key == "accumulator_two":
         return json.loads((ROOT / "asic/recurrence/silicon-checks/two.json").read_bytes())["gds"]
     if key == "accumulator_area":

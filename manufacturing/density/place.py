@@ -251,6 +251,11 @@ def readback(db, layout, path, levels, report):
 
 
 def source(key, fetch):
+    if key == "practice_calibration":
+        from manufacturing.calibration import inspect
+
+        report, files, _ = inspect(fetch)
+        return files, report["run"], None
     if key == "accumulator_two":
         from asic.recurrence import evidence
         panel = json.loads((evidence.BASE / "silicon-checks/two.json").read_bytes())
@@ -339,6 +344,11 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
         )
         if key == "accumulator_two":
             reference = ROOT / "asic/recurrence/silicon-checks/two"
+        if key == "practice_calibration":
+            from manufacturing.calibration_devices import SOURCE, validate
+
+            validate()
+            reference = SOURCE
         inv = json.loads((reference / "inventory.json").read_bytes())
         prepared = sc.stage(
             inputs[PNL],
