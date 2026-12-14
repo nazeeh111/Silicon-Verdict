@@ -32,7 +32,7 @@ def load(corner,kind,pin):
     return value
 
 
-def closure(net,bits):
+def closure(net,bits,expected=124):
     """Least closed set of cell instances containing the specified Q sources."""
     gates=set()
     visited=set()
@@ -54,7 +54,7 @@ def closure(net,bits):
                 visit(v)
 
     state={i:n for n,(i,p) in net.registers.items()}
-    require(len(state)==124 and set(bits)<=set(state),"invalid state")
+    require(len(state)==expected and set(bits)<=set(state),"invalid state")
     for i in bits:
         visit(net.pins[state[i]]["Q"])
     require("clk" in ports and "rst_n" in ports,"incomplete closure")
@@ -144,10 +144,10 @@ def parse(net,raw,verilog):
 
 
 class Circuit:
-    def __init__(self,files,bits):
+    def __init__(self,files,bits,*,network=Network,expected=124):
         self.files=files
-        self.net=net=Network(files[1])
-        self.gates,self.kept,self.ports,self.state=closure(net,bits)
+        self.net=net=network(files[1])
+        self.gates,self.kept,self.ports,self.state=closure(net,bits,expected)
         self.nets,self.coupling,self.owner,terminals,self.info=parse(net,files[3],files[1])
         require(self.kept<=self.nets.keys(),"missing extracted net")
         nodes=sorted(q for q,wire in self.owner.items() if wire in self.kept)

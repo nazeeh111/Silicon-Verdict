@@ -1,0 +1,5 @@
+# Exchange the FPGA inputs on Linux
+
+This is a follow-up to the [macOS test](hosts.md), written after its results. All 22 FPGA input graphs have matching connectivity by named cells, ports and non-attribute data. With either input on macOS all 66 seed periods matched the earlier local reports. To complete the comparison, perform the same 132 calls on a fresh Linux x86-64 runner with the original suite release.
+
+Use the complete original Linux FPGA input files, the same portable macOS copies used in the earlier local crossover, and the fixed constraints and seeds. Report matches to both sets of earlier periods, recording the two new reports even if their values coincide. Keep every computed route, compare all timing path sums, retain the matching network checks and tabulate all strict reversals. Treat a different reported nextpnr release as an inconclusive comparison. No new source selection or timing rule. The two binaries differ in more than host architecture. This diagnostic cannot identify one implementation-level cause.
