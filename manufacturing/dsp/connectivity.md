@@ -1,0 +1,14 @@
+# Matching post-fill loads to actual paths
+
+## Starting point
+
+The [three SPICE exports](https://github.com/nazeeh111/Silicon-Verdict/tree/e586db876ac89e5524516f74848eeb73cf3242f7/audit/pex/dsp/reports) are disclosed. We know the capacitor counts and [multiset differences](response.json). We inspected the first and last entries, 45 port names and device-label counts. The 28,398 extracted MOS calls use 9,389 net names per case. Their ordered terminal and type multisets are identical across all three. Including all device parameters, 126 entries differ from the unfilled version in each alternate file. Separately, the hierarchical schematic contains 22,662 MOS calls. The transistor labels and floating annotations in Magic are local to a run. These observations motivate a new diagnostic after the first extraction. The routed timing results are public.
+
+## Conditions for an attribution
+
+1. Parse the pinned SPICE library and the unmodified routed powered netlist. Flatten by instance. Check all terminal orders, supplies, aliases and reserved clock loads. Account for fingers, dimensions and tied terminals. Use integer lengths and widths. Report both call counts and fingerprints before and after grouping parallel devices. Treat a difference in terminal geometry separately from a change of netlist. Report the exact matching rule and any unsupported devices.
+2. Try to construct a correspondence between a flat schematic and Magic with all 45 top-level ports fixed, matching MOS model, dimensions, gate, bulk and unordered source/drain endpoints. Test every device against the proposed global renaming. Refinement of local signatures alone is insufficient. Report ambiguities and keep ambiguous nets out of timing-path attribution. Try a wrong D connection and a changed transistor width. Do not infer a net name from an extraction index.
+3. Verify the same physical transistor graph and same node map for all interventions. Remove element names from capacitor comparisons. Keep actual zeros, signs, parallel terms and annotated floating nodes visible. Canonicalize terminal order. Report the changes with total endpoints fixed and the value changes where they share an endpoint. A capacitance sum at a net assumes the other terminals are quiet. It is a sensitivity measure.
+4. If correspondence succeeds, identify every signal on each of the four disclosed 21A + 25Q conditional chains, including both local clock signals. Compare incident capacitance by signal for those chains. Report channels that cannot be identified. Keep the drawing control separate. Do not add the estimates to a SPEF, change the submitted stream, infer a delay or interpret a diagnostic as integrated clearance. Device simulation would be a further experiment with an explicit model for coupling, cell interiors, parasitic resistance and clock activity.
+
+The only authorized output is analysis of existing public files and tests. The fabrication decision remains on hold.
