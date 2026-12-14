@@ -5,7 +5,7 @@ import unittest
 
 from manufacturing.records import TOP, digest
 
-from . import devices, sources, stage
+from . import devices, sources, stage, templates
 
 
 class Stage(unittest.TestCase):
@@ -76,8 +76,17 @@ class Stage(unittest.TestCase):
     def test_two_independent_archives(self):
         from scripts.archive_run import OUTLINE_FILES, OUTLINE_TIMES, OUTLINES
 
-        self.assertEqual(tuple(OUTLINES), stage.NEW)
-        for shape in stage.NEW:
+        self.assertEqual(set(OUTLINES), templates.verify() - {"1x2"})
+        for shape in OUTLINES:
             time = [f for f in OUTLINE_TIMES if shape in f]
             self.assertEqual(len(time), 30)
             self.assertEqual(len([f for f in OUTLINE_FILES if shape in f]), 7)
+
+    def test_size_table_is_not_a_template_directory(self):
+        rows = json.loads(templates.RECORD.read_bytes())
+        self.assertEqual(set(stage.SIZES) - templates.verify(), {"2x1", "3x1", "4x1"})
+        self.assertNotEqual(
+            templates.tree_signature(rows["entries"][:-1]), templates.TREE
+        )
+        rows["entries"].append(["100644", "tt_block_2x1_pgvdd.def", "f" * 40])
+        self.assertNotEqual(templates.tree_signature(rows["entries"]), templates.TREE)

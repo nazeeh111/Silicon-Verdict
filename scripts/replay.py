@@ -104,6 +104,8 @@ AUDITS = (
     ("monitor-observations", "-m bench.lineage.observe"),
     ("common-clock", "-m bench.lineage.period.check"),
     ("executed-control", "-m bench.lineage.pulses.check"),
+    ("tile-templates", "-m bench.lineage.outline.templates"),
+    ("matched-footprints", "-m bench.lineage.outline.stage --check"),
     ("common-clock-view", "-m bench.lineage.aperture.export --check"),
     ("monitor-view", "-m bench.lineage.export --check"),
     ("calibration-devices", "-m manufacturing.calibration_devices --check"),

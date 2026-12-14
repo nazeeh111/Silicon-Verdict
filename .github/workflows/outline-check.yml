@@ -33,8 +33,9 @@ jobs:
         run: |
           build/timing-tools/bin/sta -version
           python3 -m unittest bench.lineage.outline.test_stage bench.lineage.stored.test_check -v
+          python3 -m bench.lineage.outline.templates --fetch
           python3 -m bench.lineage.outline.stage --verify
-          python3 -u -m bench.lineage.outline.timing 2x1 3x1 2x2 4x1 --fetch --sta build/timing-tools/bin/sta --jobs 2
+          python3 -u -m bench.lineage.outline.timing 2x2 --fetch --sta build/timing-tools/bin/sta --jobs 2
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@v7

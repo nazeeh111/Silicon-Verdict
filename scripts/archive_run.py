@@ -76,7 +76,8 @@ MONITOR_FILES = {
     "audit/monitor-study/study.json"}
 OUTLINE_CHECK = ".github/workflows/outline-check.yml"
 OUTLINE_DEVICES = ".github/workflows/outline-devices.yml"
-OUTLINES = ("2x1", "3x1", "2x2", "4x1")
+# Only this new outline has a digital template in the locked support tree.
+OUTLINES = ("2x2",)
 OUTLINE_TIMES = {
     item.replace("practice_calibration", "outline_" + shape).replace(
         "paired-calibration", "outline-study/" + shape)
