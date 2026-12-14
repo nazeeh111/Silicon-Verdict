@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, matched-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -102,6 +102,15 @@ jobs:
             python3 fpga/accumulator.py --verify
             cmp fpga/accumulator-evidence/frames.jsonl build/fpga-accumulator/frames.jsonl
           fi
+          git diff --exit-code
+      - name: Build each predicted assignment with the complete UART and check the decoded bitstream
+        if: inputs.stage == 'matched-board'
+        run: |
+          python3 -u fpga/matched.py all
+          for arm in base exchange; do
+            cat "build/fpga-matched/$arm/summary.json"
+          done
+          cmp build/fpga-matched/{base,exchange}/frames.jsonl
           git diff --exit-code
       - name: Compare every recovered digital pin transition and prove receiver framing
         if: inputs.stage == 'fpga-scope'
@@ -487,6 +496,11 @@ jobs:
             build/transient/reports
             build/carrier/reports
             build/pex/dsp/reports
+            build/fpga-matched/*/silicon-verdict-matched-*.bin
+            build/fpga-matched/*/summary.json
+            build/fpga-matched/*/frames.jsonl
+            build/fpga-matched/*/route.json
+            build/fpga-matched/*/icetime.rpt
             build/fpga-scope/raw/record.json
             build/fpga-scope/proof.rpt
             build/deployment/results/
