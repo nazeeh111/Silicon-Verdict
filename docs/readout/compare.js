@@ -40,6 +40,14 @@
       sdf:all.every(t=>t.scores[0]>2*r),sta:all.every(t=>t.scores[1]>2*r),
       limiting:corners.filter(c=>Math.min(details[c].H,details[c].W)===least)};
   }
+  function domain(raw) {
+    if(!raw.length||!raw.every(Number.isSafeInteger)) throw Error("Missing plot values");
+    const a=Math.min(...raw),b=Math.max(...raw);
+    const step=b-a>1500000?250000:100000;
+    // Leave more than one symbol radius at both ends on a 109 px phone track.
+    const space=Math.max(30000,Math.ceil((b-a)/10));
+    return [Math.floor((a-space)/step)*step,Math.ceil((b+space)/step)*step];
+  }
   function csv(dataset,radius) {
     let output=["case,selection,radius_ps,corner,word_a,word_b,next_a,next_b,bit,lane,recipe,sdf_low_fs,sdf_high_fs,sta_fs,control_sdf_fs,control_sta_fs,control_gap_fs,separation_fs,local_open_low_fs,local_open_high_fs,local_qualifies,all_qualify,physical"];
     for(const row of dataset.rows) for (const method of policies) {
@@ -53,7 +61,7 @@
     }
     return output.join("\r\n")+"\r\n";
   }
-  const api={assess,csv,corners,policies};
+  const api={assess,csv,corners,policies,domain};
   if(typeof module!=="undefined" && module.exports)module.exports=api;
   else root.SV_TIMING=api;
 })(globalThis);

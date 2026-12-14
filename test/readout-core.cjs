@@ -25,6 +25,11 @@ for(const row of dataset.rows){
     assert.equal(t.usable,true);
     assert.deepEqual([p.lanes,p.input,p.bit,p.direct,p.controlSdf,p.controlSta,p.sdf],[entries.lanes,x.stimulus,x.output,t.order==="direct",x.control_fs,t.sta_control_fs,x.prediction.period_fs]);
     for(const c of api.corners)assert.deepEqual(p.sta[c],t.sta_period_fs[c].map(v=>v[0]));
+    for(const c of api.corners) {
+      const points=[p.controlSdf[c],p.controlSta[c],...p.sdf[c].flat(),...p.sta[c]];
+      const [lo,hi]=api.domain(points);
+      for (const v of points) assert((Math.min(v-lo,hi-v)/(hi-lo))*109>7);
+    }
     for(const radius of [0,25,50]) {
       const rating=api.assess(p,radius);
       const a=t.joint.sensitivity[radius];

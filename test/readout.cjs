@@ -27,6 +27,13 @@ const number=d=>Number(d.replace("−","-").replace(" ps",""));
     const snap=async name=>{
       const clipped=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll(".experiment,.rail,.numbers,#forecast,#limits,td,th")].filter(x=>x.clientWidth>0&&x.scrollWidth>x.clientWidth+1).map(x=>[x.tagName,x.className,x.scrollWidth,x.clientWidth]));
       assert.deepEqual(clipped,[],name);
+      assert.equal(await page.locator(".rail").evaluateAll(rails=>rails.every(rail=>{
+        const span=rail.getBoundingClientRect();
+        return [...rail.children].every(mark=>{
+          const sym=mark.getBoundingClientRect();
+          return sym.left>=span.left-.1 && sym.right<=span.right+.1;
+        });
+      })),true,"timing markers stay inside each scale "+name);
       assert.equal(await page.locator(".channel").count(),5);
       assert.equal(await page.locator(".experiment").count(),8);
       await page.screenshot({path:resolve(out,"readout-"+name+".png"),fullPage:true});
@@ -38,6 +45,23 @@ const number=d=>Number(d.replace("−","-").replace(" ps",""));
     for(const [width,height] of [[390,844],[320,740],[800,900],[1024,760]]) {
        await page.setViewportSize({width,height});await snap("display-"+width);
     }
+    await page.setViewportSize({width:320,height:740});
+    // Check all 600 plotted marks on the narrowest screen without screenshots.
+    for(const key of api.policies) {
+      await page.locator("#method").selectOption(key);
+      for(const c of api.corners){
+        await page.locator("#corner").selectOption(c);
+        for(const item of dataset.rows){
+          await page.locator("#"+item.case).click();
+          const off=await page.locator(".rail").evaluateAll(rails=>rails.filter(rail=>{
+            const r=rail.getBoundingClientRect(),p=rail.querySelector(".point").getBoundingClientRect();
+            return p.left<r.left || p.right>r.right || rail.scrollWidth>rail.clientWidth+1;
+          }).length);
+          assert.equal(off,0,item.case+"/"+key+"/"+c);
+        }
+      }
+    }
+    await page.locator("#reset").click();
     await page.setViewportSize({width:1260,height:1000});
     for(const radius of [0,25,50]){
       await page.locator("#radius").fill(String(radius));

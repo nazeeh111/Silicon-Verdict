@@ -27,9 +27,7 @@
     }));
     series.push({title:"Control",label:"Ceiling",from:p.controlSdf[c],to:p.controlSdf[c],dot:p.controlSta[c]});
     const raw=series.flatMap(s=>[s.from,s.to,s.dot]);
-    const step=(Math.max(...raw)-Math.min(...raw))>1500000?250000:100000;
-    const lo=Math.floor((Math.min(...raw)-30000)/step)*step;
-    const hi=Math.ceil((Math.max(...raw)+30000)/step)*step;
+    const [lo,hi]=timing.domain(raw);
     const percent=x=>100*(x-lo)/(hi-lo)+"%";
     const markers=d.literal?'<i class="shade" style="left:'+percent(d.lower)+';right:'+100*(hi-d.upper)/(hi-lo)+'%"></i>':"";
     const axis='<div class="row axis"><span>Required</span><div class="rule"><span>'+ps(lo)+'</span><span>'+ps((hi+lo)/2)+'</span><span>'+ps(hi)+'</span></div><span>Period · ps</span></div>';
