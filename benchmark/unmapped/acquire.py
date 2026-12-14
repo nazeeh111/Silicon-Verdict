@@ -118,11 +118,45 @@ def verify_ice(ledger, p, meta, sheet):
 
 def report(blob, t, m, phase):
     """Read the matched proof and the physical inventory from the same source."""
+    if phase == "prepare":
+        return engine.read(blob, t, m, phase)
+    require(phase in ("left", "right"), "unknown physical phase")
+    mark, files = r.project.reader.unpack(blob)
+    if mark["success"] is False:
+        require(
+            (mark["stage"], mark["task"], mark["method"]) == (phase, t, m)
+            and isinstance(mark.get("failure"), str)
+            and mark["failure"].strip(),
+            "missing failure record",
+        )
+        # A failed layout still has to reproduce its proved mapped source.
+        # A failed mapping or bad archive cannot be silently treated as a loss.
+        row = r.project.reader.prepare(files, "mirror", t, m)
+        row[phase] = {
+            "missing": True,
+            "reason": mark["failure"],
+            "archive_sha256": r.sha(blob),
+        }
+        return row
+    require(mark["success"] is True, "undeclared status")
     row = engine.read(blob, t, m, phase)
-    if phase != "prepare":
-        _, files = r.project.reader.unpack(blob)
-        row[phase]["connectivity"] = net_check.inspect(files, phase, row[phase])
+    row[phase]["connectivity"] = net_check.inspect(files, phase, row[phase])
     return row
+
+
+def collect(phase, jobs, returned, read, prior):
+    rows = []
+    for (t, m), ok in zip(jobs, returned, strict=True):
+        row = report(read(t, m), t, m, phase)
+        failed = phase != "prepare" and row[phase].get("missing") is True
+        require(type(ok) is bool and ok != failed, "mismatched job status")
+        if phase != "prepare":
+            require(
+                {k: v for k, v in row.items() if k != phase} == prior[t, m],
+                "remapping changed",
+            )
+        rows.append(row)
+    return rows
 
 
 def validate_sheet(sheet, stage, ledger, p):
@@ -195,16 +229,20 @@ def physical(phase, ledger, p):
         engine.prior = validate_sheet(prior, "prepare", ledger, p)
     with ThreadPoolExecutor(max_workers=3) as executor:
         ok = list(executor.map(lambda item: engine.operate(item, phase), p.JOBS))
-    require(all(ok), f"only {sum(ok)} of {len(ok)} calls returned")
-    rows = []
-    for t, m in p.JOBS:
-        row = report((p.OUT / (t + "_" + m + ".json")).read_bytes(), t, m, phase)
-        if phase != "prepare":
-            require(
-                {k: v for k, v in row.items() if k != phase} == engine.prior[t, m],
-                "remapping changed",
-            )
-        rows.append(row)
+    rows = collect(
+        phase,
+        p.JOBS,
+        ok,
+        lambda t, m: (p.OUT / (t + "_" + m + ".json")).read_bytes(),
+        engine.prior if phase != "prepare" else {},
+    )
+    print(
+        "Completed tool calls",
+        sum(ok),
+        "documented failures",
+        len(ok) - sum(ok),
+        flush=True,
+    )
     doc = {
         "schema": "sv-before-asic-1",
         "phase": phase,

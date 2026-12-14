@@ -30,6 +30,11 @@ FILES.extend(
             "primitives.py",
             "signals.py",
             "test_primitives.py",
+            "analysis.md",
+            "assess.py",
+            "judgment.py",
+            "test_join.py",
+            "test_judgment.py",
         )
     ]
 )
