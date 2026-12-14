@@ -197,6 +197,59 @@ def paths(description):
     return {pin: list(map(list, group[pos])) for pin, pos in contacts.items()}
 
 
+def branch(text):
+    """Retain every resistor on the affected net, with original identifiers and units."""
+    header, *parts = text.split("*D_NET ")
+    unit = single(header, r"^\*R_UNIT (.*)$")
+    require(unit == "1 OHM", "unit")
+    names = dict(re.findall(r"^(\*\d+) (\S+)$", header, re.MULTILINE))
+
+    def rendered(node):
+        inst, sep, pin = node.partition(":")
+        return net_check.unquote(names[inst]) + sep + pin
+
+    (part,) = [x for x in parts if rendered(x.split(None, 1)[0]) == NET]
+    lines = part.split("*RES\n")[1].split("*END\n")[0].splitlines()
+    rows = []
+    for line in lines:
+        number, a, b, r = line.split()
+        require(Decimal(r).is_finite() and Decimal(r) >= 0, "resistance")
+        rows.append(
+            {
+                "index": int(number),
+                "from": a,
+                "to": b,
+                "ohm": r,
+                "nodes": [rendered(a), rendered(b)],
+            }
+        )
+    return {"scale": unit, "name": part.split(None, 1)[0], "rows": rows}
+
+
+def resistance(item):
+    rows = item["rows"]
+    require(
+        item["scale"] == "1 OHM"
+        and item["name"] == "*85"
+        and [row["index"] for row in rows] == list(range(1, 10)),
+        "SPEF scale or count",
+    )
+    isolated = [r for r in rows if {LOST, NET + ":50"}.intersection(r["nodes"])]
+    require(
+        isolated
+        == [
+            {
+                "index": 9,
+                "from": "*233:B",
+                "to": "*85:50",
+                "ohm": "21.936",
+                "nodes": [LOST, NET + ":50"],
+            }
+        ],
+        "unexpected isolated resistance",
+    )
+
+
 def read(download):
     identity = json.loads((DATA / "attempt-run.json").read_bytes())
     key = identity["archive"]
@@ -238,6 +291,7 @@ def read(download):
         "paths": paths(desc),
         "sta": ann,
         "resistance_components": split["components"],
+        "resistors": branch(spef),
         "evidence": "routed_model",
     }
     verify(result)
@@ -262,6 +316,7 @@ def verify(result):
         paths(route) == result["paths"] and LOST in members and len(members) == 6,
         "incomplete signal path",
     )
+    resistance(result["resistors"])
     comps = result["resistance_components"]
     require(
         len(comps) == 2

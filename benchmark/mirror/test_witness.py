@@ -51,6 +51,21 @@ class Witness(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete signal"):
             witness.verify(incomplete)
 
+    def test_wrong_resistance(self):
+        self.doc["resistors"]["rows"][-1]["ohm"] = "10.123"
+        with self.assertRaisesRegex(ValueError, "isolated resistance"):
+            witness.verify(self.doc)
+
+    def test_short_from_another_path(self):
+        self.doc["resistors"]["rows"][0]["nodes"][-1] = witness.NET + ":50"
+        with self.assertRaisesRegex(ValueError, "isolated resistance"):
+            witness.verify(self.doc)
+
+    def test_wrong_unit(self):
+        self.doc["resistors"]["scale"] = "1 KOHM"
+        with self.assertRaisesRegex(ValueError, "SPEF scale"):
+            witness.verify(self.doc)
+
     def test_bad_report(self):
         self.doc["sta"]["ff"] = []
         with self.assertRaisesRegex(ValueError, "STA"):
