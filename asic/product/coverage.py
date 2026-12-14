@@ -114,6 +114,10 @@ def label_records(stage, label, folder, data, summary):
 
 
 def make(stage, fetch=False):
+    if fetch:
+        from benchmark.product import asic
+
+        asic.flow.pdk(True)
     files = archive(stage, fetch)
     summary = evidence.read(
         stage, prior=evidence.load(issue.BEFORE) if stage == "placed" else None
