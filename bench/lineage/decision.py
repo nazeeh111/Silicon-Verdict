@@ -5,7 +5,7 @@ from fractions import Fraction
 from itertools import combinations
 from statistics import mean
 
-from ..model import require, screened_lanes
+from ..model import LANES, positive, require, screened_lanes
 from ..study import BANKS, compare, usable_intervals
 
 ARMS = ("direct", "conventional", "graph")
@@ -44,7 +44,19 @@ def difference(costs, i, j):
     return (min(extrema), max(extrema))
 
 
+def validate_periods(f):
+    for key in ("periods_ps", "corrected_ps"):
+        table = f.get(key)
+        require(
+            type(table) is dict
+            and set(table) == set(map(str, LANES))
+            and all(positive(x) for x in table.values()),
+            "all periods must be finite and positive",
+        )
+
+
 def evaluate(f, r, index):
+    validate_periods(f)
     bank = BANKS[index]
     samples = usable_intervals(r, screened_lanes(f))
     labels = [k for pair in bank for k in pair]
@@ -97,6 +109,7 @@ def evaluate(f, r, index):
 
 
 def report(frozen, records, absent, published):
+    validate_periods(frozen)
     require(
         len(records) + len(absent) == len(frozen["enrolled"]), "incomplete accounting"
     )

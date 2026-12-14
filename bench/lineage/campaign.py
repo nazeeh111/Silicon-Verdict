@@ -4,6 +4,7 @@ import math
 
 from .. import study
 from ..model import digest, dumps, require, screened_lanes, sha
+from .decision import validate_periods
 from .reader import CONDITION, FOLDER, design, one, read
 
 
@@ -106,6 +107,10 @@ def preview(training, target, train_hash, target_hash):
     )
     require(all(p[k] == plan[k] for k in CONDITION), "mixed conditions")
     require(
+        layout["clock_threshold_mv"] == f["clock_threshold_mv"],
+        "different clock thresholds",
+    )
+    require(
         not {n.casefold() for n in f["enrolled"]}.intersection(
             n.casefold() for n in layout["enrolled"]
         ),
@@ -121,13 +126,18 @@ def preview(training, target, train_hash, target_hash):
     records, absent = block(training, f, p, t, training / "layout.json", train_hash)
     model = study.train(f, records)
     diagnostic = learning_certificate(f, records, model)
-    forecast = study.apply(model, layout)
+    try:
+        forecast = study.apply(model, layout)
+    except OverflowError as exc:
+        raise ValueError("period overflow") from exc
+    validate_periods(forecast)
     witness = {
         "schema": "sv-two-vehicle-1",
         "evidence": f["evidence"],
         "calibration_sha256": train_hash,
         "target_sha256": target_hash,
         "condition": {k: plan[k] for k in CONDITION},
+        "clock_threshold_mv": layout["clock_threshold_mv"],
         "fit": model,
         "numerics": diagnostic,
         "reader": traceable(),

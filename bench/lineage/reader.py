@@ -91,6 +91,7 @@ def identity(vehicle, raw_hash):
         "design_sha256": {},
     }
     require(len(v["implementations"]) == 6, "implementation count")
+    source_tasks = {}
     for pos, bank in enumerate(study.BANKS):
         t = tasks[pos]
         entry = v["chosen"][pos]["entry"]
@@ -109,6 +110,10 @@ def identity(vehicle, raw_hash):
                 in ({"direct"}, {"ripple", "prefix", "select"}, {"graph"})[j]
                 and is_digest(impl["source_sha256"]),
                 "mapping",
+            )
+            require(
+                source_tasks.setdefault(impl["source_sha256"], t) == t,
+                "one source cannot implement two distinct tasks",
             )
             if j == 2:
                 require(
@@ -152,6 +157,23 @@ def check_plan(p, tasks):
             ),
             "unexercised bank",
         )
+    # A transition can exercise every output yet hide an echo substitution.
+    # Distinguish each chosen arithmetic function at both the preload and
+    # capture edges from all supported alternatives and the control responses.
+    for offset, count in ((0, 6), (2, 8)):
+        inputs = [(v[offset], v[offset + 1]) for v in vectors]
+        traces = {
+            "echo": bytes(a for a, b in inputs),
+            "xor": bytes(a ^ b for a, b in inputs),
+            "counter": bytes([count]) * len(vectors),
+        }
+        for name, (x, y) in TASKS.items():
+            traces[name] = bytes((x * a + y * b) & 255 for a, b in inputs)
+        for task in tasks:
+            require(
+                sum(t == traces[task] for t in traces.values()) == 1,
+                "ambiguous task signature at preload or capture",
+            )
     levels = p["sweep_ps"]
     require(
         type(levels) is list
@@ -184,7 +206,8 @@ def design(root, role):
     require(
         f["role"] == role
         and f["endpoint"] == "two_edge_period"
-        and label(f["process"]),
+        and label(f["process"])
+        and positive(f.get("clock_threshold_mv")),
         "wrong study",
     )
     require(
@@ -300,6 +323,10 @@ def one(run, die, forecast, f, p, tasks):
     )
     setup_hash = sha(run / "setup.json")
     model.check_setup(setup, p, f, sha(disk), sha(forecast))
+    require(
+        setup["calibration"]["threshold_mv"] == f["clock_threshold_mv"],
+        "clock threshold differs from forecast",
+    )
     raw = run / "raw.jsonl"
     require(
         raw.is_file() and not raw.is_symlink() and not (run / "traces").is_symlink(),

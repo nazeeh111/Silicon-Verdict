@@ -177,6 +177,65 @@ class Transfer(unittest.TestCase):
                     self.params[3] if key == "changed" else model.sha(dest),
                 )
 
+    def test_overlapping_signatures(self):
+        for root, role in ((self.training, "calibration"), (self.target, "prospective")):
+            _, original, tasks = reader.design(root, role)
+            reader.check_plan(original, tasks)
+            for vectors in (
+                [[0, 0, 128, 0]],
+                [[0, 0, 5, 13]],
+                [[6, 7, 128, 0]],
+            ):
+                with (
+                    self.subTest(tasks=tasks, vectors=vectors),
+                    self.assertRaisesRegex(ValueError, "ambiguous task signature"),
+                ):
+                    reader.check_plan(dict(original, vectors=vectors), tasks)
+
+    def test_contradictory_source(self):
+        for root in (self.training, self.target):
+            file = root / "vehicle.json"
+            vehicle = reader.read(file)
+            impl = vehicle["implementations"]
+            impl["set1_design0"]["source_sha256"] = impl["set0_design0"]["source_sha256"]
+            with self.assertRaisesRegex(ValueError, "one source"):
+                reader.identity(vehicle, model.digest(c.encode(vehicle)))
+
+    def test_bad_periods(self):
+        layout = self.target / "layout.json"
+        for skew in (20_000_000_000, -20_000_000_000):
+            doc = reader.read(layout)
+            for lane in ("4", "5"):
+                doc["features"][lane]["clock_skew_ps"] = skew
+            with (
+                replace(layout, c.encode(doc)),
+                self.assertRaisesRegex(ValueError, "period"),
+            ):
+                c.preview(*self.params[:3], model.sha(layout))
+        forecast = reader.read(self.seal / "prediction.json")
+        for value in (0, -1, float("inf"), float("nan"), False):
+            forecast["corrected_ps"]["5"] = value
+            with self.assertRaisesRegex(ValueError, "finite and positive"):
+                decision.report(forecast, [], forecast["enrolled"], self.published)
+
+    def test_bound_clock_threshold(self):
+        file = self.target / "layout.json"
+        doc = reader.read(file)
+        doc["clock_threshold_mv"] = 250
+        with (
+            replace(file, c.encode(doc)),
+            self.assertRaisesRegex(ValueError, "different clock thresholds"),
+        ):
+            c.preview(*self.params[:3], model.sha(file))
+        setup = self.target / "runs/future-1/setup.json"
+        doc = reader.read(setup)
+        doc["calibration"]["threshold_mv"] = 250
+        with (
+            replace(setup, c.encode(doc)),
+            self.assertRaisesRegex(ValueError, "clock threshold differs"),
+        ):
+            c.replay(*self.params, self.seal, self.published)
+
     def test_condition(self):
         path = self.target / "plan.json"
         layout = self.target / "layout.json"

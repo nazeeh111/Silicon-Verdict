@@ -32,6 +32,7 @@ def profile(root, which):
         "enrolled": devices,
         "process": "fixture_process",
         "endpoint": "two_edge_period",
+        "clock_threshold_mv": 500,
         "gds_sha256": digest(("fixture-" + unique).encode()),
         "run_id": unique,
         "periods_ps": {},
@@ -55,7 +56,7 @@ def profile(root, which):
     plan = read(template)
     out = read(setup)
     p = root / "plan.json"
-    plan["vectors"] = [[0, 0, 1, 0], [7, 1, 4, 2]]
+    plan["vectors"] = [[0, 0, 1, 0], [7, 1, 4, 2], [6, 7, 5, 13]]
     plan["energy_lanes"] = []
     plan["sweep_ps"] = [1000, 1250, 1500, 1750, 2000, 2250, 2500]
     p.write_bytes(campaign.encode(plan))
