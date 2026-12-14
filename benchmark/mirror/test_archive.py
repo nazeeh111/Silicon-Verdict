@@ -63,7 +63,7 @@ class Archive(unittest.TestCase):
 
     def test_adaptive(self):
         doc = {
-            "schema": "mirror-adaptive-1",
+            "schema": "mirror-adaptive-2",
             "evidence": "asic_model",
             "device_tested": False,
             "manufacture": False,
@@ -71,7 +71,11 @@ class Archive(unittest.TestCase):
                 t: {
                     "executed": ["joint", "shared"],
                     "observed_fs": {"joint": 55, "shared": 65},
-                    "checks": {"joint": {}, "shared": {}},
+                    "checks": {
+                        "joint": {"eligible": True},
+                        "shared": {"eligible": True},
+                    },
+                    "unavailable": None,
                     "baseline": {"completed": ["joint"]},
                     "learned": {"completed": ["shared", "joint"]},
                 }
@@ -81,6 +85,16 @@ class Archive(unittest.TestCase):
         names = a.adaptive_inventory(json.dumps(doc))
         self.assertEqual(len(names), 103)
         first = doc["groups"][next(iter(p.TASKS))]
+        first.update(unavailable="shared", baseline=None, learned=None)
+        first["checks"]["shared"]["eligible"] = False
+        with self.assertRaises(ValueError):
+            a.adaptive_inventory(json.dumps(doc))
+        del first["observed_fs"]["shared"]
+        self.assertEqual(a.adaptive_inventory(json.dumps(doc)), names)
+        first["baseline"] = {"completed": ["joint"]}
+        with self.assertRaises(ValueError):
+            a.adaptive_inventory(json.dumps(doc))
+        first["baseline"] = None
         for bad in (["joint"], ["direct", "shared"], ["shared", "joint", "joint"], []):
             first["executed"] = bad
             with self.assertRaises(ValueError):
