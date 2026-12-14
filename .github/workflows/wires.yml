@@ -39,10 +39,13 @@ jobs:
         env:
           REPLAY: ${{ inputs.check }}
         run: |
-          python3 -m unittest characterization.wires.test_wires -v
+          python3 -m unittest discover -s characterization/wires -t . -v
           options=()
           if [ "$REPLAY" = true ]; then options+=(--check); fi
           python3 -u -m characterization.wires.run --fetch --sta build/timing-tools/bin/sta --jobs 3 "${options[@]}"
+          if [ "$REPLAY" = true ]; then
+            python3 -u -m characterization.wires.audit --reports build/wire-study/records
+          fi
           git diff --exit-code
           du -sh build/wire-study/records/
       - uses: actions/upload-artifact@v7
