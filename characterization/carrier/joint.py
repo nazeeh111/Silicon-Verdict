@@ -368,17 +368,34 @@ def tag(corner, size, mode):
     return f"joint-{corner}-{size}-{mode}"
 
 
-def run(corner, size, mode, fetch):
+def restrict_recording(deck, cols, meta):
+    """Record exactly the output vectors. No change to the transient calculation."""
+    probes = [meta["observables"][name] for name in cols]
+    fields = " ".join(probes)
+    marker = "set numdgt=10\n"
+    require(
+        len(probes) == len(set(probes)) == len(meta["observables"])
+        and all(re.fullmatch(r"[vi]\(\w+\)", term) for term in probes)
+        and deck.count(marker) == 1
+        and deck.count("\nwrdata raw.dat " + fields + "\n") == 1
+        and deck.count(marker + "tran ") == 1
+        and not re.search(r"(?im)^\s*\.?save\b", deck),
+        "incomplete or altered probe list",
+    )
+    return deck.replace(marker, marker + "save " + fields + "\n")
+
+
+def run(corner, size, mode, fetch, selective=False):
     from characterization.transient.journal import Journal
 
     name = tag(corner, size, mode)
     progress = Journal(name, [name])
     with progress.call(name):
-        simulate(corner, size, mode, fetch)
+        simulate(corner, size, mode, fetch, selective)
     progress.complete()
 
 
-def simulate(corner, size, mode, fetch):
+def simulate(corner, size, mode, fetch, selective=False):
     t = time.monotonic()
     verify(fetch)
     ref.verify(fetch)
@@ -392,6 +409,10 @@ def simulate(corner, size, mode, fetch):
     sim.OUT.mkdir(parents=True, exist_ok=True)
     name = tag(corner, size, mode)
     deck, cols, meta = configure(core, corner, size, mode)
+    original = digest(deck.encode())
+    if selective:
+        deck = restrict_recording(deck, cols, meta)
+        print("Requested columns only. Original input", original, flush=True)
     print(
         "Begin",
         name,
@@ -405,6 +426,8 @@ def simulate(corner, size, mode, fetch):
     print(
         "Complete", name, round(time.monotonic() - t, 2), len(data), "steps", flush=True
     )
+    if selective:
+        raw["recording"] = {"mode": "output-columns-only", "original": original}
     blob = formatted(
         dict(raw, network=meta, physical=False, approved=False, evidence=LABEL)
     )
@@ -438,5 +461,6 @@ if __name__ == "__main__":
     p.add_argument("size", choices=SIZES)
     p.add_argument("mode", choices=CONDITIONS)
     p.add_argument("--fetch", action="store_true")
+    p.add_argument("--selective", action="store_true")
     args = p.parse_args()
-    run(args.corner, args.size, args.mode, args.fetch)
+    run(args.corner, args.size, args.mode, args.fetch, args.selective)

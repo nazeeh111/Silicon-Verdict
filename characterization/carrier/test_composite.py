@@ -76,3 +76,20 @@ class Rejection(unittest.TestCase):
         for bit in range(124):
             for count in range(4):
                 self.assertIn(joint.oracle(bit, count), (0, 1))
+
+
+class Recording(unittest.TestCase):
+    def test_save_only(self):
+        cols = ["pin", "supply"]
+        meta = {"observables": {"supply": "i(Vdd)", "pin": "v(n1)"}}
+        deck = ".control\nset numdgt=10\ntran 3p 51000p 0 3p\nwrdata raw.dat v(n1) i(Vdd)\n.endc\n.end\n"
+        after = joint.restrict_recording(deck, cols, meta)
+        self.assertEqual(after, deck.replace("tran 3p", "save v(n1) i(Vdd)\ntran 3p"))
+        for bad, names in [
+            (deck, cols[:1]),
+            (deck, cols[::-1]),
+            (after, cols),
+            (deck.replace("i(Vdd)", "i(Vio)"), cols),
+        ]:
+            with self.assertRaises(ValueError):
+                joint.restrict_recording(bad, names, meta)

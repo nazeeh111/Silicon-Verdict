@@ -1,0 +1,7 @@
+# Recovery of interrupted clock runs
+
+[The original fine full-bank TT attempt](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49251083632/job/151521036309) exited on a memory allocation error. A partial job supplies **no captured state**. Preserve its journal. Finish every original launch. For a missing trial change only how ngspice retains output vectors. Use a new run identity and keep the earlier failure. Do not change the [design, limits or scoring rules](joint.md).
+
+The [ngspice 46 manual, section on Save](https://ngspice.sourceforge.io/docs/ngspice-46-manual.pdf#page=429) describes the default retention of outputs and selective recording in a control block. Insert a single `save` command before `tran` with the same ordered list as `wrdata`. This changes neither the network nor the observation list. Require the original deck digest, the new one, the exact column list and reanalysis of the complete exported grid. [The input table](recording.csv) lists both digests for every trial. It does not indicate which runs completed.
+
+Run a control even if the retry works. Use the already completed TT 36-register refined condition as the positive reference. Compare every exported sample, including its timestamp, and both re-evaluated checkpoints and decisions. Keep both immutable records. Any difference requires disclosure before combining the two recording modes. One matching waveform checks this solver and control, without showing invariance for other circuits.

@@ -185,6 +185,13 @@ def layout(corner, size, mode, raw=False, fetch=False, create=False, cache=None)
         original = archives.raw(r, method, fetch)
         case = json.loads(original[integrity.PREFIX + file])
         deck, cols, meta = joint.configure(cache[size], corner, size, mode)
+        if "recording" in case:
+            require(
+                case["recording"]
+                == {"mode": "output-columns-only", "original": digest(deck.encode())},
+                "different recording-only baseline",
+            )
+            deck = joint.restrict_recording(deck, cols, meta)
         require(
             case["physical"] is case["approved"] is False
             and case["evidence"] == joint.LABEL
