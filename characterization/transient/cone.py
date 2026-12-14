@@ -22,14 +22,15 @@ WIDE=6000
 LANES=[10,13,11,12]
 
 
-def table(clock=50,period=WIDE,monitor=False):
+def table(clock=50,period=WIDE,monitor=False,launch=FIRST):
+    require(launch in (FIRST,FIRST+4500),"unknown preparation")
     require(clock in (50,250) and type(period) is int and 450<=period<=WIDE,
             "pulse settings")
     # Each PWL edge is specified by its midpoint in ps.
-    pulses=[(1500,1000),(5500,1000),(9250,1000),(FIRST,min(1000,period/2)),
-            (FIRST+period,min(1000,period/2))]
+    pulses=[(1500,1000),(5500,1000),(9250,1000),(launch,min(1000,period/2)),
+            (launch+period,min(1000,period/2))]
     if monitor:
-        pulses.append((FIRST+period*2,1000))
+        pulses.append((launch+period*2,1000))
     ctrl=[(0,0),(3000,31),(7000,48),(11000,47)]
     operand=[(0,0),(3000,2),(7000,205)]
     io={"ena":[(0,1)],"rst_n":[(0,0),(3000,1)],
@@ -54,11 +55,13 @@ def drive(index,port,node,pattern,v,slew):
     return f"Vin{index} {node} 0 {body}"
 
 
-def configuration(circuit,corner,quality,cut="1",clock=50,period=WIDE,monitor=False,high_guess=False):
+def configuration(circuit,corner,quality,cut="1",clock=50,period=WIDE,monitor=False,high_guess=False,launch=FIRST):
     voltage,temp=sim.VIEWS[corner]
     tol,step=SETTINGS[quality]
     block,metadata=circuit.wires(corner,cut)
-    inputs,stop=table(clock,period,monitor)
+    inputs,stop=table(clock,period,monitor,launch)
+    if launch!=FIRST:
+        metadata["first_ps"]=launch
     lines=[drive(i,p,v,inputs[p],voltage,clock if p=="clk" else 50)
            for i,(p,v) in enumerate(circuit.bindings.items())]
     watch={"clk":"v("+circuit.bindings["clk"]+")","current":"i(Vdd)"}
@@ -117,17 +120,18 @@ def charge(data,index,v,start,stop):
 def result(data,columns,info):
     v=float(sim.VIEWS[info["corner"]][0])
     period=info["period_ps"]
+    launch=info.get("first_ps",FIRST)
     end=info["limit_ps"]
     monitor=info["monitor"]
     positions={k:i+1 for i,k in enumerate(columns)}
     require(data[0][0]==0 and abs(data[-1][0]*1e12-end)<.1,"incomplete transient")
     input_edges=edges(data,positions["clk"],v,True,0,end)
-    when=[1500,5500,9250,FIRST,FIRST+period]+([FIRST+2*period] if monitor else [])
+    when=[1500,5500,9250,launch,launch+period]+([launch+2*period] if monitor else [])
     require(len(input_edges)==len(when) and all(abs(a-b)<.1 for a,b in zip(input_edges,when)),
             "wrong clock stimulus")
-    points=[(FIRST-400,0),(FIRST+period-400,1),(FIRST+period+2900,2)]
+    points=[(launch-400,0),(launch+period-400,1),(launch+period+2900,2)]
     if monitor:
-        points.append((FIRST+2*period+2900,3))
+        points.append((launch+2*period+2900,3))
     observed={}
     local={}
     for bit in info["registers"]:
@@ -144,12 +148,12 @@ def result(data,columns,info):
         require(observed[str(bit)]==expected,f"Q{bit} {observed[str(bit)]} expected {expected}")
         local[str(bit)]=dict(high_fs=min(round((fall-rise)*1000) for rise,fall in zip(up,down)),
                             low_fs=min(round((rise-fall)*1000) for rise,fall in zip(up[1:],down)),
-                            launch_fs=round((up[3]-FIRST)*1000))
+                            launch_fs=round((up[3]-launch)*1000))
         if monitor:
             continue
-        require(level(data,d,v,FIRST-400)==(stage.words(205,2,1)[bit//8]>>(bit%8)&1)
-                and level(data,d,v,FIRST+period-400)==(stage.words(205,2,2)[bit//8]>>(bit%8)&1),
-                "bad feedback level at D")
+        require(level(data,d,v,launch-400)==(stage.words(205,2,1)[bit//8]>>(bit%8)&1)
+                and level(data,d,v,launch+period-400)==(stage.words(205,2,2)[bit//8]>>(bit%8)&1),
+                f"bad feedback level at D{bit}")
     traces={}
     if not monitor:
         for lane in LANES:
@@ -159,11 +163,11 @@ def result(data,columns,info):
             dest=local[j]["launch_fs"]
             def event(label,rise):
                 idx=positions[label]
-                window=FIRST-150,FIRST+period-350
+                window=launch-150,launch+period-350
                 main=edges(data,idx,v,rise,*window)
                 other=edges(data,idx,v,not rise,*window)
                 require(len(main)==1 and not other,"crossings "+label+" "+str([main,other]))
-                return round((main[0]-FIRST)*1000)
+                return round((main[0]-launch)*1000)
             q=event(k+"_Q",True)
             changed=event(j+"_D",False)
             require(g<q<changed and changed>dest,"unphysical pin order")
@@ -172,8 +176,8 @@ def result(data,columns,info):
     t=[traces[str(l)]["effective_fs"] for l in LANES] if traces else []
     return dict(states=observed,clock=local,paths=traces,
                 skew_minus_binary_fs=[t[2]-t[0],t[3]-t[1]] if t else [],
-                rail_window_ps=[FIRST-500,end-200],
-                rail_aj=charge(data,positions["current"],v,FIRST-500,end-200))
+                rail_window_ps=[launch-500,end-200],
+                rail_aj=charge(data,positions["current"],v,launch-500,end-200))
 
 
 def simulate(circuit,corner,quality,cut,clock,tag,monitor=False):
