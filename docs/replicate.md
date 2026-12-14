@@ -50,7 +50,7 @@ The four distributable files are `Silicon-Verdict.zip`, `Silicon-Verdict.bundle`
 
 The offline replay needs no PDK. Deeper EDA replays still need the exact toolchain, cell libraries and upstream licenses. Fetch and verify those separately before disconnecting. Never pass this source repository or a study stream to the shuttle as an approved design.
 
-## Build the eight review packages
+## Build the review packages
 
 After the bundle steps above, run these commands **from the clean replica** with Make and [OSS CAD Suite 2026-10-25](../README.md#reproduce), including Yosys and Icarus, on the path. Keep the snapshot in its parent directory, and choose an absent distribution directory.
 
@@ -60,6 +60,8 @@ python3 scripts/distribute.py --check ../distribution
 git status --porcelain
 ```
 
-The first command assembles the source package, paper, evidence, FPGA images and eight review archives. It regenerates the two practice projects from their rosters and runs the standalone regressions on every package. The second checks filenames, sizes, content hashes, geometry identities and recorded test counts. Use the first command for an independent replay. The second can check an existing delivery without the hardware design tools.
+The first command assembles the source package, paper, evidence, FPGA images and review archives. It regenerates the two practice projects from their rosters and runs the standalone regressions on every package. The second checks filenames, sizes, content hashes, geometry identities and recorded test counts. Use the first command for an independent replay. The second can check an existing delivery without the hardware design tools.
+
+The [four-tile review](../bench/lineage/outline/README.md) includes the original macro archive, source, all 133 reports and an independent reconstruction of the diagnostic polygons. The distribution runs the 24 registered probes through the firmware and Icarus, tests readout faults, restores the files and checks that the gate refuses release. The original and extended control designs remain separately identifiable.
 
 Each archive is **for inspection only**. The two monitor replacements in the [control experiment](../bench/lineage/intervention.md) are separate diagnostic runs. They never replace the original practice devices in a release. The distributor does not upload anything, change a clock, power a board or grant fabrication clearance.
