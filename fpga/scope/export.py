@@ -3,8 +3,12 @@
 import argparse
 import json
 
-import decode
-from decode import check, digest, require
+if __package__:
+    from . import decode
+else:
+    import decode
+
+check, digest, require = decode.check, decode.digest, decode.require
 
 OUTPUT = decode.BASE.parents[1] / "docs/feedback/serial-data.js"
 

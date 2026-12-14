@@ -31,6 +31,8 @@ The two Linux images are [legacy](snapshot-evidence/linux-x64/legacy/silicon-ver
 
 ## Record a declared board demonstration
 
+Use full-duplex UART with separate transmit and receive wires. Keep the receiver enabled before sending the first request. The [pin simulations](scope/README.md) show that a reply can start during the last request stop bit. Discarding buffered input after transmission can lose a valid reply. The supplied host clears input once at startup, before the first request. It keeps receiving through each write.
+
 Only after an operator has identified the exact board, checked its connections and loaded the intended image, supply the serial port explicitly. Substitute a pseudonym and a new output file. A timeout or unexpected byte stops the run after the received bytes have been saved.
 
 ```sh

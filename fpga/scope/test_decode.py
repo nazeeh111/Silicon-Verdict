@@ -5,8 +5,11 @@ import gzip
 import json
 import unittest
 
-import decode as d
-import formal
+if __package__:
+    from . import decode as d, formal
+else:
+    import decode as d
+    import formal
 
 
 class Pins(unittest.TestCase):
