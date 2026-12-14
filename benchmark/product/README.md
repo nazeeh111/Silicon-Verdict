@@ -34,3 +34,35 @@ python3 -m benchmark.product.replica --sources
 The [local archive](records/macos/) stores each generic and FPGA netlist, test inputs, finite product summary, tool messages and three path reports. Replaying it recomputes the full truth tables, simultaneous unit-tick response, critical path sums, period conversions and timing medians. The [path record](records/macos/paths.json) binds original and portable digests. The public copies shorten the absolute CAD installation prefix. This changes byte hashes even for unchanged logic. Files discovered in a new download are interpreted as text, never executed as external jobs.
 
 For live acquisition on a supported Linux x86-64 environment, run `bash scripts/ci-toolchain.sh` as in the [pinned workflow](../../.github/workflows/reproduce.yml) and use its tool path. Execute `bash benchmark/product/run.sh screen` in a clean checkout. The route phase needs the subsequent public prediction lock in another clean checkout. The [generator](sources.py) supports `--export NEW_FOLDER` to inspect each source. Keep the [upstream attribution and terms](upstream.md) with the comparison.
+
+## After routing
+
+All 22 labels completed two opposite placements and three timing views per placement. The [model table](records/measurements-model.csv) is in femtoseconds for ASIC timing and picoseconds for FPGA timing. The target is the worse typical setup period of the two ASIC placements. It includes the register overhead and [100 ps of setup uncertainty](timing.py). The table describes one multiply operation in isolated fixtures. The [integrated predictions](../../asic/product/records/integrated-forecast.json) were separately committed before building the six-word chip.
+
+| Strict reversals | Hash sample | Disagreement sample | All pairs |
+|---|---:|---:|---:|
+| Last simulated transition vs target | 2 / 13 | 12 / 16 | 40 / 208 |
+| FPGA period vs target | 2 / 16 | 12 / 16 | 31 / 222 |
+| Ideal ASIC period vs target | 0 / 16 | 4 / 16 | 12 / 228 |
+| Left vs right typical placement | 1 / 16 | 3 / 16 | 10 / 229 |
+| Worse fast vs worse slow period | 0 / 16 | 1 / 16 | 5 / 229 |
+
+The first 16 pairs were selected by hash. A second, disjoint group of 16 favored disagreements among predictors before placement. Some designs occur in many pairs. Ties at either stage leave the strict denominator. For the ideal forecast, the complete table contains 216 preserved orders, 12 reversals, one forecast tie and two double ties. [Every sign and margin](records/outcome.json) is available, including the two placement orientations.
+
+Across the six combinations of orientation and cell corner, 210 of 231 pairs preserve a strict sign and 194 also clear 50 ps in every view. The latter test allows 25 ps of adverse error on each method. It describes a tolerance, without assigning any probability to it.
+
+For all 22 labels, last simulated transition and median FPGA period both chose Booth at 4,027.253 ps. Ideal ASIC timing chose Prefix, which had the smallest target at 3,112.404 ps. The gap is 914.849 ps or 29.39% of the smallest modeled period. In the three-way subset chosen for the chip the first two predictors instead chose Direct, 327.427 ps above Prefix. In that same subset, the published CSA-Wallace design led Direct by 46.787 ps at ideal mapping and trailed Direct by 35.093 ps after routing. These signs concern estimates. They do not predict how often measured parts will reverse order.
+
+## Does the router agree with itself?
+
+The [input crossover](hosts.md) and [Linux repeat](followup.md) exchanged the FPGA input files while retaining the three seeds and the named release. All 22 pairs matched in wiring and ordered logic cones. Both input sets reproduced each host's earlier periods at all 66 seeds, **132 matches on each host**. Across hosts, 25 of 66 individual periods and 11 of 22 medians matched. The largest absolute difference was 1,005 ps. Four of 223 strict comparisons reversed, all among Wallace variants. This experiment localizes the difference to the host and executable comparison. It cannot isolate architecture, operating system or build flags. Neither executable result replaces the original frozen predictor.
+
+[Host comparison](records/host-order.json) · [Archived timing paths](records/linux-cross/) · [Ordered-pair control and path activation](../../asic/product/README.md)
+
+```sh
+python3 -m benchmark.product.evidence
+python3 -m benchmark.product.hosts
+python3 -m asic.product.forecast
+python3 -m benchmark.product.evidence --fetch
+python3 -m benchmark.product.hosts --fetch
+```
