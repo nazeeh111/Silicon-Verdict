@@ -4,10 +4,14 @@ import argparse
 import csv
 import hashlib
 import itertools
+import sys
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from fractions import Fraction
 from pathlib import Path
 
+# The historical SV4 toolchain also has a binding.py and alters sys.path.
+# Resolve our local module identically for the standalone and engine imports.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import binding
 import programs as p
 from programs import DATA, METHODS, encoded, hashfile, require

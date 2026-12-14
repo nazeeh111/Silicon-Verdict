@@ -1,0 +1,5 @@
+# Preserved first forecast
+
+The [first lock](https://github.com/nazeeh111/Silicon-Verdict/commit/3cb4b204c63e19f8876524bf540e6e59689b6045) was verified by the host. The [first left attempt](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49231093380/job/151454983670) ended in the container at the forecast guard. The engine imported the SV4 code before importing the predictor. That changed the Python search path and selected the historical binding module. The missing ROUTING constant stopped the guard before the first ASIC placement. GitHub reported zero study artifacts for this attempt.
+
+The two files here are byte copies from the lock commit. The [launch regression](../test_launch.py) reproduces the engine import order, checks the exact change to local module resolution, and verifies that the renewed forecast differs only by the predictor code checksum. All choices, graph identities, scores and training settings are unchanged. No attempted placement observation was available to select or adjust a policy.
