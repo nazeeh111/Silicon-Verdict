@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -359,7 +359,10 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/app-test" --ignore-scripts --no-package-lock --no-save playwright@1.56.1
           export NODE_PATH="$RUNNER_TEMP/app-test/node_modules"
           export SV_CHROMIUM="$(command -v google-chrome)"
+          node test/pulses.cjs
+          if [[ '${{ inputs.stage }}' == 'interface-pulses' ]]; then exit 0; fi
           node test/explorer.cjs
+          if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/pulses.cjs --live; fi
           python3 benchmark/entry.py build/ui/practice.json
           if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/explorer.cjs --live; fi
       - uses: actions/upload-artifact@v7
