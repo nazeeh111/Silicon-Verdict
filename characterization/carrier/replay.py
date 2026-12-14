@@ -11,7 +11,12 @@ from manufacturing.records import digest, require
 from . import audit, cascade, trace
 
 ROOT = trace.HOME / "cascade"
-PINS = {}
+PINS = {
+    "tt": (
+        "a4f9741f1a593c6721d631cc36754a12a95f54a8dd32a2d4beab02a609c66372",
+        "54b0c9c1dc41b9fb3262c6918aa187c59a2cc71429266c70d0e86f47f6826c7a",
+    ),
+}
 
 
 def stable(row):
