@@ -138,7 +138,6 @@ def identity(inv, report, mode):
 
 
 def validate(label, inv, report):
-    identity(inv, report, "deep")
     if label == "accumulator_area":
         source = json.loads(
             (HERE.parents[1] / "asic/accumulator/area/design.json").read_bytes()
@@ -151,6 +150,12 @@ def validate(label, inv, report):
         )
     else:
         source = binding(label)[1]
+    return validate_comparison(source, inv, report)
+
+
+def validate_comparison(source, inv, report):
+    """Apply the same positive and fault-localization tests to a bound source."""
+    identity(inv, report, "deep")
     require(
         inv["gds_sha256"] == source["gds_sha256"] and "diagnostic_only" not in inv,
         "different stream",

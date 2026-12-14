@@ -27,6 +27,8 @@ CAPACITORS = "2b69d5e1d00214430b86a12923ed8ce34be86abdc1d4c2ed587d6ee5e4815c6b"
 MIRROR = ".github/workflows/mirror.yml"
 LINEAGE = ".github/workflows/lineage.yml"
 ANALYSIS = ".github/workflows/calibration-check.yml"
+CALIBRATION_LVS = ".github/workflows/calibration-devices.yml"
+CALIBRATION_REPORTS = {"audit/" + part + ".json" for part in ("inventory", "deep", "drc", "bound")}
 LINEAGE_FILES = {
     "audit/paired-calibration/build/verify/verification.json",
     "audit/practice-ihp/build/verify/verification.json",
@@ -218,7 +220,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, CALIBRATION_LVS, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -254,6 +256,7 @@ def publish(run_id):
                 or run["path"] == REMEDY and a["name"] != "audit-remedy-" + run["head_sha"]
                 or run["path"] == ADAPTIVE and a["name"] != "audit-adaptive-" + run["head_sha"]
                 or run["path"] == LINEAGE and a["name"] != "audit-lineage-" + run["head_sha"]
+                or run["path"] == CALIBRATION_LVS and a["name"] != "audit-calibration-devices-" + run["head_sha"]
                 or run["path"] == ANALYSIS and a["name"] != "audit-calibration-" + run["head_sha"]
                 or run["path"] == MIRROR and a["name"] not in {
                     "audit-mirror-" + phase + "-" + run["head_sha"] for phase in ("prepare", "left", "right")}
@@ -334,6 +337,8 @@ def publish(run_id):
         meta["artifacts"].append(dict(receipt, selected=count))
     if run["path"] == LINEAGE and set(meta["files"]) != LINEAGE_FILES:
         raise ValueError("unexpected two-vehicle evidence")
+    if run["path"] == CALIBRATION_LVS and set(meta["files"]) != CALIBRATION_REPORTS:
+        raise ValueError("unexpected first-vehicle device evidence")
     if run["path"] == ANALYSIS and set(meta["files"]) != ANALYSIS_FILES:
         raise ValueError("unexpected first-vehicle timing evidence")
     if run["path"] == REMEDY and set(meta["files"]) != REMEDY_FILES:
