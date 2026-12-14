@@ -114,9 +114,16 @@ def select(name, path):
     return None
 
 
+def archive_limit(name):
+    # A 30 ns preamble across 110 voltages per sample can put one complete
+    # multi-run panel over 64 MiB. Per-file and expanded bounds stay fixed.
+    panel = re.fullmatch(r"audit-transient-(?:capture|cascade)-[0-9a-f]{40}", name)
+    return 2 * LIMIT if panel else LIMIT
+
+
 def collect(artifact, kit=False):
     name = artifact["name"]
-    if not 0 < artifact["size_in_bytes"] <= LIMIT or artifact["expired"]:
+    if not 0 < artifact["size_in_bytes"] <= archive_limit(name) or artifact["expired"]:
         raise ValueError("artifact unavailable")
     raw = api("artifacts/%d/zip" % artifact["id"])
     if ("sha256:" + hashlib.sha256(raw).hexdigest() != artifact["digest"]
