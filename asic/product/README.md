@@ -79,3 +79,11 @@ python3 -m unittest asic.product.test_projection -v
 ```
 
 [FPGA demonstration](../../fpga/product.md) · [Integrated timing and stimulus selection](activation.md) · [Independent single-bit traversal](chains.py) · [Full ordered pairs](feasibility.py)
+
+### Check a transition in every comparable position
+
+For each launch bit, result bit and method pair with at least one strict witness, [the gate exercise](positions.py) takes the first such transition in increasing U order. There are 187 + 177 + 185 = **549 trials**. Repeats across methods and result bits are intentional. Each trial verifies both copies of both methods on its proposed paths and checks all six output words.
+
+The simulator first loads U and rehearses a single edge to V, then reloads U and applies two edges. In each phase it reads every address twice before and after clocking. These 70,272 stopped reads and 191,532 settled pin comparisons passed in the mapped circuit. In a separate run for each of the 16 launch bits the bench flipped its first expected pin value. All 16 negative controls failed at that check. These tests establish agreement at settled logic levels. They leave pulse arrival, internal hazards, setup and hold open.
+
+Check [the compressed test record](records/mapped-pins.json.gz) with `python3 -m asic.product.positions` or rebuild the complete set using `python3 -m asic.product.positions --fetch` with Icarus on PATH.
