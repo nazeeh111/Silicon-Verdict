@@ -47,11 +47,14 @@ async function studio(page,folder,size,screen){
   // Exercise real text insertion. A browser maxlength can otherwise silently
   // submit an allowed prefix of an out-of-range forecast.
   const originalCode=await page.locator('#program').inputValue();
+  const labels={period:'Your period · ps',direct:'Direct period · ps',prob:'Strict win chance · %',
+    identity:'Entry ID',creator:'Public creator handle',version:'Version',program:'Operations, one per line'};
   for(const [id,text] of Object.entries({
       period:'100000000',direct:'100000000',prob:'100.00001',identity:'a'.repeat(64),
       creator:'b'.repeat(64),version:'v'.repeat(64),program:originalCode.padEnd(4096,' ')+'\nxor 0 1'
   })){
-    const field=page.locator('#'+id),initial=await field.inputValue();
+    // Name must be stable when a field gains or clears its error description.
+    const field=page.getByRole('textbox',{name:labels[id],exact:true}),initial=await field.inputValue();
     await field.fill('');
     await field.focus();
     await page.keyboard.insertText(text);
@@ -59,7 +62,13 @@ async function studio(page,folder,size,screen){
     assert.equal(await field.getAttribute('aria-invalid'),'true');
     assert.ok(await page.locator('#download').isDisabled());
     assert.ok(await page.locator('#preview').isHidden());
+    if(id!=='program'){
+      assert.equal(await field.getAttribute('aria-describedby'),id+'Issue');
+      assert.ok(await page.locator('#'+id+'Issue').isVisible());
+    }
     await field.fill(initial);
+    assert.equal(await field.getAttribute('aria-invalid'),'false');
+    if(id!=='program')assert.equal(await page.locator('#'+id+'Issue').textContent(),'');
   }
   await page.locator('#a').fill('1250');
   assert.equal(await page.locator('#trace button').count(),0);
