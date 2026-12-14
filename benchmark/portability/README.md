@@ -33,6 +33,12 @@ On **19a + 25b**, Signed beat Binary in the FPGA estimate (15.017 vs 16.566 ns).
 
 Each cell counts reversals over eligible comparisons. Two training pairs tied. Of the 15 FPGA reversals, 14 persisted across all six ASIC views and nine exceeded 1% in the FPGA and every view. Changing the pins alone reversed one of 72 test orders at typical conditions. It did not clear 1% on both sides. Pairs reuse circuits. The 72 pairs, multiple seeds and cell libraries do not supply independent replications.
 
+## Did the correction improve the estimates?
+
+This [exploratory check](diagnostics.json) was added after scoring. It uses the frozen ratios without refitting. For each candidate other than Signed, divide its period by Signed’s period for the same filter. Take the absolute natural logarithm of the forecast ratio divided by the routed ratio. A value of zero means an exact prediction. This measures prediction error separately from the cost of choosing the wrong design.
+
+The correction brought **15 of 36 ratios** closer and reduced mean absolute log error on **3 of 12 filters**. Overall error rose from 0.019688 to 0.021017. Root mean square log error rose from 0.022303 to 0.024669. Removing any one filter still left a positive increase in mean absolute error, ranging from 0.000610 to 0.002574. The correction reversed none of the 72 strict pre-placement orders. Evaluating against each pin and library combination individually also gave higher mean absolute error with the correction. These are correlated sensitivity checks on the same functions.
+
 ## Electrical qualifications
 
 The [training](records/train.json) and [test](records/physical.json) cohorts each contain 48 programs and 96 placements. Every placement passed the declared timing screen, with eight setup and hold endpoints, nominal extracted wires, 100 ps setup and 30 ps hold uncertainty. All 17,010 held-out signal nets were accounted for. Only the supply ports were outside the timing checks. The [individual limit reports](records/limits.json) show 33 fanout violations on 14 training programs and 23 on 12 new programs before placement. There were no reported slew or capacitance violations. All 576 post-route limit reports were empty.
@@ -50,6 +56,8 @@ python3 benchmark/portability/outcome.py
 python3 benchmark/portability/audit.py
 python3 benchmark/portability/limits.py
 python3 benchmark/portability/export.py --check
+python3 benchmark/portability/diagnostics.py
+python3 benchmark/portability/test_diagnostics.py -v
 ```
 
 The original scorer regenerates the three CSVs and summary byte for byte. The independent audit starts from eight endpoint slacks and three FPGA seeds, recomputes the 144 decisions and checks both intervals using integer resampling. In [decisions.csv](records/decisions.csv), `regret` is a **fraction**. Multiply by 100 for percent. In the summary, `switches` counts choices different from **Direct**, including 12 for always Signed. In [periods.csv](records/periods.csv) the FPGA column is in ps and ASIC times are in fs. [Pair deltas](records/pairs.csv) are first minus second in the respective column units. Positive time differences favor the second method.

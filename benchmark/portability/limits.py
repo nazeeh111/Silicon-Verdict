@@ -1,8 +1,9 @@
 """Recover the individual electrical warnings behind SV4's aggregate counts."""
+
 import argparse
+import json
 from collections import Counter
 from hashlib import sha256
-import json
 
 from binding import PATH, check_offline, tree
 from candidates import FROZEN
@@ -14,8 +15,10 @@ EMPTY = sha256(b"").hexdigest()
 
 
 def reports(raw):
-    for stage, name, receipt in (("train", "train.json", "training-run.json"),
-                                 ("evaluate", "physical.json", "evaluation-run.json")):
+    for stage, name, receipt in (
+        ("train", "train.json", "training-run.json"),
+        ("evaluate", "physical.json", "evaluation-run.json"),
+    ):
         check_offline(stage)
         manifest = json.loads((FROZEN / receipt).read_bytes())
         if raw:
@@ -24,14 +27,23 @@ def reports(raw):
             key = row["task"] + "_" + row["method"]
             if raw:
                 path = PATH + key + ".json"
-                require(sha256(files[path]).hexdigest() == manifest["publication"]["files"][path], path)
+                require(
+                    sha256(files[path]).hexdigest()
+                    == manifest["publication"]["files"][path],
+                    path,
+                )
                 _, block = unpack(files[path])
             for side, route in row["routes"].items():
                 for lib, view in route["views"].items():
-                    require(view["limits_sha256"] == EMPTY and view["limit_violations"] == 0,
-                            "expected empty routed report")
+                    require(
+                        view["limits_sha256"] == EMPTY
+                        and view["limit_violations"] == 0,
+                        "expected empty routed report",
+                    )
                     if raw:
-                        require(block[f"{side}/{lib}-limits.rpt"] == "", "routed warning")
+                        require(
+                            block[f"{side}/{lib}-limits.rpt"] == "", "routed warning"
+                        )
             yield key, row["ideal"], block["tt-limits.rpt"] if raw else None
 
 
@@ -50,14 +62,21 @@ def verify(data, raw=False):
                 if line.startswith("max "):
                     category = line.strip()
                 if "VIOLATED" in line:
-                    require(category in ("max fanout", "max slew", "max capacitance"), line)
+                    require(
+                        category in ("max fanout", "max slew", "max capacitance"), line
+                    )
                     count += 1
                     total[category] += 1
             require(count == view["limit_violations"] > 0, key)
         else:
             require(view["limit_violations"] == 0, key)
     require(set(data) == affected, "extra reports")
-    print(len(affected), "pre-placement circuits", dict(total), "and 576 empty routed reports")
+    print(
+        len(affected),
+        "pre-placement circuits",
+        dict(total),
+        "and 576 empty routed reports",
+    )
 
 
 if __name__ == "__main__":

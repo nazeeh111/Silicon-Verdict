@@ -22,6 +22,7 @@ AUDITS = (
     ("recoding-score", "benchmark/recoding/study.py verify"),
     ("recoding-decimal", "benchmark/recoding/audit.py"),
     ("sv4-receipts", "benchmark/portability/binding.py"),
+    ("sv4-ratios", "benchmark/portability/diagnostics.py"),
     ("sv4-display", "benchmark/portability/export.py --check"),
     ("sv4-score", "benchmark/portability/outcome.py"),
     ("sv4-independent", "benchmark/portability/audit.py"),
@@ -77,6 +78,7 @@ AUDITS = (
 )
 SUITES = (
     ("submissions", "-m unittest discover -s benchmark -v"),
+    ("sv4-ratio-controls", "benchmark/portability/test_diagnostics.py -v"),
     ("sv4-controls", "benchmark/portability/selftest.py -v"),
     ("recoding-functions", "benchmark/recoding/test_recoding.py -v"),
     ("recoding-controls", "benchmark/recoding/test_audit.py -v"),

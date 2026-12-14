@@ -1,4 +1,5 @@
 """Bind the offline comparison view to the exact SV4 publication."""
+
 import argparse
 import json
 
@@ -10,9 +11,19 @@ TARGET = DATA.parents[2] / "docs/portability/data.js"
 def export():
     report = evidence()
     frozen = read("lock.json")["test"]
-    tasks = {key: dict(coefficients=frozen[key]["coefficients"], choices=frozen[key]["choices"],
-                       circuits=circuits) for key, circuits in panel().items()}
-    result = dict(tasks=tasks, device_tested=report["device_tested"], evidence=report["evidence"])
+    tasks = {
+        key: {
+            "coefficients": frozen[key]["coefficients"],
+            "choices": frozen[key]["choices"],
+            "circuits": circuits,
+        }
+        for key, circuits in panel().items()
+    }
+    result = {
+        "tasks": tasks,
+        "device_tested": report["device_tested"],
+        "evidence": report["evidence"],
+    }
     return ("window.SV4=" + json.dumps(result, separators=(",", ":")) + ";\n").encode()
 
 
