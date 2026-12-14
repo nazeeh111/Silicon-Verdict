@@ -1,0 +1,18 @@
+# Can a common interconnect error change a decision?
+
+This post-selection engineering study uses five public implementations of the [one-tile accumulator](../../asic/accumulator/). All their nominal timing outcomes are known. The new question is whether wire-model changes can cause disagreement even at a fixed placement. The [filler experiments](../../manufacturing/extraction/) give a reason to check this dependence without supplying a correction factor. Do not fit these factors to those experiments.
+
+## Frame
+
+Retain AREA 0 through 3 at 45 µm, and AREA 0 at 35 µm. Keep the original four decisions and their published choice direction, stimulus, output bit, both copies and every library view. Eight of twenty layout decisions lacked a joint witness. Keep these in the denominator as unavailable in every scenario. Do not choose replacement paths. These are the original routed macros before extra fill. Include clock and control loading in the perturbation. Do not modify cell delays, Liberty tables, constraints, RTL, GDS or any submitted-format archive.
+
+## Stress cases
+
+Take the Cartesian product of resistance and capacitance factors 0.9, 1 and 1.1. As two additional cases, keep resistance at one and perturb grounded and coupling capacitance in opposite directions by 10%. All eleven scenarios are deterministic. A single scenario applies to every wire, cell-library corner, implementation, replica and control. The dimensions are separate, in the order resistance, grounded capacitance, mutual capacitance. Preserve the SPEF topology, comments and units. A mutual entry and its counterpart must agree before and after scaling. Adjust each reported net total by the exact change in its entries, preserving the writer's original rounding residual. Feed the nominal SPEF unchanged. These are finite sensitivity queries. They represent neither a stochastic variation model nor a bound between grid points. Do not label the output post-fill timing.
+
+## Decision
+
+* Validate the original inputs and regenerate the three conditional timing views per scenario. Check 124 state bits, timing warnings, the reference ceiling, coverage and electrical qualifications. A missing or changed requested pin sequence or polarity makes the comparison unresolved. A failed qualification prevents a timing pass under that scenario. Preserve every failure.
+* Use the established lead endpoint with the 20 ns clock, 4 ns input allowance and 250 ps uncertainty. Run a fresh solver process per unique directed path and library. Use the signed advantage of the previously selected option in femtoseconds. A pass requires a minimum gap and a minimum reference clearance both strictly above 50,000 fs across all six copy and library combinations. Verify exact agreement with the archived integer nominal scores before interpreting any stress case. No SDF scores are regenerated or presumed to track a SPEF perturbation.
+* Count nominal passes lost, nominal failures converted to passes, individual signs opposite to the nominal sign, and uncertain or missing cases. Give the extremes per decision, preserving the shared scenario and identifying the controlling constraints. Compare shifts from resistance, capacitance and redistributing the capacitor entries. An alternative ordering requires the same margins and reference clearance with the opposite direction. Report when estimates disagree even if they do not demonstrate an attributable reversal.
+* A fresh raw-report replay should reconstruct the result independently. Reusing paths or layout identities does not create additional trials. Do not infer physical process tolerances, jitter, lifetime, power, yield or performance gains.
