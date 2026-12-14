@@ -1,0 +1,25 @@
+name: Identify stopped public circuit checks
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        type: string
+        required: true
+        description: Up to eight failed Silicon Verdict build IDs separated by spaces
+permissions:
+  contents: read
+  actions: read
+jobs:
+  classify:
+    if: github.repository == 'nazeeh111/Silicon-Verdict' && github.actor == 'nazeeh111' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Return only recognized diagnostic categories and line numbers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.runs }}
+        run: python3 scripts/classify.py
