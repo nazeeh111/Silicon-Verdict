@@ -1,6 +1,6 @@
 # Does the public capacitor extractor respond to fill?
 
-**On the two-wire fixtures, the filler nodes appear in the extracted layout with zero capacitance.** Adding them leaves the capacitor list unchanged. Reclassifying only the new shapes as conductors changes it on every layer. This is a test of an extractor view. It says nothing about the physical capacitance of floating metal.
+**The answer depends on geometry.** The extractor gives the filler nodes zero self terms in our fixtures. On a single plane their addition leaves the capacitor list unchanged. Between overlapping conductors on different planes the direct term falls, and all three routed capacitor lists change with fill. These responses cannot determine the influence of floating metal on a manufactured chip.
 
 [Study design](plan.md) · [Macro plan](macro.md) · [Fixture data](probe.json) · [Run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49036807657) · [Reproduction job](../../.github/workflows/metal-pex.yml)
 
@@ -19,13 +19,42 @@ For each layer, two parallel conductors flank an empty channel. The two interven
 
 The first [run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49036488044) failed our version check. Magic prints its patch number as a revision. We corrected the banner check and required explicit process, extraction-style and completion messages. The rerun retained two diagnostic lines per fixture.
 
+## Separating direct coupling from other paths
+
+The [vertical control](stack.md) places the named 4 by 100 µm traces above one another. One 4 µm square covers 4% of their overlap. Sixteen squares cover 64%. With a 100 µm lateral offset there is no overlap with the filler. The [direct entries](stack.json) in fF agree with the bare term times the uncovered fraction within 0.000005 fF. This is consistent with [the extractor's treatment of intervening planes](https://github.com/IHP-GmbH/IHP-Open-PDK/blob/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.tech/magic/ihp-sg13cmos5l-extract.tech#L149-L157). This test followed our first look at the two larger routed designs.
+
+| Conductors | Middle | Bare | One | Sixteen | Offset | Drawing, direct | Drawing, reduced |
+|---|---|---:|---:|---:|---:|---:|---:|
+| M1/M3 | M2 | 9.24880 | 8.87885 | 3.32957 | 9.24880 | 3.32957 | 13.01955 |
+| M2/M4 | M3 | 9.24880 | 8.87885 | 3.32957 | 9.24880 | 3.32957 | 13.22292 |
+| M3/TM1 | M4 | 7.72360 | 7.41466 | 2.78050 | 7.72360 | 2.78050 | 10.49206 |
+
+**A direct entry can give a different answer from the entire exported network.** On all three layers the direct term is identical for centered filler and drawing. Filler generates three capacitor rows. The drawing control generates 66, including paths through the islands. To quantify the distinction we made an exploratory reduction after seeing the entries.
+
+For this control only, treat each printed capacitor as a linear element. Keep LOW, HIGH and substrate as terminals. At zero incremental island charge, eliminating an island k adds C(i,k) C(k,j) divided by the sum of its incident capacitances to the edge between each pair of remaining neighbors i and j. [Kron reduction](https://arxiv.org/abs/1102.2950) applies this Schur complement to a weighted graph. The [solver](network.py) uses exact fractions in two elimination orders. It reconstructs every node potential, checks zero internal charge and verifies terminal charge at all three unit excitations against the unreduced circuit. We also compare the EXT and SPICE entries by node pair. This analysis uses the precision of the printed values. A missing pair term is represented as zero in [the CSV](networks.csv). It cannot exclude an unreported physical coupling. The drawing result is neither a correction for datatype 22 nor a measurement. See [Kurokawa et al.](https://globals.ieice.org/en_transactions/fundamentals/10.1093/ietfec/e88-a.11.3180/_p) for earlier work on extracting circuits with floating fills.
+
+## What changed on the routed designs?
+
+The [plan](macro.md) selected three GDS pairs. Removing every added rectangle recovered the original stream byte for byte. The positive control changes only the added datatype to drawing. Each cell below gives **positive / printed zero** entries in the exported SPICE capacitor multiset. No negatives or unparsed values occurred. X is the subcircuit invocation count, constant across each row. It is not a transistor count.
+
+| Design | Added nodes | X | Bare | Filler | Drawing control |
+|---|---:|---:|---:|---:|---:|
+| SV1 | 4,247 | 35,464 | 272,838 / 237,310 | 268,039 / 235,839 | 378,707 / 332,509 |
+| Area toggle | 4,472 | 33,138 | 198,718 / 163,392 | 195,255 / 161,922 | 307,000 / 249,729 |
+| AREA 0 accumulator | 2,403 | 16,804 | 108,100 / 93,097 | 106,178 / 92,133 | 163,209 / 139,336 |
+
+In each layout the increase in top-level nodes equaled the number of added datatype 22 rectangles. The counts also agreed by fill layer, and all identified filler nodes had a printed zero substrate term. We did not resolve an individual rectangle to a specific node. The number of SPICE entries fell by 6,270, 4,933 and 2,886 respectively. The [full artifact audit](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49227983146/job/151444863975) checked all 3,703,311 entries. For SV1 the intersection of the bare and filler lists contained 428,453 identical normalized rows. After removing net names and keeping only value tokens, the intersection reached 482,569 of 510,148 bare and 503,878 filler rows. The difference persists under renaming. The [intersection records](counts.json) preserve multiplicity and give counts unique to bare, common, and unique to the modified list, in that order. They do not identify equivalent nets or infer a direction of delay change.
+
+The [first](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49037678978) and [second](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49218282131) attempts ended at the original time limit after six views. Those six exported capacitor digests agreed with the [first complete run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49222091259). Top-level intermediate EXT digests varied. For example the three raw SV1 bare cap counts were 1,292,555, 1,292,562 and 1,292,565. The SPICE total was always 510,148. We retain the [separate reproducibility questions](repeat.md). Every macro log had six warning-related lines, including resource and unit messages and warnings on two decoupling cells. These do not constitute signoff.
+
 ## Checks
 
 ```sh
 python3 -m manufacturing.extraction.audit
+python3 -m manufacturing.extraction.network
 python3 -m unittest manufacturing.extraction.test_scope -v
 ```
 
-The offline audit regenerates the twelve GDS byte strings, verifies all raw node and capacitor lists and their identities, checks the twenty additional nodes and rejects missing controls. A fresh [workflow](../../.github/workflows/metal-pex.yml) builds the extractor from the fixed upstream revision and compares its outputs. The workflow never programs hardware or submits layouts.
+The offline audit regenerates all 27 fixture GDS byte strings, verifies the printed node and capacitor lists, reproduces the reduced table and checks the nine [routed summaries](macro.json) against the [public manifest](https://github.com/nazeeh111/Silicon-Verdict/tree/72328c2418e773479ed16c508e69f9fd09a9df87). These summaries commit to the full routed lists by digest. For all entries run [the workflow](../../.github/workflows/metal-pex.yml) with `check=true`. The optional `duplicate` performs a second extraction, and `strict_ext` additionally requires the exact intermediate receipt. Use `original` only while GitHub retains the original full ZIP. With that ZIP locally, run `python3 -m manufacturing.extraction.full --archive path/to/archive.zip`. No raw logs or equipment files are needed.
 
 [OpenRCX](https://openroad.readthedocs.io/en/latest/main/openroad/rcx/README.html) works on a routed database. Extra boundaries added only in GDS cannot change an existing SPEF. The drawing experiment is a sensitivity control. Treating it as an approved way to model floating fill would require separate validation. Before release, get an integrated fill treatment, run qualified extraction and timing on the same design and re-evaluate the frozen comparisons.

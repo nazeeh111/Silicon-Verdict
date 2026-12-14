@@ -1,8 +1,8 @@
 # How sensitive are the decisions to the wire model?
 
-**No call changed in the eleven tested scenarios.** The original mapping and its clock variant each passed four tests. The other three mappings passed one test between them. The arithmetic comparison, the stable paths that implement it and the reference circuit all matter. A shared wire change did little to remedy differences caused by remapping.
+**No call changed in the eleven tested scenarios.** The original mapping and its clock variant each passed four tests. The other three mappings passed one test between them. The arithmetic comparison, the stable paths that implement it and the reference circuit all matter. The tested changes left the differences across implementations intact. Mapping, cell locations, routing and availability of shared paths can all change together.
 
-[Protocol](https://github.com/nazeeh111/Silicon-Verdict/commit/098b5ab8d0b1ca69cc9d0f1dfea470978ae2c5d8) · [Nominal choices](../../asic/accumulator/) · [Timing run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49225335067) · [Raw evidence](https://github.com/nazeeh111/Silicon-Verdict/tree/ac5ee94d91fbe050a0fe5eb648e5dd44769562e7/audit) · [All 220 rows](scores.csv)
+[Protocol](https://github.com/nazeeh111/Silicon-Verdict/commit/098b5ab8d0b1ca69cc9d0f1dfea470978ae2c5d8) · [Nominal choices](../../asic/accumulator/) · [Timing run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49225335067) · [Complete repeat](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49227420504) · [Raw evidence](https://github.com/nazeeh111/Silicon-Verdict/tree/ac5ee94d91fbe050a0fe5eb648e5dd44769562e7/audit) · [All 220 rows](scores.csv)
 
 ## What changed
 
