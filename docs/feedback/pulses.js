@@ -28,6 +28,11 @@
     heavy: "Double load",
   };
   const views = { capture: "Capture", preload: "Preload", rank: "Rankings", clock: "Clock path" };
+  const uart = globalThis.SV_UART;
+  if (uart) {
+    views.uart = "UART";
+    $('[data-view="uart"]').hidden = false;
+  }
   const fresh = (view) => ({
     view,
     corner: view === "preload" ? "ss" : "tt",
@@ -41,6 +46,8 @@
     extra: "0",
     zoom: "full",
     focus: "project",
+    byte: "25",
+    speed: "0",
   });
   const formats = new Map();
   function n(value, digits = 3) {
@@ -60,6 +67,7 @@
     capture: ["corner", "prep", "copy", "pulse", "zoom"],
     preload: ["corner", "prep", "copy"],
     rank: ["corner", "copy", "prep", "grid", "extra"],
+    uart: ["speed", "byte"],
     clock: ["corner", "pad", "site", "run", "focus"],
   };
   function urlState() {
@@ -91,6 +99,8 @@
       extra: d.grid.grids,
       zoom: { full: 1, edge: 1, read: 1 },
       focus: stageNames,
+      byte: uart?.slots ?? {},
+      speed: uart?.speeds ?? {},
     })) {
       s[field] = pick(dict, s[field], fresh(s.view)[field]);
     }
@@ -855,7 +865,28 @@
     normalize();
     current = null;
     move = null;
-    const open = { capture, preload, rank: ranking, clock };
+    const open = {
+      capture,
+      preload,
+      rank: ranking,
+      clock,
+      uart: () => {
+        summary = "Decode the 12 MHz FPGA demonstration from its simulated serial pin transitions.";
+        download = uart.serial({
+          s,
+          n,
+          filters,
+          node,
+          option,
+          pill,
+          strip,
+          table,
+          meta,
+          smallLink,
+          repo,
+        });
+      },
+    };
     open[s.view]();
     $("#finding").textContent = summary;
     $(".title .subtle").href =
@@ -865,12 +896,21 @@
         capture: key().endsWith("-capture") ? "transient/preflight.md" : "transient/capture-plan.md",
         preload: "transient/preflight.md",
         clock: "carrier/delivery.md",
+        uart: "../fpga/scope/protocol.md",
         rank: "../asic/recurrence/extension.md",
       }[s.view];
     for (const e of all("[data-view]")) e.setAttribute("aria-pressed", e.dataset.view === s.view);
     tabs.hidden = false;
     const r = d.corners[s.corner];
     $(".foot span").textContent = `SV5 · SG13CMOS5L · ${r[0]} V · ${n(r[1])} °C`;
+    if (s.view === "uart") $(".foot span").textContent = "SV5 · iCE40UP5K · 12 MHz";
+    $(".foot a").href =
+      repo +
+      (s.view === "uart"
+        ? "/tree/main/fpga/scope"
+        : s.view === "clock"
+          ? "/tree/main/characterization/carrier"
+          : "/tree/main/characterization/transient");
     document.title = views[s.view] + " · Pulse inspector · Silicon Verdict";
     save();
     draw();
@@ -932,6 +972,8 @@
       s[choose] = pick;
       render();
       refocus(`[data-choose="${choose}"][data-pick="${pick}"]`);
+      if (choose === "byte" && !b.closest(".octets"))
+        $(".uart-trace").scrollIntoView({ block: "center" });
     } else if (trial) {
       s.pulse = trial;
       render();

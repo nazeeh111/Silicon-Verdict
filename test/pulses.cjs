@@ -22,6 +22,8 @@ const assert = require("node:assert/strict");
         "feedback/pulse.css",
         "feedback/pulses.js",
         "feedback/data.js",
+        "feedback/serial.js",
+        "feedback/serial-data.js",
       ]) {
         const response = await ctx.request.get(origin + name + "?build=" + process.env.GITHUB_SHA);
         assert.equal(response.status(), 200, name);
@@ -54,7 +56,7 @@ const assert = require("node:assert/strict");
     assert.equal(app.physical, false);
     assert.equal(app.approved, false);
     const count = Object.values(app.capture).reduce((t, s) => t + Object.keys(s.trials).length, 0);
-    const rows = { capture: 4 * count, preload: 36, clock: 660, rank: 6 };
+    const rows = { capture: 4 * count, preload: 36, clock: 660, rank: 6, uart: 96 };
     const text = async (k) => p.locator(k).innerText();
     const grab = async (name, width) => {
       await p.evaluate(() => window.scrollTo(0, 0));
@@ -80,7 +82,7 @@ const assert = require("node:assert/strict");
         path: resolve(shots, "scope-" + name + "-" + width + ".png"),
         fullPage: true,
       });
-      if (name !== "rank" && width <= 390) {
+      if (!["rank", "uart", "rejected-log"].includes(name) && width <= 390) {
         await p.locator("#scope").evaluate((el) => el.scrollIntoView({ block: "center" }));
         const frame = await p.locator("#scope").boundingBox();
         const nav = await p.locator(".rail").boundingBox();
@@ -162,6 +164,65 @@ const assert = require("node:assert/strict");
     assert.match(await text(".facts"), /2,200.356/);
     assert.deepEqual(failures, []);
     console.log("PASS pulse filters, exports, time cursor, raw lookup and mobile layout", count);
+    await p.click('[data-view="uart"]');
+    await exercise("uart");
+    assert.equal(await text("#selectedHex"), "0x1C · 28");
+    assert.equal(await p.locator(".octets button").count(), 32);
+    await p.selectOption("#speed", "1");
+    assert.match(await text(".aside"), /41\.18 cycles/);
+    await p.click('.octets [data-pick="31"]');
+    assert.equal(await text("#selectedHex"), "0xAD · 173");
+    await p.selectOption("#speed", "2");
+    assert.match(await text(".aside"), /67\.5 cycles/);
+    const ex = await p.evaluate(() => globalThis.SV_SERIAL.examples);
+    const upload = async (pane, incorrect = false) => {
+      const payload = ex[pane];
+      const rows = payload.requests.map(([request_hex, reply_hex]) => ({
+        panel: pane,
+        device_id: "synthetic",
+        image_sha256: payload.images["linux-x64"],
+        evidence: "declared_fpga_serial",
+        request_hex,
+        reply_hex,
+      }));
+      if (incorrect) {
+        const b = Buffer.from(rows[6].reply_hex, "hex");
+        b[17] ^= 2;
+        let crc = 0;
+        for (const v of b.subarray(0, -1)) {
+          crc ^= v;
+          for (let j = 0; j < 8; j++) crc = ((crc << 1) ^ (crc & 128 ? 7 : 0)) & 255;
+        }
+        b[23] = crc;
+        rows[6].reply_hex = b.toString("hex");
+      }
+      const file = Buffer.from(rows.map((x) => JSON.stringify(x)).join("\n"));
+      await p
+        .locator("#boardLog")
+        .setInputFiles({ name: "sample.jsonl", mimeType: "application/x-ndjson", buffer: file });
+      const value = incorrect
+        ? "Lane 10 differs at line 7, despite a valid checksum."
+        : pane === "dsp"
+          ? "39 DSP replies match"
+          : "43 accumulator replies match";
+      await p.waitForFunction(
+        (s) => document.querySelector("#localResult").textContent.startsWith(s),
+        value,
+      );
+    };
+    await upload("legacy");
+    await upload("dsp");
+    await upload("dsp", true);
+    await grab("rejected-log", 390);
+    await p.click('[data-view="capture"]');
+    await p.selectOption("#corner", "ss");
+    if (app.capture["ss-capture"]) {
+      await p.selectOption("#prep", "patient");
+      assert.match(await text(".facts"), /340–380 ps/);
+      await p.selectOption("#copy", "2");
+      assert.match(await text(".facts"), /360–400 ps/);
+    }
+    assert.deepEqual(failures, []);
     await active.close();
   } finally {
     await browser.close();
