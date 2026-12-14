@@ -422,7 +422,12 @@ def simulate(corner, size, mode, fetch, selective=False, solver="sparse"):
         meta["join"],
         flush=True,
     )
-    if solver == "klu":
+    if solver == "direct-gmin":
+        from . import startup
+
+        require(selective, "direct initialization needs controlled recording")
+        data, raw = startup.simulate(name, deck, cols)
+    elif solver == "klu":
         from . import matrix
 
         require(selective, "KLU needs the verified output-only recording")
@@ -469,6 +474,8 @@ if __name__ == "__main__":
     p.add_argument("mode", choices=CONDITIONS)
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--selective", action="store_true")
-    p.add_argument("--solver", choices=("sparse", "klu"), default="sparse")
+    p.add_argument(
+        "--solver", choices=("sparse", "klu", "direct-gmin"), default="sparse"
+    )
     args = p.parse_args()
     run(args.corner, args.size, args.mode, args.fetch, args.selective, args.solver)
