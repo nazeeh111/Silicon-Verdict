@@ -147,6 +147,25 @@ def pairs(task, group, arms):
         }
 
 
+def direction_counts(selected, x, y):
+    """Keep opposite signs separate from losing or gaining a tie."""
+    left = sum(r[x] == 0 and r[y] != 0 for r in selected)
+    right = sum(r[x] != 0 and r[y] == 0 for r in selected)
+    both = sum(r[x] == r[y] == 0 for r in selected)
+    opposed = sum(r[x] * r[y] < 0 for r in selected)
+    ties = left + right + both
+    return {
+        "strict": len(selected) - ties,
+        "tie": ties,
+        "reversed": opposed,
+        "tie_first_only": left,
+        "tie_second_only": right,
+        "tie_both": both,
+        "sign_disagreements": opposed + left + right,
+        "pairs": len(selected),
+    }
+
+
 def ranks(data, placements):
     table = {}
     metrics = (*METRICS, "target_fs", *VIEWS[1:])
@@ -155,10 +174,9 @@ def ranks(data, placements):
         require(len(selected) == (765 if name == "all" else 51), "pair denominator")
         row = {}
         for x, y in itertools.combinations(metrics, 2):
-            rev = [r for r in selected if r[x] * r[y] < 0]
-            ties = sum(r[x] * r[y] == 0 for r in selected)
-            result = {"strict": len(selected) - ties, "tie": ties, "reversed": len(rev)}
+            result = direction_counts(selected, x, y)
             if y == "target_fs":
+                rev = [r for r in selected if r[x] * r[y] < 0]
                 stable = [r for r in rev if all(r[x] * r[v] < 0 for v in VIEWS)]
 
                 def strong(r, metric):

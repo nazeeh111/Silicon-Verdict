@@ -9,6 +9,36 @@ import score
 
 
 class TestScoring(unittest.TestCase):
+    def test_disagreements(self):
+        import json
+        from itertools import combinations, product
+
+        every = [{"x": x, "y": y} for x, y in product([-1, 0, 1], repeat=2)]
+        levels = score.direction_counts(every, "x", "y")
+        self.assertEqual(
+            (levels["reversed"], levels["sign_disagreements"], levels["tie_both"]),
+            (2, 6, 1),
+        )
+        frozen = json.loads((score.DATA / "before-left.json").read_bytes())
+        pairs = [
+            {k: a[k] - b[k] for k in ("ticks", "depth")}
+            for rows in frozen["features"].values()
+            for a, b in combinations(rows.values(), 2)
+        ]
+        self.assertEqual(
+            score.direction_counts(pairs, "ticks", "depth"),
+            {
+                "pairs": 765,
+                "strict": 519,
+                "tie": 246,
+                "reversed": 60,
+                "tie_first_only": 114,
+                "tie_second_only": 89,
+                "tie_both": 43,
+                "sign_disagreements": 263,
+            },
+        )
+
     def test_equality(self):
         same = [Q(k % 3, 6) for k in range(51)]
         output = score.contrast(same, same)
