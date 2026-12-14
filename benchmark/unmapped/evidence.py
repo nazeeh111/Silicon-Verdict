@@ -14,7 +14,9 @@ from rewrite import encoded, hashfile, require
 from asic.recurrence import archives
 
 PREFIX = "audit/unmapped/records/"
-PINS = {}
+PINS = {
+    "prepare": "a5ecb0ac3ea7b7b5d36babac8d9b549ba4f80660494ab8ec17124dca40d8f23b",
+}
 DATA = issue.DATA
 NETS = DATA / "network.json"
 PROJECTIONS = ("fpga.json", "fpga.csv", "network.json")
