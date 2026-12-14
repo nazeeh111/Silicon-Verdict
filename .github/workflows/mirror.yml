@@ -1,0 +1,43 @@
+name: Opposite bus placements on unused filter functions
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Enforce earlier locks and acquire only this stage
+        type: choice
+        required: true
+        options: [prepare, left, right]
+permissions:
+  contents: read
+jobs:
+  panel:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Prepare the same model and FPGA toolchain as SV4
+        if: inputs.stage == 'prepare'
+        run: |
+          bash scripts/ci-toolchain.sh
+      - name: Verify all graph identities
+        run: python3 benchmark/mirror/test_programs.py -v
+      - name: Require the declared inputs, prove every function and run the selected view
+        env:
+          SELECTED: ${{ inputs.stage }}
+        run: |
+          bash benchmark/mirror/engine.sh "$SELECTED"
+          git diff --exit-code
+          du -sh build/mirror/records/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: audit-mirror-${{ inputs.stage }}-${{ github.sha }}
+          path: build/mirror/records
+          if-no-files-found: warn
+          retention-days: 7
