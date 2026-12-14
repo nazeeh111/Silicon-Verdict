@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, matched-board, product-board, fpga-scope, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, matched-board, product-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -34,7 +34,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'budget-') && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'budget-') && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -266,6 +266,26 @@ jobs:
       - name: Build OpenSTA and CUDD from fixed revisions
         if: startsWith(inputs.stage, 'feedback-') && steps.feedbacksta.outputs.cache-hit != 'true'
         run: python3 characterization/exercise/instrument.py
+      - name: Compare fixed multiplier programs or replay the published conditioned chains
+        if: inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors'
+        env:
+          EXPERIMENT: ${{ inputs.stage }}
+        run: |
+          python3 -m unittest asic.product.test_forecast asic.product.test_preflight asic.product.test_pairs asic.product.test_sampler asic.product.test_trials asic.product.test_projection asic.product.test_derates asic.product.test_cost -v
+          root=asic/product/records/launch
+          layout=mask
+          if [[ -f "$root/maskwide.json" ]]; then
+            test ! -f "$root/mask.json"
+            layout=maskwide
+          fi
+          test -f "$root/$layout.json"
+          case "$EXPERIMENT" in
+            feedback-mask) study=trials ;;
+            feedback-vectors) study=conditioned ;;
+            *) exit 2 ;;
+          esac
+          python3 -u -m "asic.product.$study" "$layout" --fetch --sta build/timing-tools/bin/sta
+          git diff --exit-code
       - name: Check all compiler assignment states, clocks and timing predicates
         if: inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange'
         env:
@@ -522,6 +542,8 @@ jobs:
             build/product/crossover/data
             build/recurrence/analysis
             build/deployment/verification
+            build/masked/analysis
+            build/masked/conditional
             build/transient/reports
             build/carrier/reports
             build/pex/dsp/reports
