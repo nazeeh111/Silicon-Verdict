@@ -70,10 +70,15 @@ def verify(blob, receipt):
     return Counter(rows), Counter(tokens)
 
 
-def replay(get):
+def replay(get, repeat=False):
     bound()
     for f in FILES:
-        require(get(f) == (HERE / f).read_bytes(), "changed summary")
+        if f == "macro.json" and repeat:
+            from .repeat import check_panel
+
+            check_panel(json.loads(get(f)))
+        else:
+            require(get(f) == (HERE / f).read_bytes(), "changed summary")
     doc = json.loads(get("macro.json"))
     total = 0
     results = {}
@@ -105,6 +110,10 @@ def replay(get):
         )
         results[macro] = result
     print("TOTAL", total, "DIGEST", digest(formatted(results)))
+    require(
+        (HERE / "counts.json").read_bytes() == formatted(results),
+        "multiset intersection drift",
+    )
     return results
 
 
@@ -139,4 +148,4 @@ if __name__ == "__main__":
     if opt.archive:
         archive(opt.archive)
     else:
-        replay(lambda name: (opt.directory / name).read_bytes())
+        replay(lambda name: (opt.directory / name).read_bytes(), repeat=True)

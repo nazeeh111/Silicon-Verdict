@@ -7,9 +7,15 @@ from decimal import Decimal
 
 from manufacturing.records import REV, digest, formatted, require
 
+from . import full, macro, network
 from .probe import HERE, LAYERS, MAGIC, PINS, fixture
 
 FIXTURES = "82e0bd50365408f4cb57e00ac4872a0b8088c8691febd2ff8bc81283a6d6f985"
+
+
+STACK = "9fed42ad47cf827f25c14b6931b7d66af1fdc7d8e21f86e6d46980df780b547e"
+MACRO = "d4797401c3cfaf899722e7b9082a00a7545abc9271e0742b189c1861adb46661"
+COUNTS = "8b878916a3c9e5696247d86cc812a864698e6a1d2af97c7cc4b034abcb5bd493"
 
 
 def saved(stem, pin):
@@ -110,11 +116,104 @@ def fixtures(data):
     return counts
 
 
-def main():
-    print(
-        "Magic fixture counts, bare / filler / drawing",
-        fixtures(saved("probe", FIXTURES)),
+def routed(data, counts):
+    """Cross-check nine views with placement manifests and multiset receipts."""
+    metadata(data)
+    panel = data["result"]
+    require(
+        data == macro.record(panel) and set(panel) == set(counts) == set(macro.CASES),
+        "wrong macro study",
     )
+    total = 0
+    for name, row in panel.items():
+        r = macro.reference(name)
+        added = r["insert"]["length"] // 64
+        names = {"M2": "m2fill", "M3": "m3fill", "M4": "m4fill", "TM1": "m5fill"}
+        islands = {names[k]: v["count"] for k, v in r["layers"].items()}
+        require(
+            added == sum(islands.values()) > 0
+            and set(row) == set(full.VARIANTS)
+            and row["bare"]["gds"] == r["original"]
+            and row["filler"]["gds"] == r["diagnostic"]
+            and set(counts[name]) == {"drawing", "filler"},
+            "macro identities",
+        )
+        base = row["bare"]
+        for tag in ("gds", "spice_cap_sha256", "extraction_sha256", "values_sha256"):
+            digests = {z[tag] for z in row.values()}
+            require(
+                len(digests) == 3
+                and all(re.fullmatch(r"[a-f0-9]{64}", d) for d in digests),
+                "distinct digests required",
+            )
+        for kind, x in row.items():
+            filled = kind == "filler"
+            ext = x["ext_counts"]
+            require(
+                set(ext) == {"port", "node", "cap", "merge", "substrate"}
+                and ext["node"]
+                == base["ext_counts"]["node"] + (0 if kind == "bare" else added)
+                and all(
+                    ext[k] == base["ext_counts"][k] > 0
+                    for k in ("port", "merge", "substrate")
+                )
+                and ext["cap"] > 0
+                and x["node_types"] == (islands if filled else {})
+                and x["fill_terms"] == ({"zero": added} if filled else {}),
+                "lost islands or changed hierarchy",
+            )
+            require(
+                x["diagnostic_messages"] == 6
+                and x["mos_count"] == 0
+                and len(x["sample_values"]) == 4
+                and x["detailed"] == x["sample"] == []
+                and set(x["signs"]) == {"zero", "positive"}
+                and min(x["signs"].values()) > 0
+                and sum(x["signs"].values()) == x["capacitors"]
+                and x["elements"] == {"C": x["capacitors"], "X": base["elements"]["X"]}
+                and x["elements"]["X"] > 0,
+                "macro counts",
+            )
+            total += x["capacitors"]
+            if kind != "bare":
+                delta = counts[name][kind]
+                require(
+                    set(delta) == {"value", "network"}
+                    and delta["value"][1] >= delta["network"][1],
+                    "intersection order",
+                )
+                for left, common, right in delta.values():
+                    require(
+                        min(left, common, right) > 0
+                        and left + common == base["capacitors"]
+                        and right + common == x["capacitors"],
+                        "lost multiplicity",
+                    )
+        require(
+            row["drawing"]["capacitors"]
+            > base["capacitors"]
+            > row["filler"]["capacitors"]
+            and row["drawing"]["signs"]["positive"]
+            > base["signs"]["positive"]
+            > row["filler"]["signs"]["positive"],
+            "different sign pattern",
+        )
+    require(total == 3703311, "total panel size")
+    return total
+
+
+def main():
+    full.bound()
+    source = saved("probe", FIXTURES)
+    print("Magic fixture counts, bare / filler / drawing", fixtures(source))
+    require(
+        network.table(source, saved("stack", STACK))
+        == (HERE / "networks.csv").read_bytes(),
+        "changed reduced circuit table",
+    )
+    print("PASS 27 EXT/SPICE fixtures, dual elimination and terminal charge checks")
+    total = routed(saved("macro", MACRO), saved("counts", COUNTS))
+    print(f"PASS nine macro receipts accounting for {total} raw entries")
     print("No post-fill delay or energy evidence. HOLD.")
 
 
