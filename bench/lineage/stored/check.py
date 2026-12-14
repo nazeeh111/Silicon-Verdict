@@ -109,15 +109,20 @@ def read(name, plan, index, net):
     with gzip.open(HERE / (path + ".gz")) as f:
         raw = f.read(32_000_000)
     require(digest(raw) == index.pop("audit/" + path), "raw timing receipt")
+    return checked_reports(name, plan, net, meta, raw, GATES[name], inv.LOCK)
+
+
+def checked_reports(name, plan, net, meta, raw, gates_sha256, lock):
+    """Require the exact signed path set and separately pinned gate rehearsal."""
     rows = json.loads(raw)
     scenes, links, queries = replay.requests(plan)
     summary = meta.pop("results")
     gate = meta["gate"]
     require(
-        digest(formatted(meta)) == GATES[name]
+        digest(formatted(meta)) == gates_sha256
         and meta["label"] == name
         and meta["physical"] is meta["approved"] is False
-        and meta["lock"] == inv.LOCK
+        and meta["lock"] == lock
         and meta["links"] == links
         and gate["netlist_sha256"] == net
         and gate["claims"] == sum(map(len, scenes.values()))

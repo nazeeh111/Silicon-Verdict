@@ -76,6 +76,8 @@ MONITOR_FILES = {
     "audit/monitor-study/study.json"}
 OUTLINE_CHECK = ".github/workflows/outline-check.yml"
 OUTLINE_DEVICES = ".github/workflows/outline-devices.yml"
+OUTLINE_PEX = ".github/workflows/outline-pex.yml"
+CAPS_FILES = {"audit/" + k + ".json" for k in ("response", "bare", "filler", "drawing")}
 # Only this new outline has a digital template in the locked support tree.
 OUTLINES = ("2x2",)
 OUTLINE_TIMES = {
@@ -274,7 +276,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, MONITORS, OUTLINE_CHECK, OUTLINE_DEVICES, PULSE, STORED, PERIOD, MONITOR_EXERCISE, MONITOR_DEVICES, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, MONITORS, OUTLINE_CHECK, OUTLINE_DEVICES, OUTLINE_PEX, PULSE, STORED, PERIOD, MONITOR_EXERCISE, MONITOR_DEVICES, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -315,6 +317,7 @@ def publish(run_id):
                 or run["path"] == STORED and a["name"] != "audit-stored-" + run["head_sha"]
                 or run["path"] == PULSE and a["name"] != "audit-pulses-" + run["head_sha"]
                 or run["path"] == PERIOD and a["name"] != "audit-period-" + run["head_sha"]
+                or run["path"] == OUTLINE_PEX and a["name"] != "audit-outline-pex-" + run["head_sha"]
                 or run["path"] == OUTLINE_CHECK and a["name"] != "audit-outline-check-" + run["head_sha"]
                 or run["path"] == OUTLINE_DEVICES and a["name"] != "audit-outline-devices-" + run["head_sha"]
                 or run["path"] == MONITOR_DEVICES and a["name"] != "audit-monitor-devices-" + run["head_sha"]
@@ -409,6 +412,8 @@ def publish(run_id):
         raise ValueError("incomplete pulse comparison")
     if run["path"] == PERIOD and set(meta["files"]) != PERIOD_RECORDS:
         raise ValueError("incomplete period comparison")
+    if run["path"] == OUTLINE_PEX and set(meta["files"]) != CAPS_FILES:
+        raise ValueError("missing outline capacitor outputs")
     if run["path"] == OUTLINE_CHECK and set(meta["files"]) != OUTLINE_TIMES:
         raise ValueError("missing outline timing reports")
     if run["path"] == OUTLINE_DEVICES and set(meta["files"]) != OUTLINE_FILES:
