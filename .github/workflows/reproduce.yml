@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, carrier-outline, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -28,10 +28,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Get pinned open EDA tools
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train'
         run: bash scripts/ci-toolchain.sh
       - name: Tool versions
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train'
         run: |
           yosys -V
           nextpnr-ice40 --version
@@ -301,6 +301,18 @@ jobs:
         env:
           LIBRARY_CORNER: ${{ inputs.corner }}
         run: python3 -u -m characterization.transient.capture "$LIBRARY_CORNER" --patient --fetch
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: startsWith(inputs.stage, 'carrier-')
+        with:
+          repository: TinyTapeout/tinytapeout-ihp-0p4-foundry-submission
+          ref: 66fb0eb377f4e565a6f7b275ad748bc21783f57a
+          path: build/carrier/public
+          persist-credentials: false
+      - name: Inventory the published historical CMOS5L carrier
+        if: startsWith(inputs.stage, 'carrier-')
+        run: |
+          python3 -m pip install --only-binary=:all: klayout==0.30.14
+          python3 -u -m characterization.carrier.inspect
       - name: Cache only the public CC BY 4.0 V1 oscillator measurements
         if: startsWith(inputs.stage, 'process-')
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
@@ -349,6 +361,7 @@ jobs:
             build/sv4/records
             build/recurrence/analysis
             build/transient/reports
+            build/carrier/reports
             build/pex/dsp/reports
             build/fpga-accumulator/silicon-verdict-accumulator.bin
             build/fpga-snapshot/*/silicon-verdict-sv5-*.bin
