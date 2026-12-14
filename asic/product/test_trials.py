@@ -11,6 +11,18 @@ from . import conditioned as replay
 
 
 class Tests(unittest.TestCase):
+    def test_canonical_timing_table(self):
+        source = trials.coverage.OUTPUT / "mask"
+        endpoint = json.loads((source / "study.json").read_bytes())["endpoints"]
+        csv = (source / "timing.csv").read_bytes()
+        self.assertEqual(len(endpoint), 288)
+        self.assertEqual(trials.table(endpoint), csv)
+        for r in endpoint:
+            r["terms_fs"] = dict(reversed(r["terms_fs"].items()))
+        self.assertEqual(trials.table(endpoint), csv)
+        endpoint[0]["terms_fs"]["extra"] = 0
+        self.assertRaisesRegex(ValueError, "STA terms", trials.table, endpoint)
+
     def test_sdf_aliases(self):
         from .escaped import adapt
 

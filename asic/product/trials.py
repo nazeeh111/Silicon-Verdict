@@ -37,7 +37,9 @@ KEY = "feedback-mask"
 PREFIX = "audit/masked/analysis/"
 MATERIAL = ["study.json", "selected.json", "projection.json", "timing.csv"]
 EXTRAS = ["gates.json", *(f"views-{k}.json" for k in CORNERS)]
-PINS = {}
+PINS = {
+    "mask": "1088b6531f0ba5b094d996b75c63bb23f53756d2d7cfa440bced94bf8cfaf9ed",
+}
 TESTS = (
     "programmable_direction",
     "programmable_equal",
@@ -218,9 +220,22 @@ def digest_rows(entries):
     return out
 
 
+# The producing STA decomposition defines the public CSV order. Canonical JSON
+# sorts object keys, so hashing a CSV must not depend on in-memory insertion order.
+TERMS = (
+    "clock_skew",
+    "clock_to_q",
+    "data",
+    "uncertainty",
+    "margin",
+    "remove_pessimism",
+)
+
+
 def table(entries):
     data = []
     for r in entries:
+        need(r["terms_fs"].keys() == set(TERMS), "STA terms")
         state = r["condition"]
         v = r["components"]
         data.append(
@@ -231,7 +246,7 @@ def table(entries):
                 "view": r["corner"],
                 "period_fs": r["period_fs"],
                 "limiting": r["limiting"],
-                **r["terms_fs"],
+                **{k: r["terms_fs"][k] for k in TERMS},
                 "arithmetic_cell_fs": v["product"]["gate_fs"],
                 "arithmetic_wire_fs": v["product"]["wire_fs"],
                 "interface_cell_fs": v["interface"]["gate_fs"],

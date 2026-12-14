@@ -143,3 +143,38 @@ The [full block checks](silicon-checks/mask/manifest.json) cover 6,423 placed in
 A [second implementation run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49391220055) reproduced the first run's OASIS, DEF, LEF, Verilog and post-route timing reports byte for byte. The [comparison](records/launch/mask-comparison.json) lists the 16 files with raw differences among 96 files. In GDS, the only excluded records were 43 dates. The nominal SPEF and three SDF files also matched after removing dates. Both raw archives remain available with their original dates and hashes.
 
 Run `python3 -m asic.product.delivery mask --compare` with the pinned evidence and kit branches available locally. Supply `--fetch` to retrieve them. This reruns the comparison of two builds on the same toolchain. The density findings and fabrication hold apply to both.
+
+## What changed in the two-tile multiplier?
+
+The [pre-layout forecast](records/integrated-forecast.json) compares three pairs of the same three programs. For each, take the largest delay requirement over 16 data endpoints on the slower of two copies. The [integrated report](records/mask/study.json) uses the actual routed cells and clocks. The reported differences below are first minus second, in picoseconds. Positive favors the second method.
+
+| Pair | Isolated typical | Integrated typical | Fast | Slow | Every copy clears ±25 ps |
+|---|---:|---:|---:|---:|:---:|
+| Direct vs Wallace | −35.093 | +122.612 | +91.383 | +142.980 | No |
+| Direct vs Prefix | +327.427 | +401.823 | +301.378 | +625.655 | Yes |
+| Wallace vs Prefix | +362.520 | +279.211 | +209.995 | +482.675 | Yes |
+
+Wallace denotes `u_CSAwallace_cla8`. Prefix is the session proposal. The primary estimate reverses one of three pairwise orders. Choosing Direct over Wallace would cost 122.612 ps (2.63%) for this pair and endpoint. **The choice among all three stays Prefix.** Also, one Direct copy looks 233.358 ps slower than its paired Wallace copy and the other looks 113.040 ps faster at typical conditions. A worst-copy estimate can hide this disagreement.
+
+The [288 endpoint rows](records/mask/timing.csv) come from 96 state bits in each of three library views. No data-bank maximum in any view admits even the required transition directions under the shared mask. Single-input stable-side witnesses exist for 9, 12 and 9 rows in fast, typical and slow libraries respectively. These results concern the specific reported paths. They do not rule out slower unreported paths. The [path-conditioned timing model](timing.md) also has a [transfer report](records/transfer-mask.json) and a [replica table](records/copies-mask.csv).
+
+### Before the directed timing query
+
+The [activation rule](activation.md) uses a different estimand. It asks for a common transition at one output bit. We tested all 16 launch bits against all 16 result bits, using the same 65,536 initial words. The [frozen selection](records/mask/selected.json) keeps the 24 hash-based draws as well as the three targets.
+
+| Pair | Feasible triples | SDF score above 50 ps | Target U → V | Output bit | Predicted winner | Score, ps |
+|---|---:|---:|---|---:|---|---:|
+| Direct vs Wallace | 2,034,966 | 25,246 | 10250 → 10254 | 7 | Wallace | 144 |
+| Direct vs Prefix | 2,152,580 | 12,815 | 62481 → 54289 | 12 | Prefix | 195 |
+| Wallace vs Prefix | 1,874,834 | 2,376 | 44474 → 44475 | 9 | Wallace | 149 |
+
+A triple is (launch, result, U) for one comparison. The score is the lesser of control headroom and pair separation across all three views using SDF intervals. Counts describe possible stimuli in a model. They are dependent. No physical trial follows from these scores. For a full-position diagnostic at lower acquisition count see the [separate minimum suites](../compaction/).
+
+```sh
+python3 -m asic.product.trials mask
+python3 -m asic.product.cost mask
+python3 -m asic.product.replicas mask
+python3 -m asic.product.trials mask --fetch
+```
+
+The last step rebuilds the report from the [complete timing run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49398110503). It includes the formal records, functional trial, placement and original clock and data reports. All timing numbers here describe simulation or tool output only. The manufacturing hold remains in effect.
