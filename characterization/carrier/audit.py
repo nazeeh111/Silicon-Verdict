@@ -9,7 +9,7 @@ from characterization.library import verify
 from characterization.transient import integrity as i
 from characterization.transient import simulator as sim
 from characterization.transient import views
-from manufacturing.records import digest, require, tree
+from manufacturing.records import digest, formatted, require, tree
 
 from . import delivery, drive, moment, pad_audit, trace
 from . import references as ref
@@ -172,8 +172,11 @@ def load(raw=False, fetch=False, create=False):
     if raw:
         ref.verify(fetch)
         verify(fetch)
-        drive.surface.verify()
-        moment.choices()
+        drive.geometry.read(True, fetch)
+        require(
+            formatted(moment.study()) == moment.STORE.read_bytes(),
+            "different passive location scores",
+        )
     rejected(raw, fetch)
     computed = {PLOTS: {}, SOURCES: {}}
     cases, pins = {}, {}
