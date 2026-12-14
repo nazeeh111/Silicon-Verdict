@@ -129,6 +129,7 @@ def check(recompute=False, eda=False, raw=False, fetch=False):
     source, design, arms, views = inputs(raw, fetch)
     gate_data = {"arms": {}, "net": digest(source), "panel": "dsp"}
     if recompute or eda:
+        verify(fetch)
         case, probes = witness.audit(source, design, arms, "base", views)
         case["limiting"] = {
             name: case["limiting"][k]
@@ -148,7 +149,6 @@ def check(recompute=False, eda=False, raw=False, fetch=False):
     )
     query, expect = confirm.model(source, case["rows"])
     if eda:
-        verify(fetch)
         stage.OUT.mkdir(parents=True, exist_ok=True)
         dry = Path(tempfile.mkdtemp(prefix="path-check-", dir=stage.OUT))
         print("Preserving simulation logs and solver input in", dry)

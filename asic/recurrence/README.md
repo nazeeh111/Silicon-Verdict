@@ -51,7 +51,7 @@ The [serial FPGA demonstration](../../fpga/scope/) exercises functional readout 
 
 ## Reproduce
 
-Run at the project root with Python 3.12 or later. The first four commands work offline. The last repeats the legal-state search and uncut simulation, rebuilds the SAT queries and verifies the public timing archive. It needs the pinned OSS CAD Suite and network access. Omit `--eda --fetch` to rerun just the exhaustive logical check without external tools.
+Run at the project root with Python 3.12 or later. The first four commands work offline. The last repeats the legal-state search and uncut simulation, rebuilds the SAT queries and verifies the public timing archive. It needs the pinned OSS CAD Suite and network access. Omit `--eda --fetch` to rerun just the exhaustive logical check with the cached and hash-verified libraries. On a new checkout keep `--fetch` to populate that cache.
 
 ```sh
 python3 -m asic.recurrence.audit
