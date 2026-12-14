@@ -89,3 +89,5 @@ python3 -m bench.panels.readback --directory build/pin-check
 ```
 
 An unpacked review kit includes its own Verilog models and routed gates. Run `wires` and `readback --layout` only for its listed design. Use a new output directory.
+
+For multiple devices or temperatures, [freeze a cohort before collecting data](cohorts.md). The scorer keeps disagreements between copies, uncertain intervals and missing devices visible. It also distinguishes an actual change of winner between environments from a change of forecast.
