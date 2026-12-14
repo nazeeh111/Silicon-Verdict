@@ -27,7 +27,9 @@ def top(folder):
     results = []
     for key in (NET, PNL):
         body = (folder / key).read_text()
-        instances = re.findall(r"(?m)^ +(\w+) +\\?(\S+) +\((.*?)\);", body, flags=re.S)
+        instances = re.findall(
+            r"(?m)^ +(\w+) +\\?(\S+) +\((.*?)\);", body, flags=re.DOTALL
+        )
         mux = [
             int(re.fullmatch(r"top_I\.branch\[(\d+)\].check_mask.mux_I", k)[1])
             for kind, k, w in instances
@@ -59,7 +61,7 @@ def top(folder):
 
 
 def inventory(path):
-    import klayout.db as db
+    from klayout import db
 
     require(db.__version__ == "0.30.14", "reader version")
     ly = db.Layout()

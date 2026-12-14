@@ -1,0 +1,5 @@
+# Rejected first attempt
+
+The [first historical pair](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49243891709) was rejected before scoring. The pulse writer used six significant digits for time coordinates in ps. On the typical 1,462.5 ps interval the desired 50% duty has 731.25 ps highs. Midpoints at 17,231.25 and 18,693.75 ps were rounded. The [two recovered traces](https://github.com/nazeeh111/Silicon-Verdict/tree/6eafd872cf757228b3b4119c6b2afb55f3272978/audit/transient/reports) give high durations of 731,200 and 731,300 fs for both revisions. They each miss by 50 fs. The 1 fs input check correctly rejected the job. No downstream decisions are taken from it.
+
+Use 15 significant digits for time coordinates and require an exact round-trip for the intended quarter-ps inputs. Do not change the clock stimulus, rules, tolerances, site selection, devices or conductor network. Keep the original calibration, wide-pulse and core-capture inputs under their own deck hashes. They use integer or half-ps time coordinates with at most six significant digits. The original [delivery plan](delivery.md) remains binding.

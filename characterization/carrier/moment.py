@@ -33,7 +33,7 @@ def terminate():
         "SPEF units",
     )
     (idx,) = re.findall(r"(?m)^(\*\d+) clk$", header)
-    start, rest = header.split("\n*D_NET " + idx + " ", 1)
+    _start, rest = header.split("\n*D_NET " + idx + " ", 1)
     piece = rest.split("*END", 1)[0]
     expected = Decimal(piece.split()[0])
     rows = piece.split("*CAP\n")[1].split("*RES")[0].splitlines()

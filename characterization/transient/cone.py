@@ -59,7 +59,7 @@ def drive(index,port,node,pattern,v,slew):
             old=x
     require(all(a[0]<b[0] for a,b in zip(times,times[1:])), "slew collision "+port)
     body=(voltage(old) if len(times)==1 else
-          "PWL("+" ".join(f"{t:g}p {voltage(x)}" for t,x in times)+")")
+          "PWL("+" ".join(f"{t:.15g}p {voltage(x)}" for t,x in times)+")")
     return f"Vin{index} {node} 0 {body}"
 
 

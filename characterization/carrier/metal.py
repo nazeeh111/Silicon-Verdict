@@ -1,5 +1,6 @@
 """Recover metal connectivity and clock geometry from the historical OASIS."""
 
+import itertools
 from collections import defaultdict
 
 from manufacturing.records import digest, formatted, require
@@ -98,7 +99,7 @@ def extract(db, ly, cell, observe=None):
         r.merge()
         extract.register(r, "L" + str(n))
         extract.connect(r)
-    for a, b in zip(LAYERS, LAYERS[1:]):
+    for a, b in itertools.pairwise(LAYERS):
         extract.connect(shapes[a], shapes[b])
     extract.extract_netlist()
     print(
@@ -136,7 +137,7 @@ def extract(db, ly, cell, observe=None):
 
 
 def run():
-    import klayout.db as db
+    from klayout import db
 
     root = src.BUILD / "public/release/v.1.0.0"
     src.top(root)

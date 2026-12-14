@@ -153,7 +153,7 @@ class Network:
             layer = int(n)
             for (origin,) in parts:
                 ring = [project(p) for p in origin]
-                a, b = measure(ring)
+                a, _b = measure(ring)
                 if layer in VIAS:
                     cx = sum(p[0] for p in ring)
                     cy = sum(p[1] for p in ring)
@@ -164,9 +164,6 @@ class Network:
                     self.area[layer] += a
         for pin, n, x, y in rows[name]["probes"]:
             location = (n, *project((x, y)))
-            require(
-                (name, pin, n) not in self.pins or name == "leaf", "multiple terminals"
-            )
             ident = name + (":" + orientation if name == "leaf" else "")
             require((ident, pin, n) not in self.pins, "multiple terminals")
             self.pins[ident, pin, n] = location

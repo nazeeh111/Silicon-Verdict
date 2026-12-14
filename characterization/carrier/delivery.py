@@ -104,7 +104,7 @@ def sample(rows, cols, meta):
 
 
 def tag(position, revision, view, quality):
-    return "-".join(("route", position, revision, view, quality))
+    return f"route-{position}-{revision}-{view}-{quality}"
 
 
 def plan(which):
@@ -129,7 +129,7 @@ def run(which):
     }
     sim.OUT.mkdir(exist_ok=True, parents=True)
     configs = plan(which)
-    for q in set(c[-1] for c in configs):
+    for q in {c[-1] for c in configs}:
         drive.panel(drive.SETTINGS[q][0])
 
     def simulate(config):

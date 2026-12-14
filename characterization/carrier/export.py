@@ -23,14 +23,14 @@ def contours(region):
 
 
 def run():
-    import klayout.db as db
+    from klayout import db
 
     folder = src.BUILD / "reports"
     root = src.BUILD / "public/release/v.1.0.0"
     src.top(root)
-    l = db.Layout()
-    l.read(str(root / src.GDS))
-    require(db.__version__ == "0.30.14" and l.dbu == 0.001, "reader or units")
+    layout = db.Layout()
+    layout.read(str(root / src.GDS))
+    require(db.__version__ == "0.30.14" and layout.dbu == 0.001, "reader or units")
     verified = trace.recovery()
     design = trace.label_groups(verified)
     polygons = {}
@@ -39,7 +39,7 @@ def run():
         selected = design["components"].get(name, {})
         ids = {v: k for k, v in selected.items()}
 
-        def inspect(idx, pts, n, g):
+        def inspect(idx, pts, n, g, ids=ids, name=name):
             if name == PAD and any(k[0] == "TOP/p2c" for k in pts):
                 label = "pad_core" + str(idx)
             elif idx in ids:
@@ -48,7 +48,7 @@ def run():
                 return
             polygons.setdefault(label, {})[str(n)] = contours(g)
 
-        result = metal.extract(db, l, l.cell(name), observe=inspect)
+        result = metal.extract(db, layout, layout.cell(name), observe=inspect)
         if name == PAD:
             pad = result
             print("Input pad", pad["connections"][:2], flush=True)
