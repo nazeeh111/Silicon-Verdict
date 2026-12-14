@@ -1,4 +1,4 @@
-"""Build the inert research distribution and exercise all six standalone projects.
+"""Build the inert research distribution and exercise all seven standalone projects.
 
 Run from a clean checkout. Nothing is uploaded, ordered, programmed or submitted.
 Only freshly generated, locally checked files are passed to the simulation tools.
@@ -25,6 +25,8 @@ FIXED = (
     "fpga/evidence/silicon-verdict.bin",
     "fpga/probe-evidence/silicon-verdict-probe.bin",
     "fpga/accumulator-evidence/silicon-verdict-accumulator.bin",
+    "fpga/snapshot-evidence/linux-x64/legacy/silicon-verdict-sv5-legacy.bin",
+    "fpga/snapshot-evidence/linux-x64/dsp/silicon-verdict-sv5-dsp.bin",
 )
 TESTS = {
     "reference-review": 15180,
@@ -33,6 +35,7 @@ TESTS = {
     "toggle-area-review": 29005,
     "open01-practice": 15180,
     "accumulator-review": 8320,
+    "dsp-review": 12480,
 }
 PORTABLE = ("Silicon-Verdict.bundle", "Silicon-Verdict.zip", "public-history.json")
 INDEX = "release.json"
@@ -148,6 +151,11 @@ def kit(path):
         from manufacturing.accumulator import verify_package as verify_feedback
 
         verify_feedback(parts)
+    if path.name == "silicon-verdict-dsp-review.zip":
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from manufacturing.recurrence import verify_package as verify_dsp
+        verify_dsp(parts)
     return parts, identity
 
 
@@ -172,8 +180,8 @@ def exercise(path, expected, work):
             ).returncode
         text = log.read_text()
         signature = (
-            "PASS trials=260 checks=8320 guards=37"
-            if "accumulator" in path.name
+            f"PASS trials=260 checks={expected} guards=37"
+            if "accumulator" in path.name or "dsp-review" in path.name
             else f"PASS trials=276 checks={expected}"
         )
         require(
@@ -196,6 +204,28 @@ def exercise(path, expected, work):
                 ),
                 "controller example mismatch",
             )
+        if "dsp-review" in path.name:
+            output = subprocess.check_output(
+                [sys.executable, "verify.py", "--recover", "reports"],
+                cwd=base, text=True, timeout=120,
+            )
+            require("Verified both 96-file runs." in output and "HOLD" in output and
+                    sum(1 for f in (base / "reports").rglob("*") if f.is_file()) == 192,
+                    "DSP report restore")
+            subprocess.run(
+                [sys.executable, "-m", "bench.feedback", "exercise", "example"],
+                cwd=base / "operator", check=True, timeout=150, stdout=subprocess.DEVNULL,
+            )
+            demo=base / "operator/example"
+            summary=json.loads((demo / "analysis.json").read_bytes())
+            require(summary["evidence"] == "synthetic_fixture" and len(summary["events"]) == 53,
+                    "synthetic exercise incomplete")
+            details = subprocess.check_output(
+                [sys.executable, "-m", "bench.feedback", "replay", "example/plan.json",
+                 "example/exercise.txt", "example/raw", "--published", (demo/"pin.txt").read_text().strip()],
+                cwd=base / "operator", timeout=150,
+            )
+            require(json.loads(details)==summary, "repeated exercise changed")
         if "practice" in path.name:
             subprocess.run(
                 [sys.executable, "chip_score.py", "self-test"],
@@ -272,7 +302,7 @@ def package(dest, online, portable):
     dest.mkdir(parents=True, exist_ok=False)
     work = ROOT / "build/distribution-tests" / revision
     work.mkdir(parents=True, exist_ok=True)
-    for label in ("kit", "probe", "contest", "accumulator"):
+    for label in ("kit", "probe", "contest", "accumulator", "recurrence"):
         args = [sys.executable, "-m", "manufacturing." + label, "--out", dest]
         if label == "contest" and online:
             args.append("--fetch")

@@ -67,6 +67,13 @@ def run(pdk,fetch):
 
 
 def verify(folder=ROOT):
+    if folder==ROOT:
+        meta=(ROOT/"fill-manifest.json").read_bytes()
+        manifest=json.loads(meta)
+        require(digest(meta)=="b4a29bbc8455c9f19a5ded7ab7887da9317de3d4d2ed341999246fe7ffad004d"
+            and manifest["conclusion"]=="success" and manifest["path"]==".github/workflows/fill-demo.yml"
+            and manifest["files"]=={"audit/"+k:digest((folder/k).read_bytes()) for k in
+            ("rectangles.json","comparisons.json","density.json")},"unverified DSP geometry")
     receipt=json.loads((folder/"density.json").read_bytes())
     require(receipt["schema"]==TAG and receipt["policy"]==digest((ROOT/"density.md").read_bytes())
             and receipt["physical"] is receipt["authorized"] is False and receipt["signoff"]=="HOLD",
