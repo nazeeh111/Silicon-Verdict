@@ -56,3 +56,26 @@ The chip [assembly recipe](device.py) detaches the 32 shell registers, keeps the
 Each of the six data claims includes all 16 bits of one word. The controller claim covers the other 28 state bits, the output ports, clocks and inactive asynchronous resets. A final claim checks that this decomposition covers the complete next-state and port relation. Each symbolic transition starts with an arbitrary 124-bit state. Eight deliberately incorrect properties all yield a counterexample. Yosys estimates 32,096.2824 µm² of cell area before placement.
 
 The source with functional cell models passed 65,568 trials and 4,196,352 stopped readbacks. Its 65,536-pair sequence uses each U and each V once, with V = (9817 U + 33823) mod 65536. This permutation covers one V per U. The other 32 tests include equal-product controls and separate lane writes. The independent mapped-netlist simulation took the first 256 sequence pairs and all 32 controls. Both simulations exercised 18 extra guards and detected each of five deliberate input, mask, pulse and readback errors. The additional delays in the bench allow settling and have no interpretation as measured cycle times.
+
+## Can all six copies be exercised together?
+
+In the [pre-layout integrated design](records/mapped-projection.json), a single-bit change has 16 × 65,536 possible input transitions. Count one case for each result bit that changes. This gives 4,848,672 changing cases in 200 of 256 launch/output positions. **1,827,176 cases pass the stable-pin rule in all six copies.** The same transition may change several bits. The conditional search uses only these strict checks on the eventual routed circuit.
+
+| Copies requiring the same test | Stable pins | Boolean independence | Positions under stable pins |
+|---|---:|---:|---:|
+| Operator and published, four words | 2,068,870 | 2,507,330 | 187 |
+| Operator and proposed, four words | 2,096,024 | 2,409,684 | 177 |
+| Published and proposed, four words | 1,851,886 | 2,409,514 | 185 |
+| All six words | 1,827,176 | 2,409,514 | 174 |
+
+Why do two equivalent copies differ? At the first Prefix word, the final AOI21 at bit 1 has a switching A1 and a fixed-low A2 when bit 1 is launched. In the second copy, the held control blocks that change in a separate cell. The first fails the literal stable-pin test for all 24,576 cases that the second passes. The corresponding differences at bits 4 and 6 are 32,768 each. Independently propagating flags forward produced the same stable-pin masks as tracing candidate paths from D back to Q, including these exclusions.
+
+A [follow-up test](projection.md) allows an unresolved pin when the gate output is independent of it for both levels of the path input. It restores equal **counts** in the two replicas and gives 200 common positions. The cell's internal voltages and delays may still depend on the changing pin. The 582,338 additional shared cases never enter the primary sample.
+
+```sh
+python3 -m asic.product.projection mapped
+python3 -m asic.product.projection mapped --fetch
+python3 -m unittest asic.product.test_projection -v
+```
+
+[FPGA demonstration](../../fpga/product.md) · [Integrated timing and stimulus selection](activation.md) · [Independent single-bit traversal](chains.py) · [Full ordered pairs](feasibility.py)
