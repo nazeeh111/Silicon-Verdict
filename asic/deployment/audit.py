@@ -15,7 +15,10 @@ from manufacturing.records import digest, formatted, require
 from . import contrast, delivery, forecast, history, stage, testbench, witness
 from . import panel as p
 
-PINS = {}
+PINS = {
+    "exchange": "b346cdba001154171a49c39d95e4d194426405c154cefe1913b807e0be93506e",
+    "base": "21e5deaf96d7acdafdff0b6191e993b300e132df3051fb0e5b73d7290f0b5fae",
+}
 PREFIX = "audit/deployment/verification/"
 FILES = ("paths.csv", "study.json", "views.json")
 REGISTRY = p.RECORDS / "comparison.json"
