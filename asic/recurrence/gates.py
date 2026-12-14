@@ -22,7 +22,7 @@ def expected(panel,a,b,edges):
     return row+[xor,159+(1<<edges)]
 
 
-def build(data,original,*,extra=None):
+def build(data,original,*,extra=None,words=None):
     """A lost path still receives its original transaction and output checks."""
     panel=data["panel"]
     trials={}
@@ -53,7 +53,7 @@ def build(data,original,*,extra=None):
 
     def read(a,b,n):
         nonlocal reads
-        for lane,v in enumerate(expected(panel,a,b,n)):
+        for lane,v in enumerate(expected(panel,a,b,n) if words is None else words(a,b,n)):
             code.append(f"check_byte({lane},{v});")
             reads+=1
 
@@ -103,9 +103,9 @@ def build(data,original,*,extra=None):
             internal_pin_checks=pins,directed_snapshots=targets,mutated_pin=bad_d)
 
 
-def simulate(folder,net,data,original,*,extra=None):
+def simulate(folder,net,data,original,*,extra=None,words=None):
     folder.mkdir(parents=True,exist_ok=False)
-    body,counts=build(data,original,extra=extra)
+    body,counts=build(data,original,extra=extra,words=words)
     require(digest(net)==data["net"],"wrong gate netlist")
     (folder/"tb.sv").write_text(body)
     (folder/"chip.v").write_bytes(net)

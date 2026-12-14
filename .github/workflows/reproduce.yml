@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -106,6 +106,19 @@ jobs:
         if: inputs.stage == 'snapshot-board'
         run: |
           python3 -u fpga/snapshot.py all
+          git diff --exit-code
+      - name: Re-exercise the archived feedback paths and verify the two-step SAT miter
+        if: inputs.stage == 'path-check'
+        run: |
+          python3 -m unittest asic.deployment.test_witness asic.deployment.test_delivery asic.deployment.test_panel -v
+          python3 -m unittest discover -s benchmark/unmapped -v
+          python3 -u -m asic.deployment.history --read --fetch --eda
+          mkdir -p build/deployment/results
+          cp asic/deployment/reference/replay.json build/deployment/results/
+          cp build/deployment/path-check-*/sat/query.log build/deployment/results/solver.rpt
+          for stem in reference extra_pulse bad_data; do
+            cp build/deployment/path-check-*/gates/"$stem".log build/deployment/results/"$stem".rpt
+          done
           git diff --exit-code
       - name: Replay settled charging proxies on four complete gate models
         if: inputs.stage == 'charging'
@@ -437,6 +450,7 @@ jobs:
             build/pex/dsp/reports
             build/fpga-scope/raw/record.json
             build/fpga-scope/proof.rpt
+            build/deployment/results/
             build/fpga-accumulator/silicon-verdict-accumulator.bin
             build/fpga-snapshot/*/silicon-verdict-sv5-*.bin
             build/fpga-snapshot/*/summary.json
