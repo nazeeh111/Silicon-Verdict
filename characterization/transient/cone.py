@@ -54,7 +54,7 @@ def drive(index,port,node,pattern,v,slew):
     return f"Vin{index} {node} 0 {body}"
 
 
-def configuration(circuit,corner,quality,cut="1",clock=50,period=WIDE,monitor=False):
+def configuration(circuit,corner,quality,cut="1",clock=50,period=WIDE,monitor=False,high_guess=False):
     voltage,temp=sim.VIEWS[corner]
     tol,step=SETTINGS[quality]
     block,metadata=circuit.wires(corner,cut)
@@ -68,6 +68,9 @@ def configuration(circuit,corner,quality,cut="1",clock=50,period=WIDE,monitor=Fa
     require(len(watch)==len(set(watch.values())),"merged observables")
     metadata.update(quality=quality,clock_ps=clock,corner=corner,limit_ps=stop,period_ps=period,
                     monitor=monitor,observables=watch)
+    if high_guess:
+        metadata["starting_guess"]="all_q_high"
+        lines.extend(f".nodeset {v}={voltage}" for k,v in watch.items() if k.endswith("_Q"))
     body=f"""SV5 sequential closure {corner} {quality}
 .lib models/cornerMOSlv.lib mos_{corner}
 .temp {temp}
@@ -175,7 +178,7 @@ def result(data,columns,info):
 
 def simulate(circuit,corner,quality,cut,clock,tag,monitor=False):
     start=time.monotonic()
-    deck,columns,details=configuration(circuit,corner,quality,cut,clock,monitor=monitor)
+    deck,columns,details=configuration(circuit,corner,quality,cut,clock,monitor=monitor,high_guess=tag.endswith("-initial"))
     print("Starting",tag,details["cells"],details["transistor_calls"],details["nodes"],
           digest(deck.encode()),flush=True)
     trace,record=sim.simulate(tag,deck,columns,timeout=3200)
@@ -192,7 +195,7 @@ def schedule():
     for c in sim.VIEWS:
         for mode,quality,cut,slew in (("base","base","1",50),("fine","fine","1",50),
                                       ("light","base","0.8",50),("heavy","base","1.2",50),
-                                      ("slowedge","base","1",250),("monitor","base","1",250)):
+                                      ("slowedge","base","1",250),("initial","base","1",50),("monitor","base","1",250)):
             yield c,quality,cut,slew,c+"-"+mode,mode=="monitor"
 
 

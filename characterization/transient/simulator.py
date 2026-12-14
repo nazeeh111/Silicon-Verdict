@@ -42,6 +42,21 @@ def selected_library(types):
     return "\n".join(items[k] for k in sorted(items))
 
 
+def startup(text):
+    labels=[s.strip() for s in text.splitlines()
+            if re.search(r"fatal|error|warning|singular|abort",s,re.I)]
+    if not labels:
+        return None
+    warning="Warning: Dynamic gmin stepping failed"
+    pattern=("Note: Starting dynamic gmin stepping",warning,
+             "Note: Starting true gmin stepping","Note: True gmin stepping completed",
+             "Initial Transient Solution","No. of Data Rows","SV_TRANSIENT_COMPLETE")
+    where=[text.find(s) for s in pattern]
+    require(labels==[warning] and all(text.count(s)==1 for s in pattern)
+            and min(where)>=0 and where==sorted(where), "unresolved solver diagnostic "+str(labels[:5]))
+    return list(pattern[:4])
+
+
 def simulate(tag,deck,columns,timeout=1200):
     dest=BASE/"jobs"/tag
     dest.mkdir(exist_ok=False,parents=True)
@@ -53,13 +68,21 @@ def simulate(tag,deck,columns,timeout=1200):
     p=subprocess.run([EXE,"-b","test.cir"],env=dict(os.environ,HOME=str(dest),LC_ALL="C"),
             cwd=dest,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=timeout,text=True)
     (dest/"log").write_text(p.stdout)
-    labels=[s for s in p.stdout.splitlines() if re.search(r"fatal|error|warning|singular|abort",s,re.I)]
-    require(p.returncode==0 and "SV_TRANSIENT_COMPLETE" in p.stdout and
-            (dest/"raw.dat").is_file() and not labels,
-            tag+" failed\n"+"\n".join(labels[:8])+"\n"+p.stdout[:1100]+"\n"+p.stdout[-900:])
+    try:
+        initial=startup(p.stdout)
+        require(p.returncode==0 and "SV_TRANSIENT_COMPLETE" in p.stdout and
+                (dest/"raw.dat").is_file(),"simulator execution")
+    except ValueError as error:
+        raise ValueError(tag+" "+str(error)+"\n"+p.stdout[:1100]+"\n"+p.stdout[-900:]) from error
     raw=(dest/"raw.dat").read_text()
     data=parse(raw,columns)
-    return data,dict(input_sha256=digest(deck.encode()),columns=columns,trace=pack(raw),rows=len(data))
+    rows=re.findall(r"No. of Data Rows *: *([0-9]+)",p.stdout)
+    require(rows==[str(len(data))],"trace output length")
+    receipt=dict(input_sha256=digest(deck.encode()),columns=columns,trace=pack(raw),rows=len(data))
+    if initial:
+        receipt["solver_messages"]=initial
+        print(tag,"DC initialization",initial,flush=True)
+    return data,receipt
 
 
 def parse(raw,columns):
