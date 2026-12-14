@@ -16,6 +16,7 @@ from . import budget, caseview, coverage, derates
 PILOT = "two"
 RECEIPT = "bf34c636e691702976728961b1704a4627ef68b09d489ca059f28085f8f65d20"
 PINS = {
+    "sensitivity": "18bdf08ae428a41d299bfbc5ee99fe4369e3267067c967697e1cc0f5b5105680",
     "pilot": "b1863d9d6551b479bf881d6a27f16096bd82dbfb131b6cfbdcca021da716aec5",
 }
 GROUPS = {"pilot": (PILOT,), "sensitivity": tuple(evidence.HISTORY)}
