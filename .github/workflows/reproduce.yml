@@ -416,7 +416,10 @@ jobs:
           export SV_CHROMIUM="$(command -v google-chrome)"
           node test/pulses.cjs
           if [[ '${{ inputs.stage }}' == 'interface-pulses' ]]; then exit 0; fi
+          python3 -m bench.lineage.export --check
+          node test/controls.cjs
           node test/explorer.cjs
+          if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/controls.cjs --live; fi
           if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/pulses.cjs --live; fi
           python3 benchmark/entry.py build/ui/practice.json
           if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/explorer.cjs --live; fi

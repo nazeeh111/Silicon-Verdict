@@ -17,6 +17,10 @@ The [first](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/4924965169
 
 For each lane take its minimum gap across three library corners with the command held at 0xd0. A ±25 ps allowance on both estimates requires a gap strictly above 50 ps. There is no completely clear six-lane bank on either original macro, even at radius zero. The counter could fail before the candidate. This screen alone prevents a complete fit on these layouts. Passing it on another design would still require input exercise, a delivered pulse pair, working controls, valid records and independent review.
 
+## Does changing the counter help?
+
+The [controlled replacement](monitor/README.md) clears the same six-lane static screen in all four tasks at an assumed ±25 ps per estimate. Three of eight revised contrasts also have a common order across copies and corners. The original practice forecasts and cohort stay fixed. [Explore the limiting controls](https://nazeeh111.github.io/Silicon-Verdict/controls/) before drawing conclusions about speed.
+
 ## Replay the evidence
 
 Use a fresh checkout with Python 3.12 or later. No software here accesses lab equipment.

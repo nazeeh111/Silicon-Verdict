@@ -24,6 +24,8 @@ The [two- versus four-tile test](characterization/footprint/) used the same inpu
 
 The [transistor comparison](manufacturing/devices/) matches all eleven original GDS layouts hierarchically and rejects 22 deliberate faults. The reference block still fails flat port recognition and four standalone density checks. Fabrication remains on hold.
 
+The [two-vehicle rehearsal](bench/lineage/) asks if one run could train a correction for the next. On four tasks a change of edge monitor moved the number with clear static control margins from zero to four. Only three of eight revised comparisons also separated the periods at both copies and all three corners. [Inspect the control margins](https://nazeeh111.github.io/Silicon-Verdict/controls/) or [repeat the calculation](bench/lineage/monitor/).
+
 ## Does the FPGA choice carry over to ASIC routing?
 
 On [twelve new filters](benchmark/portability/), the FPGA rule picked eight ASIC-model winners. The pre-placement ASIC rule and its learned correction made identical choices and picked ten. Both averaged 0.081% excess period. [Follow the rankings](https://nazeeh111.github.io/Silicon-Verdict/portability/) across two pin configurations and three cell libraries. These are diagnostic timing estimates.

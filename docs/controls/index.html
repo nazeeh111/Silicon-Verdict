@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Inspect when the reference circuits in a chip can limit a measurement before the candidate logic fails.">
+<title>Control margins · Silicon Verdict</title>
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../research.css?v=cb48ccb559d5">
+<link rel="stylesheet" href="controls.css?v=84b4fe6b5c28">
+<script defer src="data.js?v=e8f48b5abf7b"></script>
+<script defer src="controls.js?v=9ca3da8fff92"></script>
+</head>
+<body>
+<a href="#experiment" class="skip">Skip to the experiment</a>
+<header><div class="width line">
+<a class="brand" href="../index.html"><img src="../mark.svg" alt="" width="32" height="32">Silicon Verdict</a>
+<span>Routed ASIC estimates · No hardware measurements</span>
+</div></header>
+<main id="experiment" class="width">
+<nav class="line"><a href="../index.html#layouts">← ASIC comparisons</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/lineage">Study and reports ↗</a></nav>
+<h1>Which circuits can we time?</h1>
+<p class="intro">A counter can fail before the circuit it monitors. Compare two counter designs on the same arithmetic tasks. Each task needs all six lanes to clear the control limit.</p>
+<noscript><p class="intro">With the original binary counter, zero of four tasks clear the default margin. JavaScript enables the interactive checks. The linked study contains the full tables.</p></noscript>
+<div class="tools">
+  <label>Command during timing<select id="mode"><option value="held">Held command · primary</option><option value="reg">Unrestricted · diagnostic</option></select></label>
+  <label>Timing corner<select id="corner"><option value="all">All three · weakest gap</option><option value="ff">Fast · 1.32 V · −40 °C</option><option value="tt">Typical · 1.20 V · 25 °C</option><option value="ss">Slow · 1.08 V · 125 °C</option></select></label>
+  <label for="radius"><span class="line"><span>Uncertainty per estimate</span><output id="reading" for="radius">±25 ps</output></span>
+  <input type="range" min="0" max="100" value="25" step="1" id="radius"></label>
+  <button id="reset" type="button">Reset</button>
+</div>
+<section id="score" role="status" aria-live="polite" aria-atomic="true">
+  <div><span>Original · binary</span><strong id="original">—</strong></div>
+  <div><span>Revised · Johnson</span><strong id="revised">—</strong></div>
+  <div class="requirement"><span>Required gap</span><strong id="gap">Above 50 ps</strong></div>
+</section>
+<section aria-label="Choose an arithmetic task">
+  <div class="task-title line"><h2>Control margin by task</h2><span>Two implementations of the monitor, six lanes per task</span></div>
+  <div id="tasks" role="group" aria-label="Focus on a task"></div>
+</section>
+<section class="analysis">
+<div>
+  <div class="line"><h2 id="chosen">Timing gap</h2><span class="unit">Period gap in ps</span></div>
+  <div class="legend"><span><i class="circle"></i>Binary</span><span><i class="diamond"></i>Johnson</span><span><i class="barrier"></i>Required gap</span></div>
+  <div id="comparison" aria-label="Compare individual lane periods"></div>
+  <p class="note">Each gap is the lane’s period minus the longest control period at the same corner. Select a lane to inspect its timing. A point in the shaded region lacks clearance.</p>
+</div>
+<aside aria-label="Inspect one lane">
+  <h2 id="laneTitle">Lane detail</h2>
+  <p id="laneName"></p>
+  <div id="detail"></div>
+  <p class="note" id="lesson"></p>
+</aside>
+</section>
+<section class="fine">
+  <div class="line"><h2>Which choice has a shorter period?</h2><button type="button" id="download">Save current margins as CSV ↓</button></div>
+  <p>For each alternative, compare both copies against direct synthesis. A resolved order needs clear controls and the same direction beyond twice the selected uncertainty for every copy and selected corner.</p>
+  <div id="winners"></div>
+</section>
+<section class="fine">
+  <h2>What a clear margin buys</h2>
+  <div class="reading">
+    <div><h3>Room for a measurement</h3><p>The same task appears twice per recipe on each 1×2 practice macro. Replacing the binary counter changes the physical implementation, including placement and routing. A positive result concerns the entire implementation.</p></div>
+    <div><h3>What remains unknown</h3><p>These estimates omit input reachability, clock delivery, process spread and field calibration. The layouts are internal examples. A physical campaign needs independent integration, signoff, approval and a new freeze.</p></div>
+  </div>
+  <div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/09e16b711b3afb64fd7bde759efb2d681749c889/bench/lineage/intervention.md">Frozen test</a><a href="../exercise/index.html">Path exercise</a><a href="../feedback/index.html">Pulse inspector</a><a href="../mirror/index.html">Placement decisions</a></div>
+</section>
+</main>
+</body>
+</html>
