@@ -2,7 +2,7 @@
 
 **The learned correction changed predictions but left all twelve decisions unchanged.** Both the corrected and uncorrected ASIC rules picked a best circuit on ten new filters. Their two misses cost 7.833 ps and 12.003 ps. This comparison establishes no benefit from learning. These are timing estimates for isolated registered blocks. No board or chip was measured.
 
-[Plan](plan.md) · [Public forecast](https://github.com/nazeeh111/Silicon-Verdict/commit/a0d7a2b16a9352af3ef661ace4dcfc6826b2b63e) · [Evaluation](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49041839723) · [Raw reports and netlists](https://github.com/nazeeh111/Silicon-Verdict/tree/2c00836c2e1bef3a9e024aef4abaf733fbf9943c/audit/sv4/records)
+[Interactive comparison](https://nazeeh111.github.io/Silicon-Verdict/portability/) · [Plan](plan.md) · [Public forecast](https://github.com/nazeeh111/Silicon-Verdict/commit/a0d7a2b16a9352af3ef661ace4dcfc6826b2b63e) · [Evaluation](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49041839723) · [Raw reports and netlists](https://github.com/nazeeh111/Silicon-Verdict/tree/2c00836c2e1bef3a9e024aef4abaf733fbf9943c/audit/sv4/records)
 
 ## What a choice cost
 
@@ -49,6 +49,7 @@ python3 benchmark/portability/binding.py
 python3 benchmark/portability/outcome.py
 python3 benchmark/portability/audit.py
 python3 benchmark/portability/limits.py
+python3 benchmark/portability/export.py --check
 ```
 
 The original scorer regenerates the three CSVs and summary byte for byte. The independent audit starts from eight endpoint slacks and three FPGA seeds, recomputes the 144 decisions and checks both intervals using integer resampling. In [decisions.csv](records/decisions.csv), `regret` is a **fraction**. Multiply by 100 for percent. In the summary, `switches` counts choices different from **Direct**, including 12 for always Signed. In [periods.csv](records/periods.csv) the FPGA column is in ps and ASIC times are in fs. [Pair deltas](records/pairs.csv) are first minus second in the respective column units. Positive time differences favor the second method.

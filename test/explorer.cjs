@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js','research.css','tile/index.html','tile/data.js','tile/tile.css','tile/tile.js','charging/index.html','charging/data.js','charging/charge.css','charging/charge.js','recoding/index.html','recoding/data.js','recoding/recoding.js','recoding/recoding.css']){
+   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js','research.css','tile/index.html','tile/data.js','tile/tile.css','tile/tile.js','charging/index.html','charging/data.js','charging/charge.css','charging/charge.js','recoding/index.html','recoding/data.js','recoding/recoding.js','recoding/recoding.css','portability/index.html','portability/data.js','portability/study.css','portability/study.js']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
@@ -475,6 +475,56 @@ const assert=require('node:assert/strict');
     await size(width,860);await screen('recoding-'+width);
   }
   await size(1440,970);
+  await page.locator('a.brand').first().click();
+  await page.locator('[data-tab="holdout"]').click();
+  await page.locator('#sv4').click();
+  await page.locator('#filters button').first().waitFor();
+  assert.equal(await page.locator('#filters button').count(),12);
+  assert.match(await page.locator('#cost').textContent(),/191\.656 ps.*9\.724%/);
+  assert.match(await page.locator('#reversals').textContent(),/15 of 72/);
+  assert.match(await page.locator('#aggregate').textContent(),/1\.188%/);
+  await screen('sv4');
+  const sv4=new Map(readFileSync('benchmark/portability/records/decisions.csv','utf8')
+    .trim().split('\n').slice(1).map(line=>{
+     const [task,rule,method,cost,best,excess,regret]=line.split(',');
+     return [task+'_'+rule,{method,cost,best,excess,regret}];
+    }));
+  const [export4]=await Promise.all([page.waitForEvent('download'),page.locator('#export').click()]);
+  await export4.saveAs(resolve(folder,'sv4.csv'));
+  const sv4rows=readFileSync(resolve(folder,'sv4.csv'),'utf8').trim().split('\n');
+  assert.equal(sv4rows.shift(),'evidence,view,task,rule,method,cost_fs,best_fs,excess_fs,regret_pct');
+  assert.equal(sv4rows.length,144);
+  for(const line of sv4rows){
+   const [ev,v,t,r,m,c,b,x,pct]=line.split(','),key=t+'_'+r,ref=sv4.get(key);
+   assert.equal(ev,'asic_implementation_model');assert.equal(v,'routed');
+   assert.deepEqual([m,c,b,x],[ref.method,ref.cost,ref.best,ref.excess]);
+   assert.ok(Math.abs(+pct-100*ref.regret)<1e-8);sv4.delete(key);
+  }
+  assert.equal(sv4.size,0);
+  await page.locator('#rule').selectOption('ideal');
+  const ideal=await page.locator('#filters').innerText();
+  await page.locator('#rule').selectOption('residual');
+  assert.equal(await page.locator('#filters').innerText(),ideal);
+  assert.match(await page.locator('#aggregate').textContent(),/0\.081%/);
+  await page.locator('#predictor').selectOption('ideal');
+  assert.match(await page.locator('#reversals').textContent(),/7 of 72/);
+  await page.locator('[data-task="k03x27"]').click();
+  assert.match(await page.locator('#warnings').textContent(),/Binary \(1\)/);
+  const fixture=JSON.parse(readFileSync('benchmark/portability/records/physical.json','utf8')).panel;
+  for(const side of ['left','right'])for(const cell of ['tt','ff','ss']){
+    await page.locator('#view').selectOption(side+'_'+cell);
+    const costs=fixture.filter(r=>r.task==='k03x27').map(r=>r.routes[side].views[cell].period_fs);
+    assert.deepEqual(await page.locator('#chart > div:last-child .rank span').allTextContents(),
+       costs.sort((a,b)=>a-b).map(n=>(n/1e6).toFixed(6)));
+  }
+  await page.reload();
+  assert.equal(await page.locator('#view').inputValue(),'right_ss');
+  assert.match(await page.locator('#formula').textContent(),/3a.*27b/);
+  await page.locator('#exception').click();
+  assert.match(await page.locator('#cost').textContent(),/Binary.*Skew.*68\.588 ps/);
+  for(const width of [1024,768,390,320]){
+    await size(width,860);await screen('sv4-'+width);
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS isolated explorer, navigation, CSV, oracle, four responsive widths');
  }finally{await browser.close();}

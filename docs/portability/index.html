@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which circuit changes rank? · Silicon Verdict</title>
+<meta name="description" content="Compare the same four byte filters across FPGA routing and extracted ASIC timing models. Replay twelve frozen decisions on twelve unseen filters.">
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="../research.css">
+<link rel="stylesheet" href="study.css">
+<script defer src="data.js"></script>
+<script defer src="study.js"></script>
+</head>
+<body>
+<header><div class="width line">
+<a class="brand" href="../index.html"><img src="../mark.svg" width="32" height="32" alt="">Silicon Verdict</a>
+<span>SV4 · Timing models · No hardware measurements</span>
+</div></header>
+<main class="width">
+<nav class="line"><a href="../recoding/index.html">← SV3 · FPGA decisions</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/benchmark/portability">Methods and records ↗</a></nav>
+<div class="line"><h1>Which circuit changes rank?</h1><button id="export">Export 144 decisions ↓</button></div>
+<p class="intro">The fastest FPGA design also led on the ASIC in eight of twelve filters. The pre-placement ASIC rule found ten winners. Learning from earlier routing errors changed none of its choices.</p>
+<noscript>JavaScript is required for the interactive comparison. The methods link above includes all results.</noscript>
+<div class="tools">
+<label>Frozen decision rule<select id="rule"></select></label>
+<label>Rank against the ASIC<select id="predictor"><option value="fpga">FPGA · median of three seeds</option><option value="ideal">ASIC · before placement</option></select></label>
+<label>Extracted ASIC timing<select id="view"><option value="routed">Worse of both sides · typical</option></select></label>
+</div>
+<div class="large">
+<section>
+<div class="line"><h2 id="formula"></h2><span class="note">Period in ns · Lower is better</span></div>
+<div id="chart" aria-label="Ranked circuits, fastest first"></div>
+<p class="callout" id="cost" aria-live="polite"></p>
+<p class="note" id="reversals"></p>
+<p class="note" id="warnings"></p>
+</section>
+<section>
+<div class="line"><h2>Cost of the choice</h2><span id="best"></span></div>
+<p id="aggregate" aria-live="polite"></p>
+<div class="labels"><span>Filter</span><span>Chosen</span><span>Excess period</span></div>
+<div id="filters"></div>
+<p class="note">Select a filter to inspect all four circuits. Excess is the percentage above the fastest circuit in the selected ASIC view.</p>
+</section>
+</div>
+<section class="fine">
+<h2>How much evidence is there?</h2>
+<div class="reading">
+<div><h3>One filter drives the difference</h3>
+<p>The FPGA rule picked Signed eleven times. For <button id="exception">21a + 25b</button> it picked Binary. Skew won. Omitting this filter removes the entire 0.300 percentage point advantage over always choosing Signed.</p>
+<p>Both planned intervals include zero. Each resamples whole filters, keeping related circuits and timing estimates together.</p></div>
+<div><h3>What the crossings mean</h3>
+<p>A crossing means that two implementations changed order. The registered outcome uses the larger typical period from two placements with opposite bus locations. The six individual views test sensitivity. All choices stay fixed.</p>
+<p>The router skipped some enclosure checks. These isolated designs are diagnostic fixtures. The experiments establish no manufacturing result.</p></div>
+</div>
+<div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/commit/a0d7a2b16a9352af3ef661ace4dcfc6826b2b63e">Frozen choices ↗</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/2c00836c2e1bef3a9e024aef4abaf733fbf9943c/audit/sv4/records">Raw timing reports ↗</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/benchmark/portability/records/limits.json">Electrical warnings ↗</a></div>
+</section>
+</main>
+</body>
+</html>

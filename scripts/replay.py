@@ -22,6 +22,7 @@ AUDITS = (
     ("recoding-score", "benchmark/recoding/study.py verify"),
     ("recoding-decimal", "benchmark/recoding/audit.py"),
     ("sv4-receipts", "benchmark/portability/binding.py"),
+    ("sv4-display", "benchmark/portability/export.py --check"),
     ("sv4-score", "benchmark/portability/outcome.py"),
     ("sv4-independent", "benchmark/portability/audit.py"),
     ("sv4-electrical", "benchmark/portability/limits.py"),

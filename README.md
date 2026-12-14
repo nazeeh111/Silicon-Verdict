@@ -24,6 +24,10 @@ The [two- versus four-tile test](characterization/footprint/) used the same inpu
 
 The [transistor comparison](manufacturing/devices/) matches all eleven original GDS layouts hierarchically and rejects 22 deliberate faults. The reference block still fails flat port recognition and four standalone density checks. Fabrication remains on hold.
 
+## Does the FPGA choice carry over to ASIC routing?
+
+On [twelve new filters](benchmark/portability/), the FPGA rule picked eight ASIC-model winners. The pre-placement ASIC rule and its learned correction made identical choices and picked ten. Both averaged 0.081% excess period. [Follow the rankings](https://nazeeh111.github.io/Silicon-Verdict/portability/) across two pin configurations and three cell libraries. These are diagnostic timing estimates.
+
 ## What changed the choice?
 
 For the two-tap filter `(3a + 5b) mod 256`, Split had a shallower generic gate graph than Direct. With fixed iCE40 pins the routed estimate favored Direct by 0.477 ns. [All seeds](data/train.csv) and [pairwise deltas](data/pairs.csv) are public.

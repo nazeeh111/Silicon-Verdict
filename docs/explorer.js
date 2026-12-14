@@ -62,7 +62,7 @@ function render(){
   if(a.dataset.tab===mode)a.setAttribute("aria-current","page");
   else a.removeAttribute("aria-current");
  });
- $("breadcrumb").textContent={rankings:"SV1  /  Arithmetic and DSP",holdout:"SV1 – SV3  /  Predictions",chip:"SV1  /  Measurement design",layouts:"IHP  /  Extracted timing",join:"SV Open 01  /  Submissions"}[mode];
+ $("breadcrumb").textContent={rankings:"SV1  /  Arithmetic and DSP",holdout:"SV1 – SV4  /  Predictions",chip:"SV1  /  Measurement design",layouts:"IHP  /  Extracted timing",join:"SV Open 01  /  Submissions"}[mode];
  ({rankings,holdout,chip,join,layouts})[mode]();
  document.title="Silicon Verdict · "+$("screen").querySelector("h1").textContent;
 }
@@ -188,6 +188,8 @@ function holdout(){
  ${D.transfer?transfer():""}
  <section class="section"><div class="lineup"><h2>SV3 · Four ways to implement a filter</h2><a id="sv3" class="action" href="recoding/index.html">Compare 12 filters →</a></div>
  <p>On a third, held-out set of coefficients, a signed-digit expansion reached the best estimated period on eleven tasks, including two ties. The discrepancy model did so on seven. A local language model chose Skew on all twelve and missed every winner. Inspect each selection, its prompts and the effects of changing the routing seed.</p></section>
+ <section class="section"><div class="lineup"><h2>SV4 · From FPGA to ASIC</h2><a id="sv4" class="action" href="portability/index.html">Follow the rankings →</a></div>
+ <p>On twelve new filters, FPGA and ASIC timing models disagreed on 15 of 72 circuit pairs. The pre-placement ASIC rule picked ten winners. Its learned correction made all the same choices.</p></section>
  <section class="section"><h2>Interpretation</h2><p>Regret is the chosen period divided by the fastest period, minus one. In the first test, direct synthesis won on both tasks. The residual model learned from FPGA implementation estimates. This small test cannot establish performance on other generators, devices or silicon.</p></section>`;
  $("csv").onclick=()=>download(D.losses,"sv1-holdout");
  document.querySelectorAll("[data-policy]").forEach(el=>el.onclick=()=>{
