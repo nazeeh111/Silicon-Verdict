@@ -1,0 +1,38 @@
+name: Isolate extraction from placement on the interrupted group
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  route:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check sources and every intended intervention
+        run: |
+          python3 benchmark/mirror/test_interconnect.py -v
+          python3 benchmark/mirror/analysis_lock.py
+          python3 benchmark/portability/flow.py libraries
+      - name: Analyze all six programs with both pinouts under each policy
+        run: |
+          image=ghcr.io/librelane/librelane@sha256:95c84e53d1859d0c2a1a766038679845b0cfd215d317785880c909d949818e07
+          mkdir -p build/mirror
+          docker pull "$image"
+          docker run --rm --network none -u "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$PWD:/project:ro" -v "$PWD/build/mirror:/project/build/mirror:rw" -w /project \
+            --entrypoint /bin/sh "$image" -c 'exec python3 -u benchmark/mirror/remedy.py'
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: audit-remedy-${{ github.sha }}
+          path: build/mirror/records
+          if-no-files-found: warn
+          retention-days: 7

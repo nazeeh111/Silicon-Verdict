@@ -24,6 +24,12 @@ FOOTPRINT = ".github/workflows/footprint.yml"
 PEX = ".github/workflows/metal-pex.yml"
 MIRROR = ".github/workflows/mirror.yml"
 ADAPTIVE = ".github/workflows/adaptive.yml"
+REMEDY = ".github/workflows/remedy.yml"
+REMEDY_FILES = {"audit/remedy.json"} | {
+    "audit/" + policy + "_" + method + ".json"
+    for policy in ("base", "thin", "via", "both", "spread", "dense")
+    for method in ("direct", "binary", "signed", "skew", "shared", "joint")
+}
 WIRES = ".github/workflows/wires.yml"
 DSP_LAYER = ".github/workflows/fill-demo.yml"
 PAIRED = ".github/workflows/paired.yml"
@@ -176,7 +182,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, WIRES, DSP_LAYER, MIRROR, ADAPTIVE, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, WIRES, DSP_LAYER, MIRROR, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -209,6 +215,7 @@ def publish(run_id):
                 or run["path"] == ACCUMULATOR and a["name"] != "audit-accumulator-" + run["head_sha"]
                 or run["path"] == TOGGLE and a["name"] != "audit-toggle-" + run["head_sha"]
                 or run["path"] == FOOTPRINT and a["name"] != "audit-footprint-" + run["head_sha"]
+                or run["path"] == REMEDY and a["name"] != "audit-remedy-" + run["head_sha"]
                 or run["path"] == ADAPTIVE and a["name"] != "audit-adaptive-" + run["head_sha"]
                 or run["path"] == MIRROR and a["name"] not in {
                     "audit-mirror-" + phase + "-" + run["head_sha"] for phase in ("prepare", "left", "right")}
@@ -225,6 +232,8 @@ def publish(run_id):
         receipt = {k: a[k] for k in ("id", "name", "digest", "size_in_bytes")}
         count = 0
         for dest, content in collect(a, kit):
+            if run["path"] == REMEDY and dest not in REMEDY_FILES:
+                raise ValueError("unexpected recovery study member")
             if run["path"] == ADAPTIVE:
                 if dest == "audit/adaptive.json":
                     adaptive_expected = adaptive_inventory(content)
@@ -280,6 +289,8 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
+    if run["path"] == REMEDY and set(meta["files"]) != REMEDY_FILES:
+        raise ValueError("incomplete recovery experiment")
     if incomplete_adaptive:
         with open("benchmark/mirror/incomplete/requests.json") as fp:
             request = json.load(fp)
