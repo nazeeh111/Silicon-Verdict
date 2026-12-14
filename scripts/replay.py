@@ -67,6 +67,7 @@ AUDITS = (
     ("sv5-pins", "fpga/scope/decode.py"),
     ("sv5-serial-view", "fpga/scope/export.py"),
     ("sv5-serial-proof", "fpga/scope/formal.py"),
+    ("sv5-serial-hosts", "fpga/scope/compare.py"),
     ("sv5-kit", "-m manufacturing.recurrence"),
     ("sv5-diagnostic", "-m manufacturing.dsp_fill"),
     ("sv5-extraction", "-m manufacturing.dsp_pex"),

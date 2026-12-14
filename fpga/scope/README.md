@@ -20,12 +20,17 @@ For symbol j, the sample is φ + 52 + 104j. Taking the two extreme phases as lim
 
 The [test harness](pair.sv) sends two symbolic bytes with their starts sampled at counter values 5 and 994. The receiver data input is arbitrary on every other clock outside the prescribed idle, detection and symbol sample points. Over 1,988 steps the receiver emits exactly two valid strobes at counter values 996 and 1985, with the expected bytes and no framing errors. Forcing the second stop low instead violates this property at SAT step 1,986 (counter value 1985). Both problems used 4,542,406 variables and 12,575,514 clauses in the [retained local Yosys log](proof.log.gz). This bounded proof covers the receiver RTL under the stated timing contract. The longer bursts and decoded FPGA images have simulation coverage only.
 
+## Recovery on a second host
+
+A clean [Linux job](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49260411762) independently decoded the two published images and rebuilt the traces. The [archived pin receipt](https://github.com/nazeeh111/Silicon-Verdict/tree/57bf239255a958e4796a37b3dce1d53b2c3c9515/audit/fpga-scope) is byte-identical to the local one, including all four event file digests. The two [solver logs](linux/) differ in host metadata and agree on both proof outcomes, the problem sizes and the only failing step. This is a second software build within the project. No external laboratory has reported a result.
+
 ## Reproduce
 
-Run from the repository root. The first four checks use Python alone. Regeneration uses the [pinned suite](../../scripts/ci-toolchain.sh) on PATH and a fresh output directory. The proof uses about 1.8 GB locally. The second solver query deliberately prints `FAIL!` and must produce its counterexample.
+Run from the repository root. The first five checks use Python alone. Regeneration uses the [pinned suite](../../scripts/ci-toolchain.sh) on PATH and a fresh output directory. The proof uses about 1.8 GB locally. The second solver query deliberately prints `FAIL!` and must produce its counterexample.
 
 ```sh
 python3 fpga/scope/formal.py
+python3 fpga/scope/compare.py
 python3 fpga/scope/decode.py
 python3 fpga/scope/export.py
 python3 fpga/scope/test_decode.py -v
