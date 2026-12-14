@@ -98,7 +98,7 @@ class Feedback:
         return self.state
 
 
-def trace_back(net,values,wire,keep):
+def trace_back(net,values,wire,keep,*,monitor=False):
     """Walk backwards from the changing D pin, narrowing admissible stimuli.
 
     Propagate a path through a particular pin only where every other gate
@@ -115,7 +115,8 @@ def trace_back(net,values,wire,keep):
         cell=net.source[w]
         out=net.out[cell]
         if out=="Q":
-            require(hops and canonical(w).startswith("q"), "invalid launch")
+            require(hops and (w=="count[0]" if monitor else canonical(w).startswith("q")),
+                    "invalid launch")
             routes.append(PathRecord(mask,hops[-1][3],cell,hops))
             return
         inputs={pin:wire for pin,wire in net.pins[cell].items() if pin!=out}

@@ -22,7 +22,7 @@ def expected(panel,a,b,edges):
     return row+[xor,159+(1<<edges)]
 
 
-def build(data,original):
+def build(data,original,*,extra=None):
     """A lost path still receives its original transaction and output checks."""
     panel=data["panel"]
     trials={}
@@ -38,6 +38,8 @@ def build(data,original):
                 probes.extend(choice["paths"])
         else:
             require(choice is None,"unregistered gate input")
+    for key,items in (extra or {}).items():
+        trials.setdefault(key,[]).extend(items)
     # Sentinel transactions independent of the search, including no data activity.
     for ab in ((0,0),(255,255),(26,139),(253,1)):
         trials.setdefault(ab,[])
@@ -101,9 +103,9 @@ def build(data,original):
             internal_pin_checks=pins,directed_snapshots=targets,mutated_pin=bad_d)
 
 
-def simulate(folder,net,data,original):
+def simulate(folder,net,data,original,*,extra=None):
     folder.mkdir(parents=True,exist_ok=False)
-    body,counts=build(data,original)
+    body,counts=build(data,original,extra=extra)
     require(digest(net)==data["net"],"wrong gate netlist")
     (folder/"tb.sv").write_text(body)
     (folder/"chip.v").write_bytes(net)

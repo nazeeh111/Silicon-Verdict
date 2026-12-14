@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, feedback-screen, feedback-evaluate, feedback-extend, process-fit, process-test, physical-study, interface, interface-live, accumulator-board, snapshot-board, charging, practice-layout, variations]
 permissions:
   contents: read
 jobs:
@@ -193,6 +193,11 @@ jobs:
         run: |
           python3 -m unittest asic.recurrence.test_replay -v
           python3 -u -m asic.recurrence.replay --fetch --sta build/timing-tools/bin/sta
+          git diff --exit-code
+      - name: Check the 33 control paths and enumerate all reachable DSP transitions
+        if: inputs.stage == 'feedback-extend'
+        run: |
+          python3 -u -m asic.recurrence.expand --fetch --sta build/timing-tools/bin/sta
           git diff --exit-code
       - name: Cache only the public CC BY 4.0 V1 oscillator measurements
         if: startsWith(inputs.stage, 'process-')
