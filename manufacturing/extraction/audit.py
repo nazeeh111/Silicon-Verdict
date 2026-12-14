@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from manufacturing.records import REV, digest, formatted, require
 
-from . import full, macro, network, repeat
+from . import full, macro, network, pairs, repeat
 from .probe import HERE, LAYERS, MAGIC, PINS, fixture
 
 FIXTURES = "82e0bd50365408f4cb57e00ac4872a0b8088c8691febd2ff8bc81283a6d6f985"
@@ -246,6 +246,8 @@ def main():
         "Preserved failed strict check, nine matched SPICE exports. EXT count changes",
         retry(),
     )
+    twins=pairs.verify()
+    print("Checked",len(twins),"pairs of extractions and",sum(k[-1] for k in twins.values()),"different printed EXT endpoint sums")
     print("No post-fill delay or energy evidence. HOLD.")
 
 

@@ -51,6 +51,26 @@ The [first](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/4903767897
 
 The [strict retry](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49227983146/job/151444864393) failed. All nine SPICE capacitor digests and value digests matched the first complete run. All nine tracked top-level EXT digests differed. Counts of cap records changed by −1, +3, −1 on SV1, +7, −12, −12 on area toggle and +6, −7, −24 on AREA 0, each ordered bare, filler, drawing. The [retry rows](retry.json) reconstructed from the printed JSON match the run's full macro SHA-256 beginning `286055f735695495`. Replaying them checks that these failures were preserved. It does not turn the failed comparison into a success.
 
+## Same inputs, two fresh processes
+
+The [registered comparison](repeat.md) used separate Magic processes for each view. Each of the nine layout and intervention combinations was extracted twice in [one job](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49228616991). Both passes reproduced the full normalized SPICE capacitor lists from the first complete run. The first pass also recounted all 3,703,311 exported entries. The second pass required direct byte equality between each pair of lists. Every strict comparison of the tracked top-level EXT records failed.
+
+The [pair records](duplicate/repeat.json) distinguish the first and second cap counts from their multiset intersection. The final column counts distinct unordered endpoint pairs whose sums of **printed** EXT values changed after coalescing parallel entries. A pair is counted separately in each view.
+
+| Block | Intervention | First only | Common | Second only | Changed sums |
+|---|---|---:|---:|---:|---:|
+| SV1 | Bare | 44 | 1,292,528 | 37 | 57 |
+| SV1 | Filler | 37 | 1,280,705 | 36 | 55 |
+| SV1 | Drawing | 339 | 1,650,650 | 330 | 515 |
+| Area toggle | Bare | 16 | 845,011 | 16 | 24 |
+| Area toggle | Filler | 18 | 836,379 | 14 | 26 |
+| Area toggle | Drawing | 221 | 1,209,393 | 214 | 336 |
+| AREA 0 | Bare | 16 | 537,198 | 15 | 23 |
+| AREA 0 | Filler | 24 | 533,742 | 22 | 29 |
+| AREA 0 | Drawing | 141 | 726,226 | 157 | 227 |
+
+All 725,186 tracked non-cap records in the first extraction had a counterpart in the second, with no extras on either side. Even in the area-toggle bare case, the same total record count concealed changes. The largest absolute value on an unmatched cap row was 2.76446 × 10⁻¹³ in the printed EXT scale. This is a diagnostic about the intermediate representation. No tolerance, numerical cause, physical error or circuit delay follows from it. The [retained evidence](https://github.com/nazeeh111/Silicon-Verdict/tree/d0d6c96260070d9b88f8cb2cfa58fdc79fb927bc/audit) contains the pair summaries. Full intermediate files can be regenerated, and the exact unmatched rows may change.
+
 ## Checks
 
 ```sh
