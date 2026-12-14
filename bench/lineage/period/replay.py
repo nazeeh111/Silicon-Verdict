@@ -64,6 +64,19 @@ def setup(name, plan, files, record):
     return d
 
 
+def request(path, c, queries):
+    script = command("period", path).replace(" cells.lib\n", " ../" + c + ".lib\n")
+    for obj in ("chip.v", "chip.sdc", "chip.spef"):
+        script = script.replace(" " + obj + "\n", " ../" + obj + "\n")
+    key = digest(script.encode())
+    other = queries.setdefault(key, (path, script, c))
+    require(
+        other[0]["path"] == path["path"] and other[1] == script,
+        "one query identifies different pin chains",
+    )
+    return key
+
+
 def requests(plan):
     scenes = defaultdict(list)
     links = {}
@@ -84,22 +97,13 @@ def requests(plan):
             scenes[pair].extend(choice["paths"])
             for c in m.CORNERS:
                 for path in choice["paths"]:
-                    script = command("period", path).replace(
-                        " cells.lib\n", " ../" + c + ".lib\n"
+                    links[f"{case}/{method}/{c}/{path['lane']}"] = request(
+                        path, c, queries
                     )
-                    for obj in ("chip.v", "chip.sdc", "chip.spef"):
-                        script = script.replace(" " + obj + "\n", " ../" + obj + "\n")
-                    key = digest(script.encode())
-                    other = queries.setdefault(key, (path, script, c))
-                    require(
-                        other[0]["path"] == path["path"] and other[1] == script,
-                        "one query identifies different pin chains",
-                    )
-                    links[f"{case}/{method}/{c}/{path['lane']}"] = key
     return scenes, links, queries
 
 
-def exercise(name, raw, scenes):
+def exercise(name, raw, scenes, *, prefix="period_"):
     # Preserve each distinct operand pair. The same scene may verify multiple claims.
     if not scenes:
         return None
@@ -108,7 +112,7 @@ def exercise(name, raw, scenes):
         project = physical.TRIALS[name].materialize(Path(tmp))
         template = (project / "test/tb.sv").read_text()
     return gates.execute(
-        "period_" + name, raw, device, scenes, True, True, template=template
+        prefix + name, raw, device, scenes, True, True, template=template
     )
 
 
