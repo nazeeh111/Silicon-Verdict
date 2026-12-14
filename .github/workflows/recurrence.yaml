@@ -5,8 +5,8 @@ on:
       mode:
         required: true
         type: choice
-        description: DSP feedback footprint
-        options: [one, two]
+        description: SV5 footprint or compiler assignment
+        options: [one, two, base, exchange]
 permissions:
   contents: read
 concurrency:
@@ -26,9 +26,17 @@ jobs:
         env:
           DESIGN: ${{ inputs.mode }}
         run: |
-          python3 -m asic.recurrence.stage "$DESIGN"
+          case "$DESIGN" in
+            one|two)
+              python3 -m asic.recurrence.stage "$DESIGN"
+              root="build/recurrence/$DESIGN" ;;
+            base|exchange)
+              python3 -m asic.deployment.forecast --stage "$DESIGN"
+              root="build/deployment/$DESIGN" ;;
+            *) exit 3 ;;
+          esac
           for f in src/project.v src/config.json info.yaml test/tb.sv test/xunit.py docs/info.md; do
-            cp "build/recurrence/$DESIGN/$f" "$f"
+            cp "$root/$f" "$f"
           done
       - name: Build SG13CMOS5L macro
         uses: TinyTapeout/tt-gds-action@715292c32fb10dbb8efe8e4378e66828e6977c05
@@ -60,8 +68,16 @@ jobs:
         env:
           DESIGN: ${{ inputs.mode }}
         run: |
-          python3 -m asic.recurrence.stage "$DESIGN"
+          case "$DESIGN" in
+            one|two)
+              python3 -m asic.recurrence.stage "$DESIGN"
+              root="build/recurrence/$DESIGN" ;;
+            base|exchange)
+              python3 -m asic.deployment.forecast --stage "$DESIGN"
+              root="build/deployment/$DESIGN" ;;
+            *) exit 3 ;;
+          esac
           for f in src/project.v src/config.json info.yaml test/tb.sv test/xunit.py docs/info.md; do
-            cp "build/recurrence/$DESIGN/$f" "$f"
+            cp "$root/$f" "$f"
           done
       - uses: TinyTapeout/tt-gds-action/gl_test@715292c32fb10dbb8efe8e4378e66828e6977c05

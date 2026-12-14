@@ -15,6 +15,9 @@ from .policies import STRATEGY
 
 
 def sources(mode):
+    if mode in ("base", "exchange"):
+        from asic.deployment import delivery
+        return delivery.DEVICES, delivery.record, delivery.inputs
     if mode == "two":
         # Use the DSP source lock, leaving the checker and device deck identical.
         from asic.recurrence import evidence
@@ -176,7 +179,7 @@ def audit(mode, folder=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=[*STRATEGY, "two"])
+    p.add_argument("mode", choices=[*STRATEGY, "two", "base", "exchange"])
     group = p.add_mutually_exclusive_group()
     group.add_argument("--pin", action="store_true")
     group.add_argument("--pdk", type=Path)
