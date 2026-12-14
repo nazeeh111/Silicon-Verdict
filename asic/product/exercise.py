@@ -13,7 +13,10 @@ from characterization.library import CMOS, FIVE
 
 from . import common, coverage, pairs, solver
 
-PINS = {"mapped": "26835f986bd291596107d8d371b207afa18bff8b60142251141f8fc1c272572e"}
+PINS = {
+    "placed": "f0be0d55218e6ea6810af9de53c6fcb0f469e4f44d5844a13ca0d87673e9fb5c",
+    "mapped": "26835f986bd291596107d8d371b207afa18bff8b60142251141f8fc1c272572e",
+}
 
 
 def bench(cores, checks):

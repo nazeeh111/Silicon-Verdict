@@ -87,3 +87,27 @@ For each launch bit, result bit and method pair with at least one strict witness
 The simulator first loads U and rehearses a single edge to V, then reloads U and applies two edges. In each phase it reads every address twice before and after clocking. These 70,272 stopped reads and 191,532 settled pin comparisons passed in the mapped circuit. In a separate run for each of the 16 launch bits the bench flipped its first expected pin value. All 16 negative controls failed at that check. These tests establish agreement at settled logic levels. They leave pulse arrival, internal hazards, setup and hold open.
 
 Check [the compressed test record](records/mapped-pins.json.gz) with `python3 -m asic.product.positions` or rebuild the complete set using `python3 -m asic.product.positions --fetch` with Icarus on PATH.
+
+### Repeat the path test after routing
+
+The [routed endpoint table](records/placed-paths.csv) covers 22 labels, two opposite placements, three cell corners and 16 output bits. All 44 fixtures passed the recorded checks. The translations from the 44 routed netlists are bound to their [solver scripts and logs](records/placed-solver.json.gz). Every individual maximum in these 132 views failed the required wire directions even with the mask. This says that a steady before-and-after trace of those transitions is impossible. It cannot rule out a hazard during a transition.
+
+| Constraint on selected paths | Endpoint rows with a witness / 2,112 |
+|---|---:|
+| Plain feedback, specified wire transitions | 207 |
+| Plain feedback, other pins also equal at both ends | 154 |
+| Programmable mask, specified wire transitions | 610 |
+| Programmable mask, other pins also equal at both ends | 460 |
+| One input bit and other pins structurally stable | 425 |
+
+For the three programs planned for the chip, each placement admits a different [common test](records/placed-common.json). At the left assignment only bit 0 works for all three when the off-path pins must have equal end values. Of the 268,435,456 such ordered pairs, 16,384 single-bit cases pass the stronger stability rule. One example is U = 1, V = 257, mask = 257 and second state 256. On the right, bit 1 alone works. There are 16,777,216 pairs with equal off-path values and 4,096 stable single-bit cases. The example 259 → 771 gives second state 777. These counts hold across all three cell corners for each assignment. No single transition met all three programs' individual equal-pin maxima.
+
+The independent Icarus runs checked 24 transitions on the left and 21 on the right. Together they compared 30,260 settled signal values with the Boolean calculations. Each run detected the deliberately corrupted input. The relaxed polarity diagnostic yielded 7–11 accessible maxima per view. No relaxed test inherits the static delay of a different polarity chain.
+
+```sh
+python3 -m asic.product.coverage placed
+python3 -m asic.product.transcripts placed
+python3 -m asic.product.exercise placed
+python3 -m asic.product.coverage placed --eda --fetch
+python3 -m asic.product.exercise placed --eda --fetch
+```

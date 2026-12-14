@@ -21,7 +21,10 @@ from . import net, pairs, solver
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE / "records"
 PLAN = "73e06927076b7441680a41f78ef0242f5bdd628195de2cc34e1c0d2e202c310b"
-PINS = {"mapped": "aecd9f518a438b214d068692459e3a17a54063a01369664752f09760575bb5e8"}
+PINS = {
+    "placed": "5119687dda7f95ef3087953b232822af9889bb709271ec8202611fa3fae41aef",
+    "mapped": "aecd9f518a438b214d068692459e3a17a54063a01369664752f09760575bb5e8",
+}
 REASONS = (
     "feedback_direction",
     "feedback_equal",

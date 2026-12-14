@@ -10,7 +10,10 @@ from benchmark.product.sources import dump, need, put, sha
 
 from . import coverage, solver
 
-PINS = {"mapped": "15ef652859fb504d873883c3d60d9faad382c6d4dfb98858f89e6efad1e08dd2"}
+PINS = {
+    "placed": "6296e3012932c4c2c769a569b7004b72d8a661d2c62c268afdf27e2e432c2792",
+    "mapped": "15ef652859fb504d873883c3d60d9faad382c6d4dfb98858f89e6efad1e08dd2",
+}
 NAMES = ("pair.v", "check.ys", "query.log")
 
 
