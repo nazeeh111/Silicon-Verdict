@@ -5,7 +5,8 @@ const TASKS={add:[1,1],sub:[1,-1],fir35:[3,5],fir57:[5,7],fir93:[9,3],
 const OPS={add:(a,b)=>a+b,sub:(a,b)=>a-b,and:(a,b)=>a&b,or:(a,b)=>a|b,
            xor:(a,b)=>a^b,shl:(a,b)=>a<<b,shr:(a,b)=>a>>>b};
 const SIGNS={add:"+",sub:"−",and:"&",or:"|",xor:"^",shl:"≪",shr:"≫"};
-const EXAMPLE=$("program").value;
+// The deferred script can start after the user has edited the visible text.
+const EXAMPLE=$("program").defaultValue;
 const word=x=>x.toString(2).padStart(8,"0");
 const shift=op=>op==="shl"||op==="shr";
 const failure=msg=>{throw new Error(msg)};
@@ -84,7 +85,7 @@ function inspect(){
   button.className="trace-row"+(k===u||!shift(kind)&&k===v?" parent":"");
   button.setAttribute("aria-pressed",String(k===selected));
   const bits=word(values[k]);
-  button.innerHTML=`<span>${k}</span><span>${expr}</span><span class="binary" aria-label="Binary ${bits}">${Array.from(bits,b=>`<i class="${b==="1"?"one":""}"></i>`).join("")}</span><b>${values[k]}</b>`;
+  button.innerHTML=`<span>${k}</span><span>${expr}</span><span class="binary" role="img" aria-label="Binary ${bits}">${Array.from(bits,b=>`<i class="${b==="1"?"one":""}"></i>`).join("")}</span><b>${values[k]}</b>`;
   button.onclick=()=>{active=k;inspect();$("trace").children[k].focus();};
   $("trace").append(button);
  }

@@ -13,7 +13,7 @@ const values = {program:example, a:"125", b:"1", target:"fir35", stage:"ice40_ro
   period:"8765", direct:"9200", prob:"65.1234", identity:"practice",
   creator:"local-test", version:"v1", source:"conventional"};
 
-function editor(crypto=webcrypto){
+function editor(crypto=webcrypto,initialProgram=values.program){
   const files=[];
   const element=()=>({
     textContent:"", dataset:{}, children:[], append(node){this.children.push(node)},
@@ -21,6 +21,8 @@ function editor(crypto=webcrypto){
   });
   const fields=Object.fromEntries([...html.matchAll(/<\w+ [^>]*\bid="(\w+)"[^>]*>/g)].map(
     ([tag,id])=>[id,{...element(),value:values[id]||"",tag}]));
+  fields.program.defaultValue=example;
+  fields.program.value=initialProgram;
   const ctx=vm.createContext({
     document:{getElementById:id=>fields[id],createElement:element},
     URL:{createObjectURL:file=>{files.push(file);return "blob:test"},revokeObjectURL(){}},
@@ -109,4 +111,25 @@ test("example restore retains target and text and the Python fallback works offl
   assert.match(fields.payloadHash.textContent,/Python/);
   fields.download.onclick();
   assert.equal(files.length,1);
+});
+
+test("drafts entered before the deferred script load remain editable",()=>{
+  const partial=editor(null,"add 0");
+  assert.equal(partial.fields.program.value,"add 0");
+  assert.match(partial.fields.check.textContent,/Node 2/);
+  assert.equal(partial.fields.download.disabled,true);
+  partial.input("program",example);
+  assert.match(partial.fields.check.textContent,/65,536/);
+
+  const {fields,input}=editor(null,"sub 0 1");
+  input("target","sub");
+  assert.match(fields.message.textContent,/Ready for independent/);
+  fields.reset.onclick();
+  assert.equal(fields.program.value,example);
+  assert.equal(fields.target.value,"fir35");
+  assert.match(fields.message.textContent,/Practice graph/);
+  fields.restore.onclick();
+  assert.equal(fields.program.value,"sub 0 1");
+  assert.equal(fields.target.value,"sub");
+  assert.match(fields.check.textContent,/65,536/);
 });
