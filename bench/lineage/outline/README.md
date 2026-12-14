@@ -83,3 +83,17 @@ python3 trials.py
 ~~~
 
 A successful simulation produces 16,717 RTL checks, then 272 firmware trials with 14,688 byte reads. The last command tests all 24 frozen selections with a further 1,296 reads and 504 decoder checks. The deliberate readout changes are software controls. No hardware was attached. Run verify.py with --gate to require a nonzero exit (2) while release is held.
+
+## What a second build reproduced
+
+The [repeat plan](rebuild.md) preceded a fresh [2×2 build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49406581952) of the [original experiment](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49291039758). Both builds passed the ten scoped prechecks and 16,717 gate checks each. The [file-by-file audit](records/2x2/rebuild.json) found **80 of 96 files byte-identical**. The remaining sixteen agreed after the existing metadata comparison. All 14 generated project file checks match. The OASIS, DEF, LEF, gate netlist and timing reports agree byte for byte. The nominal SPEF differs only by its date. The GDS comparison disregards 42 date records, without sorting cells, shapes or wires.
+
+The workflow ZIPs differ. In addition to the four metadata changes under `tt_submission/`, the later ZIP includes ten new documentation files and five changed ones. Both unmodified archives are pinned. Repeating the same 5,974-rectangle insertion on the two original streams in memory gives the same date-normalized output. Removing the insertion restores each input exactly. Neither archive contains this proposed change. The repeat supplies no new timing after fill, carrier checks, independent laboratory measurements or manufacturing permission.
+
+Use a full Git checkout with the original and repeat revisions. The first two commands work offline using the audit. The third fetches all four archive commits and repeats the byte comparison, project reconstruction and reversible insertion. Use `--raw` instead of `--fetch` if those objects are present.
+
+```sh
+python3 -m bench.lineage.outline.rebuild
+python3 -m unittest bench.lineage.outline.test_rebuild -v
+python3 -m bench.lineage.outline.rebuild --fetch
+```

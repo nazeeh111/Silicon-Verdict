@@ -106,6 +106,7 @@ AUDITS = (
     ("executed-control", "-m bench.lineage.pulses.check"),
     ("stored-bit", "-m bench.lineage.stored.check"),
     ("footprint-transfer", "-m bench.lineage.outline.check"),
+    ("four-tile-rebuild", "-m bench.lineage.outline.rebuild"),
     ("four-tile-extraction", "-m bench.lineage.outline.audit"),
     ("stored-forecast", "-m bench.lineage.capture.feedback"),
     ("initial-clock-traces", "-m bench.lineage.aperture.records"),
