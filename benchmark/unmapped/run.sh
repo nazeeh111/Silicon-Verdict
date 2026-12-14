@@ -6,6 +6,7 @@ python3 -u benchmark/unmapped/issue.py
 case "$stage" in
   prepare)
     python3 -u benchmark/unmapped/test_rewrite.py -v
+    python3 -u benchmark/unmapped/test_primitives.py -v
     python3 -u benchmark/unmapped/acquire.py fpga
     ;;
   left|right)

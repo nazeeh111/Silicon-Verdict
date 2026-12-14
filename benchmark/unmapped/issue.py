@@ -20,7 +20,19 @@ FILES = [
     r.HOME / name
     for name in ("plan.md", "rewrite.py", "digits.py", "native.sh", "issue.py")
 ]
-FILES.extend([r.HOME / f for f in ("acquire.py", "run.sh", "test_rewrite.py")])
+FILES.extend(
+    [
+        r.HOME / f
+        for f in (
+            "acquire.py",
+            "run.sh",
+            "test_rewrite.py",
+            "primitives.py",
+            "signals.py",
+            "test_primitives.py",
+        )
+    ]
+)
 FILES.extend([r.ROOT / "characterization" / f for f in ("cmos5l.json", "library.py")])
 FILES.append(r.ROOT / "scripts/transfer.py")
 FILES.extend(
@@ -29,7 +41,13 @@ FILES.extend(
 FILES.extend(
     [
         HOUSE / "mirror" / file
-        for file in ("programs.py", "engine.py", "interconnect.py")
+        for file in (
+            "programs.py",
+            "engine.py",
+            "interconnect.py",
+            "net_check.py",
+            "binding.py",
+        )
     ]
 )
 FILES.extend(

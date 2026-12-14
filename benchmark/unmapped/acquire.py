@@ -12,11 +12,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 import issue
 import rewrite as r
+import signals
 from rewrite import encoded, hashfile, require
 
 sys.path.insert(0, str(r.MIRROR))
 import engine
-import interconnect
+import net_check
 
 OPT = r.METHODS
 PREPARE = issue.DATA / "prepare.json"
@@ -29,6 +30,8 @@ def fpga(inputs, p):
     issue.OUT.mkdir(exist_ok=False, parents=True)
     with ThreadPoolExecutor(max_workers=3) as workers:
         data = list(workers.map(engine.execute, p.JOBS))
+    for t, m in p.JOBS:
+        signals.pack(p, t, m)
     meta = {
         "schema": "sv-before-fpga-1",
         "physical": False,
@@ -47,6 +50,13 @@ def fpga(inputs, p):
     require(all(v["success"] for v in data), "missing FPGA trial")
     p.circuits.screen.write(issue.OUT / "fpga.csv", [v["row"] for v in data])
     verify_ice(inputs, p, meta, (issue.OUT / "fpga.csv").read_bytes())
+    report = {}
+    for (t, m), item in zip(p.JOBS, data, strict=True):
+        report[t + "_" + m] = signals.inspect(
+            p, t, m, item, (p.OUT / signals.name(t, m)).read_bytes()
+        )
+    with (issue.OUT / "network.json").open("xb") as f:
+        f.write(encoded(report))
 
 
 def verify_ice(ledger, p, meta, sheet):
@@ -111,10 +121,7 @@ def report(blob, t, m, phase):
     row = engine.read(blob, t, m, phase)
     if phase != "prepare":
         _, files = r.project.reader.unpack(blob)
-        graph = interconnect.graph(files[phase + "/routed.spef"])
-        obj = row[phase]
-        require(graph["nets"] == obj["nets"], "different RC network")
-        obj["connectivity"] = graph
+        row[phase]["connectivity"] = net_check.inspect(files, phase, row[phase])
     return row
 
 
