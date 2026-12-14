@@ -137,3 +137,9 @@ python3 -m asic.product.positions --routed --fetch
 ```
 
 The [full block checks](silicon-checks/mask/manifest.json) cover 6,423 placed instances. The [device comparison](silicon-checks/mask/deep.json) matches the reference with 27,300 MOS devices including multiplicity. Both the flipped connection and transistor-width controls fail. The [standalone IHP deck](silicon-checks/mask/drc.json) reports global Metal2, Metal3, Metal4 and TopMetal1 density violations. The [conditional bound](../../manufacturing/panels/bounds.json) for rectangular Metal2 islands of at least 2 µm with 600 nm mutual spacing and 420 nm wire clearance is 32.877%, below 35%. The more permissive model leaves the question open. No conclusion about the assembled die follows. **Keep this stream on hold.**
+
+### Can the two-tile layout be rebuilt?
+
+A [second implementation run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49391220055) reproduced the first run's OASIS, DEF, LEF, Verilog and post-route timing reports byte for byte. The [comparison](records/launch/mask-comparison.json) lists the 16 files with raw differences among 96 files. In GDS, the only excluded records were 43 dates. The nominal SPEF and three SDF files also matched after removing dates. Both raw archives remain available with their original dates and hashes.
+
+Run `python3 -m asic.product.delivery mask --compare` with the pinned evidence and kit branches available locally. Supply `--fetch` to retrieve them. This reruns the comparison of two builds on the same toolchain. The density findings and fabrication hold apply to both.
