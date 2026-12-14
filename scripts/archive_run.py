@@ -35,6 +35,11 @@ MONITOR_DEVICES_REPORTS = {
     for key in ("calibration", "later")
     for name in ("inventory", "bound", "deep", "drc", "density", "rectangles", "comparisons")
 }
+MONITOR_EXERCISE = ".github/workflows/monitor-exercise.yml"
+MONITOR_EXERCISE_REPORTS = {
+    "audit/" + member + "-" + driver + ".json"
+    for member in ("calibration", "later") for driver in ("binary", "johnson")
+}
 CALIBRATION_FILL = ".github/workflows/calibration-fill.yml"
 CALIBRATION_LVS = ".github/workflows/calibration-devices.yml"
 CALIBRATION_REPORTS = {"audit/" + part + ".json" for part in ("inventory", "deep", "drc", "bound")}
@@ -235,7 +240,7 @@ def publish(run_id):
     if not (run["head_repository"]["full_name"] == run["repository"]["full_name"] == REPO
             and run["head_branch"] == "main" and run["status"] == "completed"
             and run["actor"]["login"] == "nazeeh111" and run["event"] in {"push", "workflow_dispatch"}
-            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, MONITORS, MONITOR_DEVICES, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
+            and run["path"] in BUILD | {AUDIT, TIMING, EXERCISE, PAIRED, FOOTPRINT, PEX, RAW_PEX, WIRES, DSP_LAYER, MIRROR, LINEAGE, ANALYSIS, MONITORS, MONITOR_EXERCISE, MONITOR_DEVICES, CALIBRATION_LVS, CALIBRATION_FILL, ADAPTIVE, REMEDY, TOGGLE, ACCUMULATOR, CELL_AUDIT, CROSSMAP, CONTROLCASE, DEVICES, BLOCK, PROBE} and not run["repository"]["private"]
             and (run["path"] == AUDIT or run["conclusion"] == "success" or incomplete_adaptive)):
         raise ValueError("not a completed trusted build")
     kit = os.environ.get("KIT_ONLY") == "true"
@@ -274,6 +279,7 @@ def publish(run_id):
                 or run["path"] == CALIBRATION_FILL and a["name"] != "audit-calibration-fill-" + run["head_sha"]
                 or run["path"] == CALIBRATION_LVS and a["name"] != "audit-calibration-devices-" + run["head_sha"]
                 or run["path"] == MONITOR_DEVICES and a["name"] != "audit-monitor-devices-" + run["head_sha"]
+                or run["path"] == MONITOR_EXERCISE and a["name"] != "audit-monitor-exercise-" + run["head_sha"]
                 or run["path"] == MONITORS and a["name"] != "audit-monitors-" + run["head_sha"]
                 or run["path"] == ANALYSIS and a["name"] != "audit-calibration-" + run["head_sha"]
                 or run["path"] == MIRROR and a["name"] not in {
@@ -362,6 +368,8 @@ def publish(run_id):
         raise ValueError("unexpected first-vehicle device evidence")
     if run["path"] == MONITOR_DEVICES and set(meta["files"]) != MONITOR_DEVICES_REPORTS:
         raise ValueError("incomplete monitor-devices comparison")
+    if run["path"] == MONITOR_EXERCISE and set(meta["files"]) != MONITOR_EXERCISE_REPORTS:
+        raise ValueError("incomplete monitor-exercise comparison")
     if run["path"] == MONITORS and set(meta["files"]) != MONITOR_FILES:
         raise ValueError("incomplete paired monitor comparison")
     if run["path"] == ANALYSIS and set(meta["files"]) != ANALYSIS_FILES:

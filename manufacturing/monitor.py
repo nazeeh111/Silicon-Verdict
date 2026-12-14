@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from bench.lineage import monitor, physical, screen
+from bench.lineage import endpoints, monitor, physical, screen
 from characterization.library import verify
 from . import contest
 from .records import HERE, digest, formatted, require
@@ -16,6 +16,9 @@ STORE = monitor.BASE / "monitor"
 WORK = ROOT / "build/monitor-study"
 BUILD = ".github/workflows/monitor-layout.yml"
 REVISION = "09e16b711b3afb64fd7bde759efb2d681749c889"
+AUDIT = "66b784bcd28ce8756a4232dd2ad3d0550c91528a"
+PIN = "fb9f079f19ed18b0d5107d2affd714506798fca05b5300d8beca7311175995de"
+POLICY = "590939876dead94912216fa482f41a68e9a6a2085123d12f5838bd001aae97d0"
 REGISTRY = {
     "calibration": (
         "49252989955",
@@ -158,9 +161,82 @@ def regenerate(sta, fetch):
     print("Paired intervention", digest(output))
 
 
+def validated(raw=False, fetch=False):
+    """Bind the study and both hardware proofs to the exact independent archive."""
+    proof = (STORE / "manifest.json").read_bytes()
+    require(digest(proof) == PIN, "report manifest changed")
+    receipt = json.loads(proof)
+    require(
+        receipt["path"] == ".github/workflows/monitor-check.yml"
+        and receipt["head_sha"] == "77b3dab2290837e0c59060555ea366f6bb1c3d9c"
+        and receipt["html_url"]
+        == "https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49260728208"
+        and receipt["conclusion"] == "success"
+        and len(receipt["files"]) == 59
+        and digest((monitor.BASE / "intervention.md").read_bytes()) == POLICY,
+        "unregistered experiment",
+    )
+    paths = endpoints.load(AUDIT, PIN, fetch) if raw or fetch else None
+
+    def saved(name, local):
+        path = "audit/monitor-study/" + name
+        payload = (STORE / local).read_bytes()
+        require(
+            digest(payload) == receipt["files"][path]
+            and (paths is None or paths[path] == payload),
+            "unverified " + name,
+        )
+        return json.loads(payload)
+
+    reports = {}
+    for name, (run, vehicle) in REGISTRY.items():
+        logic = saved(name + "/verification.json", name + "/verification.json")
+        record = saved(
+            name + "/reports/implementation.json", name + "/implementation.json"
+        )
+        v = source(name)
+        ref = json.loads((STORE / name / "run.json").read_bytes())
+        require(
+            logic["rtl_sha256"] == v["checks"]["src/project.v"]
+            and logic["formal"]
+            == "PASS 10 symbolic steps, 8 enabled clocks after reset, final read"
+            and logic["rtl"] == "PASS trials=65556 checks=3607117"
+            and logic["generic_gates"] == "PASS trials=276 checks=16717"
+            and logic["negative"] == "edge-count mutation rejected"
+            and record["transition"]["liberty"]
+            == record["timing"]["tt"]["library_sha256"]
+            and record["tasks"] == [item["task"] for item in v["chosen"]]
+            and record["roster_sha256"] == v["roster_sha256"]
+            and record["vehicle_sha256"] == vehicle
+            and ref["run"] == run
+            and ref["revision"] == REVISION,
+            "different test, gate output or layout",
+        )
+        if paths is not None:
+            info, files = inspect(name, fetch)
+            require(
+                all(record[k] == v for k, v in info.items()), "wrong implementation"
+            )
+            endpoints.recount(
+                record, files, paths, "audit/experiments/monitor_" + name + "/"
+            )
+        reports[name] = record
+    saved("study.json", "study.json")
+    require(
+        formatted(study(reports)) == (STORE / "study.json").read_bytes(),
+        "paired screen changed",
+    )
+    return reports
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--fetch", action="store_true")
+    cli.add_argument(
+        "--raw",
+        action="store_true",
+        help="recount both original and intervention endpoint reports",
+    )
     cli.add_argument("--sta", type=Path)
     cli.add_argument("--inspect", choices=REGISTRY)
     args = cli.parse_args()
@@ -169,8 +245,12 @@ def main():
     elif args.inspect:
         print(formatted(inspect(args.inspect, args.fetch)[0]).decode())
     else:
-        for name in REGISTRY:
-            print(name, source(name)["checks"]["src/project.v"])
+        if args.raw or args.fetch:
+            physical.audit(raw=True, fetch=args.fetch)
+        validated(args.raw, args.fetch)
+        print(
+            "Two verified practice designs. No use as measurements or for submission."
+        )
 
 
 if __name__ == "__main__":
