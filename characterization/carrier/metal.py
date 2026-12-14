@@ -10,7 +10,7 @@ LAYERS = (8, 19, 10, 29, 30, 49, 50)
 METAL = LAYERS[::2]
 
 
-def extract(db, ly, cell):
+def extract(db, ly, cell, observe=None):
     top = cell.name == "TT0004"
     print("Begin", cell.name, flush=True)
     extract = db.LayoutToNetlist(cell.name, ly.dbu)
@@ -45,9 +45,7 @@ def extract(db, ly, cell):
                     if target.name.startswith("tt_um_") and text != "clk":
                         continue
                     if target.name in ("tt_ctrl", "tt_mux") and not (
-                        text.startswith("spine_")
-                        or text.startswith("pad_ui_in[")
-                        or text.startswith("um_iw[")
+                        text.startswith(("spine_", "pad_ui_in[", "um_iw["))
                     ):
                         continue
                     if target.name == "sg13cmos5l_IOPadIn" and text != "p2c":
@@ -131,6 +129,8 @@ def extract(db, ly, cell):
             g = extract.shapes_of_net(nets[net], r)
             if not g.is_empty():
                 metrics[str(n)] = [g.area(), g.perimeter(), g.size()]
+                if observe is not None:
+                    observe(len(details), pts, n, g)
         details.append({"probes": pts, "layers": metrics})
     return {"instances": instances, "connections": details, "unresolved": missing}
 
