@@ -1,5 +1,7 @@
 # iCEBreaker bench
 
+The [VC709 rehearsal](vc709/) runs both snapshot designs through Virtex-7 logic mapping and checks the same serial protocol. Vendor timing verification and a physical board test remain open.
+
 Send two operand pairs over the board's USB serial port, run the [chip RTL](../src/project.v) at 12 MHz, then read the raw captured bytes. This exercises the launch, capture, address selection and serial transport. The LED responds to accepted commands. The host checks arithmetic independently.
 
 The [build record](evidence/summary.json), [packed image](evidence/silicon-verdict.bin), [timing paths](evidence/route.json), [IceTime report](evidence/icetime.rpt) and [UART transcript](evidence/frames.jsonl) cover FPGA implementation and digital simulation. No board run or fabricated ASIC measurement is represented by those files.

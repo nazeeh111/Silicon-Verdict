@@ -72,6 +72,7 @@ AUDITS = (
     ("board-image", "fpga/build.py --verify"),
     ("probe-image", "fpga/probe.py --verify"),
     ("probe-hosts", "fpga/probe_audit.py"),
+    ("virtex-7", "fpga/vc709/port.py"),
     ("uart", "fpga/workload.py"),
     ("extended", "fpga/workload.py --extended"),
     ("diagnostic", "fpga/workload.py --diagnostic"),
@@ -100,6 +101,7 @@ SUITES = (
     ("uart-tests", "fpga/test_workload.py -v"),
     ("pilot-serial", "fpga/test_demo.py -v"),
     ("probe-serial", "fpga/test_probe_audit.py -v"),
+    ("virtex-7-controls", "fpga/vc709/test_board.py -v"),
 )
 
 
