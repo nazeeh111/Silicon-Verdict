@@ -1,0 +1,51 @@
+name: Compare the locked monitor intervention on both practice layouts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install pinned tools, cell models and timing dependencies
+        run: |
+          bash scripts/ci-toolchain.sh
+          python3 characterization/library.py --fetch
+          sudo apt-get update -q
+          sudo apt-get install -y autoconf automake libtool flex libfl-dev bison swig tcl-dev libeigen3-dev libfmt-dev ninja-build libgtest-dev
+      - name: Restore pinned timing checker
+        id: sta
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: build/timing-tools/bin
+          key: sta-ubuntu-2404-${{ hashFiles('characterization/build_sta.sh') }}
+      - name: Build OpenSTA and CUDD from fixed revisions
+        if: steps.sta.outputs.cache-hit != 'true'
+        run: bash characterization/build_sta.sh
+      - name: Check the guard counter, prove both routed designs and test all three corners
+        run: |
+          sh asic/check_counter.sh
+          python3 -u -m manufacturing.monitor --fetch --sta build/timing-tools/bin/sta
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: audit-monitors-${{ github.sha }}
+          path: |
+            build/monitor-study/*/reports/implementation.json
+            build/monitor-study/*/verification.json
+            build/monitor-study/study.json
+            build/experiments/monitor_*/*/*.rpt
+            build/experiments/monitor_*/*/reg_*.json
+            build/experiments/monitor_*/*/held_*.json
+          if-no-files-found: warn
+          retention-days: 7
