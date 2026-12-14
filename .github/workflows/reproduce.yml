@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, matched-board, product-board, fpga-scope, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, process-fit, process-test, physical-study, interface, interface-live, interface-pulses, accumulator-board, snapshot-board, matched-board, product-board, fpga-scope, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -34,7 +34,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -329,6 +329,16 @@ jobs:
           python3 characterization/library.py --fetch
           python3 -m unittest bench.lineage.aperture.test_readout -v
           python3 -u -m bench.lineage.aperture.simulate "$CORNER" "$READOUT" --fetch
+          git diff --exit-code
+      - name: Verify the repaired pulse inventory and run both fixed probes
+        if: inputs.stage == 'transient-prime'
+        env:
+          CORNER: ${{ inputs.corner }}
+          READOUT: ${{ inputs.readout }}
+        run: |
+          python3 characterization/library.py --fetch
+          python3 -m unittest bench.lineage.aperture.test_prime -v
+          python3 -u -m bench.lineage.aperture.prime --run "$CORNER" "$READOUT" --fetch
           git diff --exit-code
       - name: Test the full sequential dependency cone of four DSP bits at nominal conditions
         if: inputs.stage == 'transient-trial'

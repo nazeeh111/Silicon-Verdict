@@ -1,0 +1,15 @@
+# Retiring an impossible clock test and rerunning the two pulses
+
+## What failed
+
+The [original protocol](plan.md) requires two rising and two falling clock crossings after the final command. Its stimulus changes to 0xd0 at 65 ns. The last preparation rise is at 63 ns with a 2.5 ns high. Thus at the published start of the check the clock is still high. Even an ideal macro input will have a fall at 65.5 ns before the two probe pulses. This contradicts the original acceptance criterion in every one of the 30 frozen stimulus files. The old synthetic fixture omitted the preparation pulse. The two reducers share this start-time error. A verifier that checks only command levels at rising edges misses it.
+
+We found this in the input code after seeing a successful job status and archive byte count. No waveform or readout from the comparison has been opened. Keep the original protocol, source hashes and jobs, including missing or failed cells. The wide, center and fine jobs at all three corners were already requested. Keep those 18 electrical trials for diagnosis. No original cell can satisfy the clock requirement. Omit the 12 unstarted auxiliary trials from this invalid run and assign no aggregate score. The job status alone never certifies a usable waveform.
+
+## New input and negative controls
+
+Freeze the same two probes, four wires per probe, full state checks, prediction vectors, integration settings, initialization and tolerances. Change **only the falling edge of the last preparation pulse** to 64 ns at the external clock, for a 1 ns high. The full 10 ns cycle, 50 ps ramps and 65 ns command remain unchanged. In the routed SDF, maximum falling insertion over the 400 flops is 254, 356 and 534 ps at fast, typical and slow conditions. A nominal pulse high of 1 ns is also above the worst half-period floors of 109, 169 and 269 ps. These numbers motivate the preparation change. They do not guarantee the transistor crossings.
+
+Compare each renewed input to its original digest by restoring the two changed voltage breakpoints. Verify all nine rises and falls, the exact levels at each edge, the low clock bracketing 65 ns, the two following pulse pairs and the full last 5 ns after capture. Explicitly demonstrate the original high fails and reject a stray pulse. Inspect the actual internal clock edges and both digital readouts, with the [initialization rule and stricter waveform diagnostic](continuity.md). Keep all three corners, both probes and all five conditions. The numerical comparison uses both copies, all six cells and all 24 bits. A split cannot count as the intended two-copy separation. A model predicting a split can score a matching pattern. An unqualified cell never earns credit. Abstain from any aggregate if a scheduled record is missing. Do not condition on favorable solver behavior.
+
+This comparison is a declared rerun after an input defect. It is separate from the original attempt. It is a test of the frozen predictions on a reduced circuit, with no physical or fabrication credit.

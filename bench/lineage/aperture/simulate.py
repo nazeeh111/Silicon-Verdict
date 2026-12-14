@@ -230,11 +230,14 @@ def review(data, meta):
     }
 
 
-def job(sources, doc, arm, corner, which, tool):
+def job(sources, doc, arm, corner, which, tool, transform=None):
     tag = "readout-" + arm + "-" + corner + "-" + which
     case = doc["trials"][arm]
     net = circuit.create(sources, case)
     deck, meta = setup(net, case, arm, corner, which)
+    if transform is not None:
+        tag = "renewed-" + tag
+        deck, meta = transform(deck, meta, net, case, arm, corner, which)
     print(
         "Starting",
         tag,
@@ -280,7 +283,7 @@ def job(sources, doc, arm, corner, which, tool):
     return out
 
 
-def run(corner, which, fetch):
+def run(corner, which, fetch, *, transform=None):
     verify()
     tool = sim.tools()
     doc = predict.freeze()
@@ -288,7 +291,7 @@ def run(corner, which, fetch):
     OUTPUT.mkdir(parents=True, exist_ok=False)
     with ThreadPoolExecutor(max_workers=2) as pool:
         tasks = [
-            pool.submit(job, sources, doc, arm, corner, which, tool)
+            pool.submit(job, sources, doc, arm, corner, which, tool, transform)
             for arm in predict.PERIODS
         ]
         for t in tasks:

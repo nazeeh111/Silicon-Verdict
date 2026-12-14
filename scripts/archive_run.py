@@ -170,9 +170,9 @@ def select(name, path):
 
 
 def archive_limit(name):
-    # A 30 ns preamble across 110 voltages per sample can put one complete
-    # multi-run panel over 64 MiB. Per-file and expanded bounds stay fixed.
-    panel = re.fullmatch(r"audit-transient-(?:capture|cascade)-[0-9a-f]{40}", name)
+    # High-resolution panels record up to 249 voltages at 4 ps steps.
+    # Per-file and expanded bounds stay fixed, including for the pulse rerun.
+    panel = re.fullmatch(r"audit-transient-(?:capture|cascade|aperture|prime)-[0-9a-f]{40}", name)
     return 2 * LIMIT if panel else LIMIT
 
 
