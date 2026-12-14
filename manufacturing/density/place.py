@@ -251,6 +251,11 @@ def readback(db, layout, path, levels, report):
 
 
 def source(key, fetch):
+    if key in ("monitor_calibration", "monitor_later"):
+        from manufacturing.monitor import inspect
+
+        report, files = inspect(key.removeprefix("monitor_"), fetch)
+        return files, report["run"], None
     if key == "practice_calibration":
         from manufacturing.calibration import inspect
 
@@ -344,6 +349,14 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
         )
         if key == "accumulator_two":
             reference = ROOT / "asic/recurrence/silicon-checks/two"
+        if key in ("monitor_calibration", "monitor_later"):
+            from manufacturing.monitor_devices import WORK
+
+            reference = WORK / key / "devices"
+            require(
+                json.loads((reference / "bound.json").read_bytes()) == expected,
+                "missing reference for filled diagnostic",
+            )
         if key == "practice_calibration":
             from manufacturing.calibration_devices import SOURCE, validate
 

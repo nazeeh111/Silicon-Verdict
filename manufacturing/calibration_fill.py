@@ -39,17 +39,22 @@ def recover(raw, new, proof):
 def build(fetch, pdk):
     validate()
     source, inputs, _ = inspect(fetch)
+    return reproduce(source, inputs, OUT, LABEL, POLICY, SOURCE, pdk)
+
+
+def reproduce(source, inputs, output, label, policy, reference, pdk):
+    """The same construction, rule deck and transistor tests on one identified copy."""
     raw = inputs[GDS]
-    OUT.mkdir(parents=True, exist_ok=False)
-    prior = json.loads((SOURCE / "bound.json").read_bytes())
-    info, rect = compute.project(LABEL, raw, OUT)
+    output.mkdir(parents=True, exist_ok=False)
+    prior = json.loads((reference / "bound.json").read_bytes())
+    info, rect = compute.project(label, raw, output)
     require(
         all(prior[k] == v for k, v in info.items()) and digest(raw) == prior["gds"],
         "different geometry",
     )
     if pdk:
         layers = pdk / "ihp-sg13cmos5l/libs.tech/klayout"
-        params = OUT / "params"
+        params = output / "params"
         params.mkdir()
         for name in conservative.PINS:
             sub = (
@@ -59,20 +64,20 @@ def build(fetch, pdk):
             )
             shutil.copyfile(layers / sub / name, params / name)
         conservative.sources(params)
-    exe = compute.compile_grid(OUT, strict=True)
+    exe = compute.compile_grid(output, strict=True)
     conservative.trials(exe)
     limit = compute.apply(exe, info["width_nm"], info["height_nm"], rect)
     print("Strict upper bound", limit, flush=True)
-    prog = OUT / "place"
+    prog = output / "place"
     place.compile_placer(prog)
-    diag = place.attempt(LABEL, pdk, False, prog, prior, pdk is not None)
-    layout = (OUT / LABEL / "layout.gds").read_bytes()
+    diag = place.attempt(label, pdk, False, prog, prior, pdk is not None)
+    layout = (output / label / "layout.gds").read_bytes()
     boxes = recover(raw, layout, diag["insert"])
     report = dict(
         schema="sv-calibration-geometry-1",
         physical=False,
         submitted=False,
-        policy=digest(POLICY.read_bytes()),
+        policy=digest(policy.read_bytes()),
         original_run=source["run"],
         strict_bound=limit,
         parameters=conservative.TEST,
@@ -80,25 +85,30 @@ def build(fetch, pdk):
         diagnostic=diag,
         decision="HOLD",
     )
-    dest = OUT / "reports"
+    dest = output / "reports"
     dest.mkdir()
     (dest / "rectangles.json").write_bytes(formatted(boxes))
     (dest / "density.json").write_bytes(formatted(report))
     if pdk:
-        shutil.copyfile(OUT / LABEL / "comparisons.json", dest / "comparisons.json")
-        verify(dest, raw)
+        shutil.copyfile(output / label / "comparisons.json", dest / "comparisons.json")
+        verify_result(dest, raw, reference, label, policy)
     print("Diagnostic only", digest(layout), flush=True)
+    return dest
 
 
 def verify(folder, raw=None):
     validate()
+    verify_result(folder, raw, SOURCE, LABEL, POLICY)
+
+
+def verify_result(folder, raw, reference, label, policy):
     doc = json.loads((folder / "density.json").read_bytes())
     boxes = json.loads((folder / "rectangles.json").read_bytes())
-    geometry = json.loads((SOURCE / "bound.json").read_bytes())
+    geometry = json.loads((reference / "bound.json").read_bytes())
     comparison = json.loads((folder / "comparisons.json").read_bytes())
-    stock = json.loads((SOURCE / "deep.json").read_bytes())
-    inventory = json.loads((SOURCE / "inventory.json").read_bytes())
-    stock_drc = json.loads((SOURCE / "drc.json").read_bytes())
+    stock = json.loads((reference / "deep.json").read_bytes())
+    inventory = json.loads((reference / "inventory.json").read_bytes())
+    stock_drc = json.loads((reference / "drc.json").read_bytes())
     info = doc["diagnostic"]
     require(
         doc["schema"] == "sv-calibration-geometry-1"
@@ -111,8 +121,8 @@ def verify(folder, raw=None):
         is False
         and doc["decision"] == "HOLD"
         and info["diagnostic_only"] is True
-        and doc["policy"] == digest(POLICY.read_bytes())
-        and info["design"] == LABEL
+        and doc["policy"] == digest(policy.read_bytes())
+        and info["design"] == label
         and doc["original_run"] == stock_drc["run"]
         and doc["parameters"] == conservative.TEST
         and doc["files"] == conservative.PINS

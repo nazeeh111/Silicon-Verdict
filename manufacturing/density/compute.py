@@ -20,6 +20,10 @@ TARGET = ROOT / "asic/accumulator/silicon-checks/area.json"
 
 
 def scope(key):
+    if key in ("monitor_calibration", "monitor_later"):
+        from manufacturing.monitor import inspect
+
+        return inspect(key.removeprefix("monitor_"))[0]["gds_sha256"]
     if key == "practice_calibration":
         from manufacturing.calibration import PUBLIC
 

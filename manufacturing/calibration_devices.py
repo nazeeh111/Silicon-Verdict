@@ -17,17 +17,17 @@ SOURCE = REPORTS / "devices"
 FILES = ("inventory", "deep", "drc", "bound")
 
 
-def measure(payload):
-    WORK.mkdir(exist_ok=True, parents=True)
-    with TemporaryDirectory(dir=WORK, ignore_cleanup_errors=True) as tmp:
+def measure(payload, *, label=LABEL, work=WORK):
+    work.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=work, ignore_cleanup_errors=True) as tmp:
         folder = Path(tmp)
-        shape, rect = compute.project(LABEL, payload, folder)
+        shape, rect = compute.project(label, payload, folder)
         exe = compute.compile_grid(folder)
         result = compute.apply(exe, shape["width_nm"], shape["height_nm"], rect)
     require(result["drawn_nm2"] == shape["metals_nm2"]["M2"], "metal count changed")
     return dict(
         gds=digest(payload),
-        design=LABEL,
+        design=label,
         reader=run.TOOL,
         plan=digest((compute.HERE / "plan.md").read_bytes()),
         physical=False,
@@ -37,11 +37,11 @@ def measure(payload):
     )
 
 
-def check(source, inv, report, rules, bound):
+def check(source, inv, report, rules, bound, *, label=LABEL):
     result = audit.validate_comparison(source, inv, report)
     require(
         rules["run"] == source["run"]
-        and rules["design"] == bound["design"] == LABEL
+        and rules["design"] == bound["design"] == label
         and source["gds_sha256"] == rules["gds"] == bound["gds"]
         and rules["authorized"]
         is rules["physical"]
@@ -121,6 +121,11 @@ def validate(*, raw=False, fetch=False):
 
 def build(fetch=False, pdk=None):
     source, files, _ = inspect(fetch)
+    return build_single(LABEL, source, files, WORK, SOURCE, pdk, fetch)
+
+
+def build_single(label, source, files, work, reference, pdk, fetch):
+    """Apply the original full-device tests to a separately bound stream."""
     if pdk:
         deck, spice = run.setup(pdk)
         subprocess.run(["git", "-C", pdk, "diff", "--exit-code", "HEAD"], check=True)
@@ -131,7 +136,7 @@ def build(fetch=False, pdk=None):
     cdl = spice.parents[1] / "cdl/sg13cmos5l_stdcell.cdl"
     cells = schematic.schematic_library(spice.read_bytes(), cdl.read_bytes())
     count = compare_logic(files[PNL], files[GATES], cells)
-    directory = schematic.BASE / LABEL
+    directory = schematic.BASE / label
     inv = schematic.stage(
         files[PNL], files[GDS], spice.read_bytes(), cdl.read_bytes(), directory
     )
@@ -140,27 +145,28 @@ def build(fetch=False, pdk=None):
         "netlist coverage",
     )
     print(count, "placements", inv["devices_with_multiplicity"], flush=True)
-    results = {"inventory": inv, "bound": measure(files[GDS])}
+    results = {"inventory": inv, "bound": measure(files[GDS], label=label, work=work)}
     print("Rectangular M2 fill limit", results["bound"]["decision"], flush=True)
     if pdk:
-        run.one(LABEL, inv, deck, "deep")
+        run.one(label, inv, deck, "deep")
         results["deep"] = json.loads((directory / "deep.json").read_bytes())
-        top = drc.OUT / LABEL
+        top = drc.OUT / label
         top.mkdir(parents=True, exist_ok=False)
-        rules = drc.run_deck(LABEL, pdk, top, source["run"], files[GDS])
+        rules = drc.run_deck(label, pdk, top, source["run"], files[GDS])
         results["drc"] = rules
         print("Reported violations", rules["violations"])
-        check(source, inv, results["deep"], rules, results["bound"])
-    destination = WORK / "devices"
+        check(source, inv, results["deep"], rules, results["bound"], label=label)
+    destination = work / "devices"
     destination.mkdir(parents=True, exist_ok=True)
     for name, doc in results.items():
         path = name + ".json"
         payload = formatted(doc)
-        expected = SOURCE / path
+        expected = reference / path
         if expected.is_file():
             require(payload == expected.read_bytes(), "different " + path)
         (destination / path).write_bytes(payload)
         print(path, digest(payload))
+    return destination
 
 
 if __name__ == "__main__":

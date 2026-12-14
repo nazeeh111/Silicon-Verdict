@@ -1,0 +1,59 @@
+name: Check transistors and density on both monitor layouts and their diagnostic copies
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 145
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: IHP-GmbH/IHP-Open-PDK
+          ref: e73adb4045731ddec21634146d536380057f6a26
+          persist-credentials: false
+          path: build/ihp
+          sparse-checkout: |
+            ihp-sg13cmos5l/libs.tech/klayout/tech/lvs
+            ihp-sg13g2/libs.tech/klayout/tech/lvs
+            ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/spice
+            ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/cdl
+            ihp-sg13cmos5l/libs.tech/klayout/tech/drc
+            ihp-sg13g2/libs.tech/klayout/tech/drc
+            ihp-sg13cmos5l/libs.tech/klayout/python/sg13cmos5l_pycell_lib
+            ihp-sg13g2/libs.tech/klayout/python/sg13g2_pycell_lib
+      - name: Check PDK worktree, vendor digest and package metadata before running a tool
+        run: |
+          git -C build/ihp rev-parse HEAD
+          git -C build/ihp diff --exit-code
+          sha256sum build/ihp/ihp-sg13cmos5l/libs.tech/klayout/tech/drc/{ihp-sg13cmos5l.drc,run_drc.py}
+          cd build
+          curl -fsSL --retry 2 --max-time 180 https://www.klayout.org/downloads/Ubuntu-24/klayout_0.30.14-1_amd64.deb -o klayout.deb
+          echo "d9010fdb4000ed32766710160d0886be  klayout.deb" | md5sum -c
+          sha256sum klayout.deb
+          dpkg-deb -f klayout.deb Package Architecture Version Depends
+          ar t klayout.deb
+          echo "7a9ce3a5001894dc6a4bd61057b7cf8f95e76152e0e754d2c4cf7fa8bcc4ddf0  klayout.deb" | sha256sum -c
+      - name: Install the fixed Ubuntu package and Python database reader
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get install --no-install-recommends -y ./build/klayout.deb python3-venv
+          python3 -m venv build/db-reader
+          build/db-reader/bin/python -m pip install --only-binary=:all: klayout==0.30.14
+          klayout -b -v
+      - name: Test every original and diagnostic GDS under the full block deck
+        run: |
+          build/db-reader/bin/python -u -m manufacturing.monitor_devices --pdk build/ihp --fetch
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: audit-monitor-devices-${{ github.sha }}
+          path: build/monitor-devices/reports/*/*.json
+          if-no-files-found: warn
+          retention-days: 7
