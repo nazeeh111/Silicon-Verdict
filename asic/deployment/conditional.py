@@ -21,7 +21,7 @@ ROOT = panel.RECORDS / "conditional"
 OUT = stage.OUT / "conditional"
 PREFIX = "audit/deployment/conditional/"
 FILES = ("rows.csv", "summary.json", "probes.json")
-PIN = None
+PIN = "83f657e5caec8fed57864c37426026745566bd982d95c5a384fe97827a30b3d1"
 
 
 def requests(book, side):
