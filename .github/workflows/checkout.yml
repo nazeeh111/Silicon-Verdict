@@ -16,9 +16,10 @@ jobs:
           python-version: '3.12'
       - name: Prepare Icarus from the pinned toolchain
         run: bash scripts/ci-toolchain.sh
-      - name: Verify the checkout and run every control offline
+      - name: Verify the checkout and run data-only and Icarus controls
+        run: python3 scripts/replay.py --tests
+      - name: Account for every test in the single receipt
         run: |
-          python3 scripts/replay.py --tests
           cat build/replays/*/replay.json
           python3 - <<'PY'
           import json
@@ -27,9 +28,14 @@ jobs:
           result = json.loads(receipt.read_text())
           assert result["tests_skipped"] == 0 and result["tests_run"] > 0
           assert not result["device_tested"] and not result["approves_fabrication"]
+          print(f"::notice::Replayed {len(result['results'])} checks with {result['tests_run']} tests")
           PY
+      - name: Compare the deterministic grid fixture
+        run: |
           python3 -m bench.grid_demo --out build/grid-fixture
           cmp build/grid-fixture/fixture-archive.json characterization/toggle/fixture-digests.json
+      - name: Regenerate the scout fixture and replay its commands and scores
+        run: |
           python3 -m bench.scout.demo --out build/scout
           d=build/scout/mixed
           h=$(python3 -m bench.scout bind "$d/settings.json" "$d/fixture.txt" "$d/rebuilt.json" --fixture)
@@ -38,5 +44,14 @@ jobs:
           python3 -m bench.scout score "$d/rebuilt.json" "$d/fixture.txt" "$d/pilot.jsonl" --published "$h" > "$d/score.ops"
           python3 -m bench.scout replay "$d/rebuilt.json" "$d/fixture.txt" "$d/pilot.jsonl" "$d/score.jsonl" --published "$h" > "$d/again.json"
           cmp "$d/result.json" "$d/again.json"
+      - name: Require unchanged tracked files and a clean source checkout
+        run: |
+          python3 - <<'PY'
+          import re
+          import subprocess
+          for path in subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"], text=True).splitlines()[:6]:
+              if re.fullmatch(r"[ ?ADRMCU]{2} [a-zA-Z0-9_./-]+", path):
+                  print("::error title=Checkout changed::" + path)
+          PY
           git diff --exit-code
           test -z "$(git status --porcelain)"
