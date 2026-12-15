@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/lab/trials.js"
 BASE = "benchmark/budget/records/"
 NEXT = "benchmark/gain/records/"
+SPLIT = "benchmark/split/records/"
 SOURCES = {}
 
 
@@ -67,8 +68,37 @@ def circuit_costs(name):
 
 
 def cases(name):
-    gain = name == "gain"
-    if gain:
+    extension = name == "extension"
+    gain = name in ("gain", "extension")
+    if extension:
+        path = SPLIT + "costs.csv"
+        report = obj(SPLIT + "result.json")
+        plans = {"tasks": {}}
+        expected = obj(SPLIT + "programs.json")
+        check(
+            SOURCES[SPLIT + "programs.json"] == report["sources"], "program identities"
+        )
+        for side in ("north", "south"):
+            f = SPLIT + side + "/partners.json"
+            picks = obj(f)
+            check(
+                picks["approved"] is picks["physical"] is False
+                and report["decisions"][side] == SOURCES[f]
+                and picks["ledger"] == report["sources"]
+                and set(picks["cases"]) == set(expected["cohorts"][side])
+                and not (plans["tasks"].keys() & picks["cases"].keys()),
+                "different prospective choices",
+            )
+            plans["tasks"].update(picks["cases"])
+        summary = report["scores"]
+        series = summary["records"]
+        count = 88
+        check(
+            summary["primary"] == "split_minus_learned"
+            and len(plans["tasks"]) == count,
+            "extension scope",
+        )
+    elif gain:
         path = NEXT + "costs.csv"
         report = obj(NEXT + "result.json")
         plans = obj(NEXT + "decisions.json")
@@ -102,7 +132,7 @@ def cases(name):
         unique.add(task)
         options = frame[task]
         check(len(options) == 9, "missing candidate")
-        best = min(x["period"] for x in options.values() if x["period"])
+        best = min((x["period"] for x in options.values() if x["period"]), default=None)
         complete = all(x["period"] is not None for x in options.values())
         check(
             best == trial["best_available_fs" if gain else "best_fs"]
@@ -112,11 +142,16 @@ def cases(name):
         policies = {}
         exposed = plans["tasks"][task] if gain else trial["partners"]
         for rule, record in exposed.items():
-            a = "signed"
-            b = record["partners"][1] if gain else record["second"]
+            a, b = record["partners"] if gain else ("signed", record["second"])
+            if extension:
+                check(
+                    [a, b] == expected["choices"][task]["pairs"][rule]
+                    and record["mapped_fs"] == [options[v]["ideal"] for v in (a, b)],
+                    "offer changed",
+                )
             x, y = options[a], options[b]
             check(
-                x["rtl"] != y["rtl"] and (not gain or record["partners"][0] == a),
+                x["rtl"] != y["rtl"] and (extension or a == "signed"),
                 "repeat source",
             )
             label = a if x["ideal"] <= y["ideal"] else b
@@ -138,6 +173,8 @@ def cases(name):
             else:
                 check(regret is None, "unseen task wrongly scored")
             policies[rule] = {"partner": b, "selection": label}
+            if extension:
+                policies[rule]["members"] = [a, b]
         result.append(
             {
                 "task": task,
@@ -289,6 +326,75 @@ def commands():
     return output
 
 
+def loads():
+    base = "manufacturing/loading/records/"
+    result = {}
+    for key in ("mixed", "swapped"):
+        p = base + key
+        report = obj(p + "-summary.json")
+        ref = obj(p + "-exact.json")
+        cert = gzip.decompress(contents(p + ".json.gz"))
+        check(
+            report["layout"] == ref["layout"] == key
+            and report["certificate"] == sha256(cert).hexdigest()
+            and report["physical"]
+            is report["approved"]
+            is ref["physical"]
+            is ref["approved"]
+            is False,
+            "circuit inputs",
+        )
+        groups = sorted(report["groups"])
+        nets = {}
+        for row, exact in zip(
+            rows(p + "-signals.csv"), rows(p + "-exact.csv"), strict=True
+        ):
+            net = row["signal"]
+            check(
+                net == exact["signal"]
+                and net not in nets
+                and all(ch in "_[]." or ch.isascii() and ch.isalnum() for ch in net),
+                "net identity",
+            )
+            values = [
+                Fraction(exact[k + "_fraction"]) for k in ("bare", "filler", "change")
+            ]
+            before, after, change = values
+            check(
+                after - before == change
+                and int(row["filler_change_lo"])
+                <= change
+                <= int(row["filler_change_hi"]),
+                "wrong change",
+            )
+            record = {
+                "sets": [g for g in groups if int(row[g])],
+                "original": exact["original"],
+                "delta": float(change),
+                "window": [int(row["filler_change_" + n]) for n in ("lo", "hi")],
+            }
+            for case, value in zip(("bare", "filler"), values[:2], strict=True):
+                x, y = (int(row[case + "_" + col]) for col in ("cut", "grounded"))
+                a, b = (int(row[case + "_" + col]) for col in ("lo", "hi"))
+                check(x <= a <= value <= b <= y, "invalid bracket")
+                record[case] = [x, y, float(value)]
+            nets[net] = record
+        check(len(nets) == report["selected_signals"] == ref["signals"], "net count")
+        for group in groups:
+            signs = Counter(
+                "lower" if r["delta"] < 0 else "higher" if r["delta"] else "equal"
+                for r in nets.values()
+                if group in r["sets"]
+            )
+            check(dict(signs) == ref["groups"][group]["sign"], "incorrect direction")
+        result[key] = {
+            "wires": nets,
+            "groups": groups,
+            "unresolved": report["unresolved"],
+        }
+    return result
+
+
 def stored():
     path = "characterization/words/"
     old = obj(path + "prior.json")
@@ -320,6 +426,9 @@ def payload():
             if a["options"][key] != b["options"][key]:
                 changes.append([a["task"], key])
     check(changes == [["k33x49", "digits"]], "unexpected substitute")
+    extension = (
+        cases("extension") if (ROOT / (SPLIT + "result.json")).is_file() else None
+    )
     transfers = transfer()
     extra = cases("gain") if (ROOT / (NEXT + "result.json")).is_file() else None
     return {
@@ -328,10 +437,12 @@ def payload():
         "costs": repeat,
         "incomplete": changes[0],
         "gain": extra,
+        **({"extension": extension} if extension else {}),
         "transfer": transfers,
         "placement": coordinates(transfers),
         "commands": commands(),
         "stored": stored(),
+        "loading": loads(),
         "inputs": dict(SOURCES),
     }
 

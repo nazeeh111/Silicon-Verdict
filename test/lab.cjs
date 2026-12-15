@@ -25,7 +25,11 @@ for (const key of [
   for (const trial of items) {
     const candidates = Object.values(trial.options);
     const ready = candidates.every((z) => Number.isInteger(z.period));
-    assert.equal(ready, !(key === "initial" && trial.task === "k33x49"));
+    if (key === "extension") {
+      assert.deepEqual(trial.policies.split.members, ["signed", "split"]);
+      assert.equal(trial.policies.adaptive.members[0], "split");
+      assert.equal(ready, trial.best !== null);
+    } else assert.equal(ready, !(key === "initial" && trial.task === "k33x49"));
     for (const policy of choices) {
       const result = api.costChoice(trial, policy);
       const selected = trial.options[result.selected];
@@ -162,6 +166,69 @@ for (const kind of ["random", "stress"])
           queries++;
         }
       }
+const loadCases = {
+  mixed: {
+    target_data: [111, 82, 23, 6, 1, 0, 3],
+    draws_data: [463, 372, 76, 15, 1, 1, 9],
+    target_clocks: [11, 10, 1, 0, 0, 0, 0],
+    draws_clocks: [29, 25, 4, 0, 0, 0, 0],
+  },
+  swapped: {
+    target_data: [107, 85, 16, 6, 0, 0, 5],
+    draws_data: [461, 357, 79, 25, 1, 0, 16],
+    target_clocks: [9, 9, 0, 0, 0, 0, 0],
+    draws_clocks: [23, 22, 1, 0, 0, 0, 0],
+  },
+};
+let selectedWires = 0;
+for (const [layout, groups] of Object.entries(loadCases)) {
+  const seen = new Set();
+  for (const [group, checks] of Object.entries(groups)) {
+    const u = api.loading(data, layout, group, "cut"),
+      v = api.loading(data, layout, group, "grounded");
+    assert.deepEqual(
+      [
+        u.values.length,
+        u.lower,
+        u.higher,
+        u.equal,
+        u.opposite,
+        v.opposite,
+        u.open,
+      ],
+      checks,
+    );
+    assert.equal(u.missing.length, group.startsWith("draws") ? 3 : 0);
+    assert.equal(new Set(u.values.map((x) => x.net)).size, u.values.length);
+    for (const x of u.values) {
+      seen.add(x.net);
+      for (const [lo, hi, y] of [x.bare, x.filler])
+        assert.ok(lo <= y && y <= hi);
+      assert.ok(x.window[0] <= x.delta && x.delta <= x.window[1]);
+      assert.ok(Math.abs(x.filler[2] - x.bare[2] - x.delta) < 0.001);
+    }
+  }
+  selectedWires += seen.size;
+}
+assert.equal(selectedWires, 1041);
+const review = api
+  .loading(data, "mixed", "target_data", "cut")
+  .values.find((x) => x.opposite);
+assert.equal(review.net, "bank0.z131");
+assert.equal(review.contrast, 2420000);
+close(review.delta / 1e6, -2.78898387040659);
+const tiny = api
+  .loading(data, "swapped", "target_data", "grounded")
+  .values.find((x) => x.net === "net526");
+assert.equal(tiny.original, "open");
+assert.equal(tiny.tieChange, true);
+assert.ok(tiny.delta < 0);
+console.log(
+  "OK",
+  selectedWires,
+  "distinct wire records, 16 boundary and population checks",
+);
+
 const main = api.ties(data, "random", "all", "midpoint", false);
 assert.deepEqual(
   [main.n, main.changed, main.uniform, main.ties, ...main.wrong],

@@ -22,6 +22,11 @@
       "Trace the decision through two assignments, three timing corners and two pairs of neighboring copies.",
       "asic/orders",
     ],
+    loads: [
+      "Which wires gained capacitance?",
+      "Compare the original wiring to a diagnostic metal-fill copy. Each view uses one routed assignment.",
+      "manufacturing/loading",
+    ],
     word: [
       "Did the whole byte arrive?",
       "Step through a coupled 124-register simulation. The expected output in every target lane is 28.",
@@ -321,7 +326,7 @@
       set === "future"
         ? "The 32 previously unseen tasks were frozen before EDA. Corrected versus Analytic was the primary comparison. Other pairs are descriptive."
         : set === "extension"
-          ? "These are the 88 held-out tasks. Signed with Split versus Signed with Learned is the primary comparison."
+          ? "These 88 filters exclude the earlier 32. Split adds one mapping to Signed. Learned uses the earlier proposal, with a fixed fallback when it matches Signed. Adaptive maps Split first and learns the second choice from the 32 earlier filters. All nine maps is the most expensive reference."
           : set === "initial"
             ? "The original run timed out for Digits on the right orientation of 33A + 49B. No full-cohort claim is available."
             : "The supplementary run changes only the missing Digits route for 33A + 49B. The original timeout remains in the other view.";
@@ -791,6 +796,186 @@
       )
     );
   }
+  const capName = { cut: "Cut", grounded: "Grounded", floating: "Floating" };
+  const capGroups = {
+    target_data: "Target data",
+    draws_data: "Reference data",
+    target_clocks: "Target clocks",
+    draws_clocks: "Reference clocks",
+  };
+  const changeAtto = (y) => {
+    const v = y / 1e6;
+    if (!v) return "0";
+    return Math.abs(v) < 0.001
+      ? (v < 0 ? "−" : "+") + Math.abs(v).toExponential(2).replace("e-", "e−")
+      : delta(v, 3);
+  };
+  function charges() {
+    const layout = control("layout", "Assignment", assignments, "mixed"),
+      pop = control("population", "Paths", capGroups, "target_data"),
+      other = control(
+        "boundary",
+        "Compare floating to",
+        { cut: "Cut", grounded: "Grounded" },
+        "cut",
+      ),
+      s = calc.loading(data, layout, pop, other),
+      n = s.values.length;
+    const preferred =
+      s.values.find((r) => r.opposite) ??
+      s.values.find((r) => r.tieChange) ??
+      s.values.reduce((a, b) =>
+        Math.abs(a.delta) > Math.abs(b.delta) ? a : b,
+      );
+    const wire = control(
+      "wire",
+      "Selected wire",
+      opts(s.values.map((x) => x.net)),
+      preferred.net,
+      true,
+    );
+    const hit = s.values.find((x) => x.net === wire);
+    const change = [0, 1]
+      .map((k) => hit.filler[k] - hit.bare[k])
+      .concat(hit.delta);
+    const maximum = Math.max(1, ...change.map(Math.abs));
+    const factsBar = facts(
+      metric(n, "Distinct wires"),
+      metric(s.lower, "Lower with fill"),
+      metric(s.higher, "Higher with fill"),
+      metric(s.equal, "Exactly unchanged"),
+    );
+    const bars = Object.values(capName)
+      .map((label, i) => {
+        const x = change[i],
+          span = (48 * Math.abs(x)) / maximum;
+        return `<div class="capbar"><span>${label}</span><div class="zeroCap" aria-hidden="true"><i style="width:${span}%;left:${x < 0 ? 50 - span : 50}%" class="${x < 0 ? "fall" : "rise"}"></i></div><b>${changeAtto(x)}</b></div>`;
+      })
+      .join("");
+    const msg = hit.opposite
+      ? "Opposite signs"
+      : hit.tieChange
+        ? "Only one method ties"
+        : "Same direction";
+    const subject = block(
+      "Fill minus bare · " + wire,
+      `<div class="capLegend"><span>← Lower</span><span>Higher →</span></div>` +
+        bars +
+        caption(
+          "Change in attofarads (aF) for the selected wire. All three bars share a zero and scale. Each wire has its own scale.",
+        ) +
+        grid(
+          ["Model", "Bare, fF", "With fill, fF", "Change, aF"],
+          Object.values(capName).map((name, i) => [
+            name,
+            format(hit.bare[i] / 1e9, 6),
+            format(hit.filler[i] / 1e9, 6),
+            changeAtto(change[i]),
+          ]),
+          "Printed network capacitance at the selected terminal",
+        ) +
+        caption(
+          "The difference uses the unrounded values. One femtofarad (fF) equals 1,000 aF.",
+        ),
+      tag(msg),
+    );
+    const detail =
+      block(
+        "Boundary check",
+        textline("Comparison", capName[other] + " vs floating") +
+          textline("Strict sign changes", s.opposite + " / " + n) +
+          textline("Ties broken or created", s.tieChange + " / " + n) +
+          textline("Originally uncertain", s.open + " / " + n) +
+          textline("Excluded paths", s.missing.length) +
+          caption(
+            "Cut omits edges to capacitor-only nodes. Grounded holds these nodes at zero. Floating solves for zero net charge on each one.",
+          ),
+      ) +
+      note(
+        hit.original === "open"
+          ? "The numerical interval touched zero"
+          : "Exact comparison",
+        (hit.original === "open"
+          ? "The initial calculation could not resolve a sign. "
+          : "") +
+          (hit.delta === 0
+            ? "Exact elimination gives a tie."
+            : "Exact elimination gives a " +
+              (hit.delta < 0 ? "decrease." : "increase.")) +
+          " This is arithmetic on the printed extraction. The physical accuracy is unknown.",
+      );
+    const range = Math.max(
+      1,
+      ...s.values.flatMap((x) => [Math.abs(x.delta), Math.abs(x.contrast)]),
+    );
+    const strips = s.values
+      .map((r, k) => {
+        const y = (val) => 112 - (94 * val) / range;
+        const x = 12 + (776 * (k + 0.5)) / n,
+          t = 776 / n;
+        return `<g data-select="wire" data-value="${r.net}"><title>${r.net} · Floating ${changeAtto(r.delta)} aF · ${capName[other]} ${changeAtto(r.contrast)} aF</title><rect fill="transparent" x="${x - t / 2}" y="0" width="${t}" height="224"/><line x1="${x}" x2="${x}" y1="${y(r.contrast)}" y2="${y(r.delta)}" stroke="#8195ad" stroke-width="1.5"/><circle fill="#a84b12" cx="${x}" cy="${y(r.contrast)}" r="${Math.min(5, Math.max(1.3, t * 0.27))}"/><circle fill="#1757b4" cx="${x}" cy="${y(r.delta)}" r="${Math.min(4, Math.max(1, t * 0.18))}"/></g>`;
+      })
+      .join("");
+    const current = 12 + (776 * (s.values.indexOf(hit) + 0.5)) / n;
+    const plot = block(
+      "Every wire in the selection",
+      `<div class="capkey"><span>Floating</span><span>${capName[other]}</span><b>${wire}</b></div><div class="capfield"><div><span>${changeAtto(range)}</span><span>0 aF</span><span>${changeAtto(-range)}</span></div><svg class="capChart" viewBox="0 0 800 224" preserveAspectRatio="none" role="img" aria-label="${n} wires by increasing floating change. ${s.opposite} opposite signs. Select any wire using the list above."><rect width="800" height="224" rx="4" fill="#f6f8fb"/><path d="M0 112H800" stroke="#a2afc0" stroke-width="1.5"/>${strips}<line x1="${current}" x2="${current}" y1="1" y2="222" stroke="#152638" stroke-width="2" stroke-dasharray="5 4" pointer-events="none"/><circle cx="${current}" cy="${112 - (94 * hit.delta) / range}" r="7" fill="#fff" stroke="#1757b4" stroke-width="3" pointer-events="none"/></svg></div>` +
+        caption(
+          "Wires run from the largest decrease to the largest increase under floating. The dashed line tracks the selected wire. Choose a mark or step through the wire list. Coincident marks overlap.",
+        ) +
+        (s.missing.length
+          ? caption(
+              "Missing reference paths • " +
+                s.missing
+                  .map(([test, lane]) => test + " lane " + lane)
+                  .join(", ") +
+                ".",
+            )
+          : ""),
+      tag(capGroups[pop]),
+    );
+    flat = s.values.map((x) => ({
+      layout,
+      population: pop,
+      wire: x.net,
+      boundary: other,
+      bare_floating_ff: x.bare[2] / 1e9,
+      fill_floating_ff: x.filler[2] / 1e9,
+      floating_change_af: x.delta / 1e6,
+      alternative_change_af: x.contrast / 1e6,
+      opposite: x.opposite,
+      tie_change: x.tieChange,
+      original: x.original,
+      lower_af: x.window[0] / 1e6,
+      upper_af: x.window[1] / 1e6,
+    }));
+    record = {
+      ...hit,
+      layout,
+      population: pop,
+      units: "1e-24 F",
+      boundary: other,
+      order: ["cut", "grounded", "floating"],
+      missing: s.missing,
+    };
+    announcement =
+      wire +
+      " · " +
+      msg +
+      " · Floating " +
+      changeAtto(hit.delta) +
+      " attofarads";
+    return (
+      factsBar +
+      wide(subject, detail) +
+      plot +
+      note(
+        "Scope",
+        "The data and clock wires are shared across multiple tests. Each wire counts once per selection. The comparison holds all other device terminals fixed. It does not predict delay, power or chip performance.",
+      )
+    );
+  }
+
   function bank() {
     const corner = control("corner", "Timing corner", corners, "tt");
     const s = calc.bank(data, corner);
@@ -955,6 +1140,7 @@
       layout: placement,
       ties: controlTies,
       word: bank,
+      loads: charges,
     }[view]();
     q("#filters").innerHTML = filters.join("");
     q("#source").href = q("#papertrail").href = repo + project;
@@ -975,6 +1161,7 @@
     next.set(name, value);
     if (["sample", "family", "estimator", "repeat"].includes(name))
       next.delete("command");
+    if (view === "loads" && name !== "wire") next.delete("wire");
     if (name === "set") {
       next.delete("policy");
       next.delete("reference");

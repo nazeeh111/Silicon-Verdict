@@ -112,7 +112,7 @@ async function main() {
             .getAttribute("value");
           assert.equal(
             rows.length,
-            { cost: 32, layout: 6, ties: 256, word: 9 }[view],
+            { cost: 32, layout: 6, ties: 256, word: 9, loads: 111 }[view],
           );
           assert.ok(rows.every((line) => line.startsWith('"pre_silicon",')));
         }
@@ -186,6 +186,28 @@ async function main() {
     await page.selectOption("#corner", "ff");
     await page.selectOption("#level", "a");
     await check("point", 390);
+    await view("loads");
+    assert.equal(await page.inputValue("#wire"), "bank0.z131");
+    assert.match(await text(), /Opposite signs/);
+    assert.match(await text(), /−2\.789/);
+    await sizes("loads");
+    await page.selectOption("#boundary", "grounded");
+    assert.match(await text(), /0 \/ 111/);
+    await page.selectOption("#layout", "swapped");
+    await page.selectOption("#wire", "net526");
+    assert.match(await text(), /interval touched zero/);
+    await check("zero", 320);
+    await page.selectOption("#population", "draws_data");
+    assert.equal(await page.locator(".capChart g").count(), 461);
+    await check("reference", 390);
+    await page.selectOption("#population", "target_clocks");
+    await page.locator(".capChart g").last().click();
+    assert.equal(
+      await page.inputValue("#wire"),
+      await page.locator(".capChart g").last().getAttribute("data-value"),
+    );
+    await check("wire", 390);
+
     await page.goto(
       url + "#view=ties&family=invalid&sample=stress&command=invalid",
     );
@@ -198,7 +220,7 @@ async function main() {
     console.log(
       "VERIFIED",
       live ? "public" : "local",
-      "20 viewports, four views, eight downloads, navigation and missing data",
+      "25 viewport checks, five views, ten exports, navigation and missing data",
     );
   } catch (error) {
     const detail = [

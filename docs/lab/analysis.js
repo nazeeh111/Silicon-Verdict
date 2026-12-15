@@ -205,6 +205,36 @@
       ],
     };
   }
+  function loading(data, layout, population, boundary) {
+    const study = data.loading[layout];
+    const col = { cut: 0, grounded: 1 }[boundary];
+    if (col === undefined || !study.groups.includes(population))
+      throw Error("Unknown capacitance comparison");
+    const values = Object.entries(study.wires)
+      .filter(([, s]) => s.sets.includes(population))
+      .map(([net, s]) => {
+        const contrast = s.filler[col] - s.bare[col];
+        const opposite = contrast * s.delta < 0;
+        const tieChange = (contrast === 0) !== (s.delta === 0);
+        return { net, ...s, contrast, opposite, tieChange };
+      })
+      .sort(
+        (a, b) =>
+          a.delta - b.delta || (a.net < b.net ? -1 : a.net > b.net ? 1 : 0),
+      );
+    const count = (fn) => values.filter(fn).length;
+    return {
+      values,
+      lower: count((r) => r.delta < 0),
+      equal: count((r) => r.delta === 0),
+      higher: count((r) => r.delta > 0),
+      opposite: count((r) => r.opposite),
+      tieChange: count((r) => r.tieChange),
+      open: count((r) => r.original === "open"),
+      missing: population.startsWith("draws") ? study.unresolved : [],
+    };
+  }
+
   function bank(data, corner) {
     const { anchors, extra, plan } = data.stored;
     const { old_short_ps: short, coupled } = anchors[corner];
@@ -264,5 +294,6 @@
     ties,
     bank,
     groupRead,
+    loading,
   };
 })(typeof window === "undefined" ? module.exports : window);
