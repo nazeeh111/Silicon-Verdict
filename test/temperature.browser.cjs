@@ -41,10 +41,16 @@ const url="https://nazeeh111.github.io/Silicon-Verdict/temperature/";
    await p.locator("#other button").nth(2).click();
    assert.equal(await text("headline"),"Mean change at 35 °C");
    assert.equal(await text("errors"),"451 of 41,200");
-   assert.equal(await p.locator('#method option[value="nearer"]').isDisabled(),true);
+   const nativeOption=p.locator('#method option[value="nearer"]');
+   const disabled=()=>nativeOption.evaluate(node=>node.disabled && node.matches(":disabled") && node.hasAttribute("disabled"));
+   assert.equal(await disabled(),true,"45 degree control must be unavailable on a 35 degree target");
+   await p.locator("#method").press("End");
+   assert.equal(await p.locator("#method").inputValue(),"always_a","keyboard must skip the disabled option");
+   await p.locator("#method").selectOption("scaled");
    await screenshot(320,"changed");
    for(const t of ["5","15","35","45","55"]){
      await p.locator("#degree").selectOption(t);
+     assert.equal(await disabled(),t!=="55","native availability on "+t+" C");
      for(const method of Object.keys(doc.experiments[t]).filter(k=>k!=="local")){
        await p.locator("#method").selectOption(method);
        for(const side of Object.keys(doc.experiments[t][method].boards)){
