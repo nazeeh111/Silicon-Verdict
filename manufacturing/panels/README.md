@@ -53,3 +53,27 @@ python3 -m bench.panels.readback --layout exchange --directory test
 ```
 
 The `--gate` option to `verify.py` checks the package, prints the held status and exits 2 on this revision. A successful offline reconstruction has no authority to clear this gate. The original archive byte identities and dated builds stay independent of the optional diagnostic GDS.
+
+## What did extraction change?
+
+The [registered extraction procedure](extraction.md) produced nine Magic SPICE networks and 2,741,924 listed capacitor records. For each design, we compared the original, the diagnostic fill on datatype 22 and an intentionally unsuitable drawing control using the same added shapes on datatype 0. Each cell below gives the number of listed capacitors and the signed sum of their values in fF. Zero and negative entries stay in the calculation.
+
+| Output | Original | Fill copy | Drawing control |
+|---|---:|---:|---:|
+| [Base](base/response.json) | 245,922 · 23,800.59817 | 244,496 · 23,719.62071 | 341,847 · 31,829.57120 |
+| [Exchange](exchange/response.json) | 252,178 · 24,540.11107 | 250,835 · 24,471.16917 | 344,807 · 32,431.69180 |
+| [Multiplier](mask/response.json) | 303,554 · 28,000.24162 | 300,062 · 27,880.16953 | 458,223 · 36,676.00148 |
+
+Every fill copy changes the multiset of numerical values. Even the least changed pair by listed sum, Exchange, loses 10,720 original entries and gains 9,377 when matching by decimal value with multiplicity. Term identities and value spelling are reported separately. We cannot tell which timing arcs changed from these counts. The signed sum can decrease after adding metal. It is not the capacitance seen by a switching gate. Do not substitute these SPICE entries for the original named SPEF loads or claim a change of speed or energy. Signoff needs a qualified extraction with a matched net map on the actual integrated geometry.
+
+Each receipt points to a preserved public Git commit containing the exact compressed SPICE output, checker and input identities. The second command below retrieves and validates every member and counts every capacitor again. After the first run `--raw` uses the local objects.
+
+```sh
+python3 -m unittest manufacturing.panels.test_extract
+for panel in base exchange mask
+do
+    python3 -m manufacturing.panels.extract "$panel" --fetch
+done
+```
+
+The three original submissions and the three separate fill copies remain on hold. The drawing controls have no manufacturing use.

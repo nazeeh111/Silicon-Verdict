@@ -19,7 +19,11 @@ from .bounds import BASE, GDS, MODES, package
 STAGE = "dsp-extract"
 PREFIX = "audit/pex/dsp/reports/"
 PROTOCOL = "7f42cd11ae6ba6585de8d5da1e98021ccaa90d370cd04e2a4e5fa358b0bc1930"
-PINS = {}
+PINS = {
+    "mask": "1085379e709a445352ea2dc3e9469ec6c73e8b27b9f9b03138c0513d236f0303",
+    "exchange": "ee396474352508169b1ac372fc602c81dbb791684e6ed3fb54531014f4e0a2d9",
+    "base": "1f1ddbc4e840c2b26a39bb555526f332d993c08fe14697e256d9f0bb035f6106",
+}
 SCALE = {"": 15, "m": 12, "u": 9, "n": 6, "p": 3, "f": 0, "a": -3}
 
 
