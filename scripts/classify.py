@@ -48,6 +48,10 @@ SIGNALS = {
     "check-failed": "AssertionError:",
     "pin-order": "unexpected PNL statement",
     "library": "missing subcircuit",
+    "missing-capture-stream": "type object 'Process' has no attribute 'STDOUT'",
+    "prior-replay": "original report",
+    "route-count": "route mismatch",
+    "log-directory": "FileExistsError:",
     "termination": "process completed with exit code",
 }
 MODULES = {
@@ -89,6 +93,9 @@ MODULES = {
     "testbench",
     "derates",
     "timing",
+    "repeat",
+    "engine",
+    "flow",
     "matrix_audit",
     "evaluation",
 }

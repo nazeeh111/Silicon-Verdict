@@ -24,6 +24,7 @@ PIN = None
 class Process:
     """Only the wall-clock deadline on this one OpenROAD call changes."""
 
+    STDOUT = subprocess.STDOUT
     routes = 0
 
     @classmethod
