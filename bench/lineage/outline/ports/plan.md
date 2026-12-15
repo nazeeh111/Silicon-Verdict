@@ -1,0 +1,17 @@
+# Does the post-fill capacitance change reach a signal pin?
+
+After the [three-layout audit](../README.md) we know the capacitor inventory and sums of the four-tile models. The additional 5,974 rectangles change the printed aggregate by about −0.29% as filler and +47.62% as drawing. All printed elements are positive or zero. The two original ordered exports agree per geometry. We have not computed any per-port contrasts. This follow-up concerns the capacitance graphs only. It cannot certify full post-fill timing or the electrical model of metal islands.
+
+## Fixed experiment
+
+Use all three four-tile extractions at their [original pins](../audit.py), without changing any original stream, label or value. Compare bare with datatype-22 filler as the primary contrast. Treat the drawing substitution as an artificial positive control. Inspect the names without assuming how the exporter encodes a port. Use only unambiguous, explicitly named project terminals. Request clk, ena, rst_n and all eight bits of ui_in, uo_out, uio_in, uio_out and uio_oe. Withhold conclusions for absent or ambiguous labels. Use each common active terminal separately as the source of a unit voltage step. Do not select names by observed effect. Account for every original capacitor, including printed zeros, multiplicity, floating flags, endpoint ordering and any self term. Reject negative values.
+
+For each source evaluate these diagnostics.
+
+1. With every other node at zero, measure the sum of incident non-self capacitances. Separate the contribution from the other named pins, supply or reference labels, and all remaining nodes.
+2. Hold the other named terminals and supply references at zero and leave **all** remaining nodes at zero incremental charge. This network omits the devices, their conduction state and the action of drivers. Report the driving-point effective capacitance. Also measure the simultaneous common step of the eight ui_in bits, when all are found.
+3. Bound numerical error with feasible node voltages and an independently checked dual current or a rigorous residual estimate. Coalesce parallel entries exactly before solving. Isolated, zero or ungrounded components require explicit treatment. Do not infer a sign if numerical enclosures overlap. Cross-check small fixtures and a second reduction or independent solver. Account for every missing or unqualified result.
+
+Keep clk as the primary readout even if another pin changes more. Compare the signs before and after allowing internal nodes to float. Give extreme changes and the fraction of ports that change in either direction among qualified labels. Report common control assumptions and preserve both commits. Classify topology changes or unrecognized naming separately from an observed zero. An absent pin is never assigned zero capacitance.
+
+This exercise is a linear sensitivity test with fixed boundary conditions. An effective capacitance is the weighted graph analogue of effective conductance in the charge equations. At the minimum, internal net charge vanishes. See the [energy principle for electrical networks](https://prob.math.leidenuniv.nl/lecturenotes/RandomWalks.pdf) and [floating fill treatment](https://globals.ieice.org/en_transactions/fundamentals/10.1093/ietfec/e88-a.11.3180/_p). Do not apply a scale factor to post-route SPEF, infer a transistor delay, add a timing pass, or merge this output with fabrication data.
