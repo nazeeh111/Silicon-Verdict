@@ -113,6 +113,7 @@ AUDITS = (
     ("terminal-response", "-m bench.lineage.outline.ports.check"),
     ("four-tile-extraction", "-m bench.lineage.outline.audit"),
     ("stored-forecast", "-m bench.lineage.capture.feedback"),
+    ("stored-outcomes", "-m bench.lineage.capture.assess"),
     ("initial-clock-traces", "-m bench.lineage.aperture.records"),
     ("repaired-clock-traces", "-m bench.lineage.aperture.records --prime"),
     ("compiler-sensitivity", "-m benchmark.sensitivity.study --vertices"),
