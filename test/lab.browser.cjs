@@ -16,6 +16,8 @@ async function main() {
     headless: true,
     executablePath: process.env.SV_CHROMIUM,
   });
+  let surface;
+  const errors = [];
   try {
     const context = await browser.newContext({ acceptDownloads: true });
     if (live)
@@ -34,8 +36,8 @@ async function main() {
         assert.equal(data.status(), 200);
         assert.deepEqual(await data.body(), readFileSync("docs/" + file), file);
       }
-    const page = await context.newPage(),
-      errors = [];
+    const page = await context.newPage();
+    surface = page;
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("response", (r) => {
       if (r.status() >= 400) errors.push(r.url() + " " + r.status());
@@ -163,6 +165,24 @@ async function main() {
       live ? "public" : "local",
       "20 viewports, four views, eight downloads, navigation and missing data",
     );
+  } catch (error) {
+    const detail = [
+      error.name,
+      String(error.message).slice(0, 460),
+      ...errors.slice(0, 2),
+    ].join(" ");
+    console.error(
+      "::error title=Timing Lab check::" +
+        detail
+          .replaceAll("%", "%25")
+          .replaceAll("\n", " ")
+          .replaceAll("\r", " "),
+    );
+    if (surface && !live)
+      await surface
+        .screenshot({ path: resolve(shots, "lab-failure.png") })
+        .catch(() => {});
+    throw error;
   } finally {
     await browser.close();
   }
