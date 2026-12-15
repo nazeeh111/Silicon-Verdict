@@ -1,0 +1,137 @@
+/* Pure replay of every supported cohort choice and recorded local comparison. */
+"use strict";
+const assert = require("node:assert/strict");
+global.window = {};
+require("../docs/lab/trials.js");
+require("../docs/lab/analysis.js");
+const api = window.SV_LAB,
+  data = window.SV_TRIALS;
+assert.equal(data.physical, false);
+assert.equal(data.approved, false);
+function close(a, b) {
+  assert.ok(Math.abs(a - b) < 1e-8, [a, b]);
+}
+let plans = 0,
+  rows = 0,
+  queries = 0;
+for (const key of [
+  "initial",
+  "repeat",
+  "future",
+  ...(data.extension ? ["extension"] : []),
+]) {
+  const items = api.costData(data, key);
+  const choices = [...Object.keys(items[0].policies), "signed", "oracle"];
+  for (const trial of items) {
+    const candidates = Object.values(trial.options);
+    const ready = candidates.every((z) => Number.isInteger(z.period));
+    assert.equal(ready, !(key === "initial" && trial.task === "k33x49"));
+    for (const policy of choices) {
+      const result = api.costChoice(trial, policy);
+      const selected = trial.options[result.selected];
+      assert.equal(
+        selected.ideal,
+        Math.min(...result.via.map((k) => trial.options[k].ideal)),
+      );
+      if (ready)
+        close(
+          result.regret,
+          100 *
+            (selected.period / Math.min(...candidates.map((z) => z.period)) -
+              1),
+        );
+      else assert.equal(result.regret, null);
+      rows++;
+    }
+  }
+  for (const one of choices)
+    for (const two of choices) {
+      const a = api.costs(data, key, one, two),
+        b = api.costs(data, key, two, one);
+      assert.deepEqual(
+        [a.counts.lower, a.counts.higher],
+        [b.counts.higher, b.counts.lower],
+      );
+      assert.equal(a.changed, b.changed);
+      assert.equal(a.counts.lower + a.counts.tied + a.counts.higher, a.ready);
+      if (a.ready) close(a.change, -b.change);
+      plans++;
+    }
+}
+const first = api.costs(data, "future", "corrected", "analytic");
+assert.deepEqual(first.counts, { lower: 2, tied: 25, higher: 5 });
+close(first.change, 0.8243189190891558);
+const old = api.costs(data, "repeat", "learned", "conventional");
+close(old.change, -1.0200361139198169);
+assert.equal(old.changed, 17);
+assert.equal(api.costs(data, "initial", "learned", "conventional").ready, 87);
+for (const side of ["product", "filter"])
+  for (const label of [
+    "worst",
+    "target",
+    ...Array.from({ length: 8 }, (_, i) => "draw" + i),
+  ])
+    for (const c of ["ff", "tt", "ss"]) {
+      const answer = api.layout(data, side, label, c);
+      for (const x of answer.views)
+        if (x.status === "complete") {
+          assert.equal(
+            Math.max(x.periods[0], x.periods[1]) -
+              Math.max(x.periods[2], x.periods[3]),
+            x.delta,
+          );
+        } else {
+          assert.equal(x.delta, null);
+        }
+      queries += 2;
+    }
+assert.equal(queries, 120);
+for (const kind of ["random", "stress"])
+  for (const f of ["all", "filter", "product"])
+    for (const m of ["midpoint", "corrected", "interval"])
+      for (const distinct of [true, false]) {
+        const result = api.ties(data, kind, f, m, distinct);
+        for (const row of result.all) {
+          assert.equal(
+            row.uniform === null,
+            !row.diffs.every((v) => v > 0) && !row.diffs.every((v) => v < 0),
+          );
+          if (row.changed) assert.equal(row.forecast.tie, true);
+          if (row.original.index !== row.raw.index)
+            close(
+              row.original.cost + row.raw.cost,
+              api.mean(row.diffs.map(Math.abs)),
+            );
+          queries++;
+        }
+      }
+const main = api.ties(data, "random", "all", "midpoint", false);
+assert.deepEqual(
+  [main.n, main.changed, main.uniform, main.ties, ...main.wrong],
+  [256, 46, 59, 76, 0, 0, 4],
+);
+close(main.average[0] - main.average[1], 15097.237630208333);
+assert.equal(api.ties(data, "random", "all", "midpoint", true).n, 233);
+for (const c of ["ff", "tt", "ss"]) {
+  const study = api.bank(data, c);
+  assert.equal(study.rows.length, 9);
+  assert.deepEqual(
+    [10, 11, 12, 13].map((j) => api.groupRead(study.rows[0], j).value),
+    [30, 4, 0, 30],
+  );
+  for (const j of [10, 11, 12, 13]) {
+    assert.equal(api.groupRead(study.rows.at(-1), j).word, true);
+    assert.equal(api.groupRead(study.rows[0], j).word, false);
+    for (const x of study.rows)
+      if (x.kind === "pending") assert.equal(api.groupRead(x, j).word, null);
+  }
+}
+console.log(
+  "OK",
+  plans,
+  "policy pairs",
+  rows,
+  "selections",
+  queries,
+  "path comparisons",
+);

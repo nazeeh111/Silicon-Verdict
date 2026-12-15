@@ -1,0 +1,215 @@
+/* Pure transforms. Durations are integer femtoseconds unless the field says otherwise. */
+(function (scope) {
+  "use strict";
+  const mean = (array) =>
+    array.length ? array.reduce((a, b) => a + b, 0) / array.length : null;
+  const uniq = (rows) => [...new Set(rows)];
+  const methods = {
+    product: ["prefix", "wallace"],
+    filter: ["learned", "signed"],
+  };
+  function costData(data, set) {
+    if (set === "future") return data.gain;
+    if (set === "extension") return data.extension;
+    if (set === "repeat") return data.costs;
+    if (set !== "initial") throw Error("unknown trial");
+    const [task, method] = data.incomplete;
+    return data.costs.map((t) => {
+      if (t.task !== task) return t;
+      const options = {
+        ...t.options,
+        [method]: { ...t.options[method], period: null, right: null },
+      };
+      return { ...t, options, best: null };
+    });
+  }
+  function costChoice(t, policy) {
+    const proposal = t.policies[policy];
+    const label =
+      proposal?.selection ||
+      (policy === "oracle"
+        ? Object.keys(t.options).reduce((a, b) =>
+            t.options[a].ideal <= t.options[b].ideal ? a : b,
+          )
+        : policy);
+    const row = t.options[label];
+    const values =
+      proposal?.members ||
+      (proposal
+        ? ["signed", proposal.partner]
+        : policy === "oracle"
+          ? Object.keys(t.options)
+          : [label]);
+    const valid = t.best !== null && row.period !== null;
+    return {
+      policy,
+      selected: label,
+      via: values,
+      rtl: row.rtl,
+      ideal: row.ideal,
+      flags: row.flags,
+      period: row.period,
+      regret: valid ? (100 * (row.period - t.best)) / t.best : null,
+    };
+  }
+  function costs(data, set, pick, reference) {
+    const cases = costData(data, set);
+    const all = cases.map((t) => {
+      const a = costChoice(t, pick),
+        b = costChoice(t, reference);
+      const diff =
+        a.regret === null || b.regret === null ? null : a.regret - b.regret;
+      return {
+        task: t.task,
+        a,
+        b,
+        best: t.best,
+        change: diff,
+        different: a.rtl !== b.rtl,
+        options: t.options,
+      };
+    });
+    const ready = all.filter((r) => r.change !== null);
+    const counts = {
+      lower: ready.filter((x) => x.change < 0).length,
+      tied: ready.filter((x) => x.change === 0).length,
+      higher: ready.filter((x) => x.change > 0).length,
+    };
+    return {
+      all,
+      ready: ready.length,
+      counts,
+      changed: all.filter((x) => x.different).length,
+      a: mean(ready.map((x) => x.a.regret)),
+      b: mean(ready.map((x) => x.b.regret)),
+      change: mean(ready.map((x) => x.change)),
+    };
+  }
+  function layout(data, family, key, corner) {
+    const group = data.transfer.filter(
+      (x) => x.family === family && x.case === key,
+    );
+    const views = group.filter((x) => x.corner === corner);
+    if (views.length !== 2 || group.length !== 6) throw Error("coverage");
+    return {
+      group,
+      views,
+      complete: group.filter((x) => x.delta !== null).length,
+      stable: group.every((x) => x.winner && x.winner === group[0].winner),
+    };
+  }
+  function decision(command, policy) {
+    const r = command.rules[policy];
+    const diffs = command.times.map(([a, b]) => b - a);
+    const leads = [Math.min(...diffs), -Math.max(...diffs)];
+    const uniform = leads[0] > 0 ? 0 : leads[1] > 0 ? 1 : null;
+    function choose(index) {
+      return {
+        index,
+        label: methods[command.family][index],
+        opposite: uniform !== null && index !== uniform,
+        passes: Math.min(leads[index], command.headroom) > 50000,
+        cost: mean(command.times.map((t) => t[index] - Math.min(...t))),
+      };
+    }
+    return {
+      ...command,
+      forecast: r,
+      diffs,
+      leads,
+      uniform,
+      changed: r.lead !== r.winner,
+      original: choose(r.winner),
+      raw: choose(r.lead),
+      swapped: choose(r.last),
+    };
+  }
+  function ties(data, kind, family, policy, once) {
+    const seen = new Set();
+    const all = data.commands
+      .filter((x) => {
+        if (x.kind !== kind || (family !== "all" && family !== x.family))
+          return false;
+        if (once && seen.has(x.signature)) return false;
+        seen.add(x.signature);
+        return true;
+      })
+      .map((x) => decision(x, policy));
+    const count = (test) => all.filter(test).length;
+    return {
+      all,
+      n: all.length,
+      uniform: count((x) => x.uniform !== null),
+      ties: count((x) => x.forecast.tie),
+      changed: count((x) => x.changed),
+      qualified: count((x) => x.forecast.score > 50000),
+      wrong: [
+        count((x) => x.original.opposite),
+        count((x) => x.raw.opposite),
+        count((x) => x.swapped.opposite),
+      ],
+      average: [
+        mean(all.map((x) => x.original.cost)),
+        mean(all.map((x) => x.raw.cost)),
+      ],
+    };
+  }
+  function bank(data, corner) {
+    const { anchors, extra, plan } = data.stored;
+    const { old_short_ps: short, coupled } = anchors[corner];
+    const earlier = (key, label, ps, entry) => ({
+      key,
+      label,
+      ps,
+      values: entry.values,
+      pin: entry.pin_period_fs,
+      fine: key === "short" ? coupled.refined.values : null,
+      errors: entry.errors.length,
+      kind: "anchor",
+      flags: [],
+    });
+    const rows = [earlier("short", "Short probe", short, coupled.probe)];
+    for (const [key, ps] of Object.entries(plan[corner])) {
+      const point = extra?.[corner]?.points[key];
+      const one = point?.measurements?.probe;
+      rows.push({
+        key,
+        label: "Level " + key.toUpperCase(),
+        ps,
+        values: one?.reads ?? null,
+        pin: one?.pin.period_fs ?? null,
+        fine: point?.measurements?.refined.reads ?? null,
+        errors: one?.wrong.length ?? null,
+        kind: point ? "registered" : "pending",
+        flags: point?.flags ?? [],
+      });
+    }
+    rows.push(earlier("guard", "Wide guard", 5000, coupled.guard));
+    return { rows, summary: extra?.[corner]?.comparison ?? null };
+  }
+  function groupRead(item, lane) {
+    const a = item.values?.[lane] ?? [null, null],
+      b = item.fine?.[lane] ?? null;
+    if (
+      a[0] === null ||
+      a[0] !== a[1] ||
+      item.flags.length ||
+      (b && b.some((x) => x !== a[0]))
+    )
+      return { value: null, low: null, word: null };
+    return { value: a[0], low: (a[0] & 3) === 0, word: a[0] === 28 };
+  }
+  scope.SV_LAB = {
+    mean,
+    uniq,
+    methods,
+    costData,
+    costs,
+    costChoice,
+    layout,
+    decision,
+    ties,
+    bank,
+    groupRead,
+  };
+})(typeof window === "undefined" ? module.exports : window);

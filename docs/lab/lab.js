@@ -1,0 +1,942 @@
+/* The URL is the complete selection. Only fields drawn from the signed study menus enter the DOM. */
+"use strict";
+(() => {
+  const data = window.SV_TRIALS,
+    calc = window.SV_LAB;
+  const q = (s) => document.querySelector(s),
+    all = (s) => Array.from(document.querySelectorAll(s));
+  const repo = "https://github.com/nazeeh111/Silicon-Verdict/tree/main/";
+  const studies = {
+    cost: [
+      "What did the choice cost?",
+      "Trace a two-map decision from synthesis to two routed bus orientations.",
+      "benchmark/gain",
+    ],
+    layout: [
+      "Does a placement swap change the winner?",
+      "Inspect the same arithmetic on two independently routed layouts. Each method occupies two lanes.",
+      "asic/mixed",
+    ],
+    ties: [
+      "What did the tie conceal?",
+      "Trace the decision through two assignments, three timing corners and two pairs of neighboring copies.",
+      "asic/orders",
+    ],
+    word: [
+      "Did the whole byte arrive?",
+      "Step through a coupled 124-register simulation. The expected output in every target lane is 28.",
+      "characterization/words",
+    ],
+  };
+  const show = {
+    signed: "Signed",
+    split: "Split",
+    corrected: "Corrected",
+    conventional: "Conventional",
+    analytic: "Analytic",
+    prior: "Uncorrected",
+    learned: "Learned",
+    shared: "Shared",
+    direct: "Direct",
+    digits: "Digits",
+    binary: "Binary",
+    joint: "Joint",
+    prefix: "Prefix",
+    wallace: "Wallace",
+    skew: "Skew",
+    oracle: "All nine maps",
+    anchor: "Split first",
+    adaptive: "Adaptive",
+  };
+  const fams = { product: "Multiplier", filter: "Filter" },
+    corners = { tt: "Typical", ff: "Fast", ss: "Slow" };
+  const assignments = { mixed: "Primary", swapped: "Swapped" };
+  const cohorts = {
+    future: "32 unseen tasks",
+    initial: "88 tasks · original",
+    repeat: "88 tasks · recovery",
+    ...(data.extension ? { extension: "88 more · Split test" } : {}),
+  };
+  const format = (v, n = 3) =>
+    v == null
+      ? "—"
+      : v.toLocaleString("en-US", {
+          minimumFractionDigits: n,
+          maximumFractionDigits: n,
+        });
+  const ps = (t) => format(t == null ? null : t / 1000),
+    delta = (v, n = 3) =>
+      v == null ? "—" : (v > 0 ? "+" : "") + format(v, n).replace("-", "−");
+  const code = (value, bits) =>
+    "0x" +
+    value
+      .toString(16)
+      .toUpperCase()
+      .padStart(bits < 256 ? 2 : 4, "0");
+  const expr = (t) => t.slice(1).replace("x", "A + ") + "B";
+  const opts = (rows, render = (x) => x) =>
+    Object.fromEntries(rows.map((x) => [x, render(x)]));
+  const handle = (n) => (Object.hasOwn(studies, n) ? n : "cost");
+  let view,
+    fields,
+    selection,
+    filters,
+    record,
+    flat,
+    project,
+    link,
+    announcement;
+  function control(key, name, values, preferred, step = false) {
+    const current = Object.hasOwn(values, selection.get(key))
+      ? selection.get(key)
+      : String(preferred);
+    if (!Object.hasOwn(values, current)) throw Error("unknown menu " + key);
+    fields.set(key, current);
+    const items = Object.entries(values)
+      .map(
+        ([v, s]) =>
+          `<option value="${v}"${current === v ? " selected" : ""}>${s}</option>`,
+      )
+      .join("");
+    const button = (move, title, glyph) =>
+      `<button type="button" aria-label="${title} ${name.toLowerCase()}" data-change="${move}" data-target="${key}">${glyph}</button>`;
+    filters.push(
+      `<div class="field"><label for="${key}">${name}</label><div class="seg">${step ? button(-1, "Previous", "‹") : ""}<select id="${key}">${items}</select>${step ? button(1, "Next", "›") : ""}</div></div>`,
+    );
+    return current;
+  }
+  function block(top, html, prefix = "") {
+    return `<section class="panelLab"><div class="heading"><h2>${top}</h2>${prefix}</div>${html}</section>`;
+  }
+  const caption = (text) => `<p class="cap">${text}</p>`;
+  const textline = (name, value) =>
+    `<div class="detail"><span>${name}</span><b>${value}</b></div>`;
+  const note = (heading, body) =>
+    `<div class="textnote"><h3>${heading}</h3><p>${body}</p></div>`;
+  const wide = (left, right) =>
+    `<div class="columnsLab"><div>${left}</div><div>${right}</div></div>`;
+  const metric = (value, text, tone = "") =>
+    `<div class="metric ${tone}"><strong>${value}</strong><span>${text}</span></div>`;
+  const tag = (value, tone = "") =>
+    `<span class="tagLab ${tone}">${value}</span>`;
+  const facts = (...r) => `<div class="numbers">${r.join("")}</div>`;
+  function grid(head, rows, desc) {
+    return `<div class="scrollLab" role="region" tabindex="0" aria-label="${desc}"><table><thead><tr>${head.map((s) => `<th scope="col">${s}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((s, i) => (i === 0 ? `<th scope="row">${s}</th>` : `<td>${s}</td>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+  function scale(values) {
+    const actual = values.filter(Number.isFinite),
+      span = Math.max(1, Math.max(...actual) - Math.min(...actual));
+    const step = Math.max(10000, Math.ceil(span / 4 / 50000) * 50000);
+    const lo = Math.floor((Math.min(...actual) - 0.05 * span) / step) * step;
+    const hi = Math.max(
+      lo + step,
+      Math.ceil((Math.max(...actual) + 0.05 * span) / step) * step,
+    );
+    return { lo, hi, x: (v) => (100 * (v - lo)) / (hi - lo) };
+  }
+  function track(values, axis, labels, kind = "ideal") {
+    const [x, y] = values.map((v) => (v == null ? null : axis.x(v)));
+    const title = labels
+      .map((t, i) => t + " " + ps(values[i]) + " ps")
+      .join(", ");
+    const segment =
+      x !== null && y !== null
+        ? `<i class="segment" style="left:${Math.min(x, y)}%;width:${Math.abs(x - y)}%"></i>`
+        : "";
+    return `<div class="track ${kind}" role="img" aria-label="${title}" title="${title}">${segment}${x === null ? "" : `<i class="dot a" style="left:${x}%"></i>`}${y === null ? "" : `<i class="dot b" style="left:${y}%"></i>`}</div>`;
+  }
+  const ruler = (axis) =>
+    `<div class="ruler">${[0, 0.5, 1].map((f) => `<span>${format((axis.lo + (axis.hi - axis.lo) * f) / 1000, 0)}</span>`).join("")}</div>`;
+  function legend(a, b) {
+    return `<div class="keys"><span><i class="dot a"></i>${a}</span><span><i class="dot b"></i>${b}</span></div>`;
+  }
+  function cost() {
+    const set = control("set", "Study", cohorts, "future");
+    project =
+      set === "future"
+        ? "benchmark/gain"
+        : set === "extension"
+          ? "benchmark/split"
+          : "benchmark/budget";
+    const group = calc.costData(data, set);
+    const choices = opts(
+      [...Object.keys(group[0].policies), "oracle", "signed"],
+      (k) => (k === "signed" ? "Signed only" : show[k]),
+    );
+    const a = control(
+      "policy",
+      "Policy",
+      choices,
+      set === "future"
+        ? "corrected"
+        : set === "extension"
+          ? "split"
+          : "learned",
+    );
+    const b = control(
+      "reference",
+      "Compare with",
+      choices,
+      set === "extension"
+        ? "learned"
+        : set === "future"
+          ? "analytic"
+          : "conventional",
+    );
+    const result = calc.costs(data, set, a, b);
+    const adverse =
+      [...result.all]
+        .filter((t) => t.change !== null)
+        .sort((l, r) => r.change - l.change)[0] || result.all[0];
+    const task = control(
+      "task",
+      "Function",
+      opts(group.map((t) => t.task).sort(), expr),
+      set === "initial" ? "k33x49" : adverse.task,
+      true,
+    );
+    const row = result.all.find((t) => t.task === task);
+    const units = row.best === null ? "Withheld" : delta(row.change) + " pp";
+    const ranking = Object.entries(row.options).sort(
+      (x, y) => (x[1].period ?? Infinity) - (y[1].period ?? Infinity),
+    );
+    const axis = scale(ranking.flatMap(([, v]) => [v.ideal, v.period]));
+    const flags = ranking.filter((x) => x[1].flags > 0).length;
+    const plot =
+      `<div class="mapping">${legend("Ideal wires", "After routing")}<div class="costline top"><span>Program</span>${ruler(axis)}<span>Routed, ps</span></div>` +
+      ranking
+        .map(([label, t]) => {
+          const current = [row.a, row.b].filter((x) => x.selected === label);
+          const state = current.length ? " chosen" : "";
+          const badge =
+            current.length === 2
+              ? "A·B"
+              : current[0] === row.a
+                ? "A"
+                : current.length
+                  ? "B"
+                  : "";
+          return `<div class="costline${state}"><span>${show[label]}${badge ? `<em>${badge}</em>` : ""}</span>${track([t.ideal, t.period], axis, ["Ideal", "Routed"])}<b>${t.period === null ? "Missing" : ps(t.period)}</b></div>`;
+        })
+        .join("") +
+      "</div>";
+    const decision = (opt, name) =>
+      `<div class="pick"><div><b>${name} · ${choices[opt.policy]}</b><small>${opt.via.length === 9 ? "Lowest ideal of nine" : opt.via.map((k) => show[k]).join(" + ")}</small></div><div><strong>${show[opt.selected]}</strong><small>${ps(opt.period)} ps</small></div></div>`;
+    const numbers = facts(
+      metric(format(result.a) + "%", "A · mean regret"),
+      metric(format(result.b) + "%", "B · mean regret"),
+      metric(
+        delta(result.change) + " pp",
+        "A minus B",
+        result.change > 0 ? "loss" : result.change < 0 ? "win" : "",
+      ),
+      metric(result.ready + " / " + result.all.length, "Complete tasks"),
+    );
+    const missing = group.length !== result.ready;
+    const chart = block(
+      expr(task) + " mod 256",
+      plot +
+        caption(
+          "Shorter periods are better. The plotted cost is the slower of the two placements. A and B label the deployed choices.",
+        ),
+      tag("9 programs"),
+    );
+    const loss =
+      row.a.period === null || row.b.period === null
+        ? null
+        : row.a.period - row.b.period;
+    const side =
+      block(
+        "Selected sources",
+        decision(row.a, "A") +
+          decision(row.b, "B") +
+          `<div class="diff ${loss > 0 ? "loss" : loss < 0 ? "win" : ""}"><strong>${units}</strong><span>${loss === null ? "Missing period" : loss === 0 ? "Same routed cost" : ps(Math.abs(loss)) + " ps " + (loss > 0 ? "longer" : "shorter") + " for A"}</span></div>` +
+          caption(
+            row.best === null
+              ? "The timeout makes the nine-way minimum unavailable. The two candidate periods above remain observable."
+              : "The smallest observed period is " +
+                  ps(row.best) +
+                  " ps. Regret is the excess over that minimum as a percentage of it.",
+          ),
+      ) +
+      block(
+        "Across the cohort",
+        textline(
+          "A lower · tied · higher",
+          Object.values(result.counts).join(" · "),
+        ) +
+          textline(
+            "Different chosen RTL",
+            result.changed + " / " + result.all.length,
+          ) +
+          caption(
+            missing
+              ? "Only complete cases enter the displayed means. The original 88-task result is withheld."
+              : "These costs describe this cohort and timing model. They do not establish chip speed.",
+          ),
+      );
+    const entries = ranking.map(([key, r]) => [
+      show[key],
+      ps(r.ideal),
+      ps(r.left),
+      ps(r.right),
+      r.flags,
+      r.ticks,
+      format(r.fpga, 0),
+    ]);
+    const series = [...result.all].sort(
+      (l, r) => (l.change ?? -Infinity) - (r.change ?? -Infinity),
+    );
+    const max = Math.max(0.1, ...series.map((v) => Math.abs(v.change ?? 0)));
+    const strip = `<div class="strip">${series.map((t) => `<button type="button" data-select="task" data-value="${t.task}" aria-pressed="${t.task === task}" aria-label="${expr(t.task)} · ${t.change === null ? "withheld" : delta(t.change) + " points"}" title="${expr(t.task)} / ${t.change === null ? "withheld" : delta(t.change) + " pp"}" class="${t.change === null ? "lost" : ""}"><i class="${t.change > 0 ? "high" : t.change < 0 ? "low" : "same"}" style="height:${Math.max(2, (43 * Math.abs(t.change ?? 0)) / max)}%"></i></button>`).join("")}</div>`;
+    const range = block(
+      "Regret difference by task",
+      strip +
+        caption(
+          "Select a task to inspect it. Green falls below zero when A has lower regret. Orange rises above when B does. The outlined column is selected.",
+        ),
+      tag("A − B · points"),
+    );
+    const detail = block(
+      "Timing and electrical checks",
+      grid(
+        [
+          "Program",
+          "Ideal, ps",
+          "Left, ps",
+          "Right, ps",
+          "Flags",
+          "Logic ticks",
+          "FPGA, ps",
+        ],
+        entries,
+        "All mapping estimates",
+      ) +
+        caption(
+          flags +
+            " of 9 have ideal electrical flags. The last two columns are simulation and FPGA estimates, outside the routed ASIC comparison. Ties can include equivalent RTL or identical mappings.",
+        ),
+    );
+    const disclosure =
+      set === "future"
+        ? "The 32 previously unseen tasks were frozen before EDA. Corrected versus Analytic was the primary comparison. Other pairs are descriptive."
+        : set === "extension"
+          ? "These are the 88 held-out tasks. Signed with Split versus Signed with Learned is the primary comparison."
+          : set === "initial"
+            ? "The original run timed out for Digits on the right orientation of 33A + 49B. No full-cohort claim is available."
+            : "The supplementary run changes only the missing Digits route for 33A + 49B. The original timeout remains in the other view.";
+    record = row;
+    flat = result.all.map((t) => ({
+      task: t.task,
+      policy_A: a,
+      policy_B: b,
+      selected_A: t.a.selected,
+      selected_B: t.b.selected,
+      A_fs: t.a.period,
+      B_fs: t.b.period,
+      best_fs: t.best,
+      A_pct: t.a.regret,
+      B_pct: t.b.regret,
+      delta_pp: t.change,
+    }));
+    announcement = expr(task) + " · " + units;
+    return (
+      numbers +
+      wide(chart, side) +
+      range +
+      detail +
+      note("Study boundary", disclosure)
+    );
+  }
+
+  function placement() {
+    const family = control("family", "Function", fams, "product");
+    const key = control(
+      "case",
+      "Endpoint",
+      {
+        worst: "Worst endpoint",
+        target: "Selected transition",
+        ...opts(
+          Array.from({ length: 8 }, (_, i) => "draw" + i),
+          (s) => "Draw " + (Number(s.slice(4)) + 1),
+        ),
+      },
+      "worst",
+      true,
+    );
+    const corner = control("corner", "Timing corner", corners, "tt");
+    const { group, views, complete, stable } = calc.layout(
+      data,
+      family,
+      key,
+      corner,
+    );
+    const [one, two] = views;
+    const [a, b] = calc.methods[family].map((x) => show[x]);
+    const axis = scale(views.flatMap((x) => x.periods));
+    const numbers = facts(
+      ...views.map((x) =>
+        metric(
+          show[x.winner] || "Open",
+          assignments[x.layout] + " · lower period",
+        ),
+      ),
+      metric(complete + " / 6", "Resolved cases"),
+      metric(
+        complete < 6 ? "Open" : stable ? "Yes" : "No",
+        "Same winner in all six",
+      ),
+    );
+    const drawing = views
+      .map((t) => {
+        const map = t.lanes
+          .map((lane, i) => ({
+            lane,
+            period: t.periods[i],
+            kind: i < 2 ? a : b,
+            n: (i % 2) + 1,
+          }))
+          .sort((u, v) => u.lane - v.lane);
+        const cells = map
+          .map(
+            (obj) =>
+              `<div class="lane ${obj.kind === a ? "first" : "second"}"><small>Lane ${obj.lane}</small><b>${obj.kind}</b><span>${ps(obj.period)}</span></div>`,
+          )
+          .join("");
+        return `<div class="banks"><div class="slot"><b>${assignments[t.layout]}</b><span>${t.status === "complete" ? delta(t.delta / 1000) + " ps" : "Unresolved lane"}</span></div><div class="lanes">${cells}</div></div>`;
+      })
+      .join("");
+    const plot = block(
+      "Assignment by lane",
+      drawing +
+        caption(
+          "Logical lane order. Each register shows its required period in ps. The two outer and inner assignments exchange places. This diagram does not depict physical coordinates.",
+        ),
+      tag(corners[corner]),
+    );
+    const pairs = views
+      .map(
+        (t) =>
+          `<div class="pairtimes"><h3>${assignments[t.layout]}</h3>${[0, 1].map((i) => `<div class="timelines"><span>Pair ${i + 1}</span>${track([t.periods[i], t.periods[i + 2]], axis, [a, b])}</div>`).join("")}</div>`,
+      )
+      .join("");
+    const trace = block(
+      "Copy by copy",
+      legend(a, b) +
+        pairs +
+        `<div class="timelines"><span>ps</span>${ruler(axis)}</div>` +
+        caption(
+          "Each segment compares the two local copies. The headline compares the slower copy of each method.",
+        ),
+    );
+    const details = block(
+      a + " minus " + b,
+      views
+        .map((t) =>
+          textline(
+            assignments[t.layout],
+            t.delta == null ? "Unresolved" : delta(t.delta / 1000) + " ps",
+          ),
+        )
+        .join("") +
+        caption(
+          "Negative favors " +
+            a +
+            ". Positive favors " +
+            b +
+            ". A missing period leaves this comparison open.",
+        ) +
+        textline("Prior choice", show[one.forecast] || "No forecast") +
+        textline("Primary cost", ps(one.cost) + " ps") +
+        textline("Swapped cost", ps(two.cost) + " ps"),
+    );
+    const context =
+      key === "worst"
+        ? note(
+            "A different question",
+            "The worst endpoint can include a path that a particular input never exercises. Select the targeted transition to compare a common one-bit launch.",
+          )
+        : block(
+            "Stimulus",
+            textline("Launch bit", one.launch) +
+              textline("Target bit", one.target) +
+              `<div class="stateflow">${one.states.map((v) => `<code>${code(v, family === "product" ? 65536 : 256)}</code>`).join(" <span>→</span> ")}</div>` +
+              caption(
+                "The three states are preload, launch and expected capture. A command can be logically valid even if no single matching timing path is resolved.",
+              ),
+          );
+    const whole = block(
+      "Across corners",
+      grid(
+        [
+          "Assignment",
+          "Corner",
+          "Δ, ps",
+          "Lower cost",
+          "Control, ps",
+          "Gap to control, ps",
+        ],
+        group.map((x) => [
+          assignments[x.layout],
+          corners[x.corner],
+          x.delta == null ? "—" : delta(x.delta / 1000),
+          show[x.winner] || "Open",
+          ps(x.control),
+          x.delta == null ? "—" : ps(Math.min(...x.periods) - x.control),
+        ]),
+        "Timing comparison across library points",
+      ) +
+        caption(
+          "Each row compares one of two layouts using the same library corner. The gap is the smallest required period minus the control ceiling. The timing screen requires a margin strictly above 50 ps.",
+        ),
+    );
+    record = { family, case: key, corner, views };
+    flat = group.map(({ lanes, states, periods, ...r }) => ({
+      ...r,
+      lanes: lanes.join(" "),
+      states: states.join(" "),
+      first_0_fs: periods[0],
+      first_1_fs: periods[1],
+      second_0_fs: periods[2],
+      second_1_fs: periods[3],
+    }));
+    announcement =
+      assignments[one.layout] +
+      " " +
+      (one.winner || "unresolved") +
+      ", " +
+      assignments[two.layout] +
+      " " +
+      (two.winner || "unresolved");
+    return (
+      numbers +
+      wide(plot + trace, details + context) +
+      whole +
+      note(
+        "Scope",
+        "The registered test had two method pairs on each assignment. Three of the four endpoint and transition predictions retained both expected signs under the slower-copy rule. Geometry and setup estimates precede final integration.",
+      )
+    );
+  }
+  function controlTies() {
+    const kind = control(
+      "sample",
+      "Sample",
+      { random: "Random", stress: "Disagreement" },
+      "random",
+    );
+    const family = control(
+      "family",
+      "Function",
+      kind === "random" ? { all: "Both", ...fams } : { filter: "Filter" },
+      kind === "random" ? "all" : "filter",
+    );
+    const method = control(
+      "estimator",
+      "Estimator",
+      { midpoint: "Midpoint", corrected: "Fitted", interval: "Interval" },
+      "midpoint",
+    );
+    const once = control(
+      "repeat",
+      "Repeated paths",
+      { all: "Keep all", once: "First only" },
+      "all",
+    );
+    const s = calc.ties(data, kind, family, method, once === "once");
+    const first = s.all.find((x) => x.changed) || s.all[0];
+    const id = control(
+      "command",
+      "Command",
+      opts(s.all.map((x) => x.id)),
+      first.id,
+      true,
+    );
+    const item = s.all.find((x) => x.id === id),
+      f = item.forecast;
+    const [a, b] = calc.methods[item.family].map((x) => show[x]);
+    const numbers = facts(
+      metric(s.n, "Commands"),
+      metric(s.uniform, "Uniform orders"),
+      metric(s.changed, "Choice changes"),
+      metric(
+        s.wrong[0] + " → " + s.wrong[1],
+        "Opposite choices · original → lead",
+      ),
+    );
+    const limit = Math.max(...item.diffs.map(Math.abs), 1000);
+    const panel = item.diffs.map((t, i) => {
+      const corner = ["Fast", "Typical", "Slow"][Math.floor(i / 2) % 3];
+      return `<div class="signedrow ${i % 2 === 0 ? "beginpair" : ""}"><span>${i % 2 ? "" : corner}</span><span>${i % 2 ? "2" : "1"}</span><div class="axisLab"><i class="${t >= 0 ? "leftward" : "rightward"}" style="width:${(Math.abs(t) * 49) / limit}%"></i></div><b>${delta(-t / 1000)}</b></div>`;
+    });
+    const plot = block(
+      "Twelve local comparisons",
+      `<div class="endpoints"><b>← ${a} leads</b><b>${b} leads →</b></div>` +
+        ["Primary", "Swapped"]
+          .map(
+            (p, i) =>
+              `<div class="signedrow sectionhead"><strong>${p}</strong><span>Pair</span><span></span><span>Δ, ps</span></div>` +
+              panel.slice(6 * i, 6 * i + 6).join(""),
+          )
+          .join("") +
+        caption(
+          "Δ is " +
+            a +
+            " minus " +
+            b +
+            ". Uniform requires the same strict sign in all twelve comparisons. A bar on each side means one method cannot win everywhere.",
+        ),
+      tag(item.uniform == null ? "Mixed directions" : "Uniform"),
+    );
+    const choose = block(
+      "Before and after clipping",
+      grid(
+        ["Method", "Lead, ps", "Clipped, ps"],
+        [a, b].map((m, i) => [
+          m,
+          ps(f.leads[i]),
+          ps(Math.min(f.leads[i], f.headroom)),
+        ]),
+        "Lead versus control-clipped score",
+      ) +
+        textline("Predicted clearance", ps(f.headroom) + " ps") +
+        textline("Clipped choice", item.original.label) +
+        textline("Use raw lead", item.raw.label) +
+        textline("Qualification", f.score > 50000 ? "Pass" : "Withheld") +
+        caption(
+          "Clip each lead to the common clearance. On a tie the original rule favors " +
+            a +
+            ". The new rule uses the larger lead while keeping the same screening threshold.",
+        ),
+      tag(f.tie ? "Tie" : "Strict"),
+    );
+    const cost = block(
+      "Mean local penalty",
+      textline(
+        "This case",
+        ps(item.original.cost) + " → " + ps(item.raw.cost) + " ps",
+      ) +
+        textline(
+          "All selected cases",
+          ps(s.average[0]) + " → " + ps(s.average[1]) + " ps",
+        ) +
+        textline("Scores above 50 ps", s.qualified + " / " + s.n) +
+        textline("Ties after clipping", s.ties + " / " + s.n) +
+        caption(
+          "Cost is excess over the faster method within each local comparison, averaged over placements and corners. Only uniform orders can count as opposite choices.",
+        ),
+    );
+    const schedule = grid(
+      ["Assignment", "Corner", "Pair", a + " (ps)", b + " (ps)"],
+      item.times.map(([u, v], i) => [
+        i < 6 ? "Primary" : "Swapped",
+        ["Fast", "Typical", "Slow"][Math.floor(i / 2) % 3],
+        1 + (i % 2),
+        ps(u),
+        ps(v),
+      ]),
+      "Local required periods",
+    );
+    announcement = id + " · " + item.original.label + " to " + item.raw.label;
+    record = item;
+    flat = s.all.map((x) => ({
+      id: x.id,
+      estimator: method,
+      uniform: x.uniform === null ? "mixed" : calc.methods[x.family][x.uniform],
+      tie: x.forecast.tie,
+      original: x.original.label,
+      lead: x.raw.label,
+      original_penalty_fs: x.original.cost,
+      lead_penalty_fs: x.raw.cost,
+      changed: x.changed,
+      score_fs: x.forecast.score,
+      script_set: x.signature,
+    }));
+    return (
+      numbers +
+      wide(plot, choose + cost) +
+      block(
+        "Source periods · " + id,
+        schedule +
+          caption(
+            "Preload, launch and expected state are " +
+              item.states.join(" → ") +
+              ". The observed bit for this command is " +
+              item.bit +
+              ".",
+          ),
+      ) +
+      note(
+        "Sampling",
+        "The random group includes the first 128 eligible commands per family. The separate stress search reached 32 filter disagreements. No multiplier disagreement occurred within its 1,024 supported attempts. Repeated path sets share evidence.",
+      )
+    );
+  }
+  function bank() {
+    const corner = control("corner", "Timing corner", corners, "tt");
+    const s = calc.bank(data, corner);
+    const level = control(
+      "level",
+      "Input separation",
+      Object.fromEntries(
+        s.rows.map((r) => [r.key, r.label + " · " + r.ps + " ps"]),
+      ),
+      "short",
+      true,
+    );
+    const item = s.rows.find((r) => r.key === level);
+    const test = control(
+      "test",
+      "Readout",
+      { word: "Whole byte", low: "Bits 1 and 0" },
+      "word",
+    );
+    const signals = [10, 11, 12, 13].map((k) => calc.groupRead(item, k));
+    const complete = signals.every((r) => r.value !== null);
+    const total = complete ? signals.filter((r) => r[test]).length : null;
+    const numbers = facts(
+      metric(item.ps + " ps", "External request"),
+      metric(
+        item.pin == null ? "—" : ps(item.pin) + " ps",
+        "At project clock pin",
+      ),
+      metric(total === null ? "—" : total + " / 4", "Passing lanes"),
+      metric(item.errors ?? "—", "Wrong bits in bank"),
+    );
+    function bits(value) {
+      return `<div class="bits">${Array.from({ length: 8 }, (_, i) => {
+        const bit = 7 - i,
+          y = value === null ? null : (value >> bit) & 1;
+        return `<span class="${test === "low" && bit > 1 ? "dim" : y === null ? "blank" : y === ((28 >> bit) & 1) ? "pass" : "fail"}" title="Bit ${bit}">${y ?? "·"}</span>`;
+      }).join("")}</div>`;
+    }
+    const wave =
+      `<div class="registerLab headLab"><span>Lane</span><div class="bits">${[7, 6, 5, 4, 3, 2, 1, 0].map((b) => `<span>${b}</span>`).join("")}</div><span>Byte</span></div>` +
+      `<div class="registerLab expected"><strong>Expected</strong>${bits(28)}<strong>28</strong></div>` +
+      signals
+        .map(
+          (r, i) =>
+            `<div class="registerLab"><div><b>${[0, 3].includes(i) ? "Binary" : "Skew"}</b><small>Lane ${10 + i}</small></div>${bits(r.value)}<b class="${r.value === null ? "" : r[test] ? "win" : "loss"}">${r.value ?? "—"}</b></div>`,
+        )
+        .join("");
+    const plot = block(
+      "Second-edge readback",
+      wave +
+        caption(
+          "Each square is a stored bit. Wrong bits are orange. The low-bit view dims the six positions it ignores. The decimal value always refers to the full byte.",
+        ),
+      tag(
+        item.kind === "pending"
+          ? "Pending"
+          : item.flags.length
+            ? "Withheld"
+            : "Simulated",
+      ),
+    );
+    const controls = block(
+      "Test conditions",
+      textline("Preload → launch → expected", "2 → 3 → 28") +
+        textline("Held input A", "205") +
+        textline("Registers", "124") +
+        textline("Model corner", corners[corner]) +
+        caption(
+          "The source drives a historical pad and shared carrier into the extracted core. Reference bits and preparation clocks are checked separately.",
+        ),
+    );
+    const explanation = !complete
+      ? note(
+          "No qualified outcome",
+          item.flags.length
+            ? "The point failed a registered check. Raw values remain in the downloadable case."
+            : "This spacing was registered. No eligible response is included in this snapshot.",
+        )
+      : level === "short"
+        ? note(
+            "A correct bit can hide a wrong byte",
+            "Both Skew copies have the correct two low bits at this spacing. Both eight-bit words are wrong. Switch the readout to see which bits were missed.",
+          )
+        : note(
+            "Check the slower copy",
+            "A method passes at a level only if both copies produce the complete byte. A single passing level does not establish a threshold.",
+          );
+    const describe = (r) => {
+      const signals = [10, 11, 12, 13].map((n) => calc.groupRead(r, n));
+      return {
+        input_ps: r.ps,
+        pin_fs: r.pin,
+        kind: r.kind,
+        level: r.key,
+        binary_10: signals[0].value,
+        skew_11: signals[1].value,
+        skew_12: signals[2].value,
+        binary_13: signals[3].value,
+        bank_errors: r.errors,
+        flags: r.flags.join(" "),
+      };
+    };
+    flat = s.rows.map(describe);
+    record = { ...item, comparison: s.summary, corner, signals };
+    const menu = block(
+      "Frozen spacing grid",
+      grid(
+        [
+          "Case",
+          "Input, ps",
+          "Pin, ps",
+          "Binary · 10",
+          "Skew · 11",
+          "Skew · 12",
+          "Binary · 13",
+        ],
+        flat.map((x) => [
+          `<button class="levelLink" type="button" data-select="level" data-value="${x.level}" aria-pressed="${x.level === level}">${x.level}</button>`,
+          x.input_ps,
+          ps(x.pin_fs),
+          x.binary_10 ?? "—",
+          x.skew_11 ?? "—",
+          x.skew_12 ?? "—",
+          x.binary_13 ?? "—",
+        ]),
+        "Full byte values at each registered external period",
+      ) +
+        caption(
+          "The short probe and 5 ns guard are prior controls. Levels a through g use a new simulation at each of two numerical resolutions. An unavailable value is shown as a dash.",
+        ),
+    );
+    announcement =
+      corners[corner] +
+      " · " +
+      item.label +
+      " · " +
+      (complete ? total + " passes" : "no qualified data");
+    return (
+      numbers +
+      wide(plot, controls + explanation) +
+      menu +
+      note(
+        "Evidence",
+        "These are simulated voltages from a coupled model of a historical carrier and a newer core. The bank omits package effects and supply motion. No production die, instrument or board was involved.",
+      )
+    );
+  }
+
+  function render(pos = null, focus = null) {
+    selection = pos ?? new URLSearchParams(location.hash.slice(1));
+    view = handle(selection.get("view"));
+    fields = new URLSearchParams({ view });
+    filters = [];
+    project = studies[view][2];
+    all("#views button").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.value === view)),
+    );
+    q("#headline").textContent = studies[view][0];
+    q("#question").textContent = studies[view][1];
+    q("#results").innerHTML = {
+      cost,
+      layout: placement,
+      ties: controlTies,
+      word: bank,
+    }[view]();
+    q("#filters").innerHTML = filters.join("");
+    q("#source").href = q("#papertrail").href = repo + project;
+    q("#status").textContent = announcement;
+    q("#manual").hidden = true;
+    q("#copy").textContent = "Copy link";
+    link = location.href.split("#")[0] + "#" + fields;
+    if (pos && location.hash !== "#" + fields)
+      history.pushState(null, "", link);
+    if (focus) q("#" + focus)?.focus({ preventScroll: true });
+  }
+  q("#views").addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (button) render(new URLSearchParams({ view: button.value }));
+  });
+  function pick(name, value) {
+    const next = new URLSearchParams(fields);
+    next.set(name, value);
+    if (["sample", "family", "estimator", "repeat"].includes(name))
+      next.delete("command");
+    if (name === "set") {
+      next.delete("policy");
+      next.delete("reference");
+      next.delete("task");
+    }
+    render(next, name);
+  }
+  q("#filters").addEventListener("change", (e) => {
+    if (e.target.matches("select")) pick(e.target.id, e.target.value);
+  });
+  q("#filters").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-target]");
+    if (!b) return;
+    const sel = q("#" + b.dataset.target);
+    const { selectedIndex: i, length: n } = sel;
+    pick(sel.id, sel.options[(i + n + Number(b.dataset.change)) % n].value);
+    q(`[data-target="${sel.id}"][data-change="${b.dataset.change}"]`)?.focus({
+      preventScroll: true,
+    });
+  });
+  q("#results").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-select]");
+    if (!b) return;
+    pick(b.dataset.select, b.dataset.value);
+    q("#filters").scrollIntoView({ block: "nearest" });
+  });
+  window.addEventListener("popstate", () => render());
+  function download(text, name, mime) {
+    const a = document.createElement("a"),
+      url = URL.createObjectURL(new Blob([text], { type: mime }));
+    a.href = url;
+    a.download = "silicon-verdict-" + view + "-" + name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  q("#copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      q("#copy").textContent = "Link copied";
+      q("#status").textContent = "Link copied.";
+    } catch {
+      const field = q("#manual");
+      field.hidden = false;
+      field.value = link;
+      field.focus();
+      field.select();
+      q("#status").textContent = "Select and copy the link.";
+    }
+  });
+  q("#save").addEventListener("click", () => {
+    download(
+      JSON.stringify(
+        {
+          evidence: "pre_silicon",
+          physical: false,
+          approved: false,
+          url: link,
+          parameters: Object.fromEntries(fields),
+          source_sha256: data.inputs,
+          record,
+        },
+        null,
+        2,
+      ) + "\n",
+      "case.json",
+      "application/json",
+    );
+  });
+  q("#table").addEventListener("click", () => {
+    const keys = Object.keys(flat[0]);
+    const escape = (v) => '"' + String(v ?? "").replaceAll('"', '""') + '"';
+    const csv = [
+      ["evidence", ...keys],
+      ...flat.map((row) => ["pre_silicon", ...keys.map((k) => row[k])]),
+    ]
+      .map((row) => row.map(escape).join(","))
+      .join("\r\n");
+    download(csv + "\r\n", "table.csv", "text/csv;charset=utf-8");
+  });
+  render();
+})();

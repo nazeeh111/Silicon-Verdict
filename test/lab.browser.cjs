@@ -1,0 +1,173 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const { readFileSync, mkdirSync } = require("node:fs");
+const { pathToFileURL } = require("node:url");
+const { resolve } = require("node:path");
+async function main() {
+  const live = process.argv.includes("--live"),
+    root = live
+      ? "https://nazeeh111.github.io/Silicon-Verdict/"
+      : pathToFileURL(resolve("docs") + "/").href;
+  const url =
+    root + "lab/index.html" + (live ? "?rev=" + process.env.GITHUB_SHA : "");
+  const shots = resolve("build/ui");
+  mkdirSync(shots, { recursive: true });
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.SV_CHROMIUM,
+  });
+  try {
+    const context = await browser.newContext({ acceptDownloads: true });
+    if (live)
+      for (const file of [
+        "lab/index.html",
+        "lab/lab.css",
+        "lab/analysis.js",
+        "lab/trials.js",
+        "lab/lab.js",
+        "research.css",
+        "feedback/pulse.css",
+      ]) {
+        const data = await context.request.get(
+          root + file + "?rev=" + process.env.GITHUB_SHA,
+        );
+        assert.equal(data.status(), 200);
+        assert.deepEqual(await data.body(), readFileSync("docs/" + file), file);
+      }
+    const page = await context.newPage(),
+      errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("response", (r) => {
+      if (r.status() >= 400) errors.push(r.url() + " " + r.status());
+    });
+    page.setDefaultTimeout(7000);
+    await page.goto(url);
+    await page.waitForSelector(".mapping");
+    async function text() {
+      return page.locator("#results").innerText();
+    }
+    async function view(name) {
+      await page.locator('#views [value="' + name + '"]').click();
+    }
+    async function check(name, width, picture = false) {
+      await page.setViewportSize({ width, height: width < 700 ? 880 : 970 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const m = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.querySelectorAll("h1").length,
+        document.querySelectorAll(".views [aria-pressed=true]").length,
+        [...document.querySelectorAll("#filters select")].every(
+          (el) => !!el.labels?.length,
+        ),
+        [
+          ...document.querySelectorAll(
+            ".bits span,.costline b,.metric strong,.signedrow b",
+          ),
+        ]
+          .filter((el) => el.scrollWidth > el.clientWidth + 2)
+          .map((e) => e.textContent),
+      ]);
+      assert.deepEqual(
+        m,
+        [width, 1, 1, true, []],
+        name + " " + width + " " + JSON.stringify(m),
+      );
+      assert.doesNotMatch(await text(), /undefined|Infinity|NaN|object Object/);
+      if (picture && !live)
+        await page.screenshot({
+          path: resolve(shots, "lab-" + name + "-" + width + ".png"),
+        });
+    }
+    async function downloads() {
+      for (const id of ["save", "table"]) {
+        const [file] = await Promise.all([
+          page.waitForEvent("download"),
+          page.click("#" + id),
+        ]);
+        const raw = readFileSync(await file.path(), "utf8");
+        if (id === "save") {
+          const item = JSON.parse(raw);
+          assert.equal(item.physical, false);
+          assert.equal(item.approved, false);
+          assert.ok(item.parameters.view);
+          assert.ok(Object.keys(item.source_sha256).length >= 14);
+        } else {
+          assert.ok(raw.startsWith('"evidence",'));
+          assert.ok(raw.split("\\n")[1].startsWith('"pre_silicon"'));
+        }
+      }
+    }
+    async function sizes(key) {
+      await downloads();
+      for (const width of [320, 390, 768, 1024, 1440])
+        await check(key, width, width === 390 || width === 1440);
+    }
+    assert.equal(await page.inputValue("#task"), "k77x95");
+    assert.match(await text(), /17.305/);
+    await sizes("cost");
+    await page.selectOption("#set", "initial");
+    assert.match(await text(), /87 \/ 88/);
+    assert.match(await text(), /Withheld/);
+    await page.selectOption("#set", "repeat");
+    assert.match(await text(), /88 \/ 88/);
+    await page.selectOption("#policy", "oracle");
+    await page.selectOption("#reference", "signed");
+    await page.click(".strip button:nth-child(2)");
+    const linked = page.url(),
+      selected = await page.inputValue("#task");
+    await page.click('[data-change="1"]');
+    assert.notEqual(await page.inputValue("#task"), selected);
+    await page.goBack();
+    assert.equal(await page.inputValue("#task"), selected);
+    await page.goto(linked);
+    await page.reload();
+    assert.equal(await page.inputValue("#task"), selected);
+    await view("layout");
+    assert.match(await text(), /62.230/);
+    await sizes("layout");
+    await page.selectOption("#case", "draw0");
+    assert.match(await text(), /Unresolved/);
+    await page.selectOption("#family", "filter");
+    await page.selectOption("#case", "target");
+    await check("flip", 390);
+    await view("ties");
+    assert.match(await text(), /197|59/);
+    await sizes("ties");
+    await page.selectOption("#repeat", "once");
+    assert.match(await text(), /233/);
+    await page.selectOption("#sample", "stress");
+    assert.equal(await page.inputValue("#family"), "filter");
+    await page.selectOption("#estimator", "interval");
+    await check("interval", 320);
+    await view("word");
+    assert.match(await text(), /0 \/ 4/);
+    await sizes("word");
+    await page.selectOption("#test", "low");
+    assert.match(await text(), /2 \/ 4/);
+    await page.click("[data-value=guard]");
+    assert.match(await text(), /4 \/ 4/);
+    await page.selectOption("#corner", "ff");
+    await page.selectOption("#level", "a");
+    await check("point", 390);
+    await page.goto(
+      url + "#view=ties&family=invalid&sample=stress&command=invalid",
+    );
+    await page.reload();
+    assert.equal(await page.inputValue("#family"), "filter");
+    await page.goto(url + "#view=not-a-view&policy=constructor&task=invalid");
+    await page.reload();
+    assert.equal(await page.inputValue("#task"), "k77x95");
+    assert.deepEqual(errors, []);
+    console.log(
+      "VERIFIED",
+      live ? "public" : "local",
+      "20 viewports, four views, eight downloads, navigation and missing data",
+    );
+  } finally {
+    await browser.close();
+  }
+}
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

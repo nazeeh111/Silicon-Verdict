@@ -1,0 +1,317 @@
+"""Recalculate every plotted decision from original, supplemental and unseen inputs."""
+
+import argparse
+import csv
+import gzip
+import io
+import json
+from collections import Counter
+from fractions import Fraction
+from hashlib import sha256
+from itertools import product
+from math import isclose
+from pathlib import Path
+from statistics import mean
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "docs/lab/trials.js"
+BASE = "benchmark/budget/records/"
+NEXT = "benchmark/gain/records/"
+SOURCES = {}
+
+
+def check(cond, msg):
+    if not cond:
+        raise ValueError(msg)
+
+
+def contents(name):
+    raw = (ROOT / name).read_bytes()
+    SOURCES[name] = sha256(raw).hexdigest()
+    return raw
+
+
+def obj(name):
+    return json.loads(contents(name))
+
+
+def rows(name):
+    return list(csv.DictReader(io.StringIO(contents(name).decode())))
+
+
+def number(text):
+    return int(text) if text else None
+
+
+def circuit_costs(name):
+    groups = {}
+    for row in rows(name):
+        batch = groups.setdefault(row["task"], {})
+        slot = row["method"]
+        check(slot not in batch, "duplicate task slot")
+        a, b = number(row["left"]), number(row["right"])
+        peak = max(a, b) if a and b else None
+        check(peak == number(row["target"]), "inconsistent orientation")
+        batch[slot] = {
+            "ideal": int(row["mapped_fs"]),
+            "left": a,
+            "right": b,
+            "period": peak,
+            "flags": int(row["mapped_limits"]),
+            "rtl": row["rtl"],
+            "graph": row["mapped"],
+            "fpga": int(row["route_ps"]),
+            "ticks": int(row["ticks"]),
+        }
+    return groups
+
+
+def cases(name):
+    gain = name == "gain"
+    if gain:
+        path = NEXT + "costs.csv"
+        report = obj(NEXT + "result.json")
+        plans = obj(NEXT + "decisions.json")
+        check(
+            report["decisions"] == SOURCES[NEXT + "decisions.json"], "unknown decisions"
+        )
+        summary = report["scores"]
+        series = summary["records"]
+        count = 32
+    else:
+        old = name == "initial"
+        path = BASE + ("outcomes.csv" if old else "blue/repeat/complete.csv")
+        report = obj(BASE + ("holdout.json" if old else "blue/repeat/sensitivity.json"))
+        summary = report["results"]
+        series = summary["tasks"]
+        count = 88
+    frame = circuit_costs(path)
+    check(
+        report["approved"] is report["physical"] is False
+        and len(series) == len(frame) == count,
+        "frame identity",
+    )
+    if gain or name == "repeat":
+        check(report["csv"] == SOURCES[path], "different cost sheet")
+    result = []
+    aggregate = {}
+    unique = set()
+    for trial in series:
+        task = trial["task"]
+        check(task not in unique, "reused task")
+        unique.add(task)
+        options = frame[task]
+        check(len(options) == 9, "missing candidate")
+        best = min(x["period"] for x in options.values() if x["period"])
+        complete = all(x["period"] is not None for x in options.values())
+        check(
+            best == trial["best_available_fs" if gain else "best_fs"]
+            and trial["complete"] is complete,
+            "missing or wrong best cost",
+        )
+        policies = {}
+        exposed = plans["tasks"][task] if gain else trial["partners"]
+        for rule, record in exposed.items():
+            a = "signed"
+            b = record["partners"][1] if gain else record["second"]
+            x, y = options[a], options[b]
+            check(
+                x["rtl"] != y["rtl"] and (not gain or record["partners"][0] == a),
+                "repeat source",
+            )
+            label = a if x["ideal"] <= y["ideal"] else b
+            chosen = options[label]
+            booked = trial["policies" if gain else "decisions"]["pair_" + rule]
+            check(
+                record["select" if gain else "decision"]
+                == label
+                == booked["choice" if gain else "selected"]
+                and chosen["period"] == booked["period_fs" if gain else "target_fs"]
+                and chosen["rtl"] == booked["rtl"],
+                "different choice",
+            )
+            regret = booked["regret_pct"]
+            if complete:
+                amount = 100 * Fraction(chosen["period"] - best, best)
+                check(isclose(float(amount), regret, abs_tol=1e-10), "bad regret")
+                aggregate.setdefault(rule, []).append(amount)
+            else:
+                check(regret is None, "unseen task wrongly scored")
+            policies[rule] = {"partner": b, "selection": label}
+        result.append(
+            {
+                "task": task,
+                "best": best if complete else None,
+                "options": options,
+                "policies": policies,
+            }
+        )
+    for k, v in aggregate.items():
+        policy = summary["policies"]["pair_" + k]
+        target = (
+            policy["conditional_mean_pct"]
+            if gain
+            else policy["complete_cases"]["mean_pct"]
+        )
+        check(isclose(float(mean(v)), target, abs_tol=1e-10), "study mean")
+    return result
+
+
+def transfer():
+    items = rows("asic/mixed/records/contrasts.csv")
+    catalog = obj("bench/mixed/catalog.json")
+    out = []
+    for x in items:
+        fields = [number(x[k + "_fs"]) for k in ("a0", "a1", "b0", "b1")]
+        gap = number(x["delta_fs"])
+        if x["status"] == "complete":
+            check(max(fields[:2]) - max(fields[2:]) == gap, "copy difference")
+        else:
+            check(gap is None and None in fields, "missing lane")
+        family = x["family"]
+        command = x["case"]
+        case = catalog[x["layout"]]["vectors"][
+            family + "-" + ("target" if command == "worst" else command)
+        ]
+        r = {
+            k: x[k]
+            for k in (
+                "layout",
+                "family",
+                "case",
+                "corner",
+                "first",
+                "second",
+                "forecast",
+                "winner",
+                "status",
+            )
+        }
+        out.append(
+            dict(
+                r,
+                periods=fields,
+                delta=gap,
+                control=int(x["control_fs"]),
+                cost=number(x["loss_fs"]),
+                paired=number(x["pair_gap_fs"]),
+                cross=number(x["cross_gap_fs"]),
+                lanes=case["lanes"],
+                states=case["states"],
+                target=case["bit"],
+                launch=case["launch"],
+            )
+        )
+    check(
+        Counter(x["status"] for x in out) == {"complete": 105, "unresolved": 15},
+        "coverage",
+    )
+    return out
+
+
+def commands():
+    p = "asic/orders/"
+    choices = json.loads(gzip.decompress(contents(p + "sealed.json.gz")))
+    answers = obj(p + "records/answers.json")
+    read = rows(p + "records/orders.csv")
+    table = {(v["id"], v["forecast"]): v for v in read}
+    check(
+        len(table) == len(read) == 864 and answers["coverage"] == {"exact": 6036},
+        "timing rows",
+    )
+    output = []
+    for row in choices["cases"]:
+        timing = []
+        for place, c in product(("mixed", "swapped"), ("ff", "tt", "ss")):
+            panel = [choices["paths"][place][q] for q in row["paths"][place]]
+            t = [answers["results"][place][q["scripts"][c]]["fs"] for q in panel]
+            timing.extend([t[::2], t[1::2]])
+        plans = {}
+        for policy, f in row["forecast"].items():
+            x = table[row["id"], policy]
+            penalties = [sum(j[i] - min(j) for j in timing) for i in (0, 1)]
+            for k, s in (("original", "winner"), ("lead", "lead")):
+                check(
+                    f[s] == int(x[k]) and penalties[f[s]] == int(x[k + "_loss_sum_fs"]),
+                    "local excess",
+                )
+            plans[policy] = {
+                k: f[k]
+                for k in ("winner", "lead", "last", "score", "tie", "headroom", "leads")
+            }
+        f = row["family"]
+        output.append(
+            {
+                "id": row["id"],
+                "kind": row["group"],
+                "family": f,
+                "states": row["command"][f],
+                "bit": row["command"][f + "_bit"],
+                "times": timing,
+                "rules": plans,
+                "headroom": int(x["headroom_fs"]),
+                "signature": x["script_set"],
+            }
+        )
+    return output
+
+
+def stored():
+    path = "characterization/words/"
+    old = obj(path + "prior.json")
+    check(old["physical"] is old["approved"] is False, "wrong evidence")
+    result = {"anchors": old["comparisons"], "plan": {}, "extra": None}
+    for row in obj(path + "schedule.json"):
+        result["plan"].setdefault(row["corner"], {})[row["key"]] = row["ps"]
+    file = path + "records/result.json"
+    if (ROOT / file).is_file():
+        new = obj(file)
+        check(
+            new["physical"] is new["approved"] is False
+            and new["controls"] == SOURCES[path + "prior.json"]
+            and new["schedule"] == SOURCES[path + "schedule.json"],
+            "wrong registered grid",
+        )
+        result["extra"] = new["results"]
+    return result
+
+
+def payload():
+    SOURCES.clear()
+    original = cases("initial")
+    repeat = cases("repeat")
+    changes = []
+    for a, b in zip(original, repeat, strict=True):
+        check(a["task"] == b["task"] and a["policies"] == b["policies"], "new cohort")
+        for key in a["options"]:
+            if a["options"][key] != b["options"][key]:
+                changes.append([a["task"], key])
+    check(changes == [["k33x49", "digits"]], "unexpected substitute")
+    extra = cases("gain") if (ROOT / (NEXT + "result.json")).is_file() else None
+    return {
+        "physical": False,
+        "approved": False,
+        "costs": repeat,
+        "incomplete": changes[0],
+        "gain": extra,
+        "transfer": transfer(),
+        "commands": commands(),
+        "stored": stored(),
+        "inputs": dict(SOURCES),
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    record = payload()
+    x = json.dumps(
+        record, allow_nan=False, separators=(",", ":"), ensure_ascii=True
+    ).replace("<", "\\u003c")
+    body = ("window.SV_TRIALS = " + x + ";\n").encode()
+    if args.write:
+        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+        OUTPUT.write_bytes(body)
+    check(body == OUTPUT.read_bytes(), "regenerate the study data")
+    print("Verified", len(record["inputs"]), "source files", len(body), "bytes")
