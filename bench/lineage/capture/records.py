@@ -14,7 +14,7 @@ from . import protocol as p
 
 PREFIX = integrity.PREFIX + "stored/"
 DEST = p.HERE / "records"
-INDEX = None
+INDEX = "8ea671e09edc0158616a548d3a4f81d03e945e5e23d7a32db20f98a7789953a6"
 FILES = [arm + ".json" for arm in p.ARMS]
 
 

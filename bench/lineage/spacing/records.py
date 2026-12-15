@@ -11,7 +11,7 @@ from ..capture import records as original
 from . import protocol as p
 
 DEST = p.HERE / "records"
-INDEX = None
+INDEX = "3cb2c1524e8f8963bdd8e15318c0631679be76015dbe409260ce01ef42454a66"
 PREFIX = integrity.PREFIX + "spacing/"
 JOBS = "fbed4d55a2a0d84b29a82caacf2abf412b12c32c925589a677cc61950f824298"
 FILES = [k + ".json" for k in p.STIMULI]
