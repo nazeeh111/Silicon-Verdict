@@ -1,5 +1,7 @@
 # Do the two guarded inputs survive the resistance change?
 
+The [subsequent cross-build check](history/builds.md) rejected two of the six fixed choices at the same clock radius. The resistance comparison below uses a single executable.
+
 **Both preserved all three original midpoints on this layout.** The more precise reports moved 4,780 of 4,800 slacks between the two networks. None of those changes reverses a register sign or invalidates the two selected input tests. A scaled control loses two fixed periods for one input. The limits describe the models in this experiment. No chip frequency is qualified.
 
 [Plan](sensitivity.md) · [First extraction audit](README.md) · [Timing run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49483819633) · [Raw reports](https://github.com/nazeeh111/Silicon-Verdict/tree/7b5daca648764a77d01d2e5b1f44220752d14b3f/audit/openrcx/reports/resistance) · [Decisions](records/resistance/decisions.json) · [Print precision audit](records/resistance/rounding.json)

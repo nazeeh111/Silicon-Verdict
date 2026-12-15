@@ -1,5 +1,7 @@
 # Applying the held command earlier does not resolve the difference
 
+The [matched signed-path test](builds.md) found that four of six fixed periods survive the change of executable. The endpoint controls here do not decide that test.
+
 **All 128 incompatible slack pairs recur under both reporting orders.** Within a given build, applying the same port constants before the unrestricted reports changes no reported held slack. Across the two builds, 714 of the 4,800 full-text endpoint comparisons differ. No register pass or 25 or 50 ps same-edge decision changes. These are static model comparisons on the same netlist.
 
 [Plan](plan.md) · [Execution](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49492447900) · [Archived reports](https://github.com/nazeeh111/Silicon-Verdict/tree/232d528dbfd6291eb19f0cc255865646524286c5/audit/openrcx/reports/order) · [Reconstructed counts and all 128 identifiers](records/summary.json)

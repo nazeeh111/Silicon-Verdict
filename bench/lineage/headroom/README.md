@@ -1,5 +1,7 @@
 # Does predicting a stored bit help choose a test pulse?
 
+The [second timing executable](../outline/response/history/builds.md) admits four of six original fixed periods. Its fast Stored interval is empty at a 25 ps allowance. The six earlier reduced-circuit successes are a separate result.
+
 **Scaled predicted 16 of 18 four-bit readings. Common predicted 12.** They differed in four forecasts, all correct under Scaled. The Scaled rule then chose a successful pulse in only four of six cases. In the earlier experiment the guarded midpoint worked in all six. Every new spacing fails at least one digital guard. No project silicon is involved.
 
 [Interactive timing explorer](https://nazeeh111.github.io/Silicon-Verdict/headroom/) · [Download all 144 lane readings](../../../docs/headroom/readings.csv) · [Registered proposal](https://github.com/nazeeh111/Silicon-Verdict/commit/c8767f62447f52b17350ba6b98e2e4ba6bef1ebf) · [Exact inputs and forecasts](frozen.json) · [Assigned jobs](runs.json) · [Evidence index](records/index.json) · [All outcomes](results.json) · [Clean reconstruction](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49487731722)
