@@ -8,8 +8,25 @@ import subprocess
 import zipfile
 
 REPO = "nazeeh111/Silicon-Verdict"
-PATHS = {"reproduce.yml", "accumulator-devices.yml", "recurrence.yaml", "fill-demo.yml"}
+PATHS = {
+    "reproduce.yml",
+    "accumulator-devices.yml",
+    "recurrence.yaml",
+    "fill-demo.yml",
+    "checkout.yml",
+    "paper.yml",
+}
 SIGNALS = {
+    "missing-file": "FileNotFoundError:",
+    "module-missing": "ModuleNotFoundError:",
+    "archive-key": "KeyError:",
+    "values": "ValueError:",
+    "unexpected-type": "TypeError:",
+    "no-objects": "fatal: bad object",
+    "git-path": "fatal: path",
+    "git-object": "fatal: invalid object",
+    "compile-error": "LaTeX Error:",
+    "tex-overflow": "Overfull",
     "matrix-unconfirmed": "unverified solver",
     "klu": "Using KLU as Direct Linear Solver",
     "sparse": "Using SPARSE 1.3 as Direct Linear Solver",
@@ -96,6 +113,25 @@ MODULES = {
     "repeat",
     "engine",
     "flow",
+    "replay",
+    "check_texlive",
+    "build",
+    "acquire",
+    "archive",
+    "judgment",
+    "issue",
+    "assess",
+    "check",
+    "recount",
+    "decisions",
+    "score",
+    "panels",
+    "network",
+    "windows",
+    "conditional",
+    "order",
+    "inputs",
+    "archives",
     "matrix_audit",
     "evaluation",
 }
@@ -111,6 +147,15 @@ def categories(log):
         )
         if name in MODULES
     ]
+    # Replay names are a closed vocabulary. Never echo log text from a job.
+    if "failed, see build/replays/" in log:
+        from replay import AUDITS, SUITES
+
+        flags.extend(
+            "replay-" + key
+            for key, _ in AUDITS + SUITES
+            if f"RuntimeError: {key} failed, see build/replays/" in log
+        )
     return list(dict.fromkeys(positions))[-12:] + flags
 
 

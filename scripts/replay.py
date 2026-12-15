@@ -314,6 +314,7 @@ def execute(name, task, out):
             command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False
         )
     if result.returncode:
+        print(f"::error title=Offline reproduction::Failed check {name}", flush=True)
         print(path.read_text(errors="replace")[-1500:], file=sys.stderr)
         raise RuntimeError(f"{name} failed, see {path.relative_to(ROOT)}")
     record = {
