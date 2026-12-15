@@ -32,6 +32,17 @@ for (const key of [
     } else assert.equal(ready, !(key === "initial" && trial.task === "k33x49"));
     for (const policy of choices) {
       const result = api.costChoice(trial, policy);
+      if (ready) {
+        const best = Math.min(
+          ...result.via.map((k) => trial.options[k].period),
+        );
+        assert.equal(result.available, best);
+        close(result.menu + result.choice, result.regret);
+        assert.ok(result.menu >= 0 && result.choice >= 0);
+      } else {
+        assert.equal(result.menu, null);
+        assert.equal(result.choice, null);
+      }
       const selected = trial.options[result.selected];
       assert.equal(
         selected.ideal,
@@ -166,6 +177,18 @@ for (const kind of ["random", "stress"])
           queries++;
         }
       }
+const prospect = api.costs(data, "extension", "split", "learned");
+assert.deepEqual(prospect.counts, { lower: 41, tied: 28, higher: 19 });
+close(prospect.change, -2.112142587565947);
+close(
+  api.mean(prospect.all.map((r) => r.a.menu - r.b.menu)),
+  -2.159231164254144,
+);
+close(
+  api.mean(prospect.all.map((r) => r.a.choice - r.b.choice)),
+  0.04708857668819713,
+);
+assert.equal(prospect.all.filter((r) => r.b.via[1] === "joint").length, 41);
 const loadCases = {
   mixed: {
     target_data: [111, 82, 23, 6, 1, 0, 3],

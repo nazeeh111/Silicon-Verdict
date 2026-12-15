@@ -156,6 +156,8 @@ AUDITS = (
     ("paired-recovery", "benchmark/budget/completed.py"),
     ("gain-forecast", "benchmark/gain/evaluate.py"),
     ("split-decision", "benchmark/split/independent.py --preflight"),
+    ("split-cost", "benchmark/split/independent.py"),
+    ("split-accounting", "benchmark/split/decomposition.py"),
     ("variable-product", "-m benchmark.product.replica"),
     ("variable-routes", "-m benchmark.product.evidence"),
     ("variable-hosts", "-m benchmark.product.hosts"),

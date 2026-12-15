@@ -330,6 +330,42 @@
           : set === "initial"
             ? "The original run timed out for Digits on the right orientation of 33A + 49B. No full-cohort claim is available."
             : "The supplementary run changes only the missing Digits route for 33A + 49B. The original timeout remains in the other view.";
+    const accounting = block(
+      "Where did the loss come from?",
+      grid(
+        [
+          "Rule",
+          "Best offered, ps",
+          "Chosen, ps",
+          "Shortlist loss",
+          "Selection loss",
+          "Total",
+        ],
+        [
+          [row.a, "A"],
+          [row.b, "B"],
+        ].map(([v, name]) => [
+          name + " · " + choices[v.policy],
+          ps(v.available),
+          ps(v.period),
+          format(v.menu) + " pp",
+          format(v.choice) + " pp",
+          format(v.regret) + "%",
+        ]),
+        "Regret from the options available to the policy and from the choice within those options",
+      ) +
+        caption(
+          "The first loss compares the best routed option in the shortlist with the best of all nine. The second compares the deployed option with the best offered. Both use the same nine-way minimum as the denominator. These are descriptive calculations after routing.",
+        ) +
+        (set === "extension" && (a === "learned" || b === "learned")
+          ? caption(
+              row.options.learned.rtl === row.options.signed.rtl
+                ? "For this task Learned repeated the Signed source. The registered fallback supplied Joint. This happened on 41 of 88 tasks."
+                : "For this task Learned supplied a distinct source. This happened on 47 of 88 tasks.",
+            )
+          : ""),
+      tag(expr(task)),
+    );
     record = row;
     flat = result.all.map((t) => ({
       task: t.task,
@@ -340,6 +376,10 @@
       A_fs: t.a.period,
       B_fs: t.b.period,
       best_fs: t.best,
+      shortlist_A_pp: t.a.menu,
+      selection_A_pp: t.a.choice,
+      shortlist_B_pp: t.b.menu,
+      selection_B_pp: t.b.choice,
       A_pct: t.a.regret,
       B_pct: t.b.regret,
       delta_pp: t.change,
@@ -349,6 +389,7 @@
       numbers +
       wide(chart, side) +
       range +
+      (row.best === null ? "" : accounting) +
       detail +
       note("Study boundary", disclosure)
     );

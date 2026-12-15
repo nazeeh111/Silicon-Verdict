@@ -112,7 +112,16 @@ async function main() {
             .getAttribute("value");
           assert.equal(
             rows.length,
-            { cost: 32, layout: 6, ties: 256, word: 9, loads: 111 }[view],
+            {
+              cost:
+                view === "cost" && (await page.inputValue("#set")) !== "future"
+                  ? 88
+                  : 32,
+              layout: 6,
+              ties: 256,
+              word: 9,
+              loads: 111,
+            }[view],
           );
           assert.ok(rows.every((line) => line.startsWith('"pre_silicon",')));
         }
@@ -143,6 +152,19 @@ async function main() {
     await page.goto(linked);
     await page.reload();
     assert.equal(await page.inputValue("#task"), selected);
+    await page.selectOption("#set", "extension");
+    assert.equal(await page.inputValue("#task"), "k75x77");
+    assert.equal(await page.inputValue("#policy"), "split");
+    assert.equal(await page.inputValue("#reference"), "learned");
+    assert.match(await text(), /12\.306/);
+    assert.match(await text(), /41 · 28 · 19/);
+    assert.match(await text(), /47 of 88/);
+    await sizes("extension");
+    await page.selectOption("#policy", "adaptive");
+    await page.selectOption("#reference", "split");
+    await page.selectOption("#task", "k67x75");
+    assert.match(await text(), /18\.986/);
+    await check("adaptive", 390);
     await view("layout");
     assert.match(await text(), /62.230/);
     assert.equal(await page.locator(".mapGrid svg").count(), 2);
@@ -220,7 +242,7 @@ async function main() {
     console.log(
       "VERIFIED",
       live ? "public" : "local",
-      "25 viewport checks, five views, ten exports, navigation and missing data",
+      "30 viewport checks, five views, twelve exports, navigation and missing data",
     );
   } catch (error) {
     const detail = [

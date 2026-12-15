@@ -41,7 +41,13 @@
           ? Object.keys(t.options)
           : [label]);
     const valid = t.best !== null && row.period !== null;
+    const minimum = valid
+      ? Math.min(...values.map((k) => t.options[k].period))
+      : null;
     return {
+      available: minimum,
+      menu: valid ? (100 * (minimum - t.best)) / t.best : null,
+      choice: valid ? (100 * (row.period - minimum)) / t.best : null,
       policy,
       selected: label,
       via: values,
