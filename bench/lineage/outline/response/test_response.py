@@ -37,6 +37,22 @@ class Response(unittest.TestCase):
         cls.boxes = p.boxes()
         cls.filled = p.fill(DEF, cls.boxes)
 
+    def test_followup(self):
+        self.assertEqual(run.script(None), run.EXTRACT.read_bytes())
+        setter = run.script("setter")
+        self.assertIn(b"set_extraction_rules_file $::env(RCX_FILE)", setter)
+        self.assertNotIn(b"-ext_model_file", setter)
+        self.assertEqual(
+            run.script("lef"),
+            setter.replace(b"extract_parasitics", b"extract_parasitics -lef_res"),
+        )
+        self.assertEqual(
+            run.script("via"),
+            run.script("lef").replace(b"-lef_res", b"-lef_res -no_merge_via_res"),
+        )
+        with self.assertRaises(ValueError):
+            run.script("trial")
+
     def test_real_shapes(self):
         result = p.compare(
             {"bare": DEF, "filler": self.filled, "repeat": DEF}, self.boxes
