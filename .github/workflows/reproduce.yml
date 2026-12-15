@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -49,7 +49,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'transient-joint' && inputs.solver != 'sparse') && 354 || (startsWith(inputs.stage, 'whole-') || inputs.stage == 'feedback-census' || inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped') && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing' || inputs.stage == 'transient-headroom') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'budget-') && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'transient-joint' && inputs.solver != 'sparse') && 354 || (startsWith(inputs.stage, 'whole-') || inputs.stage == 'feedback-census' || inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped') && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing' || inputs.stage == 'transient-headroom') && 324 || startsWith(inputs.stage, 'products-') && 240 || (startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -58,10 +58,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Get pinned open EDA tools
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && (!startsWith(inputs.stage, 'budget-') || endsWith(inputs.stage, '-prepare')) && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && (!(startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) || endsWith(inputs.stage, '-prepare')) && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
         run: bash scripts/ci-toolchain.sh
       - name: Tool versions
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && (!startsWith(inputs.stage, 'budget-') || endsWith(inputs.stage, '-prepare')) && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && (!(startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) || endsWith(inputs.stage, '-prepare')) && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
         run: |
           yosys -V
           nextpnr-ice40 --version
@@ -84,6 +84,11 @@ jobs:
         if: inputs.stage == 'products-cross'
         run: |
           python3 -u -m benchmark.product.cross --fetch --host linux --run build/product/crossover
+      - name: Evaluate the registered second-mapping estimator on disjoint coefficients
+        if: startsWith(inputs.stage, 'gain-')
+        env:
+          REQUESTED: ${{ inputs.stage }}
+        run: bash benchmark/gain/run.sh "${REQUESTED#gain-}"
       - name: Reconstruct the fixed two-source shortlist and run one matched batch
         if: startsWith(inputs.stage, 'budget-')
         env:
@@ -661,6 +666,7 @@ jobs:
             build/recoding/data
             build/sv4/records
             build/unmapped/records
+            build/gain/records
             build/budget/*/records
             build/product/records
             build/product/crossover/data
