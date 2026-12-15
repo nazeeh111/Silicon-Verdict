@@ -10,6 +10,8 @@ python3 -m asic.mixed.floorplan
 python3 paper/build.py --from-package --render --strict
 ```
 
+With the same Tectonic version and resources, `python3 paper/build.py --check --strict` compares the PDF bytes from an independent extraction with the checked-in PDF and compares every source file. It leaves the tracked files alone. The build time in PDF metadata is fixed at 2026-12-15 00:00 UTC to stabilize document IDs. Use the public Git commits to date each experiment. TeX Live is checked separately for successful typesetting and font embedding. Different engines can produce different bytes and line breaks.
+
 Omit `--from-package` to regenerate the archive first. Add `--offline` if the Tectonic cache already holds the required resources. The resulting PDF is compiled from the extracted package in a fresh directory. Logs and rendered pages are in `build/paper/`. Tectonic 0.17.0 was used locally. For the independent build, install pdfLaTeX, BibTeX, pdffonts and pdftotext and run `python3 paper/check_texlive.py`. It unpacks the exact archive, rebuilds the bibliography and performs two additional typesetting passes. The isolated result is written to `build/paper/texlive.pdf`. Figures are portable PNGs.
 
 The [reference ledger](../docs/literature.md) links source records. The manuscript uses a collective project byline so it does not assign an institutional affiliation or human authorship without confirmation. Before uploading, the responsible authors must review the claims, identify themselves, settle license and endorsement requirements and check the [arXiv TeX preview](https://info.arxiv.org/help/submit_tex.html). No paper submission is automated.

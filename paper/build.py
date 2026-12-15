@@ -20,8 +20,13 @@ ARCHIVE=HERE/"silicon-verdict-source.tar.gz"
 REPORT=BASE/"output"/"pdf"/"silicon-verdict.pdf"
 
 
+# The typesetting clock is a file format choice. Prediction times are in Git.
+TEX_ENV={**os.environ,"SOURCE_DATE_EPOCH":"1797292800",
+         "FORCE_SOURCE_DATE":"1","TZ":"UTC"}
+
+
 def run(argv,folder):
-    subprocess.run(argv,cwd=folder,check=True,timeout=3600)
+    subprocess.run(argv,cwd=folder,check=True,timeout=3600,env=TEX_ENV)
 
 
 def build(folder,offline):
@@ -77,12 +82,14 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--offline",action="store_true")
     p.add_argument("--from-package",action="store_true")
+    p.add_argument("--check",action="store_true",
+                   help="rebuild archive contents and verify the PDF without changing published files")
     p.add_argument("--render",action="store_true")
     p.add_argument("--strict",action="store_true")
     args=p.parse_args()
     work=BASE/"build"/"paper"
     work.mkdir(exist_ok=True,parents=True)
-    if not args.from_package:
+    if not args.from_package and not args.check:
         first=Path(tempfile.mkdtemp(dir=work,prefix="sources-"))
         for name in FILES:
             shutil.copyfile(HERE/name,first/name)
@@ -95,8 +102,17 @@ def main():
     verify(clean)
     warnings=build(clean,args.offline)
     verify(clean)
-    REPORT.parent.mkdir(exist_ok=True,parents=True)
-    shutil.copyfile(clean/"main.pdf",REPORT)
+    if warnings and args.strict:
+        raise ValueError("resolve layout or reference warnings")
+    if args.check:
+        if any((clean/k).read_bytes() != (HERE/k).read_bytes() for k in FILES):
+            raise ValueError("source bundle differs from the checkout")
+        if (clean/"main.pdf").read_bytes() != REPORT.read_bytes():
+            raise ValueError("different PDF bytes. Compare the engine, bundle, and build settings")
+        print("Matched published source files and exact PDF")
+    else:
+        REPORT.parent.mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(clean/"main.pdf",REPORT)
     if args.render:
         run(["pdfinfo",str(REPORT)],clean)
         pages=Path(tempfile.mkdtemp(dir=work,prefix="pages-"))
@@ -107,8 +123,6 @@ def main():
         print("Rendered",pages)
     for f in (ARCHIVE,REPORT):
         print(hashlib.sha256(f.read_bytes()).hexdigest(),f.name)
-    if warnings and args.strict:
-        raise ValueError("resolve layout or reference warnings")
 
 
 if __name__=="__main__":

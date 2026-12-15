@@ -1,19 +1,17 @@
 """Independently compile the upload bundle with standard TeX Live and BibTeX."""
 from pathlib import Path
 import hashlib
-import os
 import re
 import subprocess
 import tempfile
 
-from build import BASE, HERE, ARCHIVE, FILES, verify, unpack
+from build import BASE, HERE, ARCHIVE, FILES, TEX_ENV, verify, unpack
 
 
 def run(directory, *args):
     process = subprocess.run(args, cwd=directory, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              text=True, timeout=300,
-                             env={**os.environ,"SOURCE_DATE_EPOCH":"1797033600",
-                                  "FORCE_SOURCE_DATE":"1","TZ":"UTC"})
+                             env=TEX_ENV)
     if process.returncode:
         raise RuntimeError(process.stdout[-1700:])
     return process.stdout
