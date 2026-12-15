@@ -83,6 +83,36 @@ for (const side of ["product", "filter"])
         } else {
           assert.equal(x.delta, null);
         }
+      for (const t of answer.views) {
+        const p = data.placement[t.layout];
+        const group = api.footprints(p, t, "all");
+        const union = new Set();
+        for (let at = 0; at < 4; at++) {
+          const selected = api.footprints(p, t, String(at));
+          assert.equal(selected.selected.length, 1);
+          assert.equal(selected.selected[0], t.lanes[at]);
+          assert.equal(selected.lit.size === 0, t.periods[at] === null);
+          if (selected.paths)
+            assert.equal(!!selected.supported, t.periods[at] !== null);
+          for (const number of selected.lit) {
+            assert.ok(!union.has(number));
+            union.add(number);
+            const [x, y, width, method, lane] = p.cells[number];
+            assert.ok(
+              0 <= x &&
+                x + width <= p.extent[0] &&
+                0 <= y &&
+                y + p.row <= p.extent[1],
+            );
+            assert.equal(lane, t.lanes[at]);
+            assert.equal(
+              method,
+              Math.floor(at / 2) + (side === "product" ? 0 : 2),
+            );
+          }
+        }
+        assert.deepEqual(union, group.lit);
+      }
       queries += 2;
     }
 assert.equal(queries, 120);

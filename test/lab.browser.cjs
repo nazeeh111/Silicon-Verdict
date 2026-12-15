@@ -81,7 +81,13 @@ async function main() {
       );
       assert.doesNotMatch(await text(), /undefined|Infinity|NaN|object Object/);
       if (picture && !live)
-        await page.screenshot({
+        await (
+          name === "physical"
+            ? page
+                .locator(".panelLab")
+                .filter({ has: page.locator(".mapGrid") })
+            : page
+        ).screenshot({
           path: resolve(shots, "lab-" + name + "-" + width + ".png"),
         });
     }
@@ -139,12 +145,22 @@ async function main() {
     assert.equal(await page.inputValue("#task"), selected);
     await view("layout");
     assert.match(await text(), /62.230/);
+    assert.equal(await page.locator(".mapGrid svg").count(), 2);
+    assert.equal(await page.locator("#copy").count(), 1);
     await sizes("layout");
     await page.selectOption("#case", "draw0");
     assert.match(await text(), /Unresolved/);
     await page.selectOption("#family", "filter");
     await page.selectOption("#case", "target");
     await check("flip", 390);
+    await page.selectOption("#highlight", "0");
+    assert.equal(await page.locator(".mapGrid circle").count(), 2);
+    assert.equal(await page.locator(".mapGrid rect").count(), 2);
+    assert.match(await text(), /1 of 1 path/);
+    await page.locator(".mapGrid").scrollIntoViewIfNeeded();
+    await check("physical", 390, true);
+    await check("physical", 1440, true);
+    await downloads();
     await view("ties");
     assert.match(await text(), /197|59/);
     await sizes("ties");

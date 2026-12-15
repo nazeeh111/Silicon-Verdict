@@ -209,6 +209,39 @@ def transfer():
     return out
 
 
+def coordinates(transfers):
+    result = {}
+    for layout in ("mixed", "swapped"):
+        root = "asic/mixed/records/" + layout + "/"
+        plate = obj(root + "placement.json")
+        proof = obj(root + "result.json")
+        check(
+            plate["physical"] is plate["approved"] is False
+            and plate["geometry"] == proof["release"]["gds_sha256"]
+            and plate["layout"] == layout
+            and plate["logic"] == len(plate["cells"])
+            and plate["units"] == "nm",
+            "unknown floorplan",
+        )
+        for row in transfers:
+            if row["layout"] != layout or row["case"] == "worst":
+                continue
+            paths = plate["paths"][row["case"]]
+            for lane, t in zip(row["lanes"], row["periods"], strict=True):
+                steps = paths[lane]
+                check((steps is None) == (t is None), "unmatched path")
+                if steps:
+                    check(
+                        all(plate["cells"][j][4] == lane for j in steps)
+                        and all(
+                            plate["cells"][steps[j]][5] is not None for j in (0, -1)
+                        ),
+                        "ambiguous endpoint",
+                    )
+        result[layout] = plate
+    return result
+
+
 def commands():
     p = "asic/orders/"
     choices = json.loads(gzip.decompress(contents(p + "sealed.json.gz")))
@@ -287,6 +320,7 @@ def payload():
             if a["options"][key] != b["options"][key]:
                 changes.append([a["task"], key])
     check(changes == [["k33x49", "digits"]], "unexpected substitute")
+    transfers = transfer()
     extra = cases("gain") if (ROOT / (NEXT + "result.json")).is_file() else None
     return {
         "physical": False,
@@ -294,7 +328,8 @@ def payload():
         "costs": repeat,
         "incomplete": changes[0],
         "gain": extra,
-        "transfer": transfer(),
+        "transfer": transfers,
+        "placement": coordinates(transfers),
         "commands": commands(),
         "stored": stored(),
         "inputs": dict(SOURCES),

@@ -349,6 +349,73 @@
     );
   }
 
+  function floorplans(views, highlight) {
+    const styles = [...calc.methods.product, ...calc.methods.filter, "common"];
+    const names = styles.map((k) => show[k] || "Control & shared");
+    const legend = data.placement.mixed.palette
+      .map(
+        (color, i) =>
+          `<span><i style="background:${color}"></i>${names[i]}</span>`,
+      )
+      .join("");
+    const maps = views
+      .map((t) => {
+        const p = data.placement[t.layout];
+        const { lit, selected, active, paths, supported } = calc.footprints(
+          p,
+          t,
+          highlight,
+        );
+        const [width, height] = p.extent;
+        const buckets = p.palette.map(() => ["", "", ""]);
+        for (let i = 0; i < p.cells.length; i++) {
+          const [x, y, w, method, lane] = p.cells[i];
+          const slot = lit.has(i) ? 2 : selected.includes(lane) ? 1 : 0;
+          buckets[method][slot] += `M${x} ${y}h${w}v${p.row}h-${w}Z`;
+        }
+        const regions = [0, 1, 2]
+          .flatMap((layer) =>
+            buckets.map((d, k) =>
+              d[layer]
+                ? `<path d="${d[layer]}" fill="${p.palette[k]}" stroke="${layer === 2 ? "#07172d" : "#ffffff"}" stroke-width="${layer === 2 ? 650 : 230}" opacity="${[0.21, paths ? 0.48 : 1, 1][layer]}"><title>${names[k]}</title></path>`
+                : "",
+            ),
+          )
+          .join("");
+        const markers = active
+          .map((n) => {
+            if (!n) return "";
+            const [x, y, w] = p.cells[n[0]];
+            const [u, v, g] = p.cells[n.at(-1)];
+            const cx = x + w / 2,
+              cy = y + p.row / 2,
+              dx = u + g / 2,
+              dy = v + p.row / 2;
+            return `<g stroke="#07172d" stroke-width="890" fill="white"><rect x="${dx - 2490}" y="${dy - 2490}" width="4980" height="4980"/><circle cx="${cx}" cy="${cy}" r="1350" fill="#07172d" stroke="white" stroke-width="480"/></g>`;
+          })
+          .join("");
+        const title = assignments[t.layout];
+        const detail = paths
+          ? `${supported} of ${selected.length} ${selected.length === 1 ? "path" : "paths"} · ${lit.size} cells`
+          : `${lit.size} cells in ${selected.length} ${selected.length === 1 ? "lane" : "lanes"}`;
+        return `<figure><figcaption><b>${title}</b><small>${detail}</small></figcaption><svg role="img" aria-label="${title}. ${detail}" viewBox="0 0 ${width} ${height}"><g transform="translate(0 ${height}) scale(1 -1)">${regions}${markers}</g></svg></figure>`;
+      })
+      .join("");
+    return block(
+      "Placed cells",
+      `<div class="mapLegend">${legend}</div><div class="mapGrid">${maps}</div>` +
+        caption(
+          views[0].case === "worst"
+            ? "Color shows the selected logic cones. Switch to a transition or a draw to highlight its resolved paths."
+            : "Outlines trace cells on resolved paths. A dot marks the launching register and a square marks capture. They can coincide. Unresolved paths have no outline.",
+        ) +
+        caption(
+          "Both maps span 202.08 × 313.74 µm, with the origin at lower left. The maps omit wires, fillers and decoupling cells. Choose a copy to isolate the same method in both layouts.",
+        ),
+      tag("DEF · original"),
+    );
+  }
+
   function placement() {
     const family = control("family", "Function", fams, "product");
     const key = control(
@@ -374,6 +441,18 @@
     );
     const [one, two] = views;
     const [a, b] = calc.methods[family].map((x) => show[x]);
+    const highlight = control(
+      "highlight",
+      "Highlight",
+      {
+        all: "All four lanes",
+        0: a + " 1",
+        1: a + " 2",
+        2: b + " 1",
+        3: b + " 2",
+      },
+      "all",
+    );
     const axis = scale(views.flatMap((x) => x.periods));
     const numbers = facts(
       ...views.map((x) =>
@@ -491,7 +570,27 @@
           "Each row compares one of two layouts using the same library corner. The gap is the smallest required period minus the control ceiling. The timing screen requires a margin strictly above 50 ps.",
         ),
     );
-    record = { family, case: key, corner, views };
+    record = {
+      family,
+      case: key,
+      corner,
+      views,
+      cells: views.map((t) => {
+        const plate = data.placement[t.layout];
+        const selected = calc.footprints(plate, t, highlight);
+        return {
+          layout: t.layout,
+          def_sha256: plate.def,
+          lanes: selected.selected,
+          cells_nm: Array.from(selected.lit, (index) => ({
+            index,
+            box: plate.cells[index],
+          })),
+          height_nm: plate.row,
+          paths: selected.paths ? selected.active : null,
+        };
+      }),
+    };
     flat = group.map(({ lanes, states, periods, ...r }) => ({
       ...r,
       lanes: lanes.join(" "),
@@ -512,6 +611,7 @@
     return (
       numbers +
       wide(plot + trace, details + context) +
+      floorplans(views, highlight) +
       whole +
       note(
         "Scope",

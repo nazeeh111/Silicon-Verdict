@@ -98,6 +98,27 @@
       stable: group.every((x) => x.winner && x.winner === group[0].winner),
     };
   }
+  function footprints(plate, t, highlight) {
+    if (plate.layout !== t.layout) throw Error("different assignment");
+    const selected =
+      highlight === "all" ? t.lanes : [t.lanes[Number(highlight)]];
+    const paths = t.case !== "worst";
+    const active = paths ? selected.map((i) => plate.paths[t.case][i]) : [];
+    const lit = paths
+      ? new Set(active.filter(Boolean).flat())
+      : new Set(
+          plate.cells.flatMap((cell, k) =>
+            selected.includes(cell[4]) ? [k] : [],
+          ),
+        );
+    return {
+      lit,
+      selected,
+      paths,
+      active,
+      supported: active.filter(Boolean).length,
+    };
+  }
   function decision(command, policy) {
     const r = command.rules[policy];
     const diffs = command.times.map(([a, b]) => b - a);
@@ -207,6 +228,7 @@
     costs,
     costChoice,
     layout,
+    footprints,
     decision,
     ties,
     bank,
