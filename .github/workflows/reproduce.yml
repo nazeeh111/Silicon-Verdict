@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-words, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -38,6 +38,11 @@ on:
         type: choice
         options: [a, b, c, d, e, f, g]
         default: d
+      width:
+        description: Final high pulse width policy for the matched TT comparison
+        type: choice
+        options: [fixed, half]
+        default: fixed
       solver:
         description: Linear solver for the coupled clock experiment
         type: choice
@@ -54,7 +59,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'transient-refine' || inputs.stage == 'transient-words' || (inputs.stage == 'transient-joint' && inputs.solver != 'sparse')) && 354 || (startsWith(inputs.stage, 'whole-') || inputs.stage == 'feedback-orders' || inputs.stage == 'feedback-census' || inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped') && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing' || inputs.stage == 'transient-headroom') && 324 || startsWith(inputs.stage, 'products-') && 240 || (startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'transient-refine' || inputs.stage == 'transient-words' || inputs.stage == 'transient-width' || (inputs.stage == 'transient-joint' && inputs.solver != 'sparse')) && 354 || (startsWith(inputs.stage, 'whole-') || inputs.stage == 'feedback-orders' || inputs.stage == 'feedback-census' || inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped') && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing' || inputs.stage == 'transient-headroom') && 324 || startsWith(inputs.stage, 'products-') && 240 || (startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -568,6 +573,18 @@ jobs:
           bash characterization/carrier/extras.sh
           python3 -m unittest characterization.words.test_words
           python3 -u -m characterization.words.experiment "$LIBRARY_CORNER" "$GRID_POINT" --fetch
+          git diff --exit-code
+      - name: Compare two high widths at matched external spacings
+        if: inputs.stage == 'transient-width'
+        env:
+          LIBRARY_CORNER: ${{ inputs.corner }}
+          GRID_POINT: ${{ inputs.level }}
+          WIDTH_POLICY: ${{ inputs.width }}
+        run: |
+          test "$LIBRARY_CORNER" = tt
+          bash characterization/carrier/extras.sh
+          python3 -m unittest characterization.width.test_width
+          python3 -u -m characterization.width.measure "$WIDTH_POLICY" "$GRID_POINT" --fetch
           git diff --exit-code
       - name: Solve one directly connected historical carrier and feedback circuit
         if: inputs.stage == 'transient-joint'
