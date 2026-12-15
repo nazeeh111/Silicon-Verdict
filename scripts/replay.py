@@ -115,6 +115,7 @@ AUDITS = (
     ("openrcx-controls", "-m bench.lineage.outline.response.followup"),
     ("stored-forecast", "-m bench.lineage.capture.feedback"),
     ("stored-outcomes", "-m bench.lineage.capture.assess"),
+    ("spacing-outcomes", "-m bench.lineage.spacing.assess"),
     ("initial-clock-traces", "-m bench.lineage.aperture.records"),
     ("repaired-clock-traces", "-m bench.lineage.aperture.records --prime"),
     ("compiler-sensitivity", "-m benchmark.sensitivity.study --vertices"),
