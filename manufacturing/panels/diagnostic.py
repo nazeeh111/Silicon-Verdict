@@ -44,7 +44,7 @@ def recover(raw, data, info):
 
 
 def identity(mode, doc):
-    bound = json.loads(bounds.AREAS.read_bytes())[mode]
+    bound = json.loads(bounds.table(mode).read_bytes())[mode]
     model = doc["original"]
     width, height = bounds.SIZE
     require(
@@ -234,7 +234,7 @@ def verify(mode, fetch=False, admit=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=bounds.MODES)
+    p.add_argument("mode", choices=bounds.ALL_MODES)
     p.add_argument("--pdk", type=Path)
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--admit", action="store_true")

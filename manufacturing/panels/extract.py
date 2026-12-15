@@ -14,7 +14,7 @@ from manufacturing.extraction import full, macro, probe
 from manufacturing.records import REV, digest, formatted, require
 
 from . import diagnostic
-from .bounds import BASE, GDS, MODES, package
+from .bounds import ALL_MODES, BASE, GDS, package
 
 STAGE = "dsp-extract"
 PREFIX = "audit/pex/dsp/reports/"
@@ -221,7 +221,7 @@ def verify(mode, raw=False, fetch=False, admit=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=MODES)
+    cli.add_argument("mode", choices=ALL_MODES)
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")
     cli.add_argument("--raw", action="store_true")

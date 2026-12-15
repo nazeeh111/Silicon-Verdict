@@ -251,7 +251,7 @@ def readback(db, layout, path, levels, report):
 
 
 def source(key, fetch):
-    if key in ("panel_base", "panel_exchange", "panel_mask"):
+    if key.startswith("panel_"):
         from manufacturing.panels import bounds
 
         return bounds.package(key.removeprefix("panel_"), fetch)
@@ -366,7 +366,7 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
             )
         if key == "accumulator_two":
             reference = ROOT / "asic/recurrence/silicon-checks/two"
-        if key in ("panel_base", "panel_exchange", "panel_mask"):
+        if key.startswith("panel_"):
             from manufacturing.panels import bounds
 
             mode = key.removeprefix("panel_")

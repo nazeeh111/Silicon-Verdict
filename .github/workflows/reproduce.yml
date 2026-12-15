@@ -41,7 +41,7 @@ on:
       panel:
         description: Design for the separate metal extraction comparison
         type: choice
-        options: [dsp, base, exchange, mask]
+        options: [dsp, base, exchange, mask, mixed, swapped]
         default: dsp
 permissions:
   contents: read
@@ -522,7 +522,7 @@ jobs:
         run: |
           case "$DESIGN" in
             dsp) python3 -u -m manufacturing.dsp_pex --pdk build/ihp ;;
-            base|exchange|mask) python3 -u -m manufacturing.panels.extract "$DESIGN" --pdk build/ihp --fetch ;;
+            base|exchange|mask|mixed|swapped) python3 -u -m manufacturing.panels.extract "$DESIGN" --pdk build/ihp --fetch ;;
             *) exit 3 ;;
           esac
       - name: Test an independent eight-nanosecond lead for each slow command

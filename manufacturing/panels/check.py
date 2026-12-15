@@ -11,7 +11,7 @@ from . import bounds, diagnostic
 
 
 def validate(mode):
-    bound = json.loads(bounds.AREAS.read_bytes())[mode]
+    bound = json.loads(bounds.table(mode).read_bytes())[mode]
     w, h = bounds.SIZE
     require(
         (bound["width_nm"], bound["height_nm"]) == (w, h)
@@ -75,8 +75,9 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--fetch", action="store_true")
     cli.add_argument("--raw", action="store_true")
+    cli.add_argument("--matched", action="store_true")
     args = cli.parse_args()
-    for name in bounds.MODES:
+    for name in (bounds.MATCHED if args.matched else bounds.MODES):
         if args.raw or args.fetch:
             readback(name, args.fetch)
         else:

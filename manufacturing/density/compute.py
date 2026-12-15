@@ -20,7 +20,7 @@ TARGET = ROOT / "asic/accumulator/silicon-checks/area.json"
 
 
 def scope(key):
-    if key in ("panel_base", "panel_exchange", "panel_mask"):
+    if key.startswith("panel_"):
         from manufacturing.panels import bounds
 
         mode = key.removeprefix("panel_")

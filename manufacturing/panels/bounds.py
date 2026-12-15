@@ -11,13 +11,21 @@ from manufacturing.records import digest, formatted, require, tree
 
 BASE = Path(__file__).resolve().parent
 MODES = ("base", "exchange", "mask")
+MATCHED = ("mixed", "swapped")
+ALL_MODES = MODES + MATCHED
 SIZE = (202080, 313740)
 AREAS = BASE / "bounds.json"
 
 
+def table(mode):
+    require(mode in ALL_MODES, "design")
+    return BASE / "matched.json" if mode in MATCHED else AREAS
+
+
 def locations(mode):
-    require(mode in MODES, "design")
-    base = compute.ROOT / "asic" / ("product" if mode == "mask" else "deployment")
+    require(mode in ALL_MODES, "design")
+    name = "mixed" if mode in MATCHED else ("product" if mode == "mask" else "deployment")
+    base = compute.ROOT / "asic" / name
     device = base / "silicon-checks"
     files = base / "records" / "launch"
     return device, files
@@ -92,14 +100,16 @@ def evaluate(mode, work, fetch=False):
     }
 
 
-def verify(fetch=False, record=False):
+def verify(fetch=False, record=False, matched=False):
+    modes = MATCHED if matched else MODES
+    output = table(modes[0])
     compute.BUILD.mkdir(exist_ok=True, parents=True)
     holder = Path(tempfile.mkdtemp(dir=compute.BUILD, prefix="bound-"))
-    records = {k: evaluate(k, holder, fetch) for k in MODES}
+    records = {k: evaluate(k, holder, fetch) for k in modes}
     if record:
-        with AREAS.open("xb") as f:
+        with output.open("xb") as f:
             f.write(formatted(records))
-    require(formatted(records) == AREAS.read_bytes(), "changed bounds")
+    require(formatted(records) == output.read_bytes(), "changed bounds")
     return records
 
 
@@ -107,5 +117,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--record", action="store_true")
     p.add_argument("--fetch", action="store_true")
+    p.add_argument("--matched", action="store_true")
     a = p.parse_args()
-    verify(a.fetch, a.record)
+    verify(a.fetch, a.record, a.matched)
