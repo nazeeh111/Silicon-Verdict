@@ -20,6 +20,8 @@ from asic.recurrence import archives
 
 PREFIX = "audit/gain/records/"
 PINS = {
+    "right": "99625ce27c23eb3abc8c0470b54e10dcab6f775330c5ba240ed7c9b6b30d7c40",
+    "left": "655d761864669bbc51a885e5fbfacbe7f4c69dd3c0bfb68a6331f1cc4b6940d9",
     "prepare": "98398e3cd1de20a70559493cf7bce4e27889db4ede33ca39f3136e28f8bdd48a",
 }
 SECOND = ("analytic", "prior", "conventional", "learned", "split", "corrected")
