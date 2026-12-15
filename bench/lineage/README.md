@@ -4,6 +4,8 @@
 
 **No physical result.** The enrolled devices and measurements in the example are artificial. Both layouts use internal practice entries and previously studied functions. Neither is eligible for fabrication, competition scoring or evidence of generalization. The real-layout screen below explains why the illustrative fixture data could not be used to qualify these two layouts.
 
+The [four-tile timing check](outline/response/history/builds.md) follows a separate subtraction input through two timing builds and two resistance models. A new [sampling calculator](sampling/) tests whether a proposed digitizer could verify the clock budget. It accepts no live instruments and cannot authorize hardware.
+
 ## What the two original layouts permit
 
 The [first](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49249651693) and [later](../../benchmark/rehearsal/) designs each contain two tasks. In a bank, direct inference, a conventional implementation and the practice graph each appear twice. The words “first” and “later” refer to their roles in this rehearsal. The second design was actually implemented earlier. Each [original report](implementation/implementation.json) is an ASIC estimate. The [device report](implementation/devices/) covers the first design's original GDS.

@@ -28,6 +28,8 @@ The [two-vehicle rehearsal](bench/lineage/) asks if one run could train a correc
 
 [Test one clock across both copies](https://nazeeh111.github.io/Silicon-Verdict/readout/). Of 11,145,688 eligible input and bit combinations in a [shared-input search](bench/lineage/period/), none cleared the static control test in the SDF screen at ±25 ps. None of 32 frozen choices passed both timing models. A [follow-up](bench/lineage/pulses/) timing only the active controls found two guarded subtraction openings in eight comparisons. Slow-lane setup can still pass without the 250 ps allowance. We [froze the expected output bits](bench/lineage/aperture/frozen.json) before the separate capture simulation.
 
+[Move the clock across two timing builds](https://nazeeh111.github.io/Silicon-Verdict/headroom/). Both builds accept four of six fixed periods. At the fast corner, two replicas require incompatible spacings for one subtraction. [Check the paths](bench/lineage/outline/response/history/builds.md) or [test a proposed sampling rate](bench/lineage/sampling/). In a separate [transistor comparison](bench/lineage/headroom/), predicting more stored bits did not translate to choosing a successful pulse in every case.
+
 ## Does the FPGA choice carry over to ASIC routing?
 
 On [twelve new filters](benchmark/portability/), the FPGA rule picked eight ASIC-model winners. The pre-placement ASIC rule and its learned correction made identical choices and picked ten. Both averaged 0.081% excess period. [Follow the rankings](https://nazeeh111.github.io/Silicon-Verdict/portability/) across two pin configurations and three cell libraries. These are diagnostic timing estimates.
