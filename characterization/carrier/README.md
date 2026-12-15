@@ -78,6 +78,26 @@ To generate new records, use a clean Linux tree for each experiment and follow t
 | TT | [Archive](records/tt/transient-delivery.json) | [18 additional cases](records/tt/tt-delivery.json) |
 | SS | [Archive](records/ss/transient-delivery.json) | [20 cases](records/ss/ss-delivery.json) |
 
+## A correct target bit with an incorrect word
+
+The [directly coupled model](joint.md) connects historical stub 34 and the project-era pad to the extracted SV5 core. This retains distributed loading through the first buffer. The small circuit has 36 registers. The larger backward cone contains all 124 registers in 2,247 project cells with 17,358 transistor calls. It omits package effects, supply motion and the full readout tree. One external spacing per corner and a 5 ns guard were fixed before solving.
+
+The [18 accepted direct-start trials](records/gmin/contrast.json) contain 204,716 time rows and 5,760 sampled state values. For the nine smaller circuits, changing the solver and DC startup left all 1,296 matched state observations and all nine decisions unchanged. The largest difference over 3,240 local transitions and the four delivered timing quantities was 1 fs at the recorded precision. This agreement tests numerical sensitivity on the smaller loads only.
+
+| Model corner | Requested spacing (ps) | Pin at 36 registers (ps) | Pin at 124 (ps) | Wrong data bits of 96 at 124 | Largest pin change on refinement, 124 (ps) |
+|---|---:|---:|---:|---:|---:|
+| Fast | 965 | 898.725 | 898.716 | 19 | 0.082 |
+| Typical | 1462.5 | 1413.939 | 1413.926 | 18 | 0.049 |
+| Slow | 2333 | 2312.840 | 2312.839 | 18 | 0.029 |
+
+Periods in the table use the coarser run. The last column maximizes the absolute change in period, either high width or intervening low. All 124 stored bits passed the wide guard at each corner. At the shorter spacings, both circuit sizes agreed with the earlier direct and one-way clock models on the low two bits. Skew captured them correctly. Binary missed bit 1. Every retained bit agreed across the two mesh and time settings. The one-way comparison also changes preparation and cannot isolate feedback loading.
+
+The [full-byte reconstruction](../words/prior.json) gives a different picture. Both Binary bytes read **30**. The two Skew bytes read **4** and **0**. The correct result was **28**. All three corners and both numerical resolutions gave these same four bytes. This observation motivated a [separately specified follow-up](../words/plan.md) at intermediate external spacings. No timing point is a device measurement.
+
+```sh
+python3 -m characterization.words.prior
+```
+
 ## Why some solver results are missing
 
 The original Sparse solver supplied nine 36-register observations. All nine full-network attempts in the [reduced recording experiment](records/aborted/sparse.json) stopped. Seven preserved journals report timeout. The two earliest typical runs saved only their pilot. A [subsequent classification of the workflow messages](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49394047489) found the timeout category on both. Their original journal status stays unknown.
