@@ -114,6 +114,7 @@ AUDITS = (
     ("four-tile-extraction", "-m bench.lineage.outline.audit"),
     ("openrcx-controls", "-m bench.lineage.outline.response.followup"),
     ("resistance-models", "-m bench.lineage.outline.response.study"),
+    ("held-history", "-m bench.lineage.outline.response.history.audit"),
     ("stored-forecast", "-m bench.lineage.capture.feedback"),
     ("stored-outcomes", "-m bench.lineage.capture.assess"),
     ("spacing-outcomes", "-m bench.lineage.spacing.assess"),
