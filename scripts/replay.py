@@ -121,6 +121,7 @@ AUDITS = (
     ("variable-sample-rate", "-m bench.lineage.sampling.band"),
     ("threshold-samples", "-m bench.lineage.sampling.traces"),
     ("timestamp-shifts", "-m bench.lineage.sampling.translation"),
+    ("sampling-table", "-m bench.lineage.sampling.export"),
     ("stored-forecast", "-m bench.lineage.capture.feedback"),
     ("stored-outcomes", "-m bench.lineage.capture.assess"),
     ("spacing-outcomes", "-m bench.lineage.spacing.assess"),

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Can the scope verify the clock? · Silicon Verdict</title>
+<meta name="description" content="Change a sampling rate, time budget and edge ambiguity to see which simulated commands can be verified.">
+<link rel="icon" type="image/svg+xml" href="../mark.svg">
+<link rel="stylesheet" href="../research.css?v=cb48ccb559d5">
+<link rel="stylesheet" href="rates.css?v=93e32bfe6a5c">
+<script defer src="counts.js?v=189a402d4bda"></script>
+<script defer src="rates.js?v=3ba6c4a74c80"></script>
+</head>
+<body>
+<a class="skip" href="#rate">Skip to the rate control</a>
+<header><div class="width line"><a class="brand" href="../index.html"><img src="../mark.svg" alt="" width="32" height="32">Silicon Verdict</a><span>Instrument study · No device data</span></div></header>
+<main class="width">
+<nav class="line"><a href="../headroom/index.html">← Compare timing builds</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/8eed735bb8c051ac5513b28d9a00ac124557ed03/bench/lineage/sampling">Method and checks ↗</a></nav>
+<h1>Can the scope verify the clock?</h1>
+<p class="intro">A pulse can meet the circuit’s timing limits and still be hard to measure. Try a sample rate and see how many of the six subtraction tests a reader could verify at every sampling phase.</p>
+<p class="note" id="fallback">This page needs the checked tables and JavaScript. <a href="rates.csv" download>Download the 9,624 comparisons</a> for offline analysis.</p>
+<div id="experiment" hidden>
+<div class="tools">
+<label>Clock request and total allowance
+<select id="policy">
+<option value="integer17">Whole ps · ±17 ps</option>
+<option value="fixed15">Original · ±15 ps</option>
+<option value="integer25">Whole ps · ±25 ps</option>
+<option value="both25">Original · ±25 ps</option>
+</select></label>
+<label>Rising edges with an uncertain sample
+<select id="widths">
+<option value="0">Neither edge</option>
+<option value="1">One edge</option>
+<option value="2">Both edges</option>
+</select></label>
+<label>Variation in the sampling rate
+<select id="band"><option value="50">±50 parts per million</option><option value="0">Exact rate</option></select>
+</label>
+</div>
+<div class="large">
+<section aria-labelledby="plot-label">
+<div class="line"><h2 id="plot-label">Cases within budget</h2><strong class="figure" id="count" aria-live="polite"></strong></div>
+<div class="plot">
+<div class="chartbody">
+<div class="scale" aria-hidden="true"><span>6</span><span>3</span><span>0</span></div>
+<div id="hit" aria-hidden="true">
+<svg id="chart" preserveAspectRatio="none" viewBox="0 0 401 6" width="100%" height="100%">
+<path class="incomplete" id="partial"></path><path class="complete" id="six"></path>
+</svg>
+<div id="cursor"></div>
+</div>
+</div>
+<div class="axis"><span>1</span><span>100</span><span>200</span><span>300</span><span>401</span></div>
+</div>
+<div class="line knob"><label for="rate">Sample rate</label><output id="number" for="rate"></output></div>
+<input type="range" id="rate" min="1" max="401" step="1" value="125" aria-describedby="description">
+<div class="presets" aria-label="Example rates in GSa/s">
+<button data-rate="16">16</button><button data-rate="109">109</button><button data-rate="125">125</button><button data-rate="160">160</button><button data-rate="250">250</button><button data-rate="400">400</button>
+</div>
+<div class="jumps">
+<button id="first"><span>First complete rate</span><strong id="initial"></strong></button>
+<button id="stable"><span>All higher integers pass from</span><strong id="last"></strong></button>
+</div>
+<p id="description" class="note"></p>
+</section>
+<section aria-labelledby="results">
+<div class="line"><h2 id="results">The six requests</h2><span class="note">Times in ps</span></div>
+<p class="note" id="rule"></p>
+<table>
+<thead><tr><th scope="col">Input</th><th scope="col">View</th><th scope="col">Period</th><th scope="col">Needs ±</th><th scope="col">Result</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p id="message" aria-live="polite"></p>
+<p class="note">“Needs ±” is the largest inferred timing error, rounded up to 0.001 ps for display. The calculation keeps full precision. A dash means the digital limits already exclude the request.</p>
+<div class="links"><a id="download" href="rates.csv" download>All rates ↓</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/8eed735bb8c051ac5513b28d9a00ac124557ed03/bench/lineage/sampling/clock.md">Reader tests ↗</a></div>
+</section>
+</div>
+</div>
+<section class="fine">
+<h2>What sets the limit?</h2>
+<div class="reading">
+<div><h3>Two competing constraints</h3>
+<p>Both timing builds must allow the new bit to arrive while the other lanes keep the old bit. Stored at Fast needs a clock radius below 17.8865 ps even with free choice of period. Increasing the scope rate cannot open a closed timing interval.</p></div>
+<div><h3>Two sampled edges</h3>
+<p>Each crossing lies between definite low and high samples. Lengthening either bracket widens the inferred spacing. Even a small rate change can put a sample on the other side of an edge. That is why some intermediate rates fail.</p></div>
+</div>
+<p class="note">Assumptions include a 2 ps separation error, a 3 ps expansion for the period reader and uniform sampling on a common grid. Fast, Typical and Slow are library models. Active changes B from 0 to 2 with A at 0. Stored changes B from 0 to 4 with A at 128. A complete row is conditional. No instrument, chip or operating point is approved.</p>
+</section>
+</main>
+</body>
+</html>

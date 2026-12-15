@@ -23,12 +23,15 @@ jobs:
           node test/spacing.cjs
           python3 -m bench.lineage.headroom.export
           node test/headroom.cjs
+          python3 -m bench.lineage.sampling.export
+          node test/sampling.cjs
           npm install --prefix "$RUNNER_TEMP/viewer" --ignore-scripts --no-package-lock --no-save playwright@1.56.1
           export NODE_PATH="$RUNNER_TEMP/viewer/node_modules"
           export SV_CHROMIUM="$(command -v google-chrome)"
           node test/spacing.browser.cjs
           node test/headroom.browser.cjs
-          if [[ '${{ inputs.live }}' == 'true' ]]; then node test/spacing.browser.cjs --live; node test/headroom.browser.cjs --live; fi
+          node test/sampling.browser.cjs
+          if [[ '${{ inputs.live }}' == 'true' ]]; then node test/spacing.browser.cjs --live; node test/headroom.browser.cjs --live; node test/sampling.browser.cjs --live; fi
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: always()

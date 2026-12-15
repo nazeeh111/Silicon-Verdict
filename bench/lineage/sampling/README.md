@@ -2,7 +2,7 @@
 
 **The original six periods cannot all pass both timing builds at a 25 ps clock radius.** No digitizer can change that result. The [two-build check](../outline/response/history/builds.md) rejects two fixed settings and closes the Stored FF interval. The separate calculation below asks what a *new* simulated timing budget would permit, and whether the existing [non-interpolating pulse reader](../../trace.py) could verify it. All examples are conditional. There is no instrument qualification, board acquisition or fabrication authorization.
 
-[Exact targets and rates](result.json) · [Continuous sample-rate bands](band.json) · [Synthetic pulse receipts](reader.json) · [Digital limits and controls](../outline/response/history/paired-records/summary.json)
+[Explore the six cases](https://nazeeh111.github.io/Silicon-Verdict/sampling/) · [Download 9,624 comparisons](../../../docs/sampling/rates.csv) · [Exact targets and rates](result.json) · [Continuous sample-rate bands](band.json) · [Synthetic pulse receipts](reader.json) · [Digital limits and controls](../outline/response/history/paired-records/summary.json)
 
 ## Use the calculator
 
@@ -74,5 +74,7 @@ python3 -m bench.lineage.sampling.translation
 ~~~
 
 The two trace commands write temporary CSVs and call the [current trace reader](clock.md). The 144 combinations use 288 extremal traces and 192 distinct files. The reader accepted 120 interior examples and 24 on the boundary and rejected 144 outside the envelope. These square-wave fixtures use artificial logic levels for software verification. They do not test a full campaign or establish jitter, slew, bandwidth or physical throughput.
+
+The [interactive table](../../../docs/sampling/) displays the four joint scenarios for every integer rate from 1 to 401 GSa/s, three levels of edge uncertainty and both frequency bands. Rebuild with `python3 -m bench.lineage.sampling.export`. Run `node test/sampling.cjs` to recompute every row independently in the browser arithmetic.
 
 Abstain if a critical input is unmeasured, a separation exceeds the certified range, timestamps are irregular beyond the assumed model, actual crossings exceed the declared spans, traces have missing samples, power or temperature limits are not established, the transfer through the fixture is unknown, controls fail or shots cannot be assigned to the intended chip. Recheck every recorded pulse with its real calibration. A post hoc timing budget cannot change a historical score.
