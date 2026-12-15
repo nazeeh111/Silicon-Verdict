@@ -60,6 +60,14 @@ The repeat reproduced 80 of 96 files byte for byte. The GDS and SPEF match under
 
 Submission requires integrator agreement on fill, the final carrier and die, matched extraction and timing, pulse delivery, independent electrical and readiness checks, and explicit approval. The cost and access assumptions in the [shuttle survey](../../characterization/access-and-cost.md) need a live quote before any expenditure.
 
+## What was actually placed?
+
+[Primary map](../../paper/mixed-cells.png) · [Swapped map](../../paper/swapped-cells.png) · [Explore individual paths](https://nazeeh111.github.io/Silicon-Verdict/lab/#view=layout&case=target)
+
+Each map uses the original placement coordinates over the same 202.08 by 313.74 µm region. Blue marks Prefix, orange Wallace, teal Learned and purple Signed. Gray covers the remaining logic, including shared controls. Dark edges mark registers. Decoupling cells and fillers enter the bounds and overlap tests and are hidden in the drawing. Cell colors follow the netlist, independent of physical position. The cell maps omit conductors and power geometry.
+
+Run `python3 -m asic.mixed.floorplan` to rebuild both maps from the checked-in DEF, netlist and the pinned standard-cell widths. Add `--raw` with a local project library or `--fetch` to compare against the original LEF. The [primary](records/mixed/placement.json) and [swapped](records/swapped/placement.json) records contain rows of `[x, y, width, method, lane, register]` in nanometres, with row height 3,780 nm. Paths index these rows in traversal order, including a repeated endpoint on a self-loop. Null paths remain unresolved. Each panel is a separate layout of the test macro.
+
 ## Reproduce
 
 From the repository root, use Python 3.12. The first four commands verify the records locally. The recount uses only the standard library and starts from the per-endpoint slacks and the individual conditioned replies.
