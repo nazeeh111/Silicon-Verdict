@@ -198,6 +198,9 @@ def select(name, path):
 
 
 def archive_limit(name):
+    # Paired 83 ns waveforms at 2 ps each. Keep the original member and expanded limits.
+    if re.fullmatch(r"audit-transient-refine-[0-9a-f]{40}", name):
+        return 3 * LIMIT
     # High-resolution panels record up to 253 voltages at 4 ps steps.
     # Per-file and expanded bounds stay fixed, including for the pulse rerun.
     panel = re.fullmatch(r"audit-transient-(?:capture|cascade|aperture|prime|stored|spacing|headroom|words)-[0-9a-f]{40}", name)

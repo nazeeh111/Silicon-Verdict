@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, outline-rcx, outline-lef, feedback-resistance, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-words, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-words, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -21,7 +21,7 @@ on:
       readout:
         description: Readout and integration condition
         type: choice
-        options: [wide, initial, center, fine, shift, midpoint, midpoint-fine, scale, scale-fine, subtract, subtract-fine, h50, h50-fine, h100, h100-fine, h175, h175-fine]
+        options: [wide, initial, center, fine, shift, midpoint, midpoint-fine, scale, scale-fine, subtract, subtract-fine, h50, h50-fine, h100, h100-fine, h175, h175-fine, step8tight, step4loose, step2loose, step2tight]
         default: wide
       closure:
         description: Feedback registers for the direct clock connection
@@ -54,7 +54,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'transient-words' || (inputs.stage == 'transient-joint' && inputs.solver != 'sparse')) && 354 || (startsWith(inputs.stage, 'whole-') || inputs.stage == 'feedback-orders' || inputs.stage == 'feedback-census' || inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped') && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing' || inputs.stage == 'transient-headroom') && 324 || startsWith(inputs.stage, 'products-') && 240 || (startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'transient-refine' || inputs.stage == 'transient-words' || (inputs.stage == 'transient-joint' && inputs.solver != 'sparse')) && 354 || (startsWith(inputs.stage, 'whole-') || inputs.stage == 'feedback-orders' || inputs.stage == 'feedback-census' || inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped') && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing' || inputs.stage == 'transient-headroom') && 324 || startsWith(inputs.stage, 'products-') && 240 || (startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -510,6 +510,18 @@ jobs:
           python3 -m unittest bench.lineage.headroom.test_protocol -v
           python3 -u -m bench.lineage.headroom.run "$CORNER" "$CONDITION" --fetch
           git diff --exit-code
+      - name: Separate time-step and tolerance responses at the fixed slow corner
+        if: inputs.stage == 'transient-refine'
+        env:
+          CONDITION: ${{ inputs.readout }}
+          CORNER: ${{ inputs.corner }}
+        run: |
+          test "$CORNER" = ss
+          python3 characterization/library.py --fetch
+          python3 -m unittest bench.lineage.headroom.refine.test_protocol -v
+          python3 -u -m bench.lineage.headroom.refine.run "$CONDITION" --fetch
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - name: Test the full sequential dependency cone of four DSP bits at nominal conditions
         if: inputs.stage == 'transient-trial'
         run: python3 -u -m characterization.transient.cone trial --fetch
