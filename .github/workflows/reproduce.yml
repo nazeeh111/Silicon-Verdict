@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-mixed, feedback-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -49,7 +49,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.stage == 'transient-joint' && inputs.solver != 'sparse') && 354 || inputs.stage == 'feedback-census' && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'budget-') && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ (inputs.stage == 'transient-joint' && inputs.solver != 'sparse') && 354 || (inputs.stage == 'feedback-census' || inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped') && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing') && 324 || startsWith(inputs.stage, 'products-') && 240 || startsWith(inputs.stage, 'budget-') && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -311,6 +311,14 @@ jobs:
             *) exit 2 ;;
           esac
           python3 -u -m "asic.product.$study" "$layout" --fetch --sta build/timing-tools/bin/sta
+          git diff --exit-code
+      - name: Prove and time the new mixed arithmetic and filter assignment
+        if: inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped'
+        env:
+          MIXED_STUDY: ${{ inputs.stage }}
+        run: |
+          python3 -m unittest asic.mixed.test_design -v
+          python3 -u -m asic.mixed.study "${MIXED_STUDY#feedback-}" --fetch --sta build/timing-tools/bin/sta
           git diff --exit-code
       - name: Repeat the 600 pilot inputs and evaluate the precommitted shared DSP frame
         if: inputs.stage == 'feedback-census'
@@ -623,6 +631,7 @@ jobs:
             build/deployment/verification
             build/deployment/conditional
             build/deployment/census
+            build/mixed/reports
             build/masked/analysis
             build/masked/conditional
             build/transient/reports
