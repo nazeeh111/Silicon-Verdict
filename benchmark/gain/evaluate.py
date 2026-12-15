@@ -19,7 +19,9 @@ from rewrite import encoded, hashfile, require, sha
 from asic.recurrence import archives
 
 PREFIX = "audit/gain/records/"
-PINS = {}
+PINS = {
+    "prepare": "98398e3cd1de20a70559493cf7bce4e27889db4ede33ca39f3136e28f8bdd48a",
+}
 SECOND = ("analytic", "prior", "conventional", "learned", "split", "corrected")
 TABLE = DATA / "costs.csv"
 RESULT = DATA / "result.json"
