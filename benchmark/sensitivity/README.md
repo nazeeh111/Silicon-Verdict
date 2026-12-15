@@ -60,3 +60,30 @@ python3 -m unittest benchmark.sensitivity.test_timeout -v
 ~~~
 
 The supplementary verifier checks 1,369,728 graph corners including each threshold and its preceding integer. On the incomplete task only observed graphs need corner masks under the dominance proof. All nine labels stay in the input. A [separate recovery](../budget/repeat.md) must preserve the original timeout and be reported separately.
+
+## A separately recovered side and the strongest two-map baseline
+
+The [isolated run](../budget/records/blue/repeat/) used the preannounced 2,400 s limit and recovered 2,846,355 fs on the right. Its 2,772,161 fs left side was already above the observed minimum. The [original trial](../budget/records/holdout.json) remains incomplete. In the follow-up **all four contrasts agree exactly** with every rational endpoint, change threshold and minimum task count predicted by the no-imputation argument. We verified the sole replacement, retained the original model choices and enumerated 2,059,776 corners on the separately completed table.
+
+The table below uses the complete follow-up. Charge each strategy two distinct RTL mappings including Signed, let the faster ideal mapping decide, and compare with the best two-placement cost among all nine labels. Analytic had the smallest mean regret. Learned beat the preselected Conventional strategy and lost to Analytic. The identity of the best strategy and the extra comparisons were selected after seeing the follow-up.
+
+| Second strategy | Mean regret (%) | Decisions differing from Analytic | First ppm admitting a tie with Analytic |
+|---|---:|---:|---:|
+| Analytic | 1.583 | 0 | — |
+| Learned | 2.309 | 31 | 9,648 |
+| Skew | 2.487 | 40 | 9,321 |
+| Conventional | 3.329 | 27 | 26,375 |
+| Joint | 3.329 | 27 | 26,375 |
+| Binary | 3.638 | 39 | 21,659 |
+| Digits | 3.767 | 37 | 24,229 |
+| Direct | 4.077 | 35 | 29,260 |
+| Shared | 4.098 | 35 | 29,518 |
+
+The nearest challenger by mean need not be the first possible challenger under perturbation. To preserve strict first place, every comparison must have the same sign for every vector of errors. A single attainable tie suffices to lose it. The minimum of these eight radii therefore gives the exact threshold even though the errors in different comparisons share the same costs. At 9,320 ppm Analytic stays strictly ahead of all eight. At 9,321 ppm Skew can draw level by perturbing all 40 tasks on which their decisions differ. This does not estimate a probability of such errors.
+
+[Replayable intervals and attaining assignments](recovery.json) · [Complete follow-up CSV](../budget/records/blue/repeat/complete.csv) · [Subsequent prospective policy test](../gain/plan.md)
+
+~~~sh
+python3 -m benchmark.sensitivity.recovery --vertices
+python3 -m unittest benchmark.sensitivity.test_recovery -v
+~~~
