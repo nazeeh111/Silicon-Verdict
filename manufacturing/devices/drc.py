@@ -19,7 +19,7 @@ MAIN = "44956c78b4e66b495e830d4b58fe062bd6af8d7f593c0c183f0f72f2b8d288b6"
 OUT = HERE.parents[1] / "build/drc"
 FOOTPRINTS = {
     **dict.fromkeys(("area", "area1", "area2", "area3", "delay", "clock35"), "1x1"),
-    **dict.fromkeys(("two", "base", "exchange", "mask"), "1x2"),
+    **dict.fromkeys(("two", "base", "exchange", "mask", "mixed", "swapped"), "1x2"),
     "maskwide": "2x2",
 }
 

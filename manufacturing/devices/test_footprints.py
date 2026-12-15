@@ -15,7 +15,7 @@ class Footprint(unittest.TestCase):
         self.home = Path(__file__).resolve().parents[2]
         self.table = {
             "1x1": ("area", "area1", "area2", "area3", "clock35", "delay"),
-            "1x2": ("two", "base", "exchange", "mask"),
+            "1x2": ("two", "base", "exchange", "mask", "mixed", "swapped"),
             "2x2": ("maskwide",),
         }
 
@@ -52,8 +52,9 @@ class Footprint(unittest.TestCase):
                     self.check(body, value == tile)
 
     def test_matched_reports(self):
-        home = self.home / "asic/deployment/records/launch"
-        for mode in ("base", "exchange"):
+        for mode in ("base", "exchange", "mixed", "swapped"):
+            group = "deployment" if mode in ("base", "exchange") else "mixed"
+            home = self.home / "asic" / group / "records/launch"
             body = json.loads((home / (mode + "-report.json")).read_bytes())
             self.assertEqual(body["tiles"], drc.FOOTPRINTS[mode])
             with patch.object(drc, "digest", return_value=body["gds_sha256"]):
