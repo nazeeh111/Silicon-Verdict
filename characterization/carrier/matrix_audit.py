@@ -8,7 +8,16 @@ from manufacturing.records import formatted, require
 from . import audit, console, joint, matrix, recording, startup
 from . import composite as c
 
-PINS = {}
+PINS = {
+    "tt-slice-guard": (
+        "74d6d35be5041fed75188f9c20fc6e1ed8f4f5d8f428410998f1fe2059edbd54",
+        "f7aa0a5590406ce144b1f1eeba30e95a7587320bf01920f522e768378eeb912e",
+    ),
+    "tt-slice-probe": (
+        "c5c02328b0624c6a739e4f587bf90bc6fc986076907e2f690e6fd62c1f43ebb6",
+        "b8b0a241319b0dbe8e950ed208859071c320711463470630ceb3087870d6142b",
+    ),
+}
 OUT = c.HOME.parent / "gmin" / "contrast.json"
 LABELS = ("period", "first_high", "second_high", "gap")
 
