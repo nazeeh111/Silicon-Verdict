@@ -15,6 +15,9 @@ from .policies import STRATEGY
 
 
 def sources(mode):
+    if mode in ("mixed", "swapped"):
+        from asic.mixed import delivery
+        return delivery.DEVICES, delivery.record, delivery.inputs
     if mode in ("mask", "maskwide"):
         from asic.product import delivery
         return delivery.DEVICES, delivery.record, delivery.inputs
@@ -182,7 +185,7 @@ def audit(mode, folder=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=[*STRATEGY, "two", "base", "exchange", "mask", "maskwide"])
+    p.add_argument("mode", choices=[*STRATEGY, "two", "base", "exchange", "mask", "maskwide", "mixed", "swapped"])
     group = p.add_mutually_exclusive_group()
     group.add_argument("--pin", action="store_true")
     group.add_argument("--pdk", type=Path)
