@@ -92,6 +92,7 @@ AUDITS = (
     ("toggle-display", "-m characterization.toggle.export --check"),
     ("paths", "-m characterization.exercise.receipts"),
     ("path-display", "characterization/exercise/atlas.py --check"),
+    ("published-temperature", "-m external.thermal.receipt"),
     ("external-oscillators", "external/darus/report.py"),
     ("oscillator-display", "external/darus/export.py --check"),
     ("oscillator-decimal", "external/darus/independent.py"),

@@ -25,7 +25,13 @@ ISSUE = (
     "49a70c8a47f455ade5b62234f93db0a53671154458d8468701a314a788eed380",
     "c27e75f917f113c6a55c78ac745be196e90869bbc905b59be5773d1c7e06e9f1",
 )
-ASSESSMENT = None
+ASSESSMENT = (
+    "49419656492",
+    "c8e53f0dedbffb1005970252c63d4bcd95122c60",
+    "3a0e8bd0f7bbc91043968636f543122f5cc9a055",
+    "9730cfbcd9b7e598636f6f76b96bfbe4d819742869b0ec46d24e46084abbf1ca",
+    "4df9c43de43138a429ad39a007df75db708c1a8cf3e26fb41fca9152b4e701bb",
+)
 
 
 def load(name, pin, remote=False, fetch=False):

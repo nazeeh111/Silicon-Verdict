@@ -1,5 +1,7 @@
 # Four checks with other researchers’ measurements
 
+**[A held-out measurement on 25 other FPGAs](thermal/README.md)** checks whether a correction trained on a separate 25 boards can predict the slower of two repeated positions at 55 °C. Mean decision loss fell by about 0.97 ppm. Three of four other target temperatures moved in the opposite direction. All four configurations come from a published experiment, separate from our hardware.
+
 **These are external records.** None of these projects measured a Silicon Verdict design. The results do not enter a project forecast, the competition, or the learner for paired die measurements. They illustrate how to test a decision rule and how a readout can mislead it.
 
 **[Ordering ten external oscillators](darus/README.md)** uses the V1 files of Tim Strobel's [DaRUS data](https://doi.org/10.18419/DARUS-5866), CC BY 4.0. Five devices were reserved for held-out ordering after calibration. The 3,400 primary comparisons share those five devices. The simplest central forecast was sensitive to one particular pair.
