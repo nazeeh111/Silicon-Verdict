@@ -95,7 +95,15 @@ async function main() {
           assert.ok(Object.keys(item.source_sha256).length >= 14);
         } else {
           assert.ok(raw.startsWith('"evidence",'));
-          assert.ok(raw.split("\\n")[1].startsWith('"pre_silicon"'));
+          const rows = raw.trimEnd().split(/\r?\n/).slice(1);
+          const view = await page
+            .locator("#views [aria-pressed=true]")
+            .getAttribute("value");
+          assert.equal(
+            rows.length,
+            { cost: 32, layout: 6, ties: 256, word: 9 }[view],
+          );
+          assert.ok(rows.every((line) => line.startsWith('"pre_silicon",')));
         }
       }
     }
