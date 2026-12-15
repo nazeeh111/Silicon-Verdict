@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -136,6 +136,12 @@ jobs:
             python3 fpga/accumulator.py --verify
             cmp fpga/accumulator-evidence/frames.jsonl build/fpga-accumulator/frames.jsonl
           fi
+          git diff --exit-code
+      - name: Check all program and enable combinations on RTL and four packed layouts
+        if: inputs.stage == 'paired-sweep'
+        run: |
+          python3 fpga/paired_inputs.py
+          python3 -u fpga/catalog/dual.py build/dual-uart
           git diff --exit-code
       - name: Send mixed arithmetic commands through the original RTL and both unpacked board images
         if: inputs.stage == 'paired-board'
@@ -672,6 +678,8 @@ jobs:
             build/registered-pins/*/result.json
             build/fpga-matched/*/silicon-verdict-matched-*.bin
             build/fpga-product/silicon-verdict-products.bin
+            build/dual-uart/*/receipt.json
+            build/dual-uart/*/cycles.txt.gz
             build/fpga-mixed/*/silicon-verdict-mixed.bin
             build/fpga-mixed/*/summary.json
             build/fpga-mixed/*/frames.jsonl

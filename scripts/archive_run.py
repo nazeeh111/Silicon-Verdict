@@ -146,6 +146,11 @@ def select(name, path):
     if name.startswith("audit-product-board-") and path in {
             "fpga-product/frames.jsonl", "fpga-product/rtl-simulate.log", "fpga-product/decoded-simulate.log"}:
         return key("audit/"+path)
+    if name.startswith("audit-paired-sweep-") and path in {
+            "dual-uart/" + side + "-" + host + "/cycles.txt.gz"
+            for side in ("mixed", "swapped")
+            for host in ("rtl", "linux-x64", "darwin-arm64")}:
+        return key("audit/"+path)
     if name.startswith("audit-paired-board-") and path in {
             "fpga-mixed/" + side + "/" + filename
             for side in ("mixed", "swapped")
