@@ -1,11 +1,12 @@
 # Paper and upload archive
 
-[Read the compiled paper](../output/pdf/silicon-verdict.pdf) or unpack [the TeX bundle](silicon-verdict-source.tar.gz). The source archive contains the LaTeX, paired placement plots, bibliography database and matching precompiled bibliography. It excludes build logs, the rendered PDF, trial records and intermediate files.
+[Read the compiled paper](../output/pdf/silicon-verdict.pdf) or unpack [the TeX bundle](silicon-verdict-source.tar.gz). The source archive contains the LaTeX, placed-cell plots for four layouts, bibliography database and matching precompiled bibliography. It excludes build logs, the rendered PDF, trial records and intermediate files.
 
 From the repository root, with Tectonic and Poppler installed, use
 
 ```sh
 python3 paper/figures.py --check
+python3 -m asic.mixed.floorplan
 python3 paper/build.py --from-package --render --strict
 ```
 
@@ -13,4 +14,4 @@ Omit `--from-package` to regenerate the archive first. Add `--offline` if the Te
 
 The [reference ledger](../docs/literature.md) links source records. The manuscript uses a collective project byline so it does not assign an institutional affiliation or human authorship without confirmation. Before uploading, the responsible authors must review the claims, identify themselves, settle license and endorsement requirements and check the [arXiv TeX preview](https://info.arxiv.org/help/submit_tex.html). No paper submission is automated.
 
-The distribution is a 24-page pre-silicon study. It includes the held-command coverage result, a diagnostic lower bound, a prospective mapping transfer test, external calibration and supply-power checks, and a proposed physical protocol. There are 36 bibliography keys. The source package contains all figures, inputs and the compiled bibliography, without the PDF itself. To use a local Tectonic resource bundle with no remote discovery, set `SV_TEX_BUNDLE` to its absolute path and pass `--offline`.
+The manuscript covers pre-silicon predictions, matched mapping budgets, feedback circuits, minimum acquisition schedules, transistor simulation, external datasets and a proposed physical protocol. All 57 cited works are in the source bibliography. The source package contains all figures, inputs and the compiled bibliography, without the PDF itself. To use a local Tectonic resource bundle with no remote discovery, set `SV_TEX_BUNDLE` to its absolute path and pass `--offline`.

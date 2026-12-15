@@ -24,7 +24,7 @@
 \newcommand{\pair}[2]{\ensuremath{(#1,#2)}}
 \newcommand{\svbar}[2]{\makebox[98pt][l]{\textcolor{#1}{\rule{#2pt}{6pt}}}}
 \makeatletter
-\def\ps@sv{\def\@oddhead{\small\rmfamily\color{grayink}Silicon Verdict\hfil Arithmetic and DSP\enspace / \enspace SV1--2}
+\def\ps@sv{\def\@oddhead{\small\rmfamily\color{grayink}Silicon Verdict\hfil Arithmetic and DSP\enspace / \enspace SV1--SV5 and mixed designs}
 \let\@evenhead\@oddhead
 \def\@oddfoot{\small\rmfamily\color{grayink}Pre-silicon study\hfil\thepage}
 \let\@evenfoot\@oddfoot}
@@ -34,7 +34,7 @@
 \begin{document}
 \color{ink}
 \thispagestyle{plain}
-{\color{blue}\rmfamily\bfseries Open hardware research \enspace / \enspace Pre-silicon pilot}
+{\color{blue}\rmfamily\bfseries Open hardware research \enspace / \enspace Pre-silicon study}
 \par\vspace{9pt}
 {\rmfamily\bfseries\fontsize{31}{35}\selectfont Silicon Verdict\par}
 {\rmfamily\LARGE Testing circuit rankings before fabrication\par}
@@ -42,7 +42,7 @@
 {\rmfamily Silicon Verdict contributors \hfill December 2026}\par
 \noindent{\color{ink}\rule{\linewidth}{0.7pt}}\par
 \head{Abstract}
-A designer choosing between equivalent circuits needs a reliable ordering. A small delay error can change a decision if two implementations are close, while a large common bias may leave it unchanged. We start with 56 formally checked implementations of eight byte-wide functions. Of 168 within-function pairs, 103 have strict orderings under both generic logic depth and routed FPGA period estimates. The order reverses in 39. A residual selector trained on six functions incurs 12.32\% mean period regret on two held-out coefficient pairs. Direct operator inference incurs zero. On 24 new tasks the refitted selector's paired interval includes zero improvement. We then ask whether a test macro can exercise the paths used to rank its circuits. Across eight routed layouts, four clocked comparisons pass a static 25 ps sensitivity screen. None admits stable side inputs on every reported limiting path, even allowing all ordered operand pairs. A redesigned input network yielded four conditional comparisons. None survived a prospectively tested change in synthesis strategy. No Silicon Verdict device has been measured.
+Does the preferred implementation of an arithmetic function stay preferable as evidence improves? Silicon Verdict pairs formally equivalent circuits and records the cost of choosing a slower one. Among 103 pairs strictly ordered by both generic logic depth and a routed FPGA model, 39 reverse order. On 32 unseen filter tasks with two mappings per policy, a learned correction changes seven choices relative to an analytic rule. It improves two and worsens five. We then ask whether a test chip could distinguish its competitors. Across eight routed layouts, four static comparisons clear a timing margin. None admits stable side inputs on every limiting path under one common stimulus. With internal launch, three of four paired forecasts retain both predicted signs when scored on the slower copy. None survives all cross-copy comparisons. Finally, a coupled transistor simulation finds two copies with correct low bits and four incorrect bytes on the same trial. These experiments identify selection errors and limits on their observability before fabrication. No Silicon Verdict chip or FPGA board has been measured.
 
 \head{1 \quad What is the decision?}
 Suppose a tool chooses implementation $\hat\imath$ using scores $s_i$, with smaller values preferred. For a fixed function, operating condition and evaluation endpoint, let $T_i>0$ denote the period required by implementation $i$. Two useful losses are
@@ -80,6 +80,8 @@ SV board and silicon & No observations. No physical speed, power or yield estima
 \bottomrule
 \end{tabular}
 \end{center}
+
+\input{benchmarks.tex}
 
 \page{03 \quad Protocol}{An auditable frame of 56 candidates}
 Each task has two unsigned byte inputs $a,b$ and output $y=(ua+vb)\bmod 256$. This models a combinational arithmetic kernel, or one weighted sum of two samples. No streaming state, saturation, rounding, or signed overflow policy is inferred. The development pairs are \pair{1}{1}, \pair{1}{-1}, \pair{3}{5}, \pair{5}{7}, \pair{9}{3} and \pair{11}{7}. We withheld the routing outcomes of \pair{13}{11} and \pair{19}{7} for the first decision test.
@@ -173,6 +175,7 @@ For \pair{13}{11}, the selector estimated a Skew-to-Direct ratio of 0.949. The m
 \topic{Follow-up.} We specified a further 24 coefficient pairs and a rule that switches away from Direct only if its estimated advantage exceeds a margin learned from leave-one-task-out errors. The initial holdout becomes development data for that study. Its observations must never be relabeled as a second independent holdout.
 \input{extension.tex}
 \input{supplement.tex}
+\input{shortlist.tex}
 
 \page{06 \quad Test vehicle}{An independently readable paired macro}
 The target is the digital Tiny Tapeout IHP SG13CMOS5L interface \cite{ihp,tinytapeout}. Each candidate has private launch registers and an eight-bit capture register. A replicated XOR control brackets the logical bank order. An input echo and modulo-256 active-edge counter complete the 16 addresses. An output mux follows the observation registers, keeping the comparator and serial control outside the candidate path.
@@ -215,6 +218,9 @@ The hold inequality is $t_{\rm cq,min}+t_{\rm data,min}\geq s+t_{\rm hold}+U_{\r
 \input{exercise.tex}
 \input{paired.tex}
 \input{toggle.tex}
+\input{activation.tex}
+\input{coupled.tex}
+\input{engineering.tex}
 
 \page{08 \quad Post-silicon protocol}{A failed sweep is an outcome}
 \topic{Precommitment.} Before physical testing, bind the workload, prediction and decision rule to the process revision, final GDS hash, lane map and extracted timing report. Publish these hashes independently. Fix each trial count, stimulus grid, condition, control criterion and instrument calibration. Characterize the delivered waveform at the chip. Board limits can prevent a valid failure even when the device functions. Do not overdrive an interface to complete a curve.
@@ -234,6 +240,7 @@ Cluster uncertainty calculations by physical die and retain the lab, lot and con
 \input{historical.tex}
 
 \input{power.tex}
+\input{bias.tex}
 \input{repro.tex}
 
 \clearpage
@@ -241,7 +248,7 @@ Cluster uncertainty calculations by physical die and retain the lab, lot and con
 \small
 \setlength{\parskip}{0pt}
 \let\svoldbib\thebibliography
-\renewcommand{\thebibliography}[1]{\svoldbib{#1}\setlength{\itemsep}{3pt}\setlength{\parsep}{0pt}}
+\renewcommand{\thebibliography}[1]{\svoldbib{#1}\setlength{\itemsep}{1.5pt}\setlength{\parsep}{0pt}}
 \bibliographystyle{plain}
 \bibliography{references}
 \endgroup

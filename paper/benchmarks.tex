@@ -1,0 +1,22 @@
+\page{02a \quad The comparison}{What would count as a win?}
+
+A useful benchmark has to name both the decision and the observation that could refute it. Calling one program faster leaves open the test that connects its predicted performance to a chip. We distinguish the cost of \emph{selecting} a method, the cost of \emph{testing} it, and the risk of a test incapable of settling the choice.
+
+\topic{Three experimental units.} An arithmetic task fixes a function and width. A circuit adds a specific source and realization. A command adds preloaded state, an input change, an observed endpoint and two clock edges. Reusing a path under many commands supplies many potential tests but little independent timing evidence. Placing a second copy in one macro changes its wiring while preserving shared controls. It supplies no replication across dies.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.25\linewidth}p{.31\linewidth}p{.35\linewidth}@{}}
+\toprule
+Question & Hold fixed & Allow to change\\
+\midrule
+Which program to map? & Function, mapping allowance and tie policy & Arithmetic expression and resulting implementation\\
+Which label wins after integration? & RTL, comparison endpoint and corner & Surrounding circuits and lane assignment\\
+Which test works? & Layout, clock and observed bits & Preload, changed bit and path\\
+Does a correct bit imply a useful word? & Transition and capture instant & Number of checked output bits\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Contemporary agent evaluation.} ChipBench and Pluto address functional and efficiency questions in generated hardware \cite{chipbench,pluto}. IC-Atlas and CLOSER-Bench trace design progress through implementation under resource constraints \cite{icatlas,closer}. Joint optimization of code and synthesis can change a circuit downstream of an RTL decision \cite{fang}. OptiLean uses proof obligations against an explicit contract \cite{optilean}. AIChipBench illustrates the risk of accepting a visible output despite inconsistent state \cite{aichip}. Related work on extending the IHP library makes the tool checks themselves part of the evidence \cite{quadri}. We treat these recent reports as preprints.
+
+\topic{Closest precedents.} Adaptive test selection, process-sensitive diagnostic structures and compact test sets have substantial prior work \cite{gaoitc,lifail,fns}. Our narrower experiment asks whether \emph{the same} input excites a specified competition at both assigned locations, then changes its unit of correctness from a bit to a word. A selected counterexample can disprove transfer for that comparison. It cannot identify a population frequency. No priority or silicon validation is claimed.

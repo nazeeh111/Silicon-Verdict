@@ -1,0 +1,94 @@
+\page{07q \quad Layout audit}{Where did the two copies land?}
+
+The two mixed layouts assign the same four methods to different lanes. Their outlines coincide. The logic spreads across much of the available area, even where two lanes occupy adjacent positions in the software interface. The common library, die outline and commands control only part of the comparison. The swap changes the placement of other nets as well.
+
+\begin{center}
+\begin{tabular}{@{}cc@{}}
+\textbf{Primary} & \textbf{Swapped}\\[3pt]
+\includegraphics[width=.34\linewidth]{mixed-cells.png}&
+\includegraphics[width=.34\linewidth]{swapped-cells.png}\\
+3,061 logic cells & 3,067 logic cells\\
+\end{tabular}\\[5pt]
+{\small
+\textcolor[HTML]{2159AC}{\rule{8pt}{8pt}} Prefix \quad
+\textcolor[HTML]{B85023}{\rule{8pt}{8pt}} Wallace \quad
+\textcolor[HTML]{007B6C}{\rule{8pt}{8pt}} Learned \quad
+\textcolor[HTML]{8253A9}{\rule{8pt}{8pt}} Signed \quad
+\textcolor[HTML]{CBD3DC}{\rule{8pt}{8pt}} Other}
+\end{center}
+
+\note{Placed cell footprints, $202.08\times313.74~\mu\mathrm{m}$ per panel. A dark edge identifies a register. Both axes share a linear scale. The origin is at lower left. Color follows netlist ownership. Gray includes the controls. Wires, fillers and decoupling cells are hidden.}
+
+\topic{Reconstruction.} We joined the original placed components to their gates by name, checked register orientation, and checked row alignment, non-overlap and bounds using the library widths. The 6,183 and 6,109 placements include cells omitted from the drawing. Total signal route lengths were 88,146 and 88,077~$\mu$m. At the 20 ns implementation constraint the reported setup slacks were 8.850 and 8.524 ns and hold slacks 0.133 and 0.140 ns. Those values describe the implementation check. The two-edge ranking uses a separate constraint and endpoint definition.
+
+\page{07r \quad Manufacturing checks}{What remains before an order?}
+
+\topic{Separate four kinds of agreement.} A functional proof checks state transitions. A layout comparison checks connections under a chosen device and port model. A rule deck checks geometry under its enabled rules. Parasitic extraction supplies electrical inputs for another model \cite{klayoutlvs,layoutmanual,rcx}. A later change in geometry requires a new check wherever it can affect the result.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Mixed-design audit & Primary & Swapped\\
+\midrule
+Function checks per mapped or routed netlist & 70 & 70\\
+Deliberate faults rejected per netlist & 11 & 11\\
+Resolved lane transitions & 69/72 & 69/72\\
+Conditional timing calls on those transitions & 207 & 207\\
+Settled internal pin observations & 5,246 & 5,204\\
+Transistors including multiplicity & 26,064 & 25,854\\
+Original standalone density markers & 4 & 4\\
+Diagnostic copy markers & 0 & 0\\
+Identical files on repeat build & 80/96 & 80/96\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Logic.} Partitioning each of four multiplier obligations over 16 combinations of four state bits leaves all other bits arbitrary. Six further obligations complete the 70. A local unrestricted attempt timed out on the fourth multiplier. A separate Linux run completed all ten unrestricted mapped claims per assignment and rejected all eleven faults. A 65,536-word source sweep varies several inputs together and supplements the proofs. The conditional path tests check stable values at pins. They do not establish immunity to hazards.
+
+\topic{Geometry.} The repeated GDS, SPEF and SDF streams matched after removing recorded dates. Independent hierarchical device comparisons matched both originals and rejected changes in connection and width. Both original layouts retain a density marker on each of M2, M3, M4 and TM1. Separate diagnostic geometries use a less restrictive M2 placement policy and clear this standalone deck. Block prechecks cannot authorize a fill policy for a new carrier.
+
+\topic{Extraction and release.} We retained the original extraction, the diagnostic fill extraction and a drawing-layer control for each layout. The sums of listed capacitors in pF for original, diagnostic and control were 26.37, 26.25, 35.02 on the primary layout and 26.65, 26.54, 35.13 on the swap. Summing the elements cannot establish switched load or a post-fill period. The final integrated die needs an accepted fill policy, matching extraction, timing, rule and connectivity checks and a verified pulse path. Both original layouts and all edited copies remain on hold.
+
+\page{07s \quad Acquisition budget}{How many trials cover the same targets?}
+
+\topic{One burst reads six product words.} For the separate masked multiplier panel, let $F$ multiply the two bytes of an initial word $U$. Select a bit $L$, set $V=U\oplus2^L$ and store $M=F(U)\oplus V$. Two edges in the recurrence $Q'=F(Q)\oplus M$ produce $V$ and then $F(V)\oplus M$. One acquisition can therefore test multiple result bits and multiple pairs of implementations in parallel.
+
+For each of $16\cdot 65{,}536$ commands we ask which result bits change while all four relevant lanes in each method pair have a path with stable side inputs. Two traversals agree on 6,062,380 command--target memberships. A target specifies launch bit, result bit and one of three method pairs. Requiring a particular direction of both transitions gives a second objective.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Target & Supported & Unique commands\rlap{$^{\ast}$} & Greedy & Minimum\\
+\midrule
+Positions & 548/768 & 236 & 48 & \textbf{46}\\
+With directions & 1,978/3,072 & 804 & 214 & \textbf{182}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{$^\ast$Number of different commands after merging equal first witnesses. All counts are for one period, environment, chip and repeat. The 182-command solution already covers every position.}
+
+\topic{Verify minimality.} Test compaction by set cover is well established \cite{fns}. Split the position problem by launch bit and split the directed problem once more by input direction. No single command crosses groups. The resulting 16 and 32 minima add within their respective objectives. For a lower bound, disjoint word domains suffice in 39 of 48 groups. In the other nine we exhaust assignments at one fewer command by intersecting domains. A second calculation projects each group onto at most ten targets. Starting from the empty set, union reachable masks with single-command masks until the projected targets are covered. That step count lower-bounds full coverage and agrees with the supplied full witnesses. An independent Boolean encoding rejects one fewer command in every group.
+
+\topic{Preserve the intended estimand.} Only 50 of the 548 assignments to targets in the 46-command solution keep their original stimulus. An acquisition minimum for path coverage cannot replace the workload for a frozen prediction or a probability sample. The 236-command schedule preserves every original target assignment. A cheaper new schedule needs new predictions.
+
+\page{07t \quad Functional demonstration}{From a command to the stored words}
+
+\topic{Two independent references.} The host predicts every bit using integer arithmetic. The circuit retains data and references for a stopped-clock read. For the mixed layouts each check resets and preloads four times. The scans inspect all sixteen bytes twice per preload. A completed trial must reach the intended initial state before any error is attributed to timing. Disable masks separate the methods during control trials. Distinct hashes identify the builds even when the enabled logic produces identical replies.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Simulated FPGA interfaces & Requests & State bytes\\
+\midrule
+Two DSP panels and masked products & 10,836 & 173,376\\
+Mixed designs, both assignments & 10,638 & 170,208\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Every subject in the table is RTL or logic decoded from a packed bitstream. Checks on the same stimulus are dependent. The cycle counts include serial framing, control and readout. No board used these images in this study.}
+
+\topic{Follow a frame.} For the mixed designs a serial bridge receives a tag, edge count, enable mask, initial data and override controls. The reply echoes request fields and returns the complete state with a check byte. Nine stimuli, sixteen enable masks and four edge counts give 576 conditions. Fifteen override tests give 591. Three timing and phase settings give 1,773 requests for each source or decoded netlist. For each assignment two independent builds and the source agree cycle by cycle. At nominal framing, acceptance occurs at cycle 12,449 and the reply begins 44 cycles later. These delays describe the controller.
+
+\topic{Repeat at the ASIC interface.} For each assignment the original harness checks 54,272 bytes over 848 trials including 18 guards. The stopped-clock campaign separately tests 1,268 command and mask combinations and checks 324,608 reads on each of the RTL and routed models. Faults in edge count and expected data must be rejected. These are settled-logic checks. A physical test also needs independent observation of delivered edges.
+
+\topic{Energy control.} A future rail experiment must keep the command, mask, preload, clock envelope and integration window matched. Randomize the order of a clocked idle and two active trials at a verified slow setting. Subtract the idle integral with propagated uncertainty. The contrast includes enables, wiring and shared loads. It does not identify isolated cell energy. With no suitable rail measurement, withhold the energy result.

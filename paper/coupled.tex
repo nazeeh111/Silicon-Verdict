@@ -1,0 +1,48 @@
+\page{07n \quad Transistor tests}{One bit can reverse a ranking}
+
+Return to the two-tile feedback design, SV5. Hold $A=205$ and preload $Q_0=2$ in each of four equivalent lanes. Under $Q_{i+1}=(21A+25Q_i)\bmod256$, the expected states are 3 and 28. The low two bits change from 11 to 00 in binary. The directed probe times bit 1. The complete byte requires that six other bits also agree. Lanes 10 and 13 implement Binary and lanes 11 and 12 implement Skew.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Binary minus Skew (ps) & Lanes & Fast & Typical & Slow\\
+\midrule
+Held maximum & 10, 11 & $-513.6$ & $-789.6$ & $-1240.9$\\
+ & 13, 12 & $-241.8$ & $-391.9$ & $-611.3$\\
+Directed setup for bit 1 & 10, 11 & 140.8 & 220.6 & 347.7\\
+ & 13, 12 & 174.4 & 253.5 & 417.2\\
+Capture interval for bit 1 & 10, 11 & [120,160] & [210,240] & [340,380]\\
+ & 13, 12 & [140,180] & [210,240] & [360,400]\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Positive favors Skew. The first four rows compare required periods under static timing. The last two use the revised stimulus in a reduced transistor circuit. A bracket bounds a difference only under monotonicity. It has no sampling confidence level.}
+
+\topic{What did we launch?} In the slow model only one of four intended ones was loaded correctly. One failed input crossed half supply about 106 ps before its local clock. Delaying launch left the preload error intact. Giving each command 8 ns to settle produced all four ones. We kept the initial slow run, with all 32 attempted target reads disqualified. A separate slow readout after the change failed a reference at 1,400 ps, outside the reported brackets.
+
+\topic{What did we capture?} We simulated 36 retained registers including the reference bank with ngspice \cite{ngspice}. Let $f_i$ be the last failing spacing and $p_i$ the first passing spacing of method $i$. For a Binary lane $B$ and Skew lane $S$ we report $[f_B-p_S,p_B-f_S]$. Both endpoints were checked again with tighter numerical settings. The six sweeps contain 115 trials including repeats and failures. On all 16,560 checks, classifying the two neighboring saved samples and interpolating between them gave the same decision. The largest bracketing step was at most 8 ps.
+
+\topic{Scope.} The directed experiment supports Skew for this bit under the stated circuit reduction. Binary has the smaller held maximum in both pairs at every corner. A maximum over many paths and the capture of a chosen bit answer different questions. Even a positive setup difference gives no stored value until a verified pair of edges arrives.
+
+\page{07o \quad Carrier and load}{Four wrong bytes behind two correct probes}
+
+\topic{From pad to macro.} A historical Tiny Tapeout release supplies the carrier geometry. A passive reconstruction identified two sites by their extreme sums of first moments. The pad net alone contributed 313.703 fF, exceeding the 240 fF last tabulated load. We used transistor models for the pad. Both schematic variants used the project-era device models. Of 12 short pulse pairs across two sites, two pads and three corners, eight reached the project pin under the delivery rule. The four losses shared the earlier pad and the fast or typical corner. Every wide guard passed.
+
+\topic{Close the load loop.} At historical stub 34 we replaced the lumped termination by the project's distributed clock network. With the newer pad we compared two circuit sizes. The larger includes 2,247 project cells and 17,358 transistor calls in the backward cone of all 124 registers. The two settings used mesh limits of 40 and 20~$\mu$m and time steps bounded by 6 and 3 ps. Each corner included a separate 5 ns nominal guard for both circuits.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Corner & External & Pin, 36 & Pin, 124 & Change & Wrong bits\\
+\midrule
+Fast & 965.0 & 898.725 & 898.716 & 0.082 & 19/96\\
+Typical & 1462.5 & 1413.939 & 1413.926 & 0.049 & 18/96\\
+Slow & 2333.0 & 2312.840 & 2312.839 & 0.029 & 18/96\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Rising-edge spacings in ps under the coarser setting. Change gives the largest shift in separation, either high width or the low gap on refinement of the 124-register model. Wrong bits exclude the 28 control bits. All 124 guard bits passed.}
+
+\topic{Numerical controls.} Nine early full-bank attempts stopped. Six further records with ambiguous solver diagnostics remain unscored. The direct gmin start with the KLU solver supplied 18 accepted runs with 204,716 time rows. Against earlier Sparse solutions on nine smaller circuits, all 1,296 matched state observations agreed and 3,240 local clock transitions differed by at most 1 fs at recorded precision. This comparison covers the smaller loads only.
+
+\topic{Read the entire register.} Under both numerical settings at every short probe, the four bytes in lane order were \textbf{30, 4, 0, 30}. The middle two have the correct low bits for 28. No byte is correct. A one-bit monitor could have declared a winner with both methods still failing the word test. This hybrid circuit omits package parasitics, supply motion, non-clock pad paths and full output activity. It describes no assigned slot.

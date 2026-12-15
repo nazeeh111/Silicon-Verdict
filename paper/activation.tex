@@ -1,0 +1,105 @@
+\page{07j \quad Feedback}{Launch inside the circuit}
+
+The earlier trials reveal a design problem. Switching a shared operand from outside the bank can time a distribution tree. Even a structurally slow register path can be unusable when its launch would also change a side input. We therefore built further macros that generate the change internally. Here $Q$ is an eight-bit state and $A$ is stationary. Preload $Q_0$ at low speed, hold the command, pulse twice, stop the clock and read every retained byte. An affine lane obeys
+\[
+ Q_{n+1}=(xA+yQ_n)\bmod 256,\qquad
+ Q_n=\left(y^nQ_0+xA\sum_{j=0}^{n-1}y^j\right)\bmod 256.
+\]
+An independent decoder uses the second formula. Slow one-, two- and three-edge controls distinguish incorrect initialization, missed or extra clocks and an invalid state update.
+
+\topic{From isolated programs to feedback.} In each trial below we held the source programs fixed and changed their context. The first comparison is the isolated two-orientation estimate. The second and third are worst held feedback requirements for the slower copy in two subsequent integrated assignments. Each column describes a different circuit context. Deltas subtract the second method's period from the first at the typical library point.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+$(x,y)$ & Methods & Isolated & Integrated & Exchanged\\
+\midrule
+$(39,45)$ & Learned $-$ Analytic & 171.818 & $-486.544$ & $-325.753$\\
+$(37,45)$ & Learned $-$ Signed & $-310.852$ & 194.739 & 292.486\\
+$(53,59)$ & Digits $-$ Signed & 80.030 & 373.921 & 155.204\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\note{Units are ps. These changes include a different register environment, synthesis context, clock and routed wiring. They cannot isolate a causal effect of placement alone.}
+
+\topic{Even the choice of copy matters.} At $(39,45)$, selecting Analytic from the isolated result costs 486.544 ps on the integrated slower-copy objective. One local comparison puts Analytic ahead by 0.268 ps. The other puts it behind by 517.591 ps. To claim location-robust discrimination we need both local signs to survive a stated margin in both assignments. A mean delay hides this failure mode.
+
+\page{07k \quad Query selection}{A control limit can erase an ordering}
+
+For each common command we have four relevant lanes in each of two assignments and three library points. Match the two local pairs in each setting, giving twelve differences. Let $t_{r0},t_{r1}$ be the required periods in local comparison $r$ and let $c_r$ be its control ceiling. Define
+\[
+ L_i=\min_r(t_{r,1-i}-t_{ri}),\quad
+ H=\min_{r,i}(t_{ri}-c_r),\qquad S_i=\min(L_i,H).
+\]
+A discriminating input requires an advantage and separation from control failures. Our strict threshold is 50 ps for opposing 25 ps perturbations. We initially used $S_i$ to choose a method as well as to determine eligibility. If $H$ bounds both leads, the scores tie regardless of the actual order.
+
+\topic{Census.} We enumerated 4,265 common filter requests and 15,054 distinct conditioned timing calls. The static timing engine used direction and side-input constraints \cite{opensta}. A pilot of 600 calls supplied a fitted correction to delay-file estimates. We excluded all commands and individual queries sharing training inputs from the primary set. Each choice rule nominated eight trials per filter. A success needed the nominated direction and strict margin across all locations and cell corners.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Methods & Requests & Distinct sets & Midpoint & Fitted\\
+\midrule
+Learned and Analytic & 1,376 & 383 & 8/8 & 8/8\\
+Learned and Signed & 1,226 & 352 & 6/8 & 4/8\\
+Digits and Signed & 1,034 & 332 & 8/8 & 8/8\\
+\midrule
+Total & 3,636 & 1,067 & 22/24 & 20/24\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Diagnosis after inspection.} Among 1,751 requests with a uniform conditioned direction, the midpoint policy made 508 opposite choices. Every one involved a tie in $S$. On the 1,052 with strict midpoint and uniform response orders there were zero strict reversals. Choosing the larger $L_i$ directly eliminated the 508 errors on the same data. This is an in-sample observation. It motivated a fresh-command test with the score still clipped for eligibility.
+
+\page{07l \quad Assignment swap}{Two arithmetic comparisons in one block}
+
+We placed two copies of each of four methods inside a $202.08\times313.74\,\mu\mathrm{m}$ two-tile envelope. A stationary mask converts byte multiplication into a feedback transition. A separate bank realizes $37A+45Q\bmod256$. The second layout exchanges the two methods' lane assignments within each family. Both designs use the same four enable bits. Keeping all methods enabled exposes switching activity in the other function.
+
+\topic{Common program.} Load product state 44,474 and mask 53,257, filter state 110 and input 248. The first edge changes the product to 44,475 and the filter to 46. The expected second states are 44,630 and 238. Product bit 9 and filter bit 6 are the endpoints of interest. The two forecasts deliberately selected transitions expected to disagree with worst-endpoint rankings. All 120 comparison rows remain available, including 15 unresolved rows among the reference draws.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Family & Layout & Worst $\Delta$ & Selected $\Delta$ & Margin & Retained\\
+\midrule
+Product & Primary & $-100.954$ & 671.422 & 406.583 & Yes\\
+Product & Swapped & 62.230 & 522.523 & 305.130 & No\\
+Filter & Primary & 106.912 & $-68.169$ & 50.150 & Yes\\
+Filter & Swapped & 149.001 & $-189.997$ & 68.058 & Yes\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\note{Deltas in ps are Prefix minus Wallace and Learned minus Signed. Compare the slower copy of each method at the typical corner. Margin is the minimum selected lead or control clearance across the two local pairs and all three library points. Retention requires the predicted typical worst sign and all three selected signs.}
+
+\topic{Three successes become two, then zero.} The swapped product lost the worst-endpoint forecast. Selecting Prefix would cost 62.230 ps at that endpoint. In a post-study check requiring the strict paired screen for both endpoints, only the two primary-layout comparisons survived. Requiring every possible pairing left none. At typical conditions the primary filter's slower Learned copy needs 1,911.790 ps while the faster Signed copy needs 1,905.619 ps. That cross-copy ordering is opposite to the slower-copy comparison.
+
+\topic{A narrow interval.} The primary filter's selected margin clears 50 ps by just 150 fs. A 25.075 ps per-method perturbation radius removes the strict pass. These are sensitivity calculations on conditional timing, with nominal wires. There is no measured uncertainty of this magnitude.
+
+\page{07m \quad Fresh commands}{Do unclipped leads transfer?}
+
+We next froze commands unused on the two mixed layouts. Each family has a reference draw of 128 eligible commands from a seeded permutation without replacement. Reject previously used launch states or existing timing scripts, unchanged target bits and unsupported side paths. A separate search then takes the next 32 supported midpoint disagreements per family, subject to a limit of 1,024 supported requests. The filter supplied 32. The product supplied none within this limit.
+
+\topic{Predeclared contrast.} Compare the original midpoint choice, breaking a clipped tie in favor of the first method, to the method with the greater unclipped lead. The primary statistic is the change in the number of choices opposite to a uniform conditioned order. An order is uniform only if all twelve local differences point strictly the same way. A mixture is a resolved observation but has no uniform winner. All 6,036 unique timing requests returned their exact specified chains.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Sample & $n$ & Uniform & Ties & Changed & Old cost & New cost\\
+\midrule
+Product & 128 & 16 & 2 & 0 & 92.26 & 92.26\\
+Filter & 128 & 43 & 74 & 46 & 70.33 & 40.14\\
+Pooled & 256 & 59 & 76 & 46 & 81.29 & 66.20\\
+Distinct queries & 233 & 55 & 68 & 41 & 82.44 & 68.31\\
+\midrule
+Filter disagreements & 32 & 0 & 32 & 32 & 128.36 & 57.46\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\note{Costs in ps average the selected period minus the smaller local period over all twelve local pairs per command. The distinct row keeps the first reference command per ordered set of 24 timing requests. Disagreements are separate from the reference draw.}
+
+\topic{Null primary result.} Neither rule chose the opposite of the uniform winner on any of the 59 countable reference commands. The other 197 had mixed directions. Four ties had a uniform outcome and all four favored method zero. Reversing the label tie rule would have missed them. The 46 changed choices lowered local cost on 40 commands and increased it on six. The largest increase was 22.859 ps.
+
+\topic{Qualification after selection.} Only four reference midpoint forecasts exceeded the qualification threshold. All four also passed the conditioned calculation. The fitted rule admitted twelve of which seven passed. Altering a tie policy leaves the original qualification margin unchanged. This fresh-command result does not imply that a new design family or a measured die would behave similarly.

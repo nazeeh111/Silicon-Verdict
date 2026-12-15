@@ -1,0 +1,22 @@
+\page{09b \quad External oscillators}{A nearby reading beats a fitted correction}
+
+\topic{A test of the analysis on other hardware.} Prior open-silicon measurements include devices operated down to 4 K \cite{cryo}. Here we use a separate published dataset of ten ring oscillator devices in 22 nm FDSOI \cite{strobel}. The question is whether five calibration readings per held-out device let us rank devices at another supply and body bias. The recorded frequency is observable. These data do not identify delays in our arithmetic circuits.
+
+\topic{Split before evaluation.} The data were already public. We locked the five-device split, selected settings and predictions before extracting the held-out responses. In the training half all 359 requested rows of device 03 carried status flags. We retained the four eligible donors without replacement. Devices 06 through 10 contribute ten overlapping pairs at each setting. The main panel uses 340 nonzero-bias settings. Fourteen additional zero-bias settings give no errors for any method.
+
+\topic{Controls.} A central reading uses 0.8 V and zero body bias. Nearest selects one of five calibration readings by squared Euclidean distance after scaling the three axes by their respective spans. Additive combines one-axis log-frequency changes. For each target setting separately we fit a ridge correction to central log frequency using its value and four anchor differences. All but the central rule use access to five readings. Each cell compares the larger recorded frequency to that of the selected device. Their ratio minus one is excess period.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Method & Wrong orders / 3,400 & Mean excess & Worst excess\\
+\midrule
+Central & 110 & 0.02765\% & 3.228\%\\
+Nearest & 97 & 0.01180\% & 2.309\%\\
+Additive & 525 & 0.32265\% & 11.209\%\\
+Ridge & 102 & 0.01568\% & 3.021\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{How dependent are the contrasts?} All 110 central errors involved devices 07 and 09. Ridge corrected 27 of them and introduced 19 on another pair. Removing either 07 or 09 moved the difference in mean excess relative to central from $-0.01197$ to $+0.00672$ percentage points. With a 1\% minimum relative gap, Nearest and Ridge made 10 and 12 errors among 2,806 contrasts. This is a sensitivity check with one reading per device and setting. We have no independent error bars for these readings. A second implementation using a donor-space solve agreed on all 14,160 decisions across both panels.
