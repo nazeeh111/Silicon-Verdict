@@ -2,6 +2,8 @@
 
 SV1's route model and the physical model answer separate questions. The former learns the difference between a depth ratio and an FPGA routing estimate. The latter is an untrained model for a future **two-edge** device trial. It accepts complete raw archives through the [replay checks](../bench/archive.py). The computed unit tests, illustrative numbers and phase sweeps are ineligible for device fitting.
 
+The [matched-die experiment](../bench/crossover/) has a different endpoint and analysis. It studies a selected bit with two position assignments and retains whole-word faults separately. Its reports never enter the SV1 fitting interface. A comparison of the two layout responses on one die does not create two independent training examples.
+
 ### Physical prediction record
 
 One JSON record binds a macro to its measurements. Use the schema `sv-physical-v1`, evidence `asic_prediction`, endpoint `two_edge_period`, a new `run_id`, the exact `gds_sha256`, a short `process` identifier and one role from `original`, `calibration` or `prospective`. Include `plans`, a list of approved plan-file SHA-256 digests. Use dictionaries with string keys 2 through 13 for all of the following.

@@ -14,6 +14,10 @@ For R1 retain multiple placement seeds even if a seed makes the prediction look 
 
 Two labs testing the same sample establish repeatability across laboratories. Independent dies and lots address different sources of variation. Report repeated observations as paired data with shared chip identity. A stable discrepancy is a result worth submitting. No independent replication has been claimed here.
 
+### Rehearse a matched-die experiment
+
+The [crossover study](../bench/crossover/) gives a prospective laboratory a practical way to check the analysis with no device. Run `python3 -m bench.crossover exercise build/matched-study` in a new directory. Report the revision, three output digests and any discrepancy against the independent answers. This is R0. R4 requires both layouts on the same qualified die, a new procedure, final predictions for that integration and the public roster digest before the first physical trace. Do not substitute two unrelated dies for the within-die comparison.
+
 ## One-command evidence replay
 
 From a clean checkout, use Python 3.12 or later with assertions enabled. The basic replay needs only the standard library and the versioned files. It writes separate logs and a JSON receipt to a new directory under `build/replays/`. It never fetches artifacts, connects to equipment or replaces frozen data.
