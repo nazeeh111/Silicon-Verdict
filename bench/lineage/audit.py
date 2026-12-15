@@ -4,9 +4,10 @@ import argparse
 from pathlib import Path
 
 from manufacturing.records import REPOSITORY, digest, require, tree
+
 from .campaign import traceable
-from .reader import FOLDER, read
 from .demo import CONTROL
+from .reader import FOLDER, read
 
 REPORTS = FOLDER / "implementation"
 DATA = REPORTS / "fixture"
@@ -19,8 +20,15 @@ EXAMPLE = (
     "sealed/model.json",
     "sealed/prediction.json",
 )
-CHECKED = DATA / "qualified"
+CHECKED = DATA / "exact-clock"
 REPLAY = {
+    "example-hashes.json": "41416e6d0cce5d3a411160cbcd7400d46272f537d885679ed88dcf60e95d2d89",
+    "result.json": "4d2b250334236004c01dd4cb73e3cb9a36493f916cec0b8c045962f9bfd94ee9",
+    "sealed/model.json": "de6a153ec3fba9365ca3301cf2d4cc6a1d153251925e1beec5a50195087fd950",
+    "sealed/prediction.json": "7bc89bf2660eeb1dc66626a6bbfb8523681d1d1c061ea3879ef6b6af8e18c104",
+}
+PRIOR = DATA / "qualified"
+PREVIOUS = {
     "example-hashes.json": "38f648e7666873eb53fb4817c323d6d74a905d25077e99bb3f4465cfe14870cc",
     "result.json": "916dd9fcb72dcb2a0d260bf5ee947e73871e676e473144ca1368fc89d88ab507",
     "sealed/model.json": "fd0ed8bd1e56d93a5390773f5de6f85767ccd905e3172ff2c76b844dfd6d54b5",
@@ -36,26 +44,26 @@ def original_reader():
     return reader
 
 
-def check_revision(base):
+def compare_revision(base, root, hashes, reader):
     """Preserve the original public record and verify the current reader separately."""
     require(
-        set(REPLAY) == set(EXAMPLE)
-        and all(digest((CHECKED / k).read_bytes()) == v for k, v in REPLAY.items()),
+        set(hashes) == set(EXAMPLE)
+        and all(digest((root / k).read_bytes()) == v for k, v in hashes.items()),
         "updated fixture identity",
     )
-    new = {n: read(CHECKED / n) for n in EXAMPLE}
+    new = {n: read(root / n) for n in EXAMPLE}
     old = {n: read(base / n) for n in EXAMPLE}
     records = new["result.json"]
     forecast = new["sealed/prediction.json"]
     require(
-        new["sealed/model.json"]["reader"] == traceable()
+        new["sealed/model.json"]["reader"] == reader
         and records["published_sha256"]
         == new["example-hashes.json"]["frozen"]
-        == REPLAY["sealed/prediction.json"]
+        == hashes["sealed/prediction.json"]
         and records["model_sha256"]
         == forecast["model_sha256"]
-        == REPLAY["sealed/model.json"],
-        "current model or prediction",
+        == hashes["sealed/model.json"],
+        "different model or prediction",
     )
     for records in (old, new):
         del records["sealed/model.json"]["reader"]
@@ -68,6 +76,14 @@ def check_revision(base):
             del row["raw"]
             del row["setup"]
     require(old == new, "fixture decisions or uncertainty changed")
+
+
+def check_revision(base):
+    """Only the timestamp arithmetic changed after the second rehearsal."""
+    prior = traceable()
+    prior["trace.py"] = digest((PRIOR / "earlier-trace.py.txt").read_bytes())
+    compare_revision(base, PRIOR, PREVIOUS, prior)
+    compare_revision(PRIOR, CHECKED, REPLAY, traceable())
 
 
 def verify(example=None, *, raw=False, fetch=False):
@@ -145,7 +161,8 @@ def verify(example=None, *, raw=False, fetch=False):
         "Two practice RTL checks, 30 fixture intervals, 2 + 3 fixture decisions. Zero measurements."
     )
     print("Original software forecast", pins["frozen"])
-    print("Stricter waveform reader", REPLAY["sealed/prediction.json"])
+    print("Stricter waveform reader", PREVIOUS["sealed/prediction.json"])
+    print("Decimal timestamps", REPLAY["sealed/prediction.json"])
 
 
 if __name__ == "__main__":

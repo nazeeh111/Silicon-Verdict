@@ -62,14 +62,17 @@ For a variable uniform frequency f = 1/h, the lower extreme is (floor((Pâˆ’J)f)â
 
 ## Verification and abstention
 
+[The timestamp audit](clock.md) found opposite errors when a sampling grid was translated by a constant. The revised reader verifies decimal time limits and preserves all original fixture decisions under four new time origins.
+
 ~~~sh
 python3 -m unittest discover -s bench/lineage/sampling -t . -v
 python3 -m bench.lineage.sampling.screen
 python3 -m bench.lineage.sampling.check
 python3 -m bench.lineage.sampling.band
 python3 -m bench.lineage.sampling.traces
+python3 -m bench.lineage.sampling.translation
 ~~~
 
-The last command writes temporary CSVs and calls the unchanged reader. The 144 combinations use 288 extremal traces and 192 distinct files. The reader accepted 120 interior examples and 24 on the boundary and rejected 144 outside the envelope. These square-wave fixtures use artificial logic levels for software verification. They do not test a full campaign or establish jitter, slew, bandwidth or physical throughput.
+The two trace commands write temporary CSVs and call the [current trace reader](clock.md). The 144 combinations use 288 extremal traces and 192 distinct files. The reader accepted 120 interior examples and 24 on the boundary and rejected 144 outside the envelope. These square-wave fixtures use artificial logic levels for software verification. They do not test a full campaign or establish jitter, slew, bandwidth or physical throughput.
 
 Abstain if a critical input is unmeasured, a separation exceeds the certified range, timestamps are irregular beyond the assumed model, actual crossings exceed the declared spans, traces have missing samples, power or temperature limits are not established, the transfer through the fixture is unknown, controls fail or shots cannot be assigned to the intended chip. Recheck every recorded pulse with its real calibration. A post hoc timing budget cannot change a historical score.

@@ -52,6 +52,8 @@ The [original software run](implementation/fixture/lineage-demo/) is frozen. It 
 
 The [updated exercise](implementation/fixture/qualified/) repeats the same artificial inputs. The audit pins both versions and compares all fitted values, uncertainty intervals, choices and outcome fields. The changed reader hashes propagate through the model, prediction, setup and raw journal. The two complete subtraction and three complete weighted-sum decisions are unchanged. The current command above compares a new replay with this second version.
 
+The [current exercise](implementation/fixture/exact-clock/) uses decimal timestamps and the same artificial stimulus. The audit checks all three versions. Only the timing reader and the hashes that depend on it changed between the second and third runs. The [translation tests](sampling/clock.md) reproduce a false acceptance and a false rejection by the earlier arithmetic. Requalify the time base and recompute the plan digest before using a different reader. Historical records stay frozen.
+
 ## Record a future study
 
 Start with two accepted, externally verified projects. Use [the competition procedure](../../benchmark/bench-guide.md) and [measurement contract](../protocol.md). Keep device identity and evidence review separate from this offline calculation. Place no identifying material in a public submission.
