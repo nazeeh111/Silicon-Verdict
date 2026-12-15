@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from ..feedback import protocol
 from ..model import require
+from ..recording import worst_copy
 
 
 def forecast(f, tag):
@@ -14,21 +15,6 @@ def forecast(f, tag):
     row = f["exposure"]["comparisons"][tag]
     clear = min(row["lower_separation_fs"], row["lower_control_fs"]) > 50_000
     return case["methods"].index(row["winner"]), clear, "declared_integration"
-
-
-def worst_copy(thresholds, lanes, winner):
-    values = [thresholds[str(j)] for j in lanes]
-    if any(v[0] != "bracketed" for v in values):
-        return {"order": "unresolved", "thresholds_ps": None, "regret_ps": None}
-    bounds = [[max(a[1], b[1]), max(a[2], b[2])] for a, b in (values[:2], values[2:])]
-    picked, alternative = bounds[winner], bounds[1 - winner]
-    lower = picked[0] - alternative[1]
-    upper = picked[1] - alternative[0]
-    return {
-        "order": "agrees" if upper < 0 else "reverses" if lower > 0 else "overlap",
-        "thresholds_ps": bounds,
-        "regret_ps": [max(0, lower), max(0, upper)],
-    }
 
 
 def summarize(f, events):

@@ -108,6 +108,7 @@ def operator():
         "bench/__init__.py",
         "bench/model.py",
         "bench/trace.py",
+        "bench/recording.py",
         "bench/feedback/__init__.py",
         "bench/feedback/acquire.py",
         "bench/feedback/protocol.py",

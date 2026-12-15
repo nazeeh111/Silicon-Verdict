@@ -10,6 +10,7 @@ from . import analysis, archive, catalog, estimates, plan
 SCORE_FILES = (
     "model.py",
     "trace.py",
+    "recording.py",
     "feedback/protocol.py",
     *(
         "panels/" + s + ".py"
