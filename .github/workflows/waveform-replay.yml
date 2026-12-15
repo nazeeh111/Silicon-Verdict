@@ -1,0 +1,68 @@
+name: Rebuild predictions from archived waveforms
+on:
+  workflow_dispatch:
+    inputs:
+      study:
+        type: choice
+        required: true
+        description: Raw input collection to verify
+        options: [words, loading]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || '["mixed","swapped"]') }}
+    env:
+      ITEM: ${{ matrix.item }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Authenticate only the main lineage before fetching individual evidence objects
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
+            git fetch --no-tags --unshallow https://github.com/nazeeh111/Silicon-Verdict.git refs/heads/main
+          fi
+      - name: Reconstruct the registered inputs and replay all retained samples
+        run: |
+          set -euo pipefail
+          case "$ITEM" in
+            tt|ff|ss)
+              python3 -u -B - <<'PY'
+          import os
+          import json
+          from characterization.words import verify as v
+          from manufacturing.records import digest, formatted, require
+          c=os.environ["ITEM"]
+          answer=v.one_corner(c, raw=True, fetch=True)
+          points=answer["points"]
+          require(len(points)==len({r["run"] for r in points.values()})==7, "inventory")
+          if v.PIN:
+              require(digest(v.INVENTORY.read_bytes())==v.PIN, "receipt identity")
+              book=json.loads(v.INVENTORY.read_bytes())
+              require(all(book[c+"-"+k]==r["receipt"] for k,r in points.items()),"receipt drift")
+              require(answer == json.loads(v.SUMMARY.read_bytes())["results"][c],"result drift")
+          key=digest(formatted(answer))
+          print("::notice title=Raw waveform replay::",c,key,"14 traces",answer["comparison"]["decision"])
+          PY
+              ;;
+            mixed|swapped)
+              python3 -u -B -m manufacturing.loading.recount --layout "$ITEM" --fetch --search --rebuild build/recount
+              python3 -u -B -m manufacturing.loading.rational --layout "$ITEM"
+              echo "::notice title=Capacitor replay::$ITEM matched all three networks and exact passive loads"
+              ;;
+            *) exit 2 ;;
+          esac
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
