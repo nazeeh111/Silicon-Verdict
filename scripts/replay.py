@@ -126,6 +126,7 @@ AUDITS = (
     ("matched-footprints", "-m bench.lineage.outline.stage --check"),
     ("register-traces", "-m bench.lineage.aperture.window"),
     ("four-tile-view", "-m bench.lineage.spacing.export"),
+    ("fixed-pulse-margins", "-m bench.lineage.headroom.export"),
     ("common-clock-view", "-m bench.lineage.aperture.export --check"),
     ("monitor-view", "-m bench.lineage.export --check"),
     ("calibration-devices", "-m manufacturing.calibration_devices --check"),
