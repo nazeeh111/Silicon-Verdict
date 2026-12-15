@@ -18,7 +18,9 @@ OUTPUT = device.BUILD / "conditional"
 PREFIX = "audit/masked/conditional/"
 KEY = "feedback-vectors"
 FILES = ("evaluation.json", "probes.json", "clock.json")
-PINS = {}
+PINS = {
+    "mask": "89df36972aa9cd929847774f64b2d9f6a7b677b8b097bf8ba13155cdd2143947",
+}
 
 
 def entries(data):

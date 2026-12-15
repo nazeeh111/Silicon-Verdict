@@ -178,3 +178,28 @@ python3 -m asic.product.trials mask --fetch
 ```
 
 The last step rebuilds the report from the [complete timing run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49398110503). It includes the formal records, functional trial, placement and original clock and data reports. All timing numbers here describe simulation or tool output only. The manufacturing hold remains in effect.
+
+### After the directed timing query
+
+The [input lock](https://github.com/nazeeh111/Silicon-Verdict/blob/71b90bc8fb6d51116c88686643ced8ff883483ad/asic/product/records/mask/selected.json) predates the [conditional query](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49419323518). All 324 directed reports matched the requested clocks, pins, transitions and wires. The [settled gate control](records/mask/probes.json) checked 10,060 internal pin values and 3,456 bus bytes and stopped on a changed expected pin. The [second reader](activation_audit.py) reconstructs each signed advantage directly from the four periods in each view.
+
+| Prespecified winner and competitor | Minimum advantage, ps | Minimum headroom over control, ps | Joint screen |
+|---|---:|---:|---|
+| Wallace over Direct | 412.262 | 417.268 | Pass |
+| Prefix over Direct | 564.258 | 457.617 | Pass |
+| Wallace over Prefix | 475.658 | 334.746 | Pass |
+
+For the last pair, **the target and the worst endpoint favor different methods**. At the typical corner, Wallace's slower copy beats even the faster Prefix copy by 755.245 ps at bit 9 under the selected transition. Taking each method's worst reported period instead favors Prefix by 279.211 ps. Measuring one response cannot adjudicate both estimands.
+
+| [All stimuli](records/mask/transfer.csv) | Count | SDF above 50 ps | Conditional above 50 ps | Both |
+|---|---:|---:|---:|---:|
+| Selected | 3 | 3 | 3 | 3 |
+| Reference | 24 | 1 | 5 | 1 |
+
+These 27 trials reuse three programs on one routed macro. Each stimulus tests the stated order under a particular set of stable side inputs. The 50 ps cutoff is a sensitivity check, with no probability assigned. The [mixed follow-up](../mixed/plan.md) tests the Wallace–Prefix comparison and a filter contrast in new assignments. The physical hold still applies.
+
+```sh
+python3 -m asic.product.conditioned mask
+python3 -m asic.product.activation_audit
+python3 -m asic.product.activation_audit --fetch
+```
