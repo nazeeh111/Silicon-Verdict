@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Pulse spacing · Silicon Verdict</title>
+<meta name="description" content="Try each of 18 simulated two-pulse tests. Compare digital timing margins with the four replicated register readouts.">
+<link href="../mark.svg" type="image/svg+xml" rel="icon">
+<link href="../research.css?v=cb48ccb559d5" rel="stylesheet">
+<link href="pulse.css?v=44766d2eba88" rel="stylesheet">
+<script defer src="probes.js?v=4ce4a5623a64"></script>
+<script defer src="pulse.js?v=10959a500556"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the study</a>
+<header><div class="line width"><a class="brand" href="../index.html"><img width="32" height="32" alt="" src="../mark.svg">Silicon Verdict</a><span>Four-tile subtraction · Reduced circuit simulations</span></div></header>
+<main id="main" class="width">
+<nav class="line"><a href="../index.html">← Benchmark</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/a26e112ca41f9ed6c1bf15a52dd477a25818165b/bench/lineage/spacing/plan.md">Frozen comparison ↗</a></nav>
+<h1>Can an early signal still miss the clock?</h1>
+<p class="intro">Two copies of the same circuit disagree. Both inputs cross half the supply before the clock edge, yet only one register stores the new bit. Explore how pulse spacing changes the outcome.</p>
+<noscript><p>Read the <a href="crossings.csv">complete simulation table</a> without JavaScript.</p></noscript>
+<p id="notice" role="alert" hidden>Unable to verify the six trials. Use the <a href="crossings.csv">source table</a>.</p>
+<div id="app" hidden>
+<div class="large">
+<section>
+<div class="line"><h2>Choose a pulse</h2><button id="reset" type="button">Reset</button></div>
+<p class="note">Select a readout. Each group shows the stored bits for Direct twice, then Prefix twice. Underlined digits missed their targets.</p>
+<table aria-label="Choose a test to see the four register decisions">
+<thead><tr><th scope="col">Corner</th><th scope="col">Midpoint</th><th scope="col">Scale</th><th scope="col">−250 ps</th></tr></thead>
+<tbody id="trials"></tbody>
+<tfoot>
+<tr><th scope="row">Matched</th><td>6 / 6</td><td>6 / 6</td><td>3 / 6</td></tr>
+<tr><th scope="row">Guarded</th><td>6 / 6</td><td>0 / 6</td><td>0 / 6</td></tr>
+</tfoot>
+</table>
+<p class="note"><strong>Matched</strong> requires the intended bit on every copy under both solver settings. <strong>Guarded</strong> requires all digital margins to remain positive with 25 ps of clock uncertainty.</p>
+</section>
+<section>
+<div aria-live="polite" aria-atomic="true"><div class="line"><h2 id="selection"></h2><output id="result"></output></div>
+<p class="note" id="selected"></p></div>
+<div class="guard">
+<div><span>Pulse spacing</span><strong id="period"></strong></div>
+<div><span>Tightest margin</span><strong id="margin"></strong></div>
+</div>
+<p class="note" id="window"></p>
+<h3>Data arrival relative to the capture clock</h3>
+<div class="line setting">
+<span>Each lane has its own local clock.</span>
+<label>Solver <select id="solver"><option value="center">Central</option><option value="fine">Fine</option></select></label>
+</div>
+<div id="lanes"></div>
+<p class="signal" id="explain"></p>
+<div class="line links"><a id="raw">View raw voltages ↗</a><a href="crossings.csv" download>All 144 readings ↓</a></div>
+</section>
+</div>
+</div>
+<section class="fine">
+<h2>What the comparison tests</h2>
+<div class="reading">
+<div><h3>One spacing per rule</h3><p>Midpoint uses the center of the common digital timing interval. Scale multiplies it by a factor estimated from an earlier, smaller layout. The third rule subtracts 250 ps. Each method has one trial per input and corner. The three corners represent fast, typical and slow library conditions.</p></div>
+<div><h3>One arithmetic bit</h3><p>Both inputs change bit 7 of the result of A − B modulo 256. The goal is to hold the old bit on the two Direct lanes and capture the new bit on both Prefix lanes. A crossing before the clock can still miss the setup time. A violated digital margin alone cannot predict a wrong bit.</p></div>
+</div>
+<p class="note">The 48 simulations include 12 shared initialization controls. Each reduced circuit includes 122 registers. The central and finer settings limit the solver step to 8 and 4 ps. The displayed times describe simulated inputs to the registers. This study cannot establish a hardware clock setting or measure manufacturing variation.</p>
+<div class="links"><a href="../register/index.html">Earlier voltage traces</a><a href="../readout/index.html">Common clock intervals</a><a href="https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49454395973">Independent reconstruction ↗</a></div>
+</section>
+</main>
+</body>
+</html>
