@@ -58,6 +58,8 @@ globalThis.SV_TRACE = ((data) => {
     filters: "Filters",
     products: "Multipliers",
     capture: "Test vectors",
+    clock: "Path timing",
+    schedule: "Test plans",
   };
   const corners = { tt: "Typical", ff: "Fast", ss: "Slow" };
   const samples = { sample: "24 ordinary", stress: "8 stress" };
@@ -67,7 +69,141 @@ globalThis.SV_TRACE = ((data) => {
     pair02: "Direct and Prefix",
     pair12: "CSA-Wallace and Prefix",
   };
+  const trials = Object.fromEntries(
+    Object.entries(data.transfer).map(([k, v]) => [k, v.title]),
+  );
+  const stimuli = Object.fromEntries(
+    Array.from({ length: 9 }, (_, i) => [
+      String(i),
+      i ? "Reference " + i : "Selected target",
+    ]),
+  );
+  const layouts = { product: "Multiplier", base: "Base", exchange: "Exchange" };
+  const suites = {
+    position: "Position minimum",
+    directed: "Direction minimum",
+    deduplicated: "Original inputs",
+  };
+  const increments = (pool) =>
+    Object.fromEntries(pool.map((n) => [String(n), String(n)]));
+  const levels = increments([3, 5, 7, 9, 11]);
+  const repeat = increments([2, 3, 4, 5, 10]);
+  const power = { off: "Timing only", on: "Timing and rail" };
+  const available = (dataset) =>
+    dataset.type === "product"
+      ? { product: layouts.product }
+      : { base: layouts.base, exchange: layouts.exchange };
+
+  function clock(s) {
+    const source = data.transfer[s.trial],
+      input = source.tests[+s.stimulus],
+      view = s.layout,
+      [x, y] = source.methods;
+    const periods = (values) => [
+      Math.max(...values.slice(0, 2)),
+      Math.max(...values.slice(2)),
+    ];
+    const compare = (values) => {
+      const [a, b] = periods(values);
+      return {
+        periods: [a, b],
+        difference: a - b,
+        local: [values[0] - values[2], values[1] - values[3]],
+        values,
+      };
+    };
+    const rows = Object.keys(corners).map((k) => {
+      const [values, limit] = input.views[view][k];
+      return {
+        key: k,
+        ceiling: limit,
+        unconditional: compare(source.worst[view][k]),
+        directed: compare(values),
+      };
+    });
+    const row = rows.find((q) => q.key === s.corner);
+    const signs = [row.unconditional.difference, row.directed.difference];
+    const joint = input.predicted > 50000 && input.clear;
+    if (input.clear !== Math.min(input.lead, input.room) > 50000)
+      throw Error("Incorrect threshold");
+    return {
+      type: source.type,
+      methods: [x, y],
+      layout: view,
+      input,
+      rows,
+      active: row,
+      joint,
+      order: signs.includes(0)
+        ? "tie"
+        : signs[0] * signs[1] < 0
+          ? "opposite"
+          : "same",
+      tests: source.tests.map((t) => ({
+        forecast: t.predicted,
+        conditional: Math.min(t.lead, t.room),
+        joint: t.predicted > 50000 && t.clear,
+        name: t.name,
+      })),
+    };
+  }
+  function schedule(s) {
+    const { rows, positions, reads, events } = data.plans.sets[s.suite];
+    const [launch, u, v, labels] = rows[+s.burst - 1];
+    const w = transition(u, v),
+      enabled = s.power === "on",
+      size = rows.length;
+    const commands = labels.map(([a, b, bit, id]) => {
+      if (!(w.changed & (1 << bit))) throw Error("Inactive diagnostic");
+      return {
+        id,
+        pair: String(a) + b,
+        bit,
+        lanes: [a, 5 - a, b, 5 - b],
+        from: (v >> bit) & 1,
+        to: (w.q2 >> bit) & 1,
+      };
+    });
+    const periods = +s.levels,
+      runs = +s.repeat,
+      samples = periods * runs * size,
+      refs = enabled ? periods * runs : 0;
+    const total = samples + refs + 2 * size + 2;
+    if (events !== size * 17 + 17 || w.u !== u || (u ^ v) !== 1 << launch)
+      throw Error("Command identity");
+    const same = rows.filter((t) => t[0] === launch);
+    const bins = Array.from(
+      { length: 16 },
+      (_, i) => rows.filter((t) => t[0] === i).length,
+    );
+    return {
+      launch,
+      word: w,
+      commands,
+      inputs: rows,
+      groups: size,
+      positions,
+      reads,
+      events,
+      samples,
+      refs,
+      guards: 2 * size,
+      calibrations: 2,
+      total,
+      perLaunch: same.length,
+      bins,
+      packet: packet(u, w.mask),
+    };
+  }
+
   const options = {
+    trial: trials,
+    stimulus: stimuli,
+    layout: layouts,
+    suite: suites,
+    levels,
+    repeat,
+    power,
     view: views,
     arm: arms,
     corner: corners,
@@ -81,6 +217,14 @@ globalThis.SV_TRACE = ((data) => {
   };
   const initial = {
     view: "integration",
+    trial: "product0",
+    stimulus: "0",
+    layout: "product",
+    suite: "position",
+    levels: "5",
+    repeat: "3",
+    power: "on",
+    burst: "1",
     arm: "compiler",
     corner: "tt",
     sample: "sample",
@@ -100,6 +244,11 @@ globalThis.SV_TRACE = ((data) => {
     const s = { ...initial };
     for (const [k, values] of Object.entries(options))
       if (own(values, input[k])) s[k] = input[k];
+    const valid = available(data.transfer[s.trial]);
+    if (!own(valid, s.layout)) s.layout = Object.keys(valid)[0];
+    const length = data.plans.sets[s.suite].rows.length;
+    if (/^[1-9]\d{0,2}$/.test(input.burst) && Number(input.burst) <= length)
+      s.burst = String(input.burst);
     if (s.first === s.second)
       s.second = s.first === "prefix" ? "direct" : "prefix";
     const tasks = data.filters.groups[s.sample];
@@ -333,6 +482,16 @@ globalThis.SV_TRACE = ((data) => {
     return { ...row, witness: { ...t, lengths, request: packet(u, m) } };
   }
   return {
+    trials,
+    stimuli,
+    layouts,
+    available,
+    suites,
+    repeat,
+    levels,
+    power,
+    clock,
+    schedule,
     initial,
     sanitize,
     views,

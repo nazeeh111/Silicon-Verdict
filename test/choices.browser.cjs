@@ -80,7 +80,14 @@ async function main() {
       );
       return body.results;
     }
-    for (const tab of ["integration", "filters", "products", "capture"]) {
+    for (const tab of [
+      "integration",
+      "filters",
+      "products",
+      "capture",
+      "clock",
+      "schedule",
+    ]) {
       await page.click("#view-" + tab);
       for (const width of [1440, 1024, 768, 390, 320])
         await check(tab, width, width === 1440 || width === 390);
@@ -123,6 +130,43 @@ async function main() {
         await page.reload();
         assert.equal(await page.inputValue("#corner"), "ff");
         await check(tab, 320, false);
+        await page.click("#reset");
+      } else if (tab === "clock") {
+        assert.equal(data.order, "opposite");
+        assert.equal(data.active.unconditional.difference, 279211);
+        assert.equal(data.active.directed.difference, -825738);
+        assert.equal(data.input.room, 334746);
+        await page.selectOption("#trial", "compiler");
+        assert.equal(await page.inputValue("#layout"), "base");
+        await page.selectOption("#layout", "exchange");
+        await page.selectOption("#corner", "ss");
+        await page.selectOption("#stimulus", "6");
+        await page.reload();
+        const comp = await download(tab);
+        assert.equal(comp.input.name, "compiler-draw5");
+        assert.equal(comp.active.key, "ss");
+        assert.equal(comp.layout, "exchange");
+        await check(tab, 320, false);
+        await page.click("#reset");
+      } else if (tab === "schedule") {
+        assert.equal(data.groups, 46);
+        assert.equal(data.total, 799);
+        await page.selectOption("#suite", "directed");
+        await page.click("#burst-15");
+        const trial = await download(tab);
+        assert.equal(trial.groups, 182);
+        assert.equal(trial.launch, 15);
+        await page.selectOption("#power", "off");
+        await page.selectOption("#repeat", "4");
+        await page.selectOption("#levels", "7");
+        await page.reload();
+        assert.equal((await download(tab)).total, 5462);
+        await check(tab, 320, false);
+        await page.locator("[data-inspect]").first().click();
+        const choice = await download("capture");
+        assert.equal(choice.stage, "routed");
+        assert.equal(choice.launch, 15);
+        await page.goBack();
         await page.click("#reset");
       } else {
         assert.equal(data.witness.q2, 515);

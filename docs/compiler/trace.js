@@ -9,8 +9,14 @@
     filters: "benchmark/unmapped/plan.md",
     products: "benchmark/product/plan.md",
     capture: "asic/product/plan.md",
+    clock: "asic/product/activation.md",
+    schedule: "asic/compaction/plan.md",
   };
   const questions = {
+    clock:
+      "Compare the worst reported endpoint with a test that drives one specified transition.",
+    schedule:
+      "Plan two-edge diagnostics on the routed multiplier. Inspect the comparisons that share each read.",
     integration:
       "Follow a selected filter from an isolated timing estimate to two layouts with opposite lane assignments.",
     filters:
@@ -699,7 +705,243 @@
       },
     };
   }
-  const views = { integration, filters, products, capture };
+  function clock() {
+    const result = a.clock(s),
+      {
+        input,
+        active,
+        methods: [left, right],
+      } = result;
+    const article = d.transfer[s.trial];
+    const equation = result.type === "product" ? "Multiplier" : a.arms[s.trial];
+    const aggregate = active.unconditional,
+      single = active.directed;
+    const worth = (a) => pick(a.difference, left, right);
+    const lead = (t) => ps(Math.abs(t.difference)) + " ps apart";
+    const bars = [
+      ["Worst endpoint", aggregate.difference / 1000, "All result bits", false],
+      ["Selected path", single.difference / 1000, "Bit " + input.path[1], true],
+      ...single.local.map((v, i) => [
+        "Copy " + (i + 1),
+        v / 1000,
+        "Selected path",
+        false,
+      ]),
+    ];
+    const compare =
+      heading(
+        left + " minus " + right,
+        "Required period in ps. The slower copy sets each method’s result.",
+      ) +
+      relative(bars, left, right, "ps", (v) => signed(v)) +
+      `<p class="hint">Negative favors ${left}. Positive favors ${right}. The worst endpoint can be a different bit in each lane. On the selected path, all four lanes must exercise the same output bit.</p>`;
+    const words =
+      heading("One transition", equation + " · " + a.stimuli[s.stimulus]) +
+      `<div class="wordSteps">${input.words.map((v, i) => `<span><small>${["Preload", "One edge", "Two edges"][i]}</small><b>${fmt(v)}</b></span>`).join('<i aria-hidden="true">→</i>')}</div>` +
+      list([
+        [
+          result.type === "product" ? "Shared mask" : "Held input A",
+          fmt(input.input),
+        ],
+        ["Launch bit", input.path[0]],
+        ["Result bit", input.path[1]],
+        ["Predicted winner", result.methods[input.winner]],
+        ["Control limit", ps(active.ceiling) + " ps"],
+      ]);
+    const rows = result.rows.flatMap((r) =>
+      [
+        ["Worst", r.unconditional],
+        ["Bit " + input.path[1], r.directed],
+      ].map(([title, z]) => [
+        a.corners[r.key] + " · " + title,
+        ...z.periods.map(ps),
+        direction(z.difference),
+        worth(z),
+      ]),
+    );
+    const values =
+      heading(
+        "Does the order change with the library?",
+        "Required periods of slower copies in ps. Both rows in each library use the same layout.",
+      ) +
+      table(
+        ["Condition", left, right, "Difference", "Winner"],
+        rows,
+        "Static and path-specific periods",
+      ) +
+      `<p class="hint">${result.type === "product" ? "Six multiplier lanes in one layout. Four participate in this comparison." : "The base and exchanged assignments put the two methods in opposite lane positions. Choose another assignment above."}</p>`;
+    const both = result.joint,
+      gate =
+        heading(
+          "Do both checks pass?",
+          result.type === "product"
+            ? "All four copies in three libraries."
+            : "Pairwise copies in both layouts and all three libraries.",
+        ) +
+        list([
+          ["Advance score", direction(input.predicted) + " ps"],
+          ["Minimum lead", direction(input.lead) + " ps"],
+          ["Control headroom", direction(input.room) + " ps"],
+          ["Required for each", "> 50 ps"],
+          ["Both checks", both ? "Pass" : "Withheld"],
+        ]) +
+        `<p class="hint">The prediction and conditional timing check must both clear the margin. The ±25 ps sensitivity test gives no probability of success on a chip.</p>`;
+    const keys = result.tests.map((t, i) => [
+      i ? "Draw " + i : "Target",
+      direction(t.forecast),
+      direction(t.conditional),
+      t.joint ? "Pass" : "Hold",
+    ]);
+    const title =
+      result.order === "opposite"
+        ? "The selected bit and worst endpoint favor different methods"
+        : result.order === "same"
+          ? "The selected bit and worst endpoint favor the same method"
+          : "At least one estimate is tied";
+    const account = card(
+      heading(
+        "The target and its reference draws",
+        "Margins in ps. The conditional margin is the lesser of the predicted winner’s lead and headroom over controls.",
+      ) +
+        table(
+          ["Selection", "Advance", "Conditional", "Joint"],
+          keys,
+          "Results for this pair",
+        ) +
+        `<div class="sources">${result.type === "product" ? link("asic/product/records/mask/transfer.csv", "All multiplier stimuli") : link("asic/deployment/records/conditional/rows.csv", "All filter paths")}${link("asic/mixed/plan.md", "Mixed chip plan")}</div>`,
+      "gap",
+    );
+    return {
+      controls:
+        select("trial", "Function and methods", a.trials) +
+        select("stimulus", "Test", a.stimuli) +
+        (result.type === "dsp"
+          ? select("layout", "Assignment", a.available(article))
+          : "") +
+        select("corner", "Library", a.corners),
+      stats: [
+        ["Worst endpoint", worth(aggregate), lead(aggregate)],
+        ["Selected path", worth(single), lead(single)],
+        [
+          "Joint screen",
+          both ? "Pass" : "Withheld",
+          "Prediction and conditional timing",
+        ],
+      ],
+      title,
+      content: pair(compare, words) + pair(values, gate) + account,
+      evidence: result,
+    };
+  }
+
+  function schedule() {
+    const report = a.schedule(s),
+      { word: w, commands, inputs } = report;
+    const chosen = Object.fromEntries(
+      inputs.map(([bit], i) => [
+        i + 1,
+        i + 1 + " of " + inputs.length + " · bit " + bit,
+      ]),
+    );
+    const width = Math.max(...report.bins);
+    const bars = report.bins
+      .map((v, i) => {
+        const number = inputs.findIndex((t) => t[0] === i) + 1;
+        return `<button class="switchBar" type="button" id="burst-${i}" data-burst="${number}" aria-label="First command for launch bit ${i}, ${v} commands" aria-pressed="${i === report.launch}"><span>${v}</span><i style="height:${(v * 90) / width}px"></i><b>${i}</b></button>`;
+      })
+      .join("");
+    const first =
+      heading(
+        "Acquisitions by launch bit",
+        "Choose a column to jump to its first command. Numbers show how many starting words are needed at that bit.",
+      ) +
+      `<div class="launchBins">${bars}</div><div class="legend">Launch bit</div>` +
+      table(
+        ["Coverage", "First", "Merged", "Greedy", "Minimum"],
+        ["position", "directed"].map((k) => {
+          const o = d.plans.minima[k];
+          return [
+            k === "position" ? "Position" : "Direction",
+            fmt(o.required),
+            fmt(o.deduplicated),
+            fmt(o.greedy),
+            fmt(o.commands),
+          ];
+        }),
+        "Number of commands per objective",
+      ) +
+      `<p class="hint">First uses one test for each supported target. Merged keeps those same inputs. The minimum can change the input and path. Use a new forecast for changed stimuli.</p>`;
+    const word =
+      heading(
+        "Command " + s.burst,
+        "One mask drives all four compared lanes. Read all six words.",
+      ) +
+      `<div class="wordSteps">${[w.u, w.v, w.q2].map((v, i) => `<span><small>${["Preload", "One edge", "Two edges"][i]}</small><b>${fmt(v)}</b></span>`).join('<i aria-hidden="true">→</i>')}</div>` +
+      list([
+        ["Mask", fmt(w.mask)],
+        ["Launch bit", report.launch],
+        ["Assigned comparisons", commands.length],
+      ]) +
+      `<h3>Simulated FPGA request</h3><code class="bytes">${report.packet.match(/../g).join(" ").toUpperCase()}</code><p class="hint">Two updates, tag 10. This example generates bytes locally. No device is connected.</p>`;
+    const cases =
+      heading(
+        "Which targets share this read?",
+        "One waveform and one set of readbacks serve the entire command. Select a bit to inspect its routed coverage.",
+      ) +
+      `<div class="sharedGrid">${["01", "02", "12"]
+        .map((key) => {
+          const matches = commands.filter((q) => q.pair === key);
+          return `<div><b>${a.supports["pair" + key]}</b><div>${matches.map((v) => btn("Bit " + v.bit + " " + (v.from ? "↓" : "↑"), "show-" + key + "-" + v.bit, `data-inspect="${key}-${v.bit}" title="${v.id}"`)).join("") || '<span class="hint">No assigned targets</span>'}</div></div>`;
+        })
+        .join(
+          "",
+        )}</div><p class="hint">The arrow shows the transition at the output on the second edge. Results from one read are dependent. The test-vector page shows the first witness at a position, which can differ from this command.</p>`;
+    const costs =
+      heading("Events in one run", "One device and one operating condition.") +
+      list([
+        ["Test bursts", fmt(report.samples)],
+        ["Slower guards", fmt(report.guards)],
+        ["Clock calibrations", 2],
+        ["Zero-input references", fmt(report.refs)],
+        ["Total events", fmt(report.total)],
+      ]) +
+      `<p class="hint">This counts events. Duration depends on preload, scan and instrument latency. Rail energy cannot be assigned to individual lanes.</p>`;
+    const context =
+      s.suite === "position"
+        ? "The minimum keeps all 548 supported positions. Just " +
+          d.plans.unchanged +
+          " assigned targets retain their original input pair."
+        : s.suite === "directed"
+          ? "This suite covers both objectives. The other 1,094 direction combinations have no supported gate witness."
+          : "This suite reuses every original input pair. Identical commands share a transfer.";
+    return {
+      controls:
+        select("suite", "Test plan", a.suites) +
+        select("burst", "Command", chosen) +
+        select("levels", "Periods", a.levels) +
+        select("repeat", "Repeats", a.repeat) +
+        select("power", "Acquisition", a.power),
+      stats: [
+        ["Commands per period", fmt(report.groups), "One repeat"],
+        ["Assigned targets", fmt(report.positions), "At this gate revision"],
+        ["Run events", fmt(report.total), "Including guards and references"],
+      ],
+      title: commands.length + " comparisons on command " + s.burst,
+      content:
+        pair(first, word) +
+        pair(cases, costs) +
+        detail(
+          "What the minimum covers",
+          context +
+            " No timing or device outcome enters the coverage objective.",
+          link("asic/compaction/README.md", "Proof and inputs") +
+            link("bench/panels/README.md", "Replay this schedule"),
+        ),
+      evidence: report,
+    };
+  }
+
+  const views = { integration, filters, products, capture, clock, schedule };
   function update(keep = null) {
     const screen = views[s.view]();
     selection = {
@@ -713,7 +955,11 @@
       inputs: d.sources,
     };
     $("question").textContent = questions[s.view];
-    $("protocol").href = repo + plans[s.view];
+    $("protocol").href =
+      repo +
+      (s.view === "clock" && d.transfer[s.trial].type === "dsp"
+        ? "asic/deployment/shared.md"
+        : plans[s.view]);
     const before = $("views").scrollLeft;
     $("views").hidden = false;
     $("views").innerHTML = Object.entries(a.views)
@@ -797,7 +1043,21 @@
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.view) commit({ view: b.dataset.view }, b.id);
-    else if (b.dataset.task) commit({ task: b.dataset.task }, b.id);
+    else if (b.dataset.burst) commit({ burst: b.dataset.burst }, b.id);
+    else if (b.dataset.inspect) {
+      const [key, bit] = b.dataset.inspect.split("-");
+      const item = a.schedule(s);
+      commit(
+        {
+          view: "capture",
+          support: "pair" + key,
+          stage: "routed",
+          launch: String(item.launch),
+          bit,
+        },
+        "view-capture",
+      );
+    } else if (b.dataset.task) commit({ task: b.dataset.task }, b.id);
     else if (b.dataset.cell !== undefined) jump(+b.dataset.cell, true);
     else if (b.dataset.compare !== undefined) {
       const target = +b.dataset.compare;

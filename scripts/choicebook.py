@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 from asic.deployment import recount
 from asic.product import positions
 from benchmark.product.sources import need
+from scripts import stimulus_tables
 
 WEB = ROOT / "docs/compiler"
 SOURCES = {}
@@ -320,6 +321,8 @@ def build(write=False):
         "panels": integration(),
         "products": multiplier(),
         "capture": capture(),
+        "transfer": stimulus_tables.timing(read),
+        "plans": stimulus_tables.plans(read),
         "physical": False,
         "measured": False,
         "evidence": "pre_silicon",

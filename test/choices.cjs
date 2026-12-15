@@ -140,3 +140,94 @@ console.log(
   Object.keys(d.sources).length,
   "file digests",
 );
+
+{
+  let cells = 0;
+  for (const trial of Object.keys(a.trials))
+    for (const layout of Object.keys(a.available(d.transfer[trial])))
+      for (const corner of Object.keys(a.corners))
+        for (const stimulus of Object.keys(a.stimuli)) {
+          const row = a.clock(a.sanitize({ trial, corner, layout, stimulus }));
+          const p = row.input,
+            w = row.active;
+          assert.equal(w.key, corner);
+          assert.equal(row.layout, layout);
+          assert.equal(p.lead > 50000 && p.room > 50000, p.clear);
+          assert.equal(row.joint, p.clear && p.predicted > 50000);
+          assert.equal(
+            row.order === "opposite",
+            w.unconditional.difference * w.directed.difference < 0,
+          );
+          const [u, v, z] = p.words;
+          if (row.type === "product") {
+            assert.equal(a.transition(u, v).q2, z);
+            assert.equal(a.transition(u, v).mask, p.input);
+          } else {
+            const [x, y] = {
+              compiler: [37, 45],
+              ordinary: [39, 45],
+              digits: [53, 59],
+            }[trial];
+            assert.equal((x * p.input + y * u) % 256, v);
+            assert.equal((x * p.input + y * v) % 256, z);
+          }
+          assert.equal(u ^ v, 1 << p.path[0]);
+          assert((v ^ z) & (1 << p.path[1]));
+          cells++;
+        }
+  assert.equal(cells, 243);
+  const primary = a.clock(a.initial);
+  assert.equal(primary.active.unconditional.difference, 279211);
+  assert.equal(primary.active.directed.difference, -825738);
+  assert.equal(primary.input.lead, 475658);
+  assert.equal(primary.order, "opposite");
+  let total = 0;
+  for (const [suite, n, expected, events] of [
+    ["position", 46, 548, 799],
+    ["directed", 182, 1978, 3111],
+    ["deduplicated", 236, 548, 4029],
+  ]) {
+    const tags = new Set();
+    for (let burst = 1; burst <= n; burst++) {
+      const r = a.schedule(a.sanitize({ suite, burst: String(burst) }));
+      assert.equal(r.total, events);
+      assert.equal(r.groups, n);
+      assert.equal(r.reads, n * 256);
+      assert.equal(
+        r.bins.reduce((a, b) => a + b),
+        n,
+      );
+      for (const entry of r.commands) {
+        assert(!tags.has(entry.id));
+        tags.add(entry.id);
+        assert.equal(entry.from, (r.word.v >> entry.bit) & 1);
+        assert.equal(entry.to, (r.word.q2 >> entry.bit) & 1);
+        assert.notEqual(entry.from, entry.to);
+        if (suite === "directed")
+          assert(
+            entry.id.endsWith("-d" + ((r.word.u >> r.launch) & 1) + entry.from),
+          );
+        if (suite === "deduplicated")
+          assert.deepEqual(menu[entry.id].operands, [r.word.u, r.word.v]);
+      }
+      total++;
+    }
+    assert.equal(tags.size, expected);
+    const v = a.schedule(
+      a.sanitize({ suite, levels: "7", repeat: "4", power: "off" }),
+    );
+    assert.equal(v.total, n * 30 + 2);
+    assert.equal(v.refs, 0);
+  }
+  assert.equal(
+    a.sanitize({
+      trial: "__proto__",
+      suite: "invalid",
+      burst: "500",
+      power: "maybe",
+    }).burst,
+    "1",
+  );
+  assert.equal(total, 464);
+  console.log("Checked 243 timing conditions and 464 group selections");
+}
