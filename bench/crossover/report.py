@@ -4,9 +4,10 @@ import itertools
 import re
 from collections import Counter, defaultdict
 
+from ..feedback import protocol
 from ..mixed import plan, reader
 from ..model import digest, dumps, loads, names, require, sha, utc
-from ..recording import line, tracefile
+from ..recording import environment, line, tracefile
 from . import analysis, roster
 
 SCHEMA = "sv-crossover-outcomes-1"
@@ -19,7 +20,8 @@ def partial(folder, f, pin):
     require("events.jsonl" in files, "missing partial log")
     expected = {"events.jsonl"}
     times = []
-    stopped = False
+    prior = None
+    previous = None
     with (folder / "events.jsonl").open("rb") as stream:
         header = stream.readline()
         require(header == line(plan.metadata(f, pin)), "partial header")
@@ -45,6 +47,14 @@ def partial(folder, f, pin):
             start = take("index event before")
             if start is None:
                 break
+            if previous is not None:
+                # The recorder will not emit a later event unless every check
+                # on its predecessor succeeded. Retain a failed *last* event.
+                stop, scans, last, trace = previous
+                require(stop["isolated"] is True, "continued after failed isolation")
+                prior = environment(stop["after"], f, prior)
+                reader.measure(f, last, scans)
+                protocol.clock(trace, f, last)
             require(
                 type(start["index"]) is int
                 and start["index"] == j
@@ -53,6 +63,10 @@ def partial(folder, f, pin):
             )
             times.append(utc(start["before"][2]))
             reference = event[0] in ("before", "after")
+            # A failed initial environment check leaves exactly the start record.
+            if stream.peek(1) or tracefile(folder, j).name in files:
+                prior = environment(start["before"], f, prior)
+            scans = []
             for key, _ in (
                 [("trace", None)] if reference else reader.template(f["layout"])
             ):
@@ -67,31 +81,38 @@ def partial(folder, f, pin):
                     require(
                         path in files and data["trace"] == files[path], "partial trace"
                     )
+                    if not reference:
+                        scans.append(["trace", None])
                 else:
                     data = take("scan values")
                     if data is None:
                         break
                     require(data["scan"] == key, "partial scan order")
+                    scans.append([key, data["values"]])
             else:
                 stop = take("after isolated")
                 if stop is not None:
                     times.append(utc(stop["after"][2]))
+                    require(type(stop["isolated"]) is bool, "isolation record")
+                    previous = (stop, scans, event, tracefile(folder, j))
                     continue
             break
         else:
             # All planned records are present. A missing footer is not enough
             # to hide an otherwise valid sweep. A failed guard can occur last.
-            stopped = True
-        require(not stream.read(1), "completed run withheld or extra bytes")
-    if stopped:
-        lock, doc = roster.paths(folder.parents[1], f["run_id"])
-        pending = line({"complete": j + 1, "previous": tail})
-        try:
-            reader._handler._read(lock, doc, pin, folder, digest(pending), pending)
-        except ValueError:
-            pass
-        else:
-            raise ValueError("complete replayable recording without footer")
+            require(not stream.read(1), "completed run withheld or extra bytes")
+            stop, scans, last, trace = previous
+            require(last[0] == "after" and scans == [], "missing final reference")
+            if stop["isolated"]:
+                try:
+                    environment(stop["after"], f, prior)
+                    protocol.clock(trace, f, last)
+                except ValueError:
+                    # The last reference or operating condition itself failed.
+                    pass
+                else:
+                    raise ValueError("complete replayable recording without footer")
+        require(not stream.read(1), "extra bytes")
     require(files.keys() == expected, "extra partial evidence")
     require(times == sorted(times), "partial time disorder")
     return digest(line(files)), (times[0], times[-1]) if times else None
@@ -194,4 +215,5 @@ def score(root, registered, published):
         "rows": rows,
         "by_condition": estimands,
         "across_conditions": contrasts,
+        "paired_assignment_changes": analysis.interaction(rows),
     }

@@ -7,7 +7,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from ..mixed import fixture, plan
-from ..model import loads, sha
+from ..model import digest, loads, sha
 from ..recording import line
 from . import analysis, practice, report, roster
 
@@ -159,6 +159,100 @@ class Matching(unittest.TestCase):
         events.write_bytes(b"".join(events.read_bytes().splitlines(keepends=True)[:-1]))
         with self.assertRaisesRegex(ValueError, "replayable"):
             report.partial(*partial)
+
+    def test_meter(self):
+        pin = practice.prepare(self.root, devices=2, conditions=(("base", 25),))
+        _, plans = roster.reopen(self.root, pin)
+        for key, value in (("rail", "io"), ("start_ps", -100), ("stop_ps", 5500)):
+            altered = deepcopy(plans)
+            for layout in roster.ORDER:
+                f = altered["base-1-" + layout]
+                f["calibration"]["energy"][key] = value
+                plan.profile({k: f[k] for k in plan.SETTINGS.split()})
+            with self.assertRaisesRegex(ValueError, "different grid"):
+                roster.assign(altered, 12)
+
+    def test_disallowed_continuation(self):
+        pin = practice.prepare(self.root, devices=1, conditions=(("base", 25),))
+        register, plans = roster.reopen(self.root, pin)
+        name = "base-0-mixed"
+        f = plans[name]
+        published = register["plans"][name]
+        folder = self.root / "raw" / name
+        folder.mkdir(parents=True)
+        log = folder / "events.jsonl"
+        events = list(plan.sequence(f))
+        recording = line(plan.metadata(f, published))
+        stamp = [1000, 25, "2026-12-15T00:00:00Z"]
+        trace = folder / "000000.csv"
+        trace.write_bytes(fixture.waveform(events[0][-1], False))
+
+        def append(body, **fields):
+            return body + line(
+                dict(fields, previous=digest(body.splitlines(keepends=True)[-1]))
+            )
+
+        recording = append(recording, index=0, event=events[0], before=stamp)
+        recording = append(recording, trace=sha(trace))
+        failed = append(recording, after=stamp, isolated=False)
+        log.write_bytes(failed)
+        report.partial(folder, f, published)
+        log.write_bytes(append(failed, index=1, event=events[1], before=stamp))
+        with self.assertRaisesRegex(ValueError, "continued after failed isolation"):
+            report.partial(folder, f, published)
+        correct = append(recording, after=stamp, isolated=True)
+        log.write_bytes(append(correct, index=1, event=events[1], before=stamp))
+        report.partial(folder, f, published)
+        trace.write_bytes(fixture.waveform(events[0][-1], False, third=True))
+        broken = append(
+            b"".join(recording.splitlines(keepends=True)[:-1]), trace=sha(trace)
+        )
+        broken = append(broken, after=stamp, isolated=True)
+        log.write_bytes(broken)
+        report.partial(folder, f, published)
+        log.write_bytes(append(broken, index=1, event=events[1], before=stamp))
+        with self.assertRaisesRegex(ValueError, "two clock pulses"):
+            report.partial(folder, f, published)
+
+    def test_joint_support(self):
+        rows = []
+        for i, (x, y) in enumerate(
+            [
+                (True, True),
+                (True, True),
+                (False, False),
+                (False, False),
+                (None, True),
+                (False, None),
+            ]
+        ):
+            for label, change in (("base", x), ("hot", y)):
+                rows.append(
+                    {
+                        "family": "product",
+                        "arm": "target",
+                        "lot": "a",
+                        "lab": "b",
+                        "die": str(i),
+                        "tag": "x",
+                        "condition": label,
+                        "observed_switch": change,
+                        "eligible": True,
+                    }
+                )
+        summary = analysis.interaction(rows)[0]
+        self.assertEqual(summary["status_change"]["resolved"], 4)
+        self.assertEqual(summary["status_change"]["count"], 0)
+        self.assertEqual(summary["both_switch"], 2)
+        self.assertEqual(summary["neither_switch"], 2)
+        self.assertEqual(summary["paired_difference"], 0)
+        self.assertEqual(summary["all_eligible_difference_bounds"], [0, 1 / 3])
+        rows[1]["observed_switch"] = False
+        summary = analysis.interaction(rows)[0]
+        self.assertEqual(summary["status_change"]["count"], 1)
+        self.assertEqual(summary["a_only"], 1)
+        self.assertEqual(summary["paired_difference"], -0.25)
+        self.assertEqual(summary["all_eligible_difference_bounds"], [-1 / 6, 1 / 6])
 
     def test_bad_order(self):
         blocks = [

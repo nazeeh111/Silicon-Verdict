@@ -39,6 +39,8 @@ python3 -m bench.mixed.readback mixed --replay build/wires/mixed
 5. Run `python3 -m bench.mixed bind settings.json procedure.txt plan.json --integrated`. Publish the returned SHA-256, predictions and procedure commitment independently **before** physical acquisition. Omit `--integrated` only for artificial fixtures. The plan binds software as well as data. Use its exact checkout at replay. Compare `compile` output with a separately reviewed passive wiring program.
 6. After authorization only, an external instrument adapter calls `bench.mixed.reader.collect(rig, lock, procedure, pin, raw)`. Supply paths as `pathlib.Path` objects, the externally published digest as `pin` and an unused directory as `raw`. The CLI does not open any device. The operator must validate wiring and fail-safe isolation independently.
 
+To compare assignments that share a die, use the [crossover roster](../crossover/README.md). It binds the two layouts to their common integrated GDS, assigns run order and preserves missing outcomes separately for each lot and condition.
+
 ## Instrument contract
 
 A rig exposes `source="operator_declaration"`, `isolated()`, `environment()`, `calibrate(period_ps)` and `adapter(event)`. Return measured millivolts, degrees Celsius and whole-second UTC in ISO format ending in Z from `environment()`. Return independently measured reference waveform bytes from `calibrate` with the DUT isolated. The adapter created for a test implements the following operations.

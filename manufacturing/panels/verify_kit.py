@@ -16,8 +16,8 @@ MATCHED = ("mixed", "swapped")
 MODES = ("base", "exchange", "mask", *MATCHED)
 LAYER = {"M2": 10, "M3": 30, "M4": 50, "TM1": 126}
 PINNED = {
-    "mixed": "93b0ff4a2b1267e412ace6df6419bdb1e6392ef99c8bd813bcd881167c67e1c3",
-    "swapped": "97d831d8b221add6735e50bf1a2fbe0cc1dd30a749c70253a372ad28405f3644",
+    "mixed": "bfd10ab99efa62409664466aa0a339d8aa9ca66cf2f96e9ffc6b7b7be07cfa2c",
+    "swapped": "fc4c5b2a7bd9d1bb0e272993efc3a445e584681885e8e600b3031cc03c4c01fe",
     "exchange": "f12c3cb164a9a7971e12b7d8664be07a7e1f48fbc01c07e7b0c2da121226b0f9",
     "base": "9c852cadb32ac474acfb24b54032343489686fe4e17b8ec930c81efbe0fd71b1",
     "mask": "ad66e70c9aa925c714dc533a800194a67a34750592d2dd6624e2ee042727c767",
@@ -388,6 +388,15 @@ def main():
         parts[rel] = path.read_bytes()
         check(h(parts[rel]) == value, "changed " + rel)
     sets, copy = audit(parts)
+    if args.diagnostic:
+        check(
+            args.diagnostic.suffix == ".gds" and "diagnostic" in args.diagnostic.name,
+            "identify the separate stream in the filename",
+        )
+        check(
+            not args.diagnostic.exists() and not args.diagnostic.is_symlink(),
+            "use a fresh diagnostic filename",
+        )
     if args.recover:
         args.recover.mkdir(parents=True, exist_ok=False)
         for key, files in sets.items():
@@ -397,10 +406,6 @@ def main():
                 with path.open("xb") as out:
                     out.write(v)
     if args.diagnostic:
-        check(
-            args.diagnostic.suffix == ".gds" and "diagnostic" in args.diagnostic.name,
-            "identify the separate stream in the filename",
-        )
         with args.diagnostic.open("xb") as out:
             out.write(copy)
     print("Verified 192 reports. Original has four density markers. HOLD.")

@@ -24,6 +24,16 @@ def regular(file):
     return file
 
 
+def rail_protocol(f):
+    energy = f["calibration"]["energy"]
+    if energy is None:
+        return None
+    return {
+        **{k: energy[k] for k in ("rail", "start_ps", "stop_ps")},
+        "guard_ps": f["guard_ps"],
+    }
+
+
 def assign(table, seed):
     """Give each layout the first position equally often up to odd lot sizes."""
     require(type(seed) is int and 0 <= seed < 2**32, "invalid order seed")
@@ -56,7 +66,7 @@ def assign(table, seed):
         require(part not in blocks[pair], "repeated run block")
         blocks[pair][part] = key
         condition = {n: f[n] for n in GRID}
-        condition["energy"] = bool(f["calibration"]["energy"])
+        condition["energy"] = rail_protocol(f)
         require(
             panels.setdefault((family, env), condition) == condition, "different grid"
         )

@@ -67,6 +67,23 @@ def anchored(mode, raw=False, fetch=False):
             ).read_bytes()
         parts["operator/bench/mixed/catalog.json"] = dual.BOOK.read_bytes()
         parts.update(dual_operator(mode))
+        for name in (
+            "plan.md",
+            "rational.py",
+            *(
+                f"records/{mode}" + suffix
+                for suffix in (
+                    ".json.gz",
+                    "-signals.csv",
+                    "-summary.json",
+                    "-exact.csv",
+                    "-exact.json",
+                )
+            ),
+        ):
+            parts["diagnostic/loading/" + name] = (
+                ROOT / "manufacturing/loading" / name
+            ).read_bytes()
     else:
         parts["experiment/forecast.json"] = (
             folder.parent
@@ -149,6 +166,21 @@ def dual_operator(mode):
         "bench/feedback/__init__.py",
         "bench/feedback/acquire.py",
         "bench/feedback/protocol.py",
+        "bench/panels/__init__.py",
+        "bench/panels/estimates.py",
+        *(
+            "bench/crossover/" + s
+            for s in (
+                "__init__.py",
+                "__main__.py",
+                "roster.py",
+                "report.py",
+                "practice.py",
+                "analysis.py",
+                "test_crossover.py",
+                "README.md",
+            )
+        ),
         "firmware/feedback.py",
         "firmware/mixed.py",
         "firmware/stopped.py",
@@ -254,13 +286,21 @@ def package_note(mode, meta):
 python3 -m bench.mixed exercise {mode} filter example-filter --timing-only
 python3 -m bench.mixed.wires {mode} test/{mode}
 python3 -m bench.mixed.readback {mode} --replay test/{mode}
-python3 ../experiment/orders/recount.py"""
+python3 ../experiment/orders/recount.py
+python3 ../diagnostic/loading/rational.py --layout {mode}
+python3 -m bench.crossover exercise trial
+python3 -m unittest bench.crossover.test_crossover"""
         if mode in bounds.MATCHED
         else f"""python3 -m bench.panels exercise {mode} example
 python3 -m bench.panels.wires {mode} test/{mode}
 python3 -m bench.panels.readback --layout {mode} --directory test"""
     )
     reader = "mixed" if mode in bounds.MATCHED else "panels"
+    supplement = ""
+    if mode in bounds.MATCHED:
+        supplement = """
+The [floating-node check](https://github.com/nazeeh111/Silicon-Verdict/tree/main/manufacturing/loading) recomputes the passive bare and filler loads using exact fractions. It estimates no delays. The [crossover rehearsal](operator/bench/crossover/README.md) runs synthetic tests of two assignments. This package contains one of the two original designs. A real crossover needs both on the same final integrated die, separate approvals and a new prediction freeze.
+"""
     return f"""# Silicon Verdict · {mode} · engineering hold
 
 The two unmodified Tiny Tapeout build archives and the associated 192 reports describe a 1×2 IHP SG13CMOS5L block. The original [build]({meta["pdk_build"]}) passed the recorded project prechecks. The standalone block deck reports four global density violations. A separate copy with metal fill has zero markers and matches the same transistor reference. It has no integrated-die signoff. **Keep both geometries on hold.**
@@ -279,7 +319,7 @@ cd operator
 ```
 
 The first command verifies all members and reconstructs two 96-file inventories plus the separate diagnostic GDS. Omitting both options runs checks only. The source test covers {meta["gate_trials"]} standard trials with {meta["gate_checks"]:,} byte checks. The firmware step drives all {meta["vectors"]} registered vectors through both delivered RTL and routed gates with settled logic timing. It must also detect a missing edge, extra edge and corrupted expected value. The [operator guide](operator/bench/{reader}/README.md) explains the example, archive format and independent instrumentation requirements.
-
+{supplement}
 [RTL and pinout](source/docs/info.md) · [Archived run comparison](signoff/comparison.json) · [Original DRC](checks/drc.json) · [Device controls](checks/deep.json) · [Separate metal](diagnostic/density.json) · [Full repository](https://github.com/nazeeh111/Silicon-Verdict)
 
 The source workflow uses a manual trigger. IHP functional models under `models/` are unchanged files from the pinned public PDK. See [NOTICE](source/NOTICE), [license](source/LICENSE) and [arithmetic sources](experiment/upstream.md).

@@ -5,7 +5,7 @@ from itertools import combinations
 
 from ..model import require
 from ..panels.estimates import STRICT, interval, sensitivity
-from .roster import ORDER
+from .roster import ORDER, rail_protocol
 
 
 def subtract(a, b):
@@ -61,6 +61,7 @@ def response(plan, tag, record):
         "observed_gap_ps": None,
         "worst_copy_regret_ps": None,
         "rail": None,
+        "rail_protocol": rail_protocol(plan),
         "status": record["kind"],
     }
     if record["kind"] != "complete":
@@ -174,6 +175,11 @@ def per_layout(rows, name):
         for v in sample
         if v["worst_copy_regret_ps"] is not None
     ]
+    reference = sample[0]["rail_protocol"]
+    require(
+        all(v["rail_protocol"] == reference for v in sample),
+        "incompatible rail records",
+    )
     paired = [v["rail"]["first_minus_second_pj"] for v in sample if v["rail"]]
 
     def error(row):
@@ -185,6 +191,7 @@ def per_layout(rows, name):
         "forecast_error": rate(rows, error),
         "regret_count": len(costs),
         "mean_worst_copy_regret_ps": interval(costs),
+        "rail_protocol": reference,
         "rail_count": len(paired),
         "mean_enabled_difference_pj": interval(paired),
     }
@@ -271,3 +278,61 @@ def aggregate(rows):
             }
         )
     return summaries, contrasts
+
+
+def interaction(rows):
+    """Pair the binary assignment response across conditions on the same die and command."""
+    groups = defaultdict(dict)
+    for row in rows:
+        key = tuple(row[x] for x in ("family", "arm", "lab", "lot", "die", "tag"))
+        require(row["condition"] not in groups[key], "duplicate paired condition")
+        groups[key][row["condition"]] = row
+    pairs = defaultdict(list)
+    for (family, arm, lab, lot, die, _), cells in sorted(groups.items()):
+        for a, b in combinations(sorted(cells), 2):
+            x, y = cells[a], cells[b]
+            pairs[family, arm, a, b].append(
+                {
+                    "lab": lab,
+                    "lot": lot,
+                    "die": die,
+                    "eligible": x["eligible"] and y["eligible"],
+                    "a": x["observed_switch"],
+                    "b": y["observed_switch"],
+                }
+            )
+    out = []
+    for (family, arm, a, b), batch in sorted(pairs.items()):
+        eligible = [x for x in batch if x["eligible"]]
+        common = [x for x in eligible if None not in (x["a"], x["b"])]
+        tally = Counter((x["a"], x["b"]) for x in common)
+
+        def change(item):
+            known = None not in (item["a"], item["b"])
+            return item["eligible"], item["a"] != item["b"] if known else None
+
+        def bounds(v):
+            return [0, 1] if v is None else [int(v), int(v)]
+
+        out.append(
+            {
+                "family": family,
+                "arm": arm,
+                "a": a,
+                "b": b,
+                "planned": len(batch),
+                "status_change": rate(batch, change),
+                "both_switch": tally[True, True],
+                "neither_switch": tally[False, False],
+                "a_only": tally[True, False],
+                "b_only": tally[False, True],
+                "paired_difference": (tally[False, True] - tally[True, False])
+                / len(common)
+                if common
+                else None,
+                "all_eligible_difference_bounds": interval(
+                    [subtract(bounds(x["b"]), bounds(x["a"])) for x in eligible]
+                ),
+            }
+        )
+    return out

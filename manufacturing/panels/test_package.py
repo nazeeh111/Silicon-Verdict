@@ -64,6 +64,10 @@ class Packaging(unittest.TestCase):
             self.assertEqual(v.identity(parts)[0], key)
             for entry in (
                 "operator/firmware/stopped.py",
+                "operator/bench/crossover/report.py",
+                "operator/bench/panels/estimates.py",
+                "diagnostic/loading/rational.py",
+                f"diagnostic/loading/records/{key}.json.gz",
                 "experiment/plan.md",
                 "diagnostic/response.json",
                 "experiment/orders/records/orders.csv",

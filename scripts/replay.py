@@ -183,6 +183,7 @@ AUDITS = (
     ("mixed-formal", "-m asic.mixed.checks"),
     ("mixed-placement", "-m asic.mixed.floorplan"),
     ("mixed-geometry", "-m manufacturing.panels.check --matched"),
+    ("mixed-capacitance", "manufacturing/loading/rational.py"),
     ("order-recount", "asic/orders/recount.py"),
     ("order-samples", "-m asic.orders.population"),
     ("order-score", "-m asic.orders.score"),
