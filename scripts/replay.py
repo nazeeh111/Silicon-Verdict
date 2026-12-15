@@ -108,7 +108,7 @@ AUDITS = (
     ("common-clock", "-m bench.lineage.period.check"),
     ("executed-control", "-m bench.lineage.pulses.check"),
     ("stored-bit", "-m bench.lineage.stored.check"),
-    ("footprint-transfer", "-m bench.lineage.outline.check"),
+    ("lineage-transfer", "-m bench.lineage.outline.check"),
     ("four-tile-rebuild", "-m bench.lineage.outline.rebuild"),
     ("terminal-response", "-m bench.lineage.outline.ports.check"),
     ("four-tile-extraction", "-m bench.lineage.outline.audit"),
@@ -141,8 +141,67 @@ AUDITS = (
     ("extended", "fpga/workload.py --extended"),
     ("diagnostic", "fpga/workload.py --diagnostic"),
     ("explorer", "scripts/export.py --check"),
+    # Keep the experiment-specific provenance checks alongside the numerical recount.
+    ("isolated-programs", "benchmark/unmapped/assess.py"),
+    ("isolated-conditions", "benchmark/unmapped/conditions.py"),
+    ("digit-decisions", "benchmark/unmapped/responses.py"),
+    ("paired-maps", "benchmark/budget/study.py"),
+    ("paired-recovery", "benchmark/budget/completed.py"),
+    ("gain-forecast", "benchmark/gain/evaluate.py"),
+    ("split-decision", "benchmark/split/independent.py --preflight"),
+    ("variable-product", "-m benchmark.product.replica"),
+    ("variable-routes", "-m benchmark.product.evidence"),
+    ("variable-hosts", "-m benchmark.product.hosts"),
+    ("feedback-recount", "-m asic.deployment.recount"),
+    ("feedback-conditional", "-m asic.deployment.conditional"),
+    ("census-grids", "-m asic.census.pressure"),
+    ("census-ties", "-m asic.census.ties"),
+    ("census-admission", "-m asic.census.judge"),
+    ("product-forecast", "-m asic.product.forecast"),
+    ("product-routed", "-m asic.product.routed"),
+    ("product-labels", "-m asic.product.projection mask"),
+    ("product-positions", "-m asic.product.positions --routed"),
+    ("product-trials", "-m asic.product.trials mask"),
+    ("product-cost", "-m asic.product.cost mask"),
+    ("product-replicas", "-m asic.product.replicas mask"),
+    ("product-conditional", "-m asic.product.conditioned mask"),
+    ("product-assessment", "-m asic.product.activation_audit"),
+    ("workload-cover", "-m asic.compaction.verify"),
+    ("workload-minimum", "-m asic.compaction.reachability"),
+    ("workload-witness", "-m asic.compaction.optimize"),
+    ("workload-sat", "-m asic.compaction.cardinality --full"),
+    ("workload-replay", "-m asic.compaction.exercise"),
+    ("workload-packets", "-m bench.panels.compressed"),
+    ("mixed-recount", "-m asic.mixed.recount"),
+    ("mixed-limits", "-m asic.mixed.windows"),
+    ("mixed-formal", "-m asic.mixed.checks"),
+    ("mixed-placement", "-m asic.mixed.floorplan"),
+    ("mixed-geometry", "-m manufacturing.panels.check --matched"),
+    ("order-recount", "asic/orders/recount.py"),
+    ("order-samples", "-m asic.orders.population"),
+    ("order-score", "-m asic.orders.score"),
+    ("sv5-incomplete", "-m characterization.carrier.stalled"),
+    ("sv5-solver", "-m characterization.carrier.matrix_audit"),
+    ("sv5-whole", "-m characterization.words.prior"),
+    ("product-serial", "fpga/product_read.py"),
+    ("matched-serial", "fpga/matched_audit.py"),
+    ("catalog-pins", "fpga/catalog/audit.py"),
+    ("mixed-serial", "fpga/paired_inputs.py"),
+    ("mixed-pins", "fpga/catalog/dual_audit.py"),
+    ("selection-explorer", "scripts/trialbook.py"),
 )
 SUITES = (
+    ("paired-product", "-m unittest asic.product.test_pairs asic.product.test_projection asic.product.test_preflight asic.product.test_derates asic.product.test_cost asic.product.test_trials asic.product.test_forecast asic.product.test_sampler -v"),
+    ("mixed-logic", "-m unittest asic.mixed.test_design asic.mixed.test_local asic.mixed.test_recount asic.orders.test_orders -v"),
+    ("mixed-protocol", "-m unittest firmware.test_mixed -v"),
+    ("sv5-matrix", "-m unittest characterization.carrier.test_matrix.Selection.test_clock characterization.carrier.test_matrix_audit characterization.carrier.test_startup characterization.words.test_words -v"),
+    ("census-controls", "-m unittest asic.census.test_forecast asic.census.test_judge asic.census.test_ties -v"),
+    ("compaction-controls", "-m unittest asic.compaction.test_optimize -v"),
+    ("deployment-controls", "-m unittest asic.deployment.test_recount asic.deployment.test_shared -v"),
+    ("catalog-controls", "fpga/catalog/test_packets.py -v"),
+    ("matched-frames", "fpga/test_matched.py -v"),
+    ("product-frames", "fpga/test_product.py -v"),
+    ("dual-frames", "fpga/test_paired_serial.py -v"),
     ("submissions", "-m unittest discover -s benchmark -v"),
     ("sv4-ratio-controls", "benchmark/portability/test_diagnostics.py -v"),
     ("sv4-controls", "benchmark/portability/selftest.py -v"),
@@ -237,6 +296,7 @@ def paper():
         entries = set(re.findall(r"@\w+\{([^,]+),", content["references.bib"].decode()))
         require(refs and refs == cited and refs <= entries, "bibliographic coverage")
         needed = set(re.findall(r"\\input\{([^}]+)\}", sources))
+        needed.update(re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", sources))
         require(needed <= set(names), "absent TeX file")
     require(pdf.read_bytes().startswith(b"%PDF-"), "missing manuscript")
     return {
@@ -298,6 +358,7 @@ def main():
     out = Path(tempfile.mkdtemp(dir=root, prefix="run-"))
     print("Logs in", out.relative_to(ROOT), flush=True)
     jobs = AUDITS + SUITES if args.tests else AUDITS
+    require(len(dict(jobs)) == len(jobs), "two checks share a log file")
     results = [execute(name, cmd, out) for name, cmd in jobs]
     archive = paper()
     skipped = sum(x.get("skipped", 0) for x in results)
