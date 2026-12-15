@@ -1,9 +1,38 @@
 import unittest
+from unittest.mock import patch
 
-from portable import MAIN, PUBLIC, refs, validate_manifest
+from portable import MAIN, PUBLIC, fetch_snapshot, refs, snapshots, validate_manifest
 
 
 class IndexControls(unittest.TestCase):
+    def test_pinned_batches(self):
+        names = {
+            MAIN: "b" * 40,
+            **{
+                f"refs/heads/codex/evidence-{30000000 + j}": str(j) * 40
+                for j in range(5)
+            },
+        }
+        chunks = snapshots(names, 2)
+        self.assertEqual([len(group) for group in chunks], [2, 2, 2])
+        self.assertEqual(chunks[0][0], MAIN)
+        with patch("portable.git") as get:
+            fetch_snapshot("repo", names, 2)
+        self.assertEqual(get.call_count, 3)
+        actual = []
+        for call in get.call_args_list:
+            args = call.args
+            self.assertEqual(args[0], "fetch")
+            self.assertEqual(call.kwargs["cwd"], "repo")
+            self.assertIn("--no-tags", args)
+            actual.extend(args[args.index(PUBLIC + ".git") + 1 :])
+        self.assertCountEqual(actual, [sha + ":" + key for key, sha in names.items()])
+        for value in (0, -1, 1001, 1.25, True):
+            with self.assertRaises(ValueError):
+                snapshots(names, value)
+        with self.assertRaises(ValueError):
+            snapshots({**names, "refs/heads/other": "f" * 40}, 1)
+
     def test_allowlisted_heads(self):
         names = [
             MAIN,

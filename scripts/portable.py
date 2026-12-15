@@ -224,9 +224,37 @@ def check(index_file, repo):
     )
 
 
-def release(destination):
+def snapshots(names, limit):
+    """Partition public refs while keeping the original object IDs authoritative."""
+    require(type(limit) is int and 1 <= limit <= 1000, "invalid batch size")
+    require(
+        names == refs("".join(f"{v} {k}\n" for k, v in names.items()).encode()), "scope"
+    )
+    order = [MAIN, *sorted(set(names) - {MAIN})]
+    return [order[i : i + limit] for i in range(0, len(order), limit)]
+
+
+def fetch_snapshot(repo, names, batch_size):
+    """Use immutable refspecs and only objects reachable from published revisions."""
+    groups = snapshots(names, batch_size)
+    for i, group in enumerate(groups, 1):
+        git(
+            "fetch",
+            "--quiet",
+            "--no-tags",
+            "--no-write-fetch-head",
+            "--no-auto-maintenance",
+            PUBLIC + ".git",
+            *(names[ref] + ":" + ref for ref in group),
+            cwd=repo,
+        )
+        print("Fetched public batch", i, "of", len(groups), flush=True)
+
+
+def release(destination, batch_size=24):
     # Fetch only the public service into a new bare repository. No local refs
     # or working files can change which objects make it into the release.
+    require(1 <= batch_size <= 1000, "invalid batch size")
     destination = destination.resolve()
     require(not destination.exists(), "use a new destination")
     names = refs(git("ls-remote", "--heads", PUBLIC + ".git"))
@@ -237,15 +265,7 @@ def release(destination):
     destination.mkdir(parents=True)
     repo = Path(tempfile.mkdtemp(dir=destination, prefix=".public-"))
     git("init", "--quiet", "--bare", "--initial-branch=main", cwd=repo)
-    git(
-        "fetch",
-        "--quiet",
-        "--no-tags",
-        "--no-write-fetch-head",
-        PUBLIC + ".git",
-        *(name + ":" + name for name in sorted(names)),
-        cwd=repo,
-    )
+    fetch_snapshot(repo, names, batch_size)
     actual = refs(git("show-ref", "--heads", cwd=repo))
     require(actual == names, "public heads moved during fetch. Start a new snapshot")
     lock = destination / INDEX
@@ -291,8 +311,14 @@ if __name__ == "__main__":
         metavar="PUBLIC_HISTORY_JSON",
         help="audit local Git objects offline",
     )
+    p.add_argument(
+        "--batch-size",
+        type=int,
+        default=24,
+        help="number of hosted refs to fetch at a time during --build (1 to 1000)",
+    )
     opts = p.parse_args()
     if opts.build:
-        release(opts.build)
+        release(opts.build, opts.batch_size)
     else:
         check(opts.check, ROOT)
