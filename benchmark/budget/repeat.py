@@ -18,7 +18,7 @@ ROOT = act.directory("blue")
 AUDIT = ROOT / "repeat"
 PREFIX = "audit/budget/blue/records/"
 HOLDOUT = "4de1966cf14589939a4b722d20b6045cf272b5c220dc39fb1c4b07ef5ebda245"
-PIN = None
+PIN = "c434ca390355e7df353dd78363cd056b9c0e070194bedfe80794be1ac51c6515"
 
 
 class Process:
