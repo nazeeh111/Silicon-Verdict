@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, outline-rcx, outline-lef, feedback-resistance, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-words, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, outline-rcx, outline-lef, feedback-resistance, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-words, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -114,6 +114,8 @@ jobs:
           study="${REQUESTED#budget-}"
           if [[ "$study" == blue-repair ]]; then
             bash benchmark/budget/repeat.sh
+          elif [[ "$study" == north-* || "$study" == south-* ]]; then
+            bash benchmark/split/run.sh "${study%-*}" "${study#*-}"
           else
             bash benchmark/budget/run.sh "${study%-*}" "${study#*-}"
           fi
