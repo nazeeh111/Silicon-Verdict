@@ -146,6 +146,11 @@ def select(name, path):
     if name.startswith("audit-product-board-") and path in {
             "fpga-product/frames.jsonl", "fpga-product/rtl-simulate.log", "fpga-product/decoded-simulate.log"}:
         return key("audit/"+path)
+    if name.startswith("audit-paired-board-") and path in {
+            "fpga-mixed/" + side + "/" + filename
+            for side in ("mixed", "swapped")
+            for filename in ("frames.jsonl", "rtl-simulate.log", "decoded-simulate.log")}:
+        return key("audit/"+path)
     if name.startswith("audit-matched-board-") and path in {
             "fpga-matched/base/frames.jsonl", "fpga-matched/exchange/frames.jsonl"}:
         return key("audit/"+path)

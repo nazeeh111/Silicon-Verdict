@@ -890,7 +890,9 @@
       ) +
       `<div class="sharedGrid">${["01", "02", "12"]
         .map((key) => {
-          const matches = commands.filter((q) => q.pair === key);
+          const matches = commands
+            .filter((q) => q.pair === key)
+            .sort((x, y) => x.bit - y.bit || x.from - y.from);
           return `<div><b>${a.supports["pair" + key]}</b><div>${matches.map((v) => btn("Bit " + v.bit + " " + (v.from ? "↓" : "↑"), "show-" + key + "-" + v.bit, `data-inspect="${key}-${v.bit}" title="${v.id}"`)).join("") || '<span class="hint">No assigned targets</span>'}</div></div>`;
         })
         .join(
