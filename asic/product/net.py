@@ -92,7 +92,7 @@ def wire_map(text):
 
 
 class Net:
-    def __init__(self, text):
+    def __init__(self, text, *, interfaces=None):
         self.pins = wire_map(text)
         self.outputs = {}
         self.flops = {}
@@ -114,7 +114,13 @@ class Net:
                     continue
                 need(len(cols) == 1, "output at " + name)
                 out = cols[0]
-                _, args, _ = cell(kind, out)
+                # A placement viewer needs only directions. Logic evaluation
+                # still loads the corner-checked Liberty function in settle().
+                if interfaces is None:
+                    _, args, _ = cell(kind, out)
+                else:
+                    need((kind, out) in interfaces, "unknown interface " + kind)
+                    args = interfaces[kind, out]
                 need(args == set(ports) - {out}, "Boolean input mismatch " + name)
             q = ports[out]
             need(q and q not in self.drivers, "multiple drivers " + q)

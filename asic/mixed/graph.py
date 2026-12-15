@@ -44,8 +44,8 @@ def command(netname, a):
 
 
 class Network(net.Net):
-    def __init__(self, text):
-        super().__init__(text)
+    def __init__(self, text, *, interfaces=None):
+        super().__init__(text, interfaces=interfaces)
         self.registers = formal.registers(text)
         self.ids = {i: k for k, (i, _) in self.registers.items()}
         require(self.registers.keys() == self.flops.keys(), "state mismatch")

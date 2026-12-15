@@ -53,6 +53,37 @@ def registered(fetch=False):
     }
 
 
+def model_ports(source, compare=False):
+    """Infer only the scalar I/O directions from the authenticated functional models."""
+    table = {}
+    for kind, body in re.findall(
+        r"(?ms)^module\s+(sg13cmos5l_\w+)\b(.*?)\bendmodule\b", source.decode()
+    ):
+        output = re.findall(r"(?m)^\s*output\s+(X|Y|L_LO|L_HI)\s*;", body)
+        if not output:
+            continue
+        require(
+            len(output) == 1 and (kind, output[0]) not in table, "ambiguous interface"
+        )
+        pins = [
+            k.strip()
+            for line in re.findall(r"(?m)^\s*input\s+([^;]+);", body)
+            for k in line.split(",")
+        ]
+        require(
+            len(set(pins)) == len(pins) and all(re.fullmatch(r"\w+", k) for k in pins),
+            "pin syntax",
+        )
+        key = (kind, output[0])
+        table[key] = frozenset(pins)
+        if compare:
+            require(
+                table[key] == graph.net.cell(*key)[1], "model and Liberty inputs differ"
+            )
+    require(len(table) == 54, "standard-cell interface inventory")
+    return table
+
+
 def sources(mode):
     packet = vault.read(mode)
     m = packet[f"signoff/{mode}-manifest.json"]
@@ -70,15 +101,17 @@ def sources(mode):
     require(
         digest(placed) == h and digest(net) == report["netlist"], "wrong DEF or netlist"
     )
-    return placed, net, report
+    return placed, net, report, packet["models/sg13cmos5l_stdcell.v"]
 
 
-def reconstruction(mode, widths):
-    raw, verilog, report = sources(mode)
+def reconstruction(mode, widths, compare=False):
+    raw, verilog, report, model = sources(mode)
     p = HOME / mode
     experiment = json.loads((p / "result.json").read_bytes())
     paths = json.loads((p / "chains.json").read_bytes())
-    graph_model = graph.Network(verilog.decode())
+    graph_model = graph.Network(
+        verilog.decode(), interfaces=model_ports(model, compare)
+    )
     registers = position(raw, graph_model.io)
     require(
         registers == experiment["placement"]
@@ -228,7 +261,7 @@ def run(mode, raw=False, fetch=False, write=False):
     require(digest(width) == PIN, "library pin")
     if raw or fetch:
         require(formatted(registered(fetch)) == width, "incorrect LEF")
-    answer = reconstruction(mode, json.loads(width))
+    answer = reconstruction(mode, json.loads(width), raw or fetch)
     destination = HOME / mode / "placement.json"
     figure = design.ROOT / "paper" / (mode + "-cells.png")
     for name, data in ((destination, formatted(answer)), (figure, plot(answer))):
