@@ -256,7 +256,7 @@
               ? "The timeout makes the nine-way minimum unavailable. The two candidate periods above remain observable."
               : "The smallest observed period is " +
                   ps(row.best) +
-                  " ps. Regret is the excess over that minimum as a percentage of it.",
+                  " ps. Regret is the excess over that minimum as a percentage of it. Differences are in percentage points (pp).",
           ),
       ) +
       block(
@@ -601,8 +601,8 @@
         "Lead versus control-clipped score",
       ) +
         textline("Predicted clearance", ps(f.headroom) + " ps") +
-        textline("Clipped choice", item.original.label) +
-        textline("Use raw lead", item.raw.label) +
+        textline("Clipped choice", show[item.original.label]) +
+        textline("Use raw lead", show[item.raw.label]) +
         textline("Qualification", f.score > 50000 ? "Pass" : "Withheld") +
         caption(
           "Clip each lead to the common clearance. On a tie the original rule favors " +

@@ -58,6 +58,11 @@ async function main() {
         document.documentElement.scrollWidth,
         document.querySelectorAll("h1").length,
         document.querySelectorAll(".views [aria-pressed=true]").length,
+        new Set(
+          [...document.querySelectorAll("#views button")].map(
+            (e) => e.offsetTop,
+          ),
+        ).size,
         [...document.querySelectorAll("#filters select")].every(
           (el) => !!el.labels?.length,
         ),
@@ -71,7 +76,7 @@ async function main() {
       ]);
       assert.deepEqual(
         m,
-        [width, 1, 1, true, []],
+        [width, 1, 1, 1, true, []],
         name + " " + width + " " + JSON.stringify(m),
       );
       assert.doesNotMatch(await text(), /undefined|Infinity|NaN|object Object/);
