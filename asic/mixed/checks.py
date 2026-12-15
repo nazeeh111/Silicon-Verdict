@@ -55,12 +55,15 @@ def verify(raw=False, fetch=False):
         if raw or fetch:
             diagnostic.verify(mode, fetch)
         extract.verify(mode, raw, fetch)
-    if raw or fetch:
-        again = delivery.compare_builds(fetch)
-        require(
-            again == json.loads((delivery.PINS / "mixed-comparison.json").read_bytes()),
-            "comparison",
-        )
+        if raw or fetch:
+            again = delivery.compare_builds(fetch, mode)
+            require(
+                again
+                == json.loads(
+                    (delivery.PINS / (mode + "-comparison.json")).read_bytes()
+                ),
+                "comparison " + mode,
+            )
     print("Two assignments, 120 comparisons. HOLD. No device evidence.")
 
 

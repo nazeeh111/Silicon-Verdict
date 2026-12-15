@@ -14,7 +14,7 @@ from .design import digest, formatted, require
 
 PINS = d.HERE / "records/launch"
 DEVICES = d.HERE / "silicon-checks"
-KEYS = (*d.MODES, "mixed-repeat")
+KEYS = (*d.MODES, "mixed-repeat", "swapped-repeat")
 COUNTS = {"gate_count": 54272, "gate_trials": 848}
 
 
@@ -156,8 +156,9 @@ def bind(key, run):
     d.write(PINS / (key + "-report.json"), formatted(report))
 
 
-def compare_builds(fetch=False):
-    groups = [inputs(k, fetch)[1:3] for k in ("mixed", "mixed-repeat")]
+def compare_builds(fetch=False, mode="mixed"):
+    require(mode in d.MODES, "initial layout required")
+    groups = [inputs(k, fetch)[1:3] for k in (mode, mode + "-repeat")]
     require(groups[0][0]["html_url"] != groups[1][0]["html_url"], "same run")
     return compare(groups, **COUNTS)
 
@@ -173,9 +174,9 @@ if __name__ == "__main__":
     if args.bind:
         bind(args.key, args.bind)
     if args.compare:
-        require(args.key == "mixed", "primary only")
-        result = compare_builds(args.fetch)
-        path = PINS / "mixed-comparison.json"
+        require(args.key in d.MODES, "primary key only")
+        result = compare_builds(args.fetch, args.key)
+        path = PINS / (args.key + "-comparison.json")
         if args.record:
             d.write(path, formatted(result))
         require(path.read_bytes() == formatted(result), "rebuild changed")
