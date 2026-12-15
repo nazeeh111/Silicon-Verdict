@@ -46,6 +46,7 @@ def export():
     physical = study.replay()
     require(
         digest(formatted(observations)) == RESULTS
+        and assess.DEST.read_bytes() == formatted(observations)
         and observations["complete"]
         and not observations["missing"]
         and not observations["physical"]
