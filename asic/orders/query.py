@@ -20,7 +20,7 @@ from . import population as p
 OUT = design.ROOT / "build/orders"
 PREFIX = "audit/orders/reports/"
 KEY = "feedback-orders"
-PIN = None
+PIN = "daf952c271f2135e456be2b6b27a1db3264a22f8a6e28bf5269a9fe273382adb"
 
 
 def probe_text(mode, book, entries):

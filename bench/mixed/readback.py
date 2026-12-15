@@ -8,7 +8,10 @@ from ..model import digest, dumps, loads, names, require
 from . import catalog, model, wires
 
 STORE = wires.HERE / "readback"
-PINS = {}
+PINS = {
+    "swapped": "a56d12341d1998ca0f6311bc2039dcc453cb49193061c73c7f32cf886232fb59",
+    "mixed": "c3d7e2fe65105d554f9149787a120deb2834e86cc9e8a22c556352f72998f201",
+}
 
 
 def parse(mode, raw):
