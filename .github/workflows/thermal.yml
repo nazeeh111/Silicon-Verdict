@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         default: frame
-        options: [frame, issue, assessment]
+        options: [frame, issue, assessment, independent]
         description: Inspect metadata, issue forecasts or check a previously committed issue
 permissions:
   contents: read
@@ -38,10 +38,12 @@ jobs:
             frame) python3 -m external.thermal.source --fetch --save ;;
             issue) python3 -m external.thermal.issue --fetch --save ;;
             assessment) python3 -m external.thermal.analysis --fetch --save ;;
+            independent) python3 -m external.thermal.independent --fetch ;;
             *) exit 1 ;;
           esac
           git diff --exit-code
       - uses: actions/upload-artifact@v7
+        if: inputs.phase != 'independent'
         with:
           name: audit-thermal-${{ github.sha }}
           path: build/thermal/reports/${{ inputs.phase }}.json

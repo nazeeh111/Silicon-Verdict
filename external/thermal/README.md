@@ -51,3 +51,10 @@ shasum -a 256 external/thermal/issue.json external/thermal/assessment.json
 ~~~
 
 Source credited to R. Hesselbarth, F. Wilde, C. Gu and N. Hanley, [HOST 2018, pp. 126–133](https://doi.org/10.1109/HST.2018.8383900), and the [Fraunhofer AISEC release](https://github.com/Fraunhofer-AISEC/fpga-ro-data/tree/f7ce26a1dcfef59c052a095cb33474853236dee6/2018_fpga_ro_frequency). The authors supplied their own measurements. They have no role in running this experiment. The platform does not redistribute their raw files or board identifiers.
+
+The [second reader](independent.py) uses the full matrix of integer cross-products to find each calibration ratio by rank. It reconstructs all twenty commitment digests and 500 anonymous layout and temperature records from the four source files. Its offline mode checks all 525 method, board and temperature averages, changes and omission limits directly from the released totals.
+
+~~~sh
+python3 -m external.thermal.independent
+python3 -m external.thermal.independent --fetch
+~~~
