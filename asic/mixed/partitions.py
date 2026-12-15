@@ -8,6 +8,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from benchmark.product import io
+from characterization.library import FIVE
 
 from . import design as d
 from . import formal
@@ -57,16 +58,20 @@ def validate(claim, log):
     require(
         log.count("SAT proof finished") == log.count(item) == count
         and log.count("Solving problem with") == count
+        and log.count("Import proof-constraint:") == count
+        and log.splitlines().count(f"Import proof-constraint: \\{claim} = 1'0") == count
         and "ERROR:" not in log,
         "unconfirmed SAT count",
     )
     if claim.startswith("word"):
         bit = int(claim[-1]) * 16
         bindings = re.findall(
-            r"(?m)^Import set-constraint: \\prior\s*\[(\d+):(\d+)\] = 4'([01]{4})\s*$", log
+            r"(?m)^Import set-constraint: \\prior\s*\[(\d+):(\d+)\] = 4'([01]{4})\s*$",
+            log,
         )
         require(
-            [(int(x), int(y), int(v, 2)) for x, y, v in bindings]
+            log.count("Import set-constraint:") == len(bindings)
+            and [(int(x), int(y), int(v, 2)) for x, y, v in bindings]
             == [(bit + 7, bit + 4, v) for v in MOSAIC],
             "wrong or incomplete partition",
         )
@@ -83,7 +88,7 @@ def inspect(mode, net, raw):
         and raw["mode"] == mode
         and raw["network"] == digest(net)
         and raw["miter"] == digest(formal.miter(mode, net.decode()).encode())
-        and raw["library"] == digest(formal.LIB.read_bytes())
+        and raw["library"] == FIVE["files"]["lib/" + formal.LIB.name]
         and set(raw["logs"]) == set(CLAIMS),
         "unrecognized claim set",
     )
@@ -98,6 +103,10 @@ def inspect(mode, net, raw):
 def run(mode, net, path):
     doc = formal.miter(mode, net.decode()).encode()
     library = formal.LIB.read_bytes()
+    require(
+        digest(library) == FIVE["files"]["lib/" + formal.LIB.name],
+        "different Liberty file",
+    )
     path.mkdir(exist_ok=False, parents=True)
     write(path / "miter.v", doc)
     os.symlink(os.path.relpath(formal.LIB, path), path / "cells.lib")
