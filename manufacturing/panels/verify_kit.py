@@ -12,9 +12,12 @@ from pathlib import Path, PurePosixPath
 from struct import pack, unpack_from
 
 TOP = "tt_um_silicon_verdict"
-MODES = ("base", "exchange", "mask")
+MATCHED = ("mixed", "swapped")
+MODES = ("base", "exchange", "mask", *MATCHED)
 LAYER = {"M2": 10, "M3": 30, "M4": 50, "TM1": 126}
 PINNED = {
+    "mixed": "93b0ff4a2b1267e412ace6df6419bdb1e6392ef99c8bd813bcd881167c67e1c3",
+    "swapped": "97d831d8b221add6735e50bf1a2fbe0cc1dd30a749c70253a372ad28405f3644",
     "exchange": "f12c3cb164a9a7971e12b7d8664be07a7e1f48fbc01c07e7b0c2da121226b0f9",
     "base": "9c852cadb32ac474acfb24b54032343489686fe4e17b8ec930c81efbe0fd71b1",
     "mask": "ad66e70c9aa925c714dc533a800194a67a34750592d2dd6624e2ee042727c767",
@@ -100,7 +103,14 @@ def restore(parts, key):
             and report["commit"] == manifest["head_sha"]
             and report["run"] == manifest["html_url"]
             and report["approved_for_submission"] is report["physical"] is False
-            and report["forecast"] == h(parts["experiment/forecast.json"])
+            and report["forecast"]
+            == h(
+                parts[
+                    "experiment/plan.md"
+                    if key in MATCHED
+                    else "experiment/forecast.json"
+                ]
+            )
             and manifest["conclusion"] == "success"
             and manifest["run_attempt"] == 1
             and len(manifest["files"]) == 96,
@@ -132,7 +142,9 @@ def restore(parts, key):
             "design identity",
         )
         gate = (
-            "PASS trials=288 checks=18432 guards=18"
+            "PASS trials=848 checks=54272 guards=18"
+            if key in MATCHED
+            else "PASS trials=288 checks=18432 guards=18"
             if key == "mask"
             else "PASS trials=260 checks=12480 guards=37"
         )
@@ -275,7 +287,8 @@ def audit(parts):
         == {"reference": True, "width": False, "flipflop": False},
         "unrecognized block result",
     )
-    menu = json.loads(parts["operator/bench/panels/catalog.json"])[key]
+    program = "mixed" if key in MATCHED else "panels"
+    menu = json.loads(parts[f"operator/bench/{program}/catalog.json"])[key]
     source = json.loads(parts["signoff/" + key + ".json"])
     check(
         source["commit"] == review["git_source"]
@@ -286,11 +299,68 @@ def audit(parts):
         and menu["gds"] == review["gds_sha256"]
         and h(parts["models/routed.v"]) == menu["netlist"]
         and review["rtl_sha256"] == h(parts["source/src/project.v"])
-        and len(menu["vectors"]) == review["vectors"] == (548 if key == "mask" else 27)
+        and len(menu["vectors"])
+        == review["vectors"]
+        == (306 if key in MATCHED else 548 if key == "mask" else 27)
         and h(parts["original/tt_submission.zip"]) == review["original_kit_sha256"],
         "wrong associated controller",
     )
+    if key in MATCHED:
+        check_dual(parts, source, menu, key)
     return sets, diagnostic(parts, gds, review)
+
+
+def check_dual(parts, source, menu, key):
+    """Verify coverage and keep reconstruction, hold status and timing evidence distinct."""
+    import gzip
+
+    catalog = "operator/bench/mixed/"
+    scans = catalog + "readback/" + key + "/"
+    record = json.loads(parts[scans + "result.json"])
+    raw = gzip.decompress(parts[scans + "scans.txt.gz"])
+    control = json.loads(parts["diagnostic/response.json"])
+    extraction = json.loads(parts["diagnostic/dsp-extract.json"])
+    order = json.loads(parts["experiment/orders/records/result.json"])
+    check(
+        h(parts["experiment/inputs.json"]) == source["source_lock"] == menu["original"]
+        and parts["experiment/inputs.json"] == parts["operator/asic/mixed/inputs.json"]
+        and source["gate_trials"] == 848
+        and source["gate_checks"] == 54272
+        and source["guard_checks"] == 18
+        and control["design"] == key
+        and control["decision"] == "HOLD"
+        and control["physical"] is control["approved"] is False
+        and control["diagnostic_manifest"] == h(parts["diagnostic/manifest.json"])
+        and extraction["manifest"]["files"]["audit/pex/dsp/reports/response.json"]
+        == h(parts["diagnostic/response.json"])
+        and h(gzip.decompress(parts["experiment/orders/sealed.json.gz"]))
+        == menu["registration"]
+        == order["registration"]
+        and order["physical"] is order["approved"] is False
+        and order["table"] == h(parts["experiment/orders/records/orders.csv"])
+        and h(parts["experiment/orders/records/feedback-orders.json"])
+        == order["responses"]
+        and sum(arm["family"] == "product" for arm in menu["vectors"].values()) == 137
+        and sum(arm["family"] == "filter" for arm in menu["vectors"].values()) == 169,
+        "wrong full-chip inputs or diagnostic",
+    )
+    check(
+        record["physical"] is record["approved"] is False
+        and record["layout"] == key
+        and record["evidence"] == "logic_simulation"
+        and record["source"] == source["rtl_sha256"]
+        and record["netlist"] == source["netlist"] == menu["netlist"]
+        and record["driver"] == h(parts["operator/firmware/stopped.py"])
+        and record["model"] == h(parts[catalog + "model.py"])
+        and record["transport"] == h(parts["operator/firmware/mixed.py"])
+        and record["catalog"] == h(parts[catalog + "catalog.json"])
+        and record["bench"] == h(parts[catalog + "wires.sv"])
+        and record["readback"] == {"source": h(raw), "routed": h(raw)}
+        and record["tests"] == 1268
+        and record["read_bytes"] == 324608
+        and raw.endswith(b"DONE 1268 376596 324608 50720\n"),
+        "unrecognized bus test",
+    )
 
 
 def main():

@@ -31,7 +31,22 @@ To repeat the tool checks, the workflow [fill-demo.yml](../../.github/workflows/
 
 ## Recover complete review packages
 
-The original submissions, their repeat builds, the matching Verilog test models and a deduplicated copy of every selected report are retained in each design's `inputs.zip`. Each [review package](package.py) adds a standalone verifier, source, forecast, unedited rule results, device controls, a separate diagnostic recipe, firmware, raw pin traces and a replayable data collector. All three packages default to a fabrication hold.
+The original submissions, their repeat builds, the matching Verilog test models and a deduplicated copy of every selected report are retained in each design's `inputs.zip`. Each [review package](package.py) adds a standalone verifier, source, forecast, unedited rule results, device controls, a separate diagnostic recipe, firmware, raw pin traces and a replayable data collector. All five packages default to a fabrication hold. The original three studies are joined by the [two mixed layouts](matched.md). Use `--layout mixed` or `--layout swapped` to recover one. The repeat comparison preserves the unaltered source archives and identifies 80 identical files per pair out of 96. After excluding dates both builds of a given assignment agree on GDS, SPEF and SDF. The variants use different layouts. Rebuilding the same design does not add an independent placement.
+
+Each mixed package includes the separate extraction response, the 120 layout-transfer comparisons, the 6,036 conditional queries, and the [stopped-clock reader](../../bench/mixed/). For these assignments the following commands run after unpacking.
+
+```sh
+python3 verify.py --recover reports --diagnostic separate-diagnostic.gds
+make -C source/test LIB=../../models
+python3 experiment/orders/recount.py
+cd operator
+python3 -m unittest bench.mixed.test_mixed
+python3 -m bench.mixed exercise mixed filter example
+python3 -m bench.mixed.wires mixed test/mixed
+python3 -m bench.mixed.readback mixed --replay test/mixed
+```
+
+Use `swapped` in place of `mixed` for the layout argument and test directory of the second package. The Python module name stays `bench.mixed`. Each design has 306 registered comparisons and 1,268 distinct command and mask combinations. The original 848 trials check 54,272 bytes with 18 guards. The separate stopped-clock simulation checks 324,608 reads on each of the original and routed logic models. A delay-free pass establishes logic only.
 
 ```sh
 python3 -m manufacturing.panels.package --out build/panel-review

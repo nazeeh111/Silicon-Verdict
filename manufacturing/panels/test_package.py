@@ -56,6 +56,34 @@ class Packaging(unittest.TestCase):
             with self.subTest(path=k), self.assertRaises(ValueError):
                 v.identity(parts | {"anchors.json": formatted(anchors)})
 
+    def test_dual_inventory_and_holds(self):
+        for key in v.MATCHED:
+            parts = kit.payload(key)
+            source = json.loads(parts["review.json"])
+            self.assertEqual((source["vectors"], source["gate_checks"]), (306, 54272))
+            self.assertEqual(v.identity(parts)[0], key)
+            for entry in (
+                "operator/firmware/stopped.py",
+                "experiment/plan.md",
+                "diagnostic/response.json",
+                "experiment/orders/records/orders.csv",
+                f"operator/bench/mixed/readback/{key}/scans.txt.gz",
+            ):
+                with (
+                    self.subTest(mode=key, target=entry),
+                    self.assertRaises(ValueError),
+                ):
+                    v.identity(parts | {entry: parts[entry] + b"\n"})
+            with self.assertRaises(ValueError):
+                v.identity(
+                    parts
+                    | {
+                        "review.json": formatted(
+                            {**source, "approved_for_submission": True}
+                        )
+                    }
+                )
+
     def test_exclusion(self):
         for f in ["/tmp/a", "../tmp/check", "test/./case", "a\\b", "x//y"]:
             with self.assertRaises(ValueError):

@@ -31,7 +31,16 @@ FIXED = (
     "fpga/matched-evidence/linux-x64/exchange/silicon-verdict-matched-exchange.bin",
     "fpga/product-evidence/linux-x64/silicon-verdict-products.bin",
 )
-PANELS = {f"silicon-verdict-panel-{k}-review.zip":k for k in ("base","exchange","mask")}
+DUAL = ("mixed", "swapped")
+# Original build names are identical across assignments. Keep both host versions
+# with independent output names and compare each with its exact checkout path.
+EXPORTS = {Path(k).name: k for k in FIXED}
+for host in ("linux-x64", "darwin-arm64"):
+    for layout in DUAL:
+        EXPORTS[f"silicon-verdict-paired-{layout}-{host}.bin"] = (
+            f"fpga/paired-evidence/{host}/{layout}/silicon-verdict-mixed.bin"
+        )
+PANELS = {f"silicon-verdict-panel-{k}-review.zip": k for k in ("base","exchange","mask",*DUAL)}
 TESTS = {
     "reference-review": 15180,
     "counter_two-review": 16717,
@@ -45,6 +54,8 @@ TESTS = {
     "panel-base-review": 12480,
     "panel-exchange-review": 12480,
     "panel-mask-review": 18432,
+    "panel-mixed-review": 54272,
+    "panel-swapped-review": 54272,
 }
 PORTABLE = ("Silicon-Verdict.bundle", "Silicon-Verdict.zip", "public-history.json")
 INDEX = "release.json"
@@ -211,8 +222,9 @@ def exercise(path, expected, work):
             else f"PASS trials=276 checks={expected}"
         )
         if path.name in PANELS:
-            signature=(f"PASS trials=288 checks={expected} guards=18" if PANELS[path.name]=="mask"
-                       else f"PASS trials=260 checks={expected} guards=37")
+            trials, guards = ((848,18) if PANELS[path.name] in DUAL else
+                              (288,18) if PANELS[path.name]=="mask" else (260,37))
+            signature=f"PASS trials={trials} checks={expected} guards={guards}"
         require(
             rc == 0 and signature in text,
             "unexpected HDL result for " + path.name + " in " + str(log),
@@ -299,16 +311,35 @@ def exercise(path, expected, work):
                 and sum(f.is_file() for f in (base/"reports").rglob("*"))==192
                 and digest(base/"separate-diagnostic.gds")==info["diagnostic_gds_sha256"]!=identity,
                 "wrong panel gate or separate diagnostic")
-            for task in (["bench.panels","exercise",layout,"exercise"],
+            if layout in DUAL:
+                tasks = (["unittest","bench.mixed.test_mixed"],
+                         ["bench.mixed","exercise",layout,"product","exercise"],
+                         ["bench.mixed","exercise",layout,"filter","filter-demo","--timing-only"],
+                         ["bench.mixed.wires",layout,"registered/"+layout],
+                         ["bench.mixed.readback",layout,"--replay","registered/"+layout])
+                subprocess.run([sys.executable, "experiment/orders/recount.py"], cwd=base,
+                               check=True,timeout=600,stdout=subprocess.DEVNULL)
+            else:
+                tasks = (["bench.panels","exercise",layout,"exercise"],
                          ["bench.panels.wires",layout,"registered/"+layout],
-                         ["bench.panels.readback","--layout",layout,"--directory","registered"]):
+                         ["bench.panels.readback","--layout",layout,"--directory","registered"])
+            for task in tasks:
                 subprocess.run([sys.executable,"-m",*task],cwd=sandbox,check=True,
-                               timeout=1200,stdout=subprocess.DEVNULL)
+                               timeout=22500 if task[0].endswith(".wires") else 1200,
+                               stdout=subprocess.DEVNULL)
             frames=json.loads((sandbox/"registered"/layout/"result.json").read_bytes())
             summary=json.loads((sandbox/"exercise/analysis.json").read_bytes())
-            require(frames["reads"]==(140288 if layout=="mask" else 3024)
+            if layout in DUAL:
+                other=json.loads((sandbox/"filter-demo/analysis.json").read_bytes())
+                require(other["family"]=="filter" and len(other["events"])==53
+                        and other["source"]=="offline_fixture" and other["origin_verified"] is False
+                        and summary["family"]=="product", "filter exercise or product identity")
+                reads=frames["read_bytes"]
+            else:
+                reads=frames["reads"]
+            require(reads==(324608 if layout in DUAL else 140288 if layout=="mask" else 3024)
                 and frames["physical"] is summary["origin_verified"] is False
-                and summary["source"]=="offline_fixture" and len(summary["events"])==68,
+                and summary["source"]=="offline_fixture" and len(summary["events"])==(80 if layout in DUAL else 68),
                 "incomplete panel verification")
         if "practice" in path.name:
             subprocess.run(
@@ -326,7 +357,7 @@ def exercise(path, expected, work):
 
 def checked(path):
     meta = json.loads((path / INDEX).read_bytes())
-    names = {Path(f).name for f in FIXED} | set(meta["review_kits"])
+    names = set(EXPORTS) | set(meta["review_kits"])
     if meta["full_git_snapshot"]:
         names.update(PORTABLE)
         require(
@@ -393,7 +424,8 @@ def package(dest, online, portable):
             args.append("--fetch")
         with (work / (label + ".log")).open("wb") as f:
             rc = subprocess.run(
-                args, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, timeout=900
+                args, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT,
+                timeout=9000 if label=="panels.package" else 900
             ).returncode
         if rc:
             raise ValueError((work / (label + ".log")).read_text()[-1500:])
@@ -401,12 +433,12 @@ def package(dest, online, portable):
     for suffix, checks in TESTS.items():
         name = f"silicon-verdict-{suffix}.zip"
         entries[name] = exercise(dest / name, checks, work)
-    for file in FIXED:
+    for published, file in EXPORTS.items():
         require(
             (ROOT / file).read_bytes() == git("show", revision + ":" + file),
             "not the committed " + file,
         )
-        shutil.copyfile(ROOT / file, dest / Path(file).name)
+        shutil.copyfile(ROOT / file, dest / published)
     if portable:
         files(portable, PORTABLE)
         require(

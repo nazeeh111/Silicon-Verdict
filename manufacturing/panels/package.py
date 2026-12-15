@@ -5,6 +5,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from asic.accumulator import devices
+from bench.mixed import catalog as dual
 from bench.panels import catalog, compressed, wires
 from manufacturing.kit import archive
 from manufacturing.records import TOP, compare, digest, formatted, from_zip, require
@@ -13,10 +14,12 @@ from . import bounds, diagnostic, vault, verify_kit
 
 ROOT = bounds.BASE.parents[1]
 PREFIX = "silicon-verdict-panel-"
-MODES = bounds.MODES
+MODES = bounds.ALL_MODES
 
 
 def count(mode):
+    if mode in bounds.MATCHED:
+        return {"gate_count": 54272, "gate_trials": 848}
     return (
         {"gate_count": 18432, "gate_trials": 288}
         if mode == "mask"
@@ -34,10 +37,42 @@ def anchored(mode, raw=False, fetch=False):
     ).read_bytes()
     chip = from_zip(parts["original/tt_submission.zip"])
     parts["models/routed.v"] = chip[f"tt_submission/{TOP}.v"]
-    parts["experiment/forecast.json"] = (
-        folder.parent
-        / ("integrated-forecast.json" if mode == "mask" else "isolated.json")
-    ).read_bytes()
+    if mode in bounds.MATCHED:
+        mixed = ROOT / "asic/mixed"
+        for item in (
+            "plan.md",
+            "inputs.json",
+            "protocol.md",
+            "records/contrasts.csv",
+            "records/replication.json",
+            "records/windows.json",
+            f"records/{mode}/result.json",
+        ):
+            parts["experiment/" + item] = (mixed / item).read_bytes()
+        for item in ("dsp-extract.json", "response.json"):
+            parts["diagnostic/" + item] = (bounds.BASE / mode / item).read_bytes()
+        for entry in (
+            "plan.md",
+            "sealed.json.gz",
+            "summary.json",
+            "recount.py",
+            "records/answers.json",
+            "records/feedback-orders.json",
+            "records/orders.csv",
+            "records/result.json",
+            "records/recount.json",
+        ):
+            parts["experiment/orders/" + entry] = (
+                ROOT / "asic/orders" / entry
+            ).read_bytes()
+        parts["operator/bench/mixed/catalog.json"] = dual.BOOK.read_bytes()
+        parts.update(dual_operator(mode))
+    else:
+        parts["experiment/forecast.json"] = (
+            folder.parent
+            / ("integrated-forecast.json" if mode == "mask" else "isolated.json")
+        ).read_bytes()
+        parts["operator/bench/panels/catalog.json"] = catalog.OUTPUT.read_bytes()
     parts["checks/panel.json"] = (root / (mode + ".json")).read_bytes()
     for section, directory, items in [
         ("checks", root / mode, ("manifest", "inventory", "deep", "drc")),
@@ -51,7 +86,6 @@ def anchored(mode, raw=False, fetch=False):
             parts[f"{section}/{item}.json"] = (
                 directory / (item + ".json")
             ).read_bytes()
-    parts["operator/bench/panels/catalog.json"] = catalog.OUTPUT.read_bytes()
     return parts
 
 
@@ -86,7 +120,9 @@ def review(mode, items):
         "diagnostic_block_drc_markers": 0,
         "diagnostic_fabrication_eligible": False,
         "forecast_sha256": src["forecast"],
-        "vectors": len(catalog.read(mode)["vectors"]),
+        "vectors": len(
+            (dual if mode in bounds.MATCHED else catalog).read(mode)["vectors"]
+        ),
         "operator_authorized": False,
         "approved_for_submission": False,
         "approval_required": True,
@@ -101,6 +137,43 @@ def review(mode, items):
             "freeze the prospective design comparison before physical testing",
         ],
     }
+
+
+def dual_operator(mode):
+    require(mode in bounds.MATCHED, "wrong assignment")
+    modules = (
+        "bench/__init__.py",
+        "bench/model.py",
+        "bench/recording.py",
+        "bench/trace.py",
+        "bench/feedback/__init__.py",
+        "bench/feedback/acquire.py",
+        "bench/feedback/protocol.py",
+        "firmware/feedback.py",
+        "firmware/mixed.py",
+        "firmware/stopped.py",
+        "asic/mixed/inputs.json",
+    )
+    for k in modules:
+        yield "operator/" + k, (ROOT / k).read_bytes()
+    for item in (
+        "__init__.py",
+        "__main__.py",
+        "analysis.py",
+        "catalog.py",
+        "fixture.py",
+        "model.py",
+        "plan.py",
+        "reader.py",
+        "readback.py",
+        "test_mixed.py",
+        "wires.py",
+        "wires.sv",
+        "README.md",
+        f"readback/{mode}/scans.txt.gz",
+        f"readback/{mode}/result.json",
+    ):
+        yield "operator/bench/mixed/" + item, (dual.HERE / item).read_bytes()
 
 
 def operator():
@@ -145,7 +218,11 @@ def operator():
         "README.md",
         "cohorts.md",
         "rehearsal.json",
-        *(f"readback/{k}/{n}" for k in MODES for n in ("result.json", "scans.txt.gz")),
+        *(
+            f"readback/{k}/{n}"
+            for k in bounds.MODES
+            for n in ("result.json", "scans.txt.gz")
+        ),
         *(
             f"readback/mask-{k}/{n}"
             for k in compressed.MODES
@@ -172,6 +249,18 @@ def operator():
 
 
 def package_note(mode, meta):
+    program = (
+        f"""python3 -m bench.mixed exercise {mode} product example
+python3 -m bench.mixed exercise {mode} filter example-filter --timing-only
+python3 -m bench.mixed.wires {mode} test/{mode}
+python3 -m bench.mixed.readback {mode} --replay test/{mode}
+python3 ../experiment/orders/recount.py"""
+        if mode in bounds.MATCHED
+        else f"""python3 -m bench.panels exercise {mode} example
+python3 -m bench.panels.wires {mode} test/{mode}
+python3 -m bench.panels.readback --layout {mode} --directory test"""
+    )
+    reader = "mixed" if mode in bounds.MATCHED else "panels"
     return f"""# Silicon Verdict · {mode} · engineering hold
 
 The two unmodified Tiny Tapeout build archives and the associated 192 reports describe a 1×2 IHP SG13CMOS5L block. The original [build]({meta["pdk_build"]}) passed the recorded project prechecks. The standalone block deck reports four global density violations. A separate copy with metal fill has zero markers and matches the same transistor reference. It has no integrated-die signoff. **Keep both geometries on hold.**
@@ -186,12 +275,10 @@ Use a trusted digest from the publication for the outer ZIP before running its p
 python3 verify.py --recover reports --diagnostic separate-diagnostic.gds
 make -C source/test LIB=../../models
 cd operator
-python3 -m bench.panels exercise {mode} example
-python3 -m bench.panels.wires {mode} test/{mode}
-python3 -m bench.panels.readback --layout {mode} --directory test
+{program}
 ```
 
-The first command verifies all members and reconstructs two 96-file inventories plus the separate diagnostic GDS. Omitting both options runs checks only. The source test covers {meta["gate_trials"]} standard trials with {meta["gate_checks"]:,} byte checks. The firmware step drives all {meta["vectors"]} registered vectors through both delivered RTL and routed gates with settled logic timing. It must also detect a missing edge, extra edge and corrupted expected value. The [operator guide](operator/bench/panels/README.md) explains the example, archive format and independent instrumentation requirements.
+The first command verifies all members and reconstructs two 96-file inventories plus the separate diagnostic GDS. Omitting both options runs checks only. The source test covers {meta["gate_trials"]} standard trials with {meta["gate_checks"]:,} byte checks. The firmware step drives all {meta["vectors"]} registered vectors through both delivered RTL and routed gates with settled logic timing. It must also detect a missing edge, extra edge and corrupted expected value. The [operator guide](operator/bench/{reader}/README.md) explains the example, archive format and independent instrumentation requirements.
 
 [RTL and pinout](source/docs/info.md) · [Archived run comparison](signoff/comparison.json) · [Original DRC](checks/drc.json) · [Device controls](checks/deep.json) · [Separate metal](diagnostic/density.json) · [Full repository](https://github.com/nazeeh111/Silicon-Verdict)
 
@@ -209,17 +296,21 @@ def workflow():
 
 def payload(mode, raw=False, fetch=False):
     parts = anchors(mode, raw=raw, fetch=fetch)
-    parts.update(operator())
+    if mode not in bounds.MATCHED:
+        parts.update(operator())
     parts["source/NOTICE"] = (ROOT / "NOTICE").read_bytes() + (
         b"\nThe two unmodified functional Verilog files in models/ are Copyright 2024 IHP PDK Authors, Apache-2.0.\n"
     )
     parts["source/.github/workflows/gds.yaml"] = workflow()
     up = (ROOT / "benchmark/product/upstream.md").read_bytes()
     parts["experiment/upstream.md"] = up
-    parts["experiment/inputs.json"] = (
-        ROOT / "benchmark/product/inputs.json"
-    ).read_bytes()
-    if mode == "mask":
+    source_input = (
+        "experiment/product-inputs.json"
+        if mode in bounds.MATCHED
+        else "experiment/inputs.json"
+    )
+    parts[source_input] = (ROOT / "benchmark/product/inputs.json").read_bytes()
+    if mode == "mask" or mode in bounds.MATCHED:
         parts["source/NOTICE"] += b"\n" + up
     parts["verify.py"] = (bounds.BASE / "verify_kit.py").read_bytes()
     metadata = review(mode, parts)

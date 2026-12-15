@@ -8,7 +8,7 @@ import json
 import unittest
 import zipfile
 
-from distribute import ROOT, TOP, files, kit, validate
+from distribute import DUAL, EXPORTS, PANELS, ROOT, TESTS, TOP, files, kit, validate
 
 
 def inventory(items):
@@ -49,6 +49,18 @@ def example():
 
 
 class Distribution(unittest.TestCase):
+    def test_simulation_images_and_dual_reviews(self):
+        self.assertEqual(len([k for k in EXPORTS if k.endswith(".bin")]),12)
+        self.assertEqual(len(set(EXPORTS.values())),len(EXPORTS))
+        for mode in DUAL:
+            tag="panel-"+mode+"-review"
+            self.assertEqual(TESTS[tag],54272)
+            self.assertEqual(PANELS["silicon-verdict-"+tag+".zip"],mode)
+            for host in ("linux-x64","darwin-arm64"):
+                source=EXPORTS[f"silicon-verdict-paired-{mode}-{host}.bin"]
+                self.assertIn("/"+host+"/"+mode+"/",source)
+                self.assertTrue((ROOT/source).is_file())
+
     def test_example(self):
         parts = example()
         self.assertEqual(validate(parts), sha256(b".gds").hexdigest())
