@@ -13,7 +13,7 @@ from . import protocol as p
 DEST = p.HERE / "records"
 INDEX = None
 PREFIX = integrity.PREFIX + "headroom/"
-JOBS = None
+JOBS = "7b38c4b11049767582fd0041e8b6a086be92ed98fd8bc498744f5f04bfe14e5a"
 FILES = [k + ".json" for k in p.STIMULI]
 
 
