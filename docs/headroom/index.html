@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="description" content="Move a test clock across two digital timing models. Inspect 36 transistor simulations, including an unresolved bit.">
+<meta name="description" content="Move a test clock across two timing builds. Inspect 36 transistor simulations, including an unresolved bit.">
 <title>Test clock margins · Silicon Verdict</title>
 <link rel="icon" type="image/svg+xml" href="../mark.svg">
 <link rel="stylesheet" href="../research.css?v=cb48ccb559d5">
 <link rel="stylesheet" href="window.css?v=5ba227553329">
-<script defer src="study.js?v=8d0bfcb6f1fc"></script>
-<script defer src="window.js?v=0430671af921"></script>
+<script defer src="study.js?v=749975da07a2"></script>
+<script defer src="window.js?v=e030fa91f232"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the experiment</a>
@@ -18,7 +18,7 @@
 <main class="width" id="main">
 <nav class="line"><a href="../spacing/index.html">← Earlier pulse comparison</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/13a04841f6c7589575eca8e545ca54a4540a7dfb/bench/lineage/outline/response/sensitivity.md">Frozen timing test ↗</a></nav>
 <h1>How much room does the clock have?</h1>
-<p class="intro">Two copies of Direct should hold the old bit. Two copies of Prefix should capture the new one. Move the second clock edge to find where the digital models agree, then compare the bits stored in a separate transistor simulation.</p>
+<p class="intro">Two copies of Direct should hold the old bit. Two copies of Prefix should capture the new one. The original period passes both timing builds in four of six cases. Move the second edge to see where the builds agree, then check the stored bits in a separate transistor simulation.</p>
 <p id="fallback" class="note">The explorer needs the verified study files and JavaScript. Download the <a href="windows.csv">timing limits</a> or <a href="readings.csv">register readings</a>.</p>
 <div id="app" hidden>
 <div class="controls">
@@ -40,8 +40,9 @@
 <div class="line scale"><span id="start"></span><span id="end"></span></div>
 <div class="buttons"><button id="earliest">Try lower limit</button><button id="center">Joint midpoint</button><button id="latest">Try upper limit</button></div>
 <p class="summary" id="verdict"></p>
-<p class="note">Nominal and Default use two resistance settings. Each includes the original delay annotation and a ±25 ps clock allowance. The separate stress test multiplies all nominal resistances and capacitances by 1.25.</p>
-<div class="links"><a href="windows.csv" download>Timing limits ↓</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/2e95e5e68c6baccda44a968e07ffc95cb329015f/bench/lineage/outline/response/outcome.md">Audit the limits ↗</a></div>
+<p class="note" id="comparison"></p>
+<p class="note">Each build must pass both resistance settings and the original delay annotation at ±25 ps. The joint margin takes the smaller of the two build margins. The separate stress test raises nominal resistances and capacitances by 25%.</p>
+<div class="links"><a href="windows.csv" download>Timing limits ↓</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/d657c82cf092773c3fe18700fee052a374821136/bench/lineage/outline/response/history/builds.md">Audit the limits ↗</a></div>
 </section>
 <section id="transistor" aria-labelledby="readout">
 <div class="line"><h2 id="readout">Simulated readout</h2><span class="number" id="target"></span></div>
@@ -67,7 +68,7 @@
 <h2>Which prediction helped?</h2>
 <div class="reading">
 <div><h3>Predicting a four-bit reading</h3><p>Common adds 95.3865 ps to the projected arrival of each bit. Scaled adjusts this allowance by the corner’s minimum pulse period relative to Typical. The forecasts differed in four of 18 trials. Scaled got all four right and finished with 16 correct readings against 12 for Common.</p></div>
-<div><h3>Choosing a test pulse</h3><p>The shortest pulse predicted to give the target worked in four of six cases for Scaled and three for Common. The original guarded midpoint worked in all six earlier cases. Keep that reference for simulation. These models cannot qualify a clock for a physical chip.</p></div>
+<div><h3>Choosing a test pulse</h3><p>The shortest pulse predicted to give the target worked in four of six cases for Scaled and three for Common. The original midpoint worked in six earlier circuit simulations. The second timing build rejects it for Stored at Fast and Typical. None of these calculations qualifies a physical clock.</p></div>
 </div>
 <p class="note">The extra times of 50, 100 and 175 ps are measured from the later projected Prefix input, using the earlier midpoint simulations. Both inputs read bit 7 of the same four-tile subtraction design. Each elapsed period is measured at the macro input. Both settings use the same circuit model.</p>
 <div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/c8767f62447f52b17350ba6b98e2e4ba6bef1ebf/bench/lineage/headroom/plan.md">Frozen readout test ↗</a><a href="https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49487731722">Rebuild from voltages ↗</a><a href="../index.html">Back to the benchmark</a></div>

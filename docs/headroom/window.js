@@ -1,8 +1,8 @@
 /* All periods and edges are integer half-femtoseconds until display. */
 "use strict";
 (function () {
-  const names = ["nominal", "default", "scaled"];
-  const labels = ["Nominal", "Default", "Stress ×1.25"];
+  const names = ["paired-instrumented", "paired-image", "scaled"];
+  const labels = ["Detailed build", "Image build", "RC stress ×1.25"];
   const units = n => String(n / 2000).replace("-", "−");
   const time = n => units(n) + " ps";
   const ticks = text => Math.round(Number(text) * 2000);
@@ -14,8 +14,13 @@
     if (data?.physical !== false || data.decision !== "HOLD" ||
         data.digital !== "f33c4e4df6cc38174382a6ece6136385ab7e9f1596686bc95d41223144e1eae3" ||
         data.electrical !== "7e51226a83133e01567942198d8826058566867eb608a870d012136f523e6084" ||
+        data.paired !== "38866da2292dafaa315cf904b31bb168985da614defb81429994930b7771d2e9" ||
         data.rows?.length !== 6) return false;
     const keys = new Set();
+    let paired = 0, gaps = 0;
+    function intersection(a,b,z) {
+      return z[0] === Math.max(a[0],b[0]) && z[1] === Math.min(a[1],b[1]) && z[2] === Math.min(a[2],b[2]);
+    }
     let matched = 0, preferred = 0, unresolved = 0, stress = 0, differences = 0;
     for (const row of data.rows) {
       if (!["ff","ss","tt"].includes(row.corner) || !["executed","stored"].includes(row.code) ||
@@ -23,10 +28,18 @@
           row.tests?.length !== 3 || !Number.isSafeInteger(row.fixed)) return false;
       keys.add(row.code + "/" + row.corner);
       const {nominal:a, default:b, common:z, scaled} = row.times;
-      if (![a,b,z,scaled].every(x => x?.length === 3 && x.every(v => Number.isSafeInteger(v) && v > 0)) ||
-          z[0] !== Math.max(a[0], b[0]) || z[1] !== Math.min(a[1], b[1]) ||
-          z[2] !== Math.min(a[2], b[2]) || margin(row.fixed,z) <= 0 ||
+      const t = row.times, joint = t["paired-common"];
+      const builds = ["paired-instrumented","paired-image"];
+      const names = ["nominal","default","common","scaled","paired-common",...builds,
+        ...builds.flatMap(n => [n+"/nominal", n+"/default"])];
+      if (Object.keys(t).length !== names.length ||
+          !names.every(n => t[n]?.length === 3 && t[n].every(v => Number.isSafeInteger(v) && v > 0 && v % 2 === 0)) ||
+          !intersection(a,b,z) || margin(row.fixed,z) <= 0 ||
+          !builds.every(n => intersection(t[n+"/nominal"],t[n+"/default"],t[n])) ||
+          !intersection(t[builds[0]],t[builds[1]],joint) || margin(row.fixed,t[builds[0]]) <= 0 ||
           row.fixed * 2 !== a[0] + a[1]) return false;
+      paired += Number(margin(row.fixed,joint) > 0);
+      gaps += Number(joint[0] >= joint[1]);
       stress += Number(margin(row.fixed,scaled) > 0);
       for (const [i,t] of row.tests.entries()) {
         const {central:u, fine:v} = t.waves;
@@ -43,7 +56,7 @@
       }
     }
     return keys.size === 6 && matched === 12 && preferred === 16 && differences === 4 &&
-      unresolved === 1 && stress === 4;
+      unresolved === 1 && stress === 4 && paired === 4 && gaps === 1;
   }
   if (typeof module !== "undefined") module.exports = {check, margin, ticks, units};
   if (typeof document === "undefined") return;
@@ -120,13 +133,23 @@
     clock.setAttribute("aria-valuetext",time(at));
     set("change", at === row.fixed ? "Original period" :
       time(Math.abs(at-row.fixed)) + (at < row.fixed ? " earlier" : " later"));
-    const m = margin(at,row.times.common);
+    const m = margin(at,row.times["paired-common"]);
     set("joint",time(m));
     el("joint").className = m > 0 ? "hit" : "miss";
-    const [a,b] = row.times.common;
-    set("verdict", (m > 0 ? "Inside both models. " :
-      m === 0 ? "At a limit. The strict test fails. " : "Outside the joint interval. ") +
-      "Both require a period above " + units(a) + " and below " + units(b) + " ps.");
+    const [a,b] = row.times["paired-common"];
+    set("center", a < b ? "Joint midpoint" : "Gap center");
+    if (a >= b) {
+      set("verdict", "No common period. The lower limit exceeds the upper by " +
+        time(a-b) + ". The strict test fails for every setting at ±25 ps.");
+    } else {
+      set("verdict", (m > 0 ? "Inside both builds. " :
+        m === 0 ? "At a limit. The strict test fails. " : "Outside the joint interval. ") +
+        "Both require a period above " + units(a) + " and below " + units(b) + " ps.");
+    }
+    const before = margin(row.fixed,row.times.common);
+    const now = margin(row.fixed,row.times["paired-common"]);
+    set("comparison","At the original " + time(row.fixed) + ", the first study gave " +
+      time(before) + " of margin. Across both builds the margin is " + time(now) + ".");
     for (const {key, marker, value} of bars) {
       marker.style.left = position(at) + "%";
       const distance = margin(at,row.times[key]);
@@ -175,7 +198,7 @@
   for (const [id,calc] of [
     ["earliest",a => a],["latest",(a,b) => b],["center",(a,b) => (a+b)/2]
   ]) {
-    el(id).addEventListener("click",() => draw(calc(...row.times.common)));
+    el(id).addEventListener("click",() => draw(calc(...row.times["paired-common"])));
   }
   el("restore").addEventListener("click",() => draw(row.fixed));
   el("try").addEventListener("click",() => {

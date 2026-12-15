@@ -9,6 +9,7 @@ from decimal import Decimal
 from manufacturing.records import digest, formatted, require
 
 from ..outline.response import study
+from ..outline.response.history import transfer
 from . import assess, records
 from . import protocol as p
 
@@ -41,6 +42,34 @@ def include(code, c, trial):
     return traces
 
 
+def capture(w, code, c, times, view, model, low, high, hold, mid, endpoint, source):
+    loss = min(mid - 2 * low, 2 * high - mid, 2 * hold)
+    require(
+        endpoint["margin_twice_fs"] == loss
+        and (loss > 0) == endpoint["pass"]
+        and Decimal(view["reference_ps"]) * 2000 == mid,
+        "reference timing mismatch",
+    )
+    require(model not in times, "duplicate clock comparison")
+    times[model] = [2 * low, 2 * high, 2 * hold]
+    w.writerow(
+        [
+            code,
+            c,
+            model,
+            Decimal(mid) / 2000,
+            Decimal(low) / 1000,
+            Decimal(high) / 1000,
+            Decimal(hold) / 1000,
+            Decimal(loss) / 2000,
+            str(loss > 0).lower(),
+            "static_timing_model",
+            "HOLD",
+            source,
+        ]
+    )
+
+
 def export():
     observations = assess.assess()
     physical = study.replay()
@@ -55,6 +84,11 @@ def export():
         "not the verified simulated trials",
     )
     table = physical["decisions"]
+    cross = transfer.replay()
+    require(
+        cross["physical"] is cross["approved"] is False and cross["decision"] == "HOLD",
+        "different evidence class",
+    )
     registry = p.fixed()
     rows, raw = [], io.StringIO()
     w = csv.writer(raw, lineterminator="\n")
@@ -109,30 +143,37 @@ def export():
                     interval[k] for k in ("lower_fs", "upper_fs", "hold_fs")
                 )
                 mid = endpoint["period_twice_fs"]
-                loss = min(mid - 2 * low, 2 * high - mid, 2 * hold)
-                require(
-                    s["qualified"]
-                    and endpoint["margin_twice_fs"] == loss
-                    and (loss > 0) == endpoint["pass"]
-                    and Decimal(view["reference_ps"]) * 2000 == mid,
-                    "reference timing mismatch",
+                require(s["qualified"], "unqualified network")
+                capture(
+                    w,
+                    code,
+                    c,
+                    times,
+                    view,
+                    model,
+                    low,
+                    high,
+                    hold,
+                    mid,
+                    endpoint,
+                    study.SHA,
                 )
-                times[model] = [2 * low, 2 * high, 2 * hold]
-                w.writerow(
-                    [
-                        code,
-                        c,
-                        model,
-                        Decimal(mid) / 2000,
-                        Decimal(low) / 1000,
-                        Decimal(high) / 1000,
-                        Decimal(hold) / 1000,
-                        Decimal(loss) / 2000,
-                        str(loss > 0).lower(),
-                        "static_timing_model",
-                        "HOLD",
-                        study.SHA,
-                    ]
+            for key, group in cross["decisions"].items():
+                endpoint = group["fixed"][cell]
+                require(endpoint["period_twice_fs"] == mid, "unmatched period")
+                capture(
+                    w,
+                    code,
+                    c,
+                    times,
+                    view,
+                    "paired-" + key,
+                    endpoint["lower_fs"],
+                    endpoint["upper_fs"],
+                    endpoint["hold_fs"],
+                    mid,
+                    endpoint,
+                    transfer.HASH,
                 )
             target = word(view["bits"]["target"])
             choices = []
@@ -201,6 +242,7 @@ def export():
     require(len(rows) == 6, "missing input")
     body = {
         "digital": study.SHA,
+        "paired": transfer.HASH,
         "electrical": RESULTS,
         "physical": False,
         "decision": "HOLD",
