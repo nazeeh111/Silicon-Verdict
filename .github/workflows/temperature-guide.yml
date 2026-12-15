@@ -1,0 +1,36 @@
+name: Replay the external temperature explorer
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Also compare deployed pages and run their interactions
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check decisions and browser controls
+        run: |
+          python3 -m external.thermal.export
+          node test/temperature.cjs
+          npm install --prefix "$RUNNER_TEMP/viewer" --ignore-scripts --no-package-lock --no-save playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/viewer/node_modules"
+          export SV_CHROMIUM="$(command -v google-chrome)"
+          node test/temperature.browser.cjs
+          if [[ '${{ inputs.live }}' == 'true' ]]; then node test/temperature.browser.cjs --live; fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: external-thermal-browser-${{ github.sha }}
+          path: build/ui/*.png
+          if-no-files-found: error
+          retention-days: 5

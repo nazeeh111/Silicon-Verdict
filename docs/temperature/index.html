@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Temperature transfer · Silicon Verdict</title>
+<meta name="description" content="Inspect held-out choice errors measured on 25 external Artix-7 boards and compare five temperature targets.">
+<link href="../mark.svg" type="image/svg+xml" rel="icon">
+<link href="../research.css?v=cb48ccb559d5" rel="stylesheet">
+<link href="thermal.css?v=359561e318e7" rel="stylesheet">
+<script defer src="panel.js?v=a4e6596e970a"></script>
+<script defer src="thermal.js?v=5fbfc82c67b5"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to the analysis</a>
+<header><div class="line width"><a class="brand" href="../index.html"><img width="32" height="32" alt="" src="../mark.svg">Silicon Verdict</a><span>Published Artix-7 measurements · External study</span></div></header>
+<main class="width" id="main">
+<nav class="line"><a href="../index.html">← Benchmark</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/623d6cb6/external/thermal">Plan, data and replay ↗</a></nav>
+<h1>Does calibration travel across temperatures?</h1>
+<p class="intro">A pair of oscillators is limited by its slower member. Can measurements from 25 other boards help us choose the faster of two pairs? Compare five targets on the same 25 held-out boards.</p>
+<p class="note"><strong>Evidence boundary</strong> · These FPGA readings come from an earlier published experiment. They do not measure Silicon Verdict arithmetic or fabricated chips.</p>
+<noscript><p>Read the <a href="boards.csv">anonymous result table</a> or open the linked report. Chart controls need JavaScript.</p></noscript>
+<div id="study" hidden>
+<div class="tools">
+<label>Target temperature<select id="degree"><option value="55">55 °C · Primary</option><option value="5">5 °C</option><option value="15">15 °C</option><option value="35">35 °C</option><option value="45">45 °C</option></select></label>
+<label>Decision rule<select id="method"><option value="scaled">Local 25 °C × donor ratio</option><option value="donor">Donor target only</option><option value="always_a">Always choose A</option><option value="nearer">Extra local 45 °C</option></select></label>
+<label>Configuration<select id="layout"><option value="all">All four · Equal weight</option><option value="LEFT-LOWER">Left lower</option><option value="LEFT-UPPER">Left upper</option><option value="RIGHT-LOWER">Right lower</option><option value="RIGHT-UPPER">Right upper</option></select></label>
+<button type="button" id="reset">Reset</button>
+</div>
+<div class="large">
+<section>
+<div class="line"><h2>Excess period by board</h2><span id="key" class="note"></span></div>
+<p class="note">Change from the local 25 °C choice, in parts per million (ppm). Select a bar for details. Each bar is one board.</p>
+<div class="line meanings"><span>← Lower loss</span><span>Higher loss →</span></div>
+<div id="bars" role="group" aria-label="Change on each anonymous board"></div>
+<div class="line axis"><span id="min"></span><span>0</span><span id="max"></span></div>
+<div class="board">
+<div class="line"><strong id="name"></strong><output id="individual"></output></div>
+<p id="detail" class="note"></p>
+</div>
+</section>
+<section>
+<h2 id="headline">Mean change</h2>
+<div aria-live="polite">
+<output id="delta"></output><p id="range" class="note"></p>
+</div>
+<dl>
+<div><dt>Mean loss at local 25 °C</dt><dd id="reference"></dd></div>
+<div><dt>Mean loss with selected rule</dt><dd id="cost"></dd></div>
+<div><dt>Wrong choices</dt><dd id="errors"></dd></div>
+<div><dt>Strict reversals</dt><dd id="flips"></dd></div>
+</dl>
+<h3>What changed?</h3>
+<p id="changed" class="note"></p>
+<p id="budget" class="note"></p>
+<p class="note">Fewer parts per million means less extra time per cycle if we use the selected pair. A wrong choice and a large penalty are different outcomes.</p>
+</section>
+</div>
+<section class="review">
+<h2>Does the direction hold?</h2>
+<p class="note">The same rule and configuration at each temperature. The 45 °C measurement is a separate control for the primary target only.</p>
+<div id="other" role="group" aria-label="Jump to another target"></div>
+</section>
+</div>
+<section class="fine">
+<h2>What can the measurements establish?</h2>
+<div class="reading">
+<div><h3>Most of the information is local</h3><p>At 55 °C the calibration corrects 276 choices and spoils 232. Its mean loss rises at three of four other temperatures. Measuring the same board at 45 °C costs another condition and helps more on the primary target.</p></div>
+<div><h3>Count boards, then positions</h3><p>Each configuration has 400 or 424 disjoint quartets per board. Losses give the four configurations equal weight. Error counts include every quartet. The resampling range holds the training boards and layouts fixed, and resamples whole test boards.</p></div>
+</div>
+<p class="note">Source · <a href="https://doi.org/10.1109/HST.2018.8383900">Hesselbarth et al. (2018)</a> and the <a href="https://github.com/Fraunhofer-AISEC/fpga-ro-data/tree/f7ce26a1dcfef59c052a095cb33474853236dee6">measurement release</a>. Anonymous board indices are shared across the four configurations. Counts, serials and individual position records are omitted.</p>
+<div class="links"><a href="boards.csv" download>Download grouped results ↓</a><a href="https://github.com/nazeeh111/Silicon-Verdict/commit/c8e53f0dedbffb1005970252c63d4bcd95122c60">Frozen choices ↗</a><a href="../oscillators/index.html">Another external dataset →</a></div>
+</section>
+</main>
+</body>
+</html>
