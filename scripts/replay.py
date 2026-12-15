@@ -190,13 +190,13 @@ AUDITS = (
     ("mixed-pins", "fpga/catalog/dual_audit.py"),
     ("selection-explorer", "scripts/trialbook.py"),
 )
-# These two endpoint tests construct SPICE inputs from the published evidence
-# branch and library files. A main-only checkout can validate all other controls.
+# These tests read the actual cell libraries and original public netlist.
 DECK_TESTS = (
+    ("library-projections", "-m unittest asic.product.test_projection.Actual -v"),
     ("solver-decks", "-m unittest characterization.carrier.test_matrix.Selection.test_real_decks characterization.carrier.test_startup.Startup.test_wrapped_identity -v"),
 )
 SUITES = (
-    ("paired-product", "-m unittest asic.product.test_pairs asic.product.test_projection asic.product.test_preflight asic.product.test_derates asic.product.test_cost asic.product.test_trials asic.product.test_forecast asic.product.test_sampler -v"),
+    ("paired-product", "-m unittest asic.product.test_pairs asic.product.test_projection.Booleans asic.product.test_preflight asic.product.test_derates asic.product.test_cost asic.product.test_trials asic.product.test_forecast asic.product.test_sampler -v"),
     ("mixed-logic", "-m unittest asic.mixed.test_design asic.mixed.test_local asic.mixed.test_recount asic.orders.test_orders -v"),
     ("mixed-protocol", "-m unittest firmware.test_mixed -v"),
     ("sv5-matrix", "-m unittest characterization.carrier.test_matrix.Selection.test_clock characterization.carrier.test_matrix_audit characterization.carrier.test_startup.Startup.test_record characterization.carrier.test_startup.Startup.test_unknown_warning characterization.words.test_words -v"),
@@ -357,7 +357,7 @@ def main():
         help="also run the POSIX negative and fixture tests",
     )
     parser.add_argument("--solver-decks", action="store_true",
-                        help="also reconstruct SPICE inputs using an already prepared local library and evidence")
+                        help="also verify the mapped product and SPICE inputs against local PDK files and evidence")
     args = parser.parse_args()
     require(sys.version_info >= (3, 12), "use Python 3.12 or newer")
     if not __debug__:

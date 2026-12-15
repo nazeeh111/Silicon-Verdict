@@ -26,7 +26,7 @@ git diff --exit-code
 
 The second command adds POSIX virtual serial tests, negative controls for evidence and benchmark entry handling, the exhaustive small cover controls and manufacturing tests. Install Icarus Verilog for the HDL-backed tests. Read the skipped count. The [clean-run workflow](../.github/workflows/checkout.yml) requires zero skips. The gate replay uses bit-parallel Boolean evaluation of the checked-in pre-placement graph. Compare the separate [HDL and library replays](../characterization/physical.md). A paper check matches source files in the compressed submission and checks cited keys against the BBL. It does not compile TeX. [Build the manuscript](../paper/build.py) separately for a visual check.
 
-Two additional tests rebuild the original simulator inputs and verify startup against the complete circuit. These require separately distributed library files and the original two-tile netlist. Fetch them in a networked checkout first. The second command reconstructs all 18 solver configurations locally along with the offline tests.
+Four additional tests inspect the original mapped multiplier with the three Liberty views, rebuild the simulator inputs and verify startup against the complete circuit. These require separately distributed library files and the original two-tile netlist. Fetch them in a networked checkout first. The second command includes the multiplier controls and all 18 solver configurations. The separate library job in GitHub Actions runs these same four tests and checks that none were skipped.
 
 ```sh
 python3 -m characterization.words.experiment --fetch
