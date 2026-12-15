@@ -358,6 +358,8 @@
           `<span><i style="background:${color}"></i>${names[i]}</span>`,
       )
       .join("");
+    const details = calc.focusWindows(data.placement, views, highlight);
+    const zoomed = Object.keys(details).length > 0;
     const maps = views
       .map((t) => {
         const p = data.placement[t.layout];
@@ -396,9 +398,22 @@
           .join("");
         const title = assignments[t.layout];
         const detail = paths
-          ? `${supported} of ${selected.length} ${selected.length === 1 ? "path" : "paths"} · ${lit.size} cells`
+          ? selected.length === 1
+            ? supported
+              ? `Resolved · ${lit.size} cells`
+              : "Unresolved path"
+            : `${supported} of ${selected.length} paths · ${lit.size} cells`
           : `${lit.size} cells in ${selected.length} ${selected.length === 1 ? "lane" : "lanes"}`;
-        return `<figure><figcaption><b>${title}</b><small>${detail}</small></figcaption><svg role="img" aria-label="${title}. ${detail}" viewBox="0 0 ${width} ${height}"><g transform="translate(0 ${height}) scale(1 -1)">${regions}${markers}</g></svg></figure>`;
+        const spot = details[t.layout];
+        const outline = spot
+          ? `<rect class="scopeLab" x="${spot[0]}" y="${spot[1]}" width="${spot[2]}" height="${spot[3]}"/>`
+          : "";
+        const inset = spot
+          ? `<div class="insetLab"><small>Detail · ${spot[2] / 1000} µm across</small><svg role="img" aria-label="${title} path enlarged" viewBox="${spot.join(" ")}"><use href="#cells-${t.layout}"/></svg></div>`
+          : zoomed
+            ? `<div class="insetLab"><small>Detail unavailable</small><div class="blankZoom">No resolved path</div></div>`
+            : "";
+        return `<figure><figcaption><b>${title}</b><small>${detail}</small></figcaption><svg role="img" aria-label="${title}. ${detail}" viewBox="0 0 ${width} ${height}"><g id="cells-${t.layout}" transform="translate(0 ${height}) scale(1 -1)">${regions}${markers}</g>${outline}</svg>${inset}</figure>`;
       })
       .join("");
     return block(
@@ -410,7 +425,10 @@
             : "Outlines trace cells on resolved paths. A dot marks the launching register and a square marks capture. They can coincide. Unresolved paths have no outline.",
         ) +
         caption(
-          "Both maps span 202.08 × 313.74 µm, with the origin at lower left. The maps omit wires, fillers and decoupling cells. Choose a copy to isolate the same method in both layouts.",
+          "Both full maps span 202.08 × 313.74 µm, with the origin at lower left. The maps omit wires, fillers and decoupling cells. " +
+            (zoomed
+              ? "Dashed frames mark the detail views. Both details use the same scale."
+              : "Choose a copy to isolate the same method in both layouts."),
         ),
       tag("DEF · original"),
     );

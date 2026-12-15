@@ -119,6 +119,36 @@
       supported: active.filter(Boolean).length,
     };
   }
+  // Both insets cover the same physical span. The viewBox uses the SVG top left.
+  function focusWindows(placements, views, highlight) {
+    if (highlight === "all" || views[0].case === "worst") return {};
+    let span = 32000;
+    const rows = {};
+    for (const t of views) {
+      const p = placements[t.layout];
+      const { lit } = footprints(p, t, highlight);
+      if (!lit.size) continue;
+      const cells = Array.from(lit, (i) => p.cells[i]);
+      const left = Math.min(...cells.map((a) => a[0])),
+        right = Math.max(...cells.map((a) => a[0] + a[2]));
+      const top = p.extent[1] - Math.max(...cells.map((a) => a[1] + p.row)),
+        bottom = p.extent[1] - Math.min(...cells.map((a) => a[1]));
+      span = Math.max(span, right - left + 9850, bottom - top + 9850);
+      rows[t.layout] = [(left + right) / 2, (bottom + top) / 2];
+    }
+    span = Math.ceil(span / 1000) * 1000;
+    return Object.fromEntries(
+      Object.entries(rows).map(([layout, center]) => {
+        const origin = center.map((x, i) =>
+          Math.max(
+            0,
+            Math.min(placements[layout].extent[i] - span, x - span / 2),
+          ),
+        );
+        return [layout, [...origin, span, span]];
+      }),
+    );
+  }
   function decision(command, policy) {
     const r = command.rules[policy];
     const diffs = command.times.map(([a, b]) => b - a);
@@ -229,6 +259,7 @@
     costChoice,
     layout,
     footprints,
+    focusWindows,
     decision,
     ties,
     bank,

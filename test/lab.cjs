@@ -113,6 +113,33 @@ for (const side of ["product", "filter"])
         }
         assert.deepEqual(union, group.lit);
       }
+      for (let n = 0; n < 4; n++) {
+        const boxes = api.focusWindows(data.placement, answer.views, String(n));
+        const extents = new Set();
+        for (const row of answer.views) {
+          const target = boxes[row.layout];
+          assert.equal(
+            Boolean(target),
+            label !== "worst" && row.periods[n] !== null,
+          );
+          if (!target) continue;
+          const [x, y, w, h] = target;
+          extents.add(w);
+          const p = data.placement[row.layout];
+          assert.equal(w, h);
+          assert.ok(
+            x >= 0 && x + w <= p.extent[0] && y >= 0 && y + h <= p.extent[1],
+          );
+          for (const index of p.paths[label][row.lanes[n]]) {
+            const [u, v, dx] = p.cells[index],
+              t = p.extent[1] - v;
+            assert.ok(
+              u >= x && u + dx <= x + w && t - p.row >= y && t <= y + h,
+            );
+          }
+        }
+        assert.ok(extents.size <= 1);
+      }
       queries += 2;
     }
 assert.equal(queries, 120);

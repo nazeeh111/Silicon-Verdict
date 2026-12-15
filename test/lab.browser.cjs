@@ -155,8 +155,14 @@ async function main() {
     await check("flip", 390);
     await page.selectOption("#highlight", "0");
     assert.equal(await page.locator(".mapGrid circle").count(), 2);
-    assert.equal(await page.locator(".mapGrid rect").count(), 2);
-    assert.match(await text(), /1 of 1 path/);
+    assert.equal(await page.locator(".mapGrid g rect").count(), 2);
+    assert.match(await text(), /Resolved · \d+ cells/);
+    const sizesOfViews = await page
+      .locator(".insetLab svg")
+      .evaluateAll((s) => s.map((x) => x.viewBox.baseVal.width));
+    assert.equal(sizesOfViews.length, 2);
+    assert.equal(sizesOfViews[0], sizesOfViews[1]);
+    assert.ok(sizesOfViews[0] < 202080);
     await page.locator(".mapGrid").scrollIntoViewIfNeeded();
     await check("physical", 390, true);
     await check("physical", 1440, true);
