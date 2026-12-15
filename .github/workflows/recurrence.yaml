@@ -6,7 +6,7 @@ on:
         required: true
         type: choice
         description: DSP footprint, compiler assignment or programmable product macro
-        options: [one, two, base, exchange, mask, maskwide]
+        options: [one, two, base, exchange, mask, maskwide, mixed, swapped]
 permissions:
   contents: read
 concurrency:
@@ -33,6 +33,9 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            mixed|swapped)
+              python3 -m asic.mixed.design --stage "$DESIGN"
+              root="build/mixed/$DESIGN" ;;
             mask|maskwide)
               python3 -m asic.product.forecast --stage "$DESIGN" --fetch
               root="build/masked/$DESIGN" ;;
@@ -78,6 +81,9 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            mixed|swapped)
+              python3 -m asic.mixed.design --stage "$DESIGN"
+              root="build/mixed/$DESIGN" ;;
             mask|maskwide)
               python3 -m asic.product.forecast --stage "$DESIGN" --fetch
               root="build/masked/$DESIGN" ;;
