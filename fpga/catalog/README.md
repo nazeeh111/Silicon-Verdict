@@ -31,3 +31,14 @@ The stimulus assigns tags in sorted menu order, wrapping at 256. Each isolated r
 The files `dsp.txt.gz` and `mask.txt.gz` each store one line per driven request. The first three integers give the index, input symbol width and sampling phase. One simulated cycle is 18,000 ticks. The remaining integers are 16 times a zero-based cycle plus the four observed bits RX, TX, LEDR_N and LEDG_N in descending significance. The test records each change from an initial high level on all four. Each record spans 35,000 cycles and contains a single acceptance edge. The last line gives the transaction count.
 
 At the nominal input period of 1,875,000 ticks the acceptance edge occurs at cycle 8,283. TX starts at cycle 8,322 on the DSP and 8,326 on the product. The four-cycle difference comes from controller sequencing. It cannot rank arithmetic speed. The driver and decoder evaluate only sampled logic values. Metastability, pin voltages, board loading and real clock jitter require physical instruments.
+
+## Repeat on a second simulation host
+
+The [Linux workflow](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49408763201) repeated all nine digital simulations. In [these receipts](records/linux.json) only the tool metadata differs from the macOS run. The exact stimuli, RTL or decoded logic, board image identities and uncompressed UART cycle hashes match. The workflow also reproduced the three stopped-readout [ASIC receipts](../../bench/panels/readback/). This is a host reproducibility check within the project. It supplies zero board, timing or fabricated observations.
+
+```sh
+python3 fpga/catalog/host.py
+python3 fpga/catalog/host.py --fetch
+```
+
+The first command checks all 10,836 simulated requests, 173,376 state bytes and twelve receipt hashes offline. The second additionally fetches the public evidence commit. Use `--raw` when that commit is already cached.
