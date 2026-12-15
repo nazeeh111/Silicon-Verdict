@@ -1,0 +1,28 @@
+name: Replay raw parasitic networks, all register paths and pulse decisions
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  decisions:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Run mutation and boundary tests
+        run: python3 -m unittest discover -s bench/lineage/outline/response -t . -v
+      - name: Retrieve both original layout and extraction archives and verify the controls
+        run: python3 -u -m bench.lineage.outline.response.followup --fetch
+      - name: Compare all three signed timing runs with their fixed choices
+        run: python3 -u -m bench.lineage.outline.response.study --fetch
+      - name: Match coarse and detailed slacks from the retrieved reports
+        run: |
+          python3 -u -m bench.lineage.outline.response.precision
+          git diff --exit-code
+          test -z "$(git status --porcelain)"

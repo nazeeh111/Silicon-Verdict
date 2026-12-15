@@ -46,10 +46,14 @@ def compare_to_initial(reference, runs):
     for k, entry in runs.items():
         require(entry["qualified_fresh_comparison"], "unqualified fresh comparison")
         require(fingerprint(entry, "archive") == targets["archive"], "changed archive")
-        match = [name for name, tag in targets.items() if fingerprint(entry, "bare") == tag]
+        match = [
+            name for name, tag in targets.items() if fingerprint(entry, "bare") == tag
+        ]
         require(len(match) == 1, "network or report mismatch")
         for name in ("filler", "repeat"):
-            require(fingerprint(entry, name) == targets[match[0]], "changed repeat or fill")
+            require(
+                fingerprint(entry, name) == targets[match[0]], "changed repeat or fill"
+            )
         require(
             entry["comparisons"]["scaled"]["different_slacks"] > 0
             and entry["electrical"]["inventories"]["scaled"]["stable_sha256"]

@@ -30,7 +30,15 @@ class Followup(unittest.TestCase):
             followup.compare_to_initial(original, self.runs)
 
     def test_all_outputs_count(self):
-        for case in ("endpoint", "geometry", "diagnostics", "repeat", "control", "qualification", "roster"):
+        for case in (
+            "endpoint",
+            "geometry",
+            "diagnostics",
+            "repeat",
+            "control",
+            "qualification",
+            "roster",
+        ):
             with self.subTest(case=case), self.assertRaises(ValueError):
                 runs = copy.deepcopy(self.runs)
                 trial = runs["lef"]
@@ -38,7 +46,9 @@ class Followup(unittest.TestCase):
                     paths = trial["reports"]["filler/tt"]["endpoints"]
                     next(iter(paths.values()))["path_sha256"] = "0" * 64
                 elif case == "geometry":
-                    trial["electrical"]["inventories"]["filler"]["stable_sha256"] = "1" * 64
+                    trial["electrical"]["inventories"]["filler"]["stable_sha256"] = (
+                        "1" * 64
+                    )
                 elif case == "diagnostics":
                     trial["reports"]["archive/ff"]["diagnostic_sha256"].popitem()
                 elif case == "repeat":

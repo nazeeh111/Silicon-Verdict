@@ -8,7 +8,7 @@ from manufacturing.records import digest, require
 
 from ... import endpoints
 from . import inputs as p
-from . import network
+from . import network, pulse
 
 PATHS = tuple(
     k + "_" + d + ".json" for k, d in product(("reg", "held"), ("max", "min"))
@@ -69,7 +69,7 @@ def conditions(data, dummy):
         or sorted(unused) != sorted(dummy)
     ):
         flagged.append("annotation.rpt")
-    if b"slack (MET)" not in data["pulse.rpt"] or b"VIOLATED" in data["pulse.rpt"]:
+    if not pulse.valid(data["pulse.rpt"]):
         flagged.append("pulse.rpt")
     return {
         "unused_drivers": unused,
@@ -84,7 +84,7 @@ def delta(now, base):
     return {
         "changed_slacks": sum(v != 0 for v in movement.values()),
         "changed_paths": sum(now[k][1] != base[k][1] for k in base),
-        "changed_pass": sum((now[k][0] >= 0) != (base[k][0] >= 0) for k in base),
+        "changed_pass": sum((now[k][0] > 0) != (base[k][0] > 0) for k in base),
         "maximum_abs_fs": str(max(map(abs, movement.values()))),
         "minimum_delta_fs": str(min(movement.values())),
         "maximum_delta_fs": str(max(movement.values())),
@@ -110,7 +110,7 @@ def process(net, defs, spefs, timings, report_id):
                 result = read_paths(data[file], regs, file.split("_")[1][:3])
                 anchor = reference.setdefault(file, (result, digest(data[file])))
                 worst = min(v[0] for v in result.values())
-                if worst < 0:
+                if worst <= 0:
                     entry["flagged"].append(file)
                 detail[file] = {
                     "slack_fs_min": str(worst),

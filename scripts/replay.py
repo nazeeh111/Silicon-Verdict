@@ -113,6 +113,7 @@ AUDITS = (
     ("terminal-response", "-m bench.lineage.outline.ports.check"),
     ("four-tile-extraction", "-m bench.lineage.outline.audit"),
     ("openrcx-controls", "-m bench.lineage.outline.response.followup"),
+    ("resistance-models", "-m bench.lineage.outline.response.study"),
     ("stored-forecast", "-m bench.lineage.capture.feedback"),
     ("stored-outcomes", "-m bench.lineage.capture.assess"),
     ("spacing-outcomes", "-m bench.lineage.spacing.assess"),

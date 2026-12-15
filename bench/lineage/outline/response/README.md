@@ -4,6 +4,10 @@
 
 [Initial protocol](plan.md) · [Initial run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49475512063) · [Raw reports](https://github.com/nazeeh111/Silicon-Verdict/tree/35bc1649b99ad889de4b263e8959dca8ec664736/audit/openrcx/reports) · [Follow-up plan](followup.md) · [Follow-up run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49477932378) · [Raw follow-up](https://github.com/nazeeh111/Silicon-Verdict/tree/9ea306f6c7a21edd69e6bce9ee5b6a5b89f9c543/audit/openrcx/reports)
 
+## Do the original clocks still work?
+
+The [separate timing check](outcome.md) holds each selected clock fixed. Both unscaled models admit all six choices. The Stored input loses its entire usable interval at the fast corner under the scaled control. The four-digit and nine-digit reports disagree beyond printing precision on 128 held-command slacks.
+
 ## What changed
 
 The first attempt used the deprecated rules argument with default resistance options. The follow-up was specified after inspecting that mismatch and the [driver used by LibreLane](https://github.com/librelane/librelane/blob/ad205bb27222391ad14740d71046f26e6fab5535/librelane/scripts/openroad/rcx.tcl). It changed the rules interface, then enabled LEF resistance, then also disabled via merging. All four settings were evaluated on the same 2×2 Johnson subtraction layout. Each one reads back all 5,974 fill rectangles over four layers (M2, M3, M4 and TM1), with the same non-fill DEF. The original GDS remains unchanged.

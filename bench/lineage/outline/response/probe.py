@@ -50,11 +50,15 @@ def payload(fetch):
         all(
             initial["electrical"]["inventories"][name]["raw_sha256"] == digest(buf)
             for name, buf in (("bare", old), ("archive", original))
-        ) and network.stable(old) != network.stable(original),
+        )
+        and network.stable(old) != network.stable(original),
         "network mismatch",
     )
-    networks = {"nominal": original, "default": old,
-                "scaled": network.inspect_spef(original, control=True)}
+    networks = {
+        "nominal": original,
+        "default": old,
+        "scaled": network.inspect_spef(original, control=True),
+    }
     fixed = {name: base[name] for name in ("chip.v", "chip.sdc")}
     require(len(set(networks.values())) == 3, "missing treatment")
     return fixed, networks
@@ -65,12 +69,18 @@ def provenance(fixed, networks):
     implementation = json.loads((check.DEST / "implementation.json").read_bytes())
     require(digest(fixed["chip.v"]) == design["netlist_sha256"], "wrong design")
     return {
-        "plan": PLAN, "stage": STAGE, "forecast": check.FORECAST,
+        "plan": PLAN,
+        "stage": STAGE,
+        "forecast": check.FORECAST,
         "inputs": {k: digest(v) for k, v in {**fixed, **networks}.items()},
-        "libraries": {c: implementation["timing"][c]["library_sha256"] for c in screen.CORNERS},
+        "libraries": {
+            c: implementation["timing"][c]["library_sha256"] for c in screen.CORNERS
+        },
         "tcl_sha256": digest(run.FLOW.read_bytes()),
         "query_sha256": digest(formatted(sorted(queries))),
-        "physical": False, "approved": False, "postfill_signoff": False,
+        "physical": False,
+        "approved": False,
+        "postfill_signoff": False,
         "decision": "HOLD",
     }
 
@@ -100,21 +110,35 @@ def execute(sta, jobs, fetch):
             for k in ("chip.spef", "chip.sdc", "chip.v"):
                 (current / k).write_bytes(files[k])
             (current / "cells.lib").write_bytes(files[c + ".lib"])
-            info = run.execute([str(sta), "-no_init", "-no_splash", "-exit", str(run.FLOW)],
-                               current, "REPORTS_COMPLETE", SV_PHASE="no")
+            info = run.execute(
+                [str(sta), "-no_init", "-no_splash", "-exit", str(run.FLOW)],
+                current,
+                "REPORTS_COMPLETE",
+                SV_PHASE="no",
+            )
             require(info["clock_count"] == "REGISTER_CENSUS 400", "register count")
             info["version"] = "instrumented-opensta"
             programs[name + "/" + c] = info
-            run.publish(REPORTS, name + "-" + c, run.pack(
-                {k: (current / k).read_bytes() for k in REG_FILES}
-            ))
+            run.publish(
+                REPORTS,
+                name + "-" + c,
+                run.pack({k: (current / k).read_bytes() for k in REG_FILES}),
+            )
             print(name, c, len(info["warnings"]), "warnings", flush=True)
-        paths, results = engine.timing(sta, folder, queries, jobs, classify=stored.classify)
+        paths, results = engine.timing(
+            sta, folder, queries, jobs, classify=stored.classify
+        )
         require(set(paths) == set(results) == set(queries), "missing query")
         run.publish(REPORTS, name + "-paths", paths)
         run.publish(REPORTS, name + "-results", results)
-    run.publish(REPORTS, "execution", dict(lock=lock, programs=programs, sta_sha256=digest(sta.read_bytes())))
-    print("Finished 2070 queries, 14400 full-register endpoint checks. HOLD.", flush=True)
+    run.publish(
+        REPORTS,
+        "execution",
+        {"lock": lock, "programs": programs, "sta_sha256": digest(sta.read_bytes())},
+    )
+    print(
+        "Finished 2070 queries, 14400 full-register endpoint checks. HOLD.", flush=True
+    )
 
 
 if __name__ == "__main__":

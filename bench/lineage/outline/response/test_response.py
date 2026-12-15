@@ -1,6 +1,7 @@
 """Regression and fault controls for geometry, parasitics and timing evidence."""
 
 import copy
+import json
 import unittest
 from decimal import Decimal
 
@@ -118,7 +119,14 @@ class Response(unittest.TestCase):
         data["annotation.rpt"] = (
             b"Found 1 unannotated drivers.\n clkload1/X\nFound 0 partially unannotated drivers.\n"
         )
-        data["pulse.rpt"] = b"slack (MET)"
+        example = p.HERE / "records/resistance/pulses.json"
+        data["pulse.rpt"] = json.loads(example.read_bytes())["nominal/ff"].encode()
+        self.assertEqual(
+            compare.delta({"x": (0, [])}, {"x": (1, [])})["changed_pass"], 1
+        )
+        self.assertEqual(
+            compare.delta({"x": (0, [])}, {"x": (-1, [])})["changed_pass"], 0
+        )
         self.assertEqual(compare.conditions(data, {"clkload1/X"})["flagged"], [])
         self.assertIn("annotation.rpt", compare.conditions(data, set())["flagged"])
         data["limits.rpt"] = b"bad"
