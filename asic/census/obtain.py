@@ -20,7 +20,7 @@ OUT = stage.OUT / "census"
 ROOT = inputs.HERE / "records"
 KEY = "feedback-census"
 PREFIX = "audit/deployment/census/"
-PIN = None
+PIN = "b8a81bb11a01a19c4e28f73216fcbf469bbdfa0da4693c97226dd4aa04b3b9f5"
 RESPONSE = "response.json"
 
 
