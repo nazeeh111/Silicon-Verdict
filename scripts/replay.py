@@ -112,6 +112,7 @@ AUDITS = (
     ("four-tile-rebuild", "-m bench.lineage.outline.rebuild"),
     ("terminal-response", "-m bench.lineage.outline.ports.check"),
     ("four-tile-extraction", "-m bench.lineage.outline.audit"),
+    ("openrcx-controls", "-m bench.lineage.outline.response.followup"),
     ("stored-forecast", "-m bench.lineage.capture.feedback"),
     ("stored-outcomes", "-m bench.lineage.capture.assess"),
     ("initial-clock-traces", "-m bench.lineage.aperture.records"),

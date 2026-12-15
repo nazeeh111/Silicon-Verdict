@@ -62,6 +62,10 @@ Both fresh jobs emitted identical capacitor rows, including multiplicities, suff
 
 The last two columns compare ordered terminal rows after removing only the instance name. Comparing just value tokens with multiplicities drops 13,259 and gains 11,838 with filler. Thus relabeling alone cannot explain this difference. The printed sums change by −0.2900% and +47.6165%. They depend on intermediate nodes and series or parallel representation. They supply no timing, power or even loaded terminal estimate. Full extraction on the intended geometry, integrated rule checks and held-command timing are still required. **HOLD** applies to every shape.
 
+## Comparing the resistance options
+
+The [four-setting OpenRCX comparison](response/) recovers the original network using the LEF resistance option. It retains all 5,974 new fill rectangles but cannot distinguish the bare and filled networks. The discrepancy with Magic remains unresolved.
+
 ## Reconstruct the four-tile evidence
 
 The first two commands use local records. Replace each with its --fetch form for a full replay from the pinned public evidence. After retrieval, --raw repeats the full check without a network. The kit retains the original workflow ZIP, the 96 layout files, 30 timing files and seven device reports, the frozen probes, the source, the checker and the test firmware. It recomputes the diagnostic stream in memory. The original remains unchanged.
