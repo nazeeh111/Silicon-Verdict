@@ -17,7 +17,10 @@ from .design import digest, formatted, require, write
 OUT = design.BUILD / "reports"
 ROOT = design.HERE / "records"
 PREFIX = "audit/mixed/reports/"
-PINS = {}
+PINS = {
+    "swapped": "c63bd09b5ddbe185d5191030ba2b294fef5d6d8d082064ba540a26e66b5a7097",
+    "mixed": "b44ccca72e026e834266810f3cb94d48840d9cf4384807a15cc60e5ec4683b40",
+}
 KEEP = ("result.json", "chains.json", "exercise.json", "pins.json")
 RAW = ("proof.json", "conditional.json", *(f"reports-{c}.json" for c in CORNERS))
 
