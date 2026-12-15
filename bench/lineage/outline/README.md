@@ -97,3 +97,7 @@ python3 -m bench.lineage.outline.rebuild
 python3 -m unittest bench.lineage.outline.test_rebuild -v
 python3 -m bench.lineage.outline.rebuild --fetch
 ```
+
+## At the signal pins
+
+[The terminal analysis](ports/) holds the other ports and rails at zero and lets each internal node have zero incremental charge. Compared with the bare capacitor model the diagnostic filler lowers the clock value by 0.160 fF. One data input moves in the opposite direction. A second calculation fixes all internal voltages. Integer certificates bound numerical error for the exported capacitances. No manufacturing clearance or post-fill timing is implied.
