@@ -7,7 +7,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 import json
 
-from . import gates, rig
+from . import gates, lineage, rig
 from ..accumulator_demo import cases
 from ..grid_demo import settings, waveform
 from ..model import dumps, require, sha
@@ -111,12 +111,14 @@ def main():
         rows.append(row)
     result = dict(evidence="scout_fixture",physical_observations=0,rows=rows)
     raw = (json.dumps(result,indent=2,sort_keys=True)+"\n").encode()
-    expected = HERE/"fixtures.json"
+    expected = HERE/"current-fixtures.json"
     (out/"index.json").write_bytes(raw)
     if args.record:
         with expected.open("xb") as stream:
             stream.write(raw)
     require(expected.read_bytes()==raw,"different fixture output")
+    count=lineage.history(out,json.loads(raw))
+    print(count,"events checked against the original fixture")
     print("All timestamps, crossings and threshold errors are synthetic.")
 
 

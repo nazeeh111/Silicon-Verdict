@@ -37,6 +37,12 @@ The [second checker](certificate.py) works in shift coordinates. Each selected q
 
 The independent checks include 3,740 point or segment tests and 1,000 deterministic small brute-force comparisons. At ±500 ps another 720 synthetic bracket checks use the existing interval reducer at extreme values. Four end-to-end fixtures intentionally shift the fastest and slowest thresholds toward one another. Their event counts were 194, 92, 164 and 174. All 624 events use invented traces, times and environments. These fixtures verify software behavior. They provide zero empirical success trials.
 
+## Why there are two fixture indexes
+
+The [original index](fixtures.json) belongs to the [original bound code](https://github.com/nazeeh111/Silicon-Verdict/commit/27bf21c4300f6c5ba302aad324cd71ea1b831d9b). A [later guard check](https://github.com/nazeeh111/Silicon-Verdict/commit/23c19af945d46e35019fc792819f0bced7ec0075) changed the digest of `bench/model.py`. The parent plan binds that source file. The pilot header, pilot replay, scoring header and final replay therefore acquired different hashes.
+
+The [current index](current-fixtures.json) binds the revised code. The [compatibility check](lineage.py) requires all 624 synthetic events in the same order and reconstructs the first set of hashes in memory. It changes only that one code identity and dependent checksums. It never rewrites a plan, changes measured evidence or authorizes a trial. The comparison covers these four examples. New experimental measurements need their own immutable controller identity.
+
 ## Reproduce offline
 
 Use Python 3.12 or later from the project root. The last command needs a new output directory.
