@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, outline-rcx, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -57,11 +57,17 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Re-extract unchanged routes with and without the registered metal fill
+        if: inputs.stage == 'outline-rcx'
+        run: |
+          bash bench/lineage/outline/response/run.sh
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - name: Get pinned open EDA tools
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && (!(startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) || endsWith(inputs.stage, '-prepare')) && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'outline-rcx' && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && (!(startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) || endsWith(inputs.stage, '-prepare')) && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
         run: bash scripts/ci-toolchain.sh
       - name: Tool versions
-        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && (!(startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) || endsWith(inputs.stage, '-prepare')) && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
+        if: startsWith(inputs.stage, 'interface') == false && !startsWith(inputs.stage, 'process-') && !startsWith(inputs.stage, 'transient-') && !startsWith(inputs.stage, 'carrier-') && inputs.stage != 'outline-rcx' && inputs.stage != 'dsp-extract' && inputs.stage != 'port-pilot' && inputs.stage != 'port-train' && (!(startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-')) || endsWith(inputs.stage, '-prepare')) && inputs.stage != 'rewrite-left' && inputs.stage != 'rewrite-right' && inputs.stage != 'products-route'
         run: |
           yosys -V
           nextpnr-ice40 --version
@@ -685,6 +691,7 @@ jobs:
             build/mixed/reports
             build/masked/analysis
             build/masked/conditional
+            build/openrcx/reports
             build/transient/reports
             build/carrier/reports
             build/pex/dsp/reports
