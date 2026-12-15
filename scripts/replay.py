@@ -236,6 +236,7 @@ SUITES = (
     ("one-tile-tests", "-m unittest asic.accumulator.test_accumulator -v"),
     ("release-controls", "scripts/test_distribution.py -v"),
     ("portable-controls", "scripts/test_portable.py -v"),
+    ("transport-controls", "scripts/test_parts.py -v"),
     ("charge-controls", "-m unittest characterization.charge.test_charge -v"),
     ("cover-controls", "-m unittest characterization.exercise.test_scope -v"),
     ("footprint-controls", "-m unittest characterization.footprint.test_decision -v"),

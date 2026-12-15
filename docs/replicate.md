@@ -32,7 +32,7 @@ The 33 directed exchanges are a prefix of the 387-pair run. Four supplement tria
 
 To carry the research to a disconnected machine, keep the archive, its index and checksums together. A standard source ZIP includes the software and derived evidence at one revision. The Git bundle additionally preserves the entire public main history and the original data-only workflow branches. No unpublished working files, local tags, other remotes, private observations or tool installations are packaged.
 
-With Git and Python 3.12+, build from the current published revision in a fresh output directory. This reads public GitHub data without issuing a write to GitHub. It can take several minutes. The command stops if local HEAD differs from public main or an approved data reference moves during capture.
+With Git and Python 3.12+, build from the current published revision in a fresh output directory. This reads public GitHub data without issuing a write to GitHub. The download and verification can take hours. The command stops if local HEAD differs from public main or an approved data reference moves during capture.
 
 ```sh
 python3 scripts/portable.py --build build/public-delivery
@@ -50,6 +50,20 @@ The four distributable files are `Silicon-Verdict.zip`, `Silicon-Verdict.bundle`
 
 The offline replay needs no PDK. Deeper EDA replays still need the exact toolchain, cell libraries and upstream licenses. Fetch and verify those separately before disconnecting. Never pass this source repository or a study stream to the shuttle as an approved design.
 
+### Reassemble a split bundle
+
+[GitHub limits each release file to less than 2 GiB](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas). A large snapshot can travel as `Silicon-Verdict.bundle.0001` and higher numbered pieces. Save every part, `Silicon-Verdict.bundle.json`, `public-history.json` and the original `SHA256SUMS` in one directory. Compare the checksum file with the published release. Every numbered piece has its own SHA-256 and length. The full bundle must also match the original independent checksum entry.
+
+From the source checkout of that release, with Python 3.12 or later and a local filesystem supporting hard links, run
+
+```sh
+python3 scripts/parts.py check ../download
+python3 scripts/parts.py join ../download
+git bundle verify ../download/Silicon-Verdict.bundle
+```
+
+Clone the assembled file and audit the index as above. Keep enough free space for the parts, the reassembled bundle and a checkout. The joiner refuses to replace an existing bundle. A maintainer can run `python3 scripts/parts.py split build/public-delivery build/new-parts`. This verifies the pieces against the input checksum and leaves the original bundle intact. A successful join says nothing about whether any experiment passed.
+
 ## Build the review packages
 
 After the bundle steps above, run these commands **from the clean replica** with Make and [OSS CAD Suite 2026-10-25](../README.md#reproduce), including Yosys and Icarus, on the path. Keep the snapshot in its parent directory, and choose an absent distribution directory.
@@ -66,4 +80,4 @@ The [four-tile review](../bench/lineage/outline/README.md) includes the original
 
 Each archive is **for inspection only**. The two monitor replacements in the [control experiment](../bench/lineage/intervention.md) are separate diagnostic runs. They never replace the original practice devices in a release. The distributor does not upload anything, change a clock, power a board or grant fabrication clearance.
 
-The [three registered layouts](../manufacturing/panels/) each ship two original TT build archives, 192 authenticated reports, Verilog cell models and a separate diagnostic reconstruction. In these packages `python3 verify.py --gate` must stop with status 2. The distributor confirms that status and runs the standalone firmware against source and routed gates. [Serial-pin traces](../fpga/catalog/) cover the complete registered command catalog on both archived FPGA builds. The programs run without board access.
+The [five registered two-tile layouts](../manufacturing/panels/) each ship two original TT build archives, 192 authenticated reports, Verilog cell models and a separate diagnostic reconstruction. In these packages `python3 verify.py --gate` must stop with status 2. The distributor confirms that status and runs the standalone firmware against source and routed gates. [Serial-pin traces](../fpga/catalog/) cover the complete registered command catalog on both archived FPGA builds. The programs run without board access.
