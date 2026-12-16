@@ -17,6 +17,18 @@ We checked the original and repeated builds of both [one-tile macros](../../asic
 
 The repeat builds give the same census. A definition present in the OpenDB technology catalogue does not prove instantiation. The inspected macros do not instantiate this changed via. A new router run or the carrier could use it. This nine-file comparison cannot establish PDK equivalence or waive any integrated check. The original four standalone density flags per design remain.
 
+## Observed in the digital fixture
+
+The [Linux run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49835596937) on [58836cac](https://github.com/nazeeh111/Silicon-Verdict/commit/58836cac4bb8a810e2adf16176d7f25c705830e1) passed both generator comparisons, selector wraparound, all 1,024 controller states, 256 ROM values and 256 factory loopback values. Each of two active test projects received one census edge. There were 320 decoded positions and 704 inactive addresses in this configuration. The physical tile count and the number of decoded digital positions answer different questions.
+
+| Test per project in each simulation | Original | Exchanged |
+|:---|---:|---:|
+| Distinct packets | 1,183 | 1,183 |
+| Clock edges after selection | 23,660 | 23,660 |
+| Stopped reads | 302,848 | 302,848 |
+
+Each simulation rejected an adjacent selection, a missing pulse and an extra pulse before its nominal pass. Those fault cases deliberately stop on the first affected project. The two nominal transcripts have the same digest. The [record](full.json) was recovered from the job and matched its SHA-256, `5fc2b093ef87b403e4b9e197ce3f56b749edbdf24418f0fad8b2fc5a4504b80a`. The [offline reader](responses.py) reconstructs the expected responses from firmware and checks both archived digests. A new simulation is needed to test the HDL.
+
 ## What can a digital rehearsal answer?
 
 Use the upstream [grid](https://github.com/TinyTapeout/tt-multiplexer/blob/7c96bba11fcc9f0926e276c397cb2293961ed35d/cfg/ihp-sg13cmos5l-25.yaml) and the [verification harness](https://github.com/TinyTapeout/tinytapeout-ihp-27a/blob/88a5cfc766908ef0233e8604ca15846eebb116c0/verilog/dv/mux/test_mux_tb.v). Keep the two built-in test positions. Give the ROM a recognizable local byte pattern. Use factory loopback as a separate check of all 256 byte values. Add two hypothetical placements, original at mux 0 block 2 and exchanged at mux 23 block 14. These selections test opposite spines in a sparse digital fixture. They do not imply any unoccupied real slot.
@@ -31,6 +43,7 @@ From a full clone, use Python 3.12, curl and Icarus Verilog. Use a new output fo
 
 ```sh
 python3 -B -m unittest characterization.shuttle27.test_carrier
+python3 -B -m characterization.shuttle27.responses
 python3 -B -m characterization.shuttle27.inputs --fetch
 python3 -B -m characterization.shuttle27.routes
 python3 -B -m characterization.shuttle27.simulation build/carrier27/trial --small
