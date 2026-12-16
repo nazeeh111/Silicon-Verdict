@@ -51,3 +51,5 @@ python3 -m asic.fourway.delivery exchange4 --compare --fetch
 ```
 
 The public jobs `feedback-compact` and `feedback-permuted` rerun the delivered-netlist logic and timing checks. Source simulation, formal analysis, timing, rule checks, schematic comparisons and rebuild identity each check a different condition. No file here authorizes a tapeout.
+
+The [full common-input study](observability.md) follows all 818 shared word and bit pairs across the same two layouts.

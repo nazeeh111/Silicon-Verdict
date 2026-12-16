@@ -22,7 +22,10 @@ from . import support as u
 JOBS = {"four": "feedback-set-primary", "exchange4": "feedback-set-exchange"}
 ROOT = c.ROOT / "queries"
 PREFIX = "audit/fourway/reports/"
-PINS = {}
+PINS = {
+    "exchange4": "95d71be66adec7f5358f6d8b1cccfa18fe0c1693cd4ffd4f7b678dab236d00a2",
+    "four": "748c28a94bb00ff0fd7ad09daaf9f235ee34688fc8d9afade9abef9b0e8efe9d",
+}
 BATCH = 128
 
 
