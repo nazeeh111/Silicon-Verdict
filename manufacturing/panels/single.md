@@ -31,3 +31,21 @@ for design in four exchange4; do
   python3 -m manufacturing.panels.extract "$design" --raw --fetch
 done
 ```
+
+## Joint neighbors and the remaining assumption
+
+The [two-island experiment](pairing.md) reached 34.666639% while retaining the 420 nm internal edge allowance. That fails the original target. At 210 nm from the edge it reached 35.033751% and the [new copy](neighbors/four/density.json) returned zero markers. Each inter-island and island-to-wire gap inside the layout must still be at least 420 nm. The hierarchical comparison accepted the original and rejected both altered schematics. We retain this as a separate conditional geometry. The smaller edge allowance requires corresponding space across the boundary.
+
+[Direct rectangle comparisons](abutting.json) tested the two selected diagnostic layouts, both as center and neighbor, in eight relative positions with four reflected orientations of the neighbor. None of these 128 placements had a sub-420 nm gap crossing the boundary and involving an added M2 island. The test exercised pairs at equality, corners and a deliberate 415 nm fault. The result covers only the two rectangular tiles and those relative placements. It omits top-level interconnect, unrelated projects and integrator obstructions. This is no assurance of a legal shuttle placement.
+
+The [new extraction](neighbors/four/response.json) is tied to the 210 nm copy. Summed printed values were 17,051.81411 fF there, 17,051.22303 fF in the preceding [primary](refined/four/response.json) and 17,405.14107 fF on the [exchange](refined/exchange4/response.json). The drawing-metal control remains excluded.
+
+```sh
+python3 -m unittest manufacturing.panels.test_edges
+python3 -m manufacturing.panels.edges --fetch
+for case_name in fine-four fine-exchange4 edge-four; do
+  python3 -m manufacturing.panels.extract "$case_name" --fetch
+done
+```
+
+The two `inputs.zip` archives contain the **unmodified** TT payloads and sources with their full reports. Use `python3 -m manufacturing.panels.vault four --raw --fetch` and repeat with `exchange4` to re-create and compare all uncompressed members from their pinned jobs. They retain the original four density findings and are not cleared for fabrication.

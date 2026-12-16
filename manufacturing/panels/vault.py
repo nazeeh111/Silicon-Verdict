@@ -7,6 +7,7 @@ from io import BytesIO
 
 from asic.accumulator import devices
 from asic.deployment import delivery as dsp
+from asic.fourway import delivery as single
 from asic.mixed import delivery as mixed
 from asic.product import delivery as product
 from bench.panels import wires
@@ -17,6 +18,8 @@ from manufacturing.records import compare, digest, formatted, from_zip, require,
 from . import bounds
 
 PINS = {
+    "exchange4": "ac46d07ba965a39ce5a44fa5a0e454f29a72d7ba9d9b7592a0c36aa8e51fe4dd",
+    "four": "c0d1977ed8d7dbdc3701b2b9818a5ff6f9e2c04feb262f5b95c90e8d225df5ec",
     "swapped": "b29628d942a458e2444c9e63fb3738e0184a08e363c9b1b52b36a81fad241fcf",
     "mixed": "789620f53479fa0c8a18be1155b60561b2894ed18db65223454b5e09b801a980",
     "exchange": "27d8c31228581dff11c5b0a42d8692101eacaa2aae7043cfa813ce946b26c3d4",
@@ -26,7 +29,7 @@ PINS = {
 
 
 def originals(mode, fetch=False):
-    require(mode in bounds.ALL_MODES, "design")
+    require(mode in bounds.GEOMETRIES, "design")
     locks = bounds.locations(mode)[1]
     chips = {}
     stream = []
@@ -34,7 +37,15 @@ def originals(mode, fetch=False):
     library.verify(fetch)
     for name in wires.LIBRARY:
         chips["models/" + name] = (library.CMOS / "verilog" / name).read_bytes()
-    driver = mixed if mode in bounds.MATCHED else product if mode == "mask" else dsp
+    driver = (
+        single
+        if mode in bounds.SINGLE
+        else mixed
+        if mode in bounds.MATCHED
+        else product
+        if mode == "mask"
+        else dsp
+    )
     with redirect_stdout(None):
         for i, key in enumerate((mode, mode + "-repeat")):
             p, m, files, blob = driver.inputs(key, fetch)
@@ -45,7 +56,10 @@ def originals(mode, fetch=False):
                 subprocess.run(
                     ["git", "cat-file", "-e", p["revision"] + "^{commit}"], check=True
                 )
-            driver.original(key if driver is dsp else p)
+            if driver is single:
+                single.sources(p)
+            else:
+                driver.original(key if driver is dsp else p)
             buf = tree(p["evidence"])["manifest.json"]
             require(
                 digest(buf) == p["manifest_sha256"]
@@ -59,7 +73,9 @@ def originals(mode, fetch=False):
             for name, data in files.items():
                 if not name.startswith("submission/"):
                     records[digest(data)] = data
-        if driver is mixed:
+        if driver is single:
+            definition = {k: v.encode() for k, v in single.s.files(mode).items()}
+        elif driver is mixed:
             definition = mixed.d.project(mode)
         else:
             definition = (
@@ -111,7 +127,7 @@ def issue(mode, fetch=False):
 
 
 def read(mode, raw=False, fetch=False):
-    require(mode in bounds.ALL_MODES, "layout")
+    require(mode in bounds.GEOMETRIES, "layout")
     data = (bounds.BASE / mode / "inputs.zip").read_bytes()
     require(digest(data) == PINS.get(mode), "different locked report archive")
     items = from_zip(data)
@@ -138,7 +154,7 @@ if __name__ == "__main__":
     import argparse
 
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("mode", choices=bounds.ALL_MODES)
+    a.add_argument("mode", choices=bounds.GEOMETRIES)
     a.add_argument("--issue", action="store_true")
     a.add_argument("--raw", action="store_true")
     a.add_argument("--fetch", action="store_true")

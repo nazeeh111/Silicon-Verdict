@@ -20,6 +20,7 @@ STAGE = "dsp-extract"
 PREFIX = "audit/pex/dsp/reports/"
 PROTOCOL = "7f42cd11ae6ba6585de8d5da1e98021ccaa90d370cd04e2a4e5fa358b0bc1930"
 PINS = {
+    "edge-four": "a453e0a79ce8f5cd5a9dd2a158f8f3c089a4c701c2e12a3fe08fea7ebce33a43",
     "fine-exchange4": "1a9cbb5561a1fb3460c7c7a32b0d68da2aa4256b2dab8b1e6ec706f9ed78d832",
     "fine-four": "0ccc165ceb42526d6551a0eeb419c9187d2df4346942ac7342c49ad67d4e1f6b",
     "exchange4": "33ef342b1e5f5c4dafb39f2ebe03860fbc8013922b1fb740e51874cf5cb9cc88",
