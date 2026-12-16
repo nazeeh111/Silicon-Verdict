@@ -37,11 +37,12 @@ def edges(left, right):
                 yield i, j
 
 
-def verify(boxes, metal, w, h):
+def verify(boxes, metal, w, h, *, setback=420):
+    require(setback in (420, 210, 105), "undeclared boundary condition")
     require(
         all(
-            420 <= a < c <= w - 420
-            and 420 <= b < d <= h - 420
+            setback <= a < c <= w - setback
+            and setback <= b < d <= h - setback
             and 1000 <= c - a <= 5000
             and 1000 <= d - b <= 5000
             and all(v % 5 == 0 for v in (a, b, c, d))

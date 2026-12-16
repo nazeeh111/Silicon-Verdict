@@ -67,7 +67,7 @@ def identity(mode, doc):
     )
 
 
-def validate(mode, folder, fetch=False, raw=None, *, refined=False):
+def validate(mode, folder, fetch=False, raw=None, *, refined=False, paired=False):
     doc = json.loads((folder / "density.json").read_bytes())
     identity(mode, doc)
     if raw is None:
@@ -92,6 +92,11 @@ def validate(mode, folder, fetch=False, raw=None, *, refined=False):
     )
     width, height = bounds.size(mode)
     total = width * height
+    require(not (paired and refined), "select one geometry")
+    if paired:
+        from .pairing import check_geometry as check_pairs
+
+        check_pairs(mode, doc, groups, raw)
     if refined:
         from .repair import check_geometry
 
@@ -106,7 +111,7 @@ def validate(mode, folder, fetch=False, raw=None, *, refined=False):
             policy
             in (
                 ("combined",)
-                if refined and name == "M2"
+                if (refined or paired) and name == "M2"
                 else (("top",) if name == "TM1" else ("manual", "strict"))
             ),
             "unknown policy",
@@ -182,7 +187,7 @@ def validate(mode, folder, fetch=False, raw=None, *, refined=False):
     return data
 
 
-def build(mode, pdk, fetch, *, refined=False):
+def build(mode, pdk, fetch, *, refined=False, paired=False):
     devices.audit(mode)
     work = compute.ROOT / "build/dsp-density"
     work.mkdir(exist_ok=False, parents=True)
@@ -213,6 +218,10 @@ def build(mode, pdk, fetch, *, refined=False):
     exe = work / "place"
     place.compile_placer(exe)
     extra = {}
+    if paired:
+        from .pairing import prepare as prepare_pairs
+
+        extra = prepare_pairs(mode, work, report)
     if refined:
         from .repair import prepare
 
@@ -225,7 +234,7 @@ def build(mode, pdk, fetch, *, refined=False):
     (out / "comparisons.json").write_bytes(
         (work / key / "comparisons.json").read_bytes()
     )
-    validate(mode, out, raw=raw, refined=refined)
+    validate(mode, out, raw=raw, refined=refined, paired=paired)
 
 
 def verify(mode, fetch=False, admit=False):

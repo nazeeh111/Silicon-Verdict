@@ -92,6 +92,7 @@ Choice choose(Box win, const std::vector<Box>& obs) {
     return best;
 }
 
+#ifndef SV_PAIR_LIBRARY
 int main()try{
     int w=coord(),h=coord(),n=read(100000),k=read(20000);
     int steps=read(20),radius=coord();
@@ -141,3 +142,4 @@ int main()try{
 }catch(const std::runtime_error& e){
     std::cerr<<e.what()<<"\n";return 2;
 }
+#endif

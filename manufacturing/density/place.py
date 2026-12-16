@@ -203,6 +203,12 @@ def readback(db, layout, path, levels, report):
     for name, layer in LEVELS.items():
         facts = report[name]
         low, high, step, margin, gap = VIEWS[facts["policy"]]
+        if "edge_nm" in facts:
+            require(
+                name == "M2" and facts["policy"] == "combined",
+                "explicit edge test only",
+            )
+            margin = facts["edge_nm"]
         drawing = db.Region(original.begin_shapes_rec(layout.layer(layer, 0))).merged()
         fill = db.Region(new.begin_shapes_rec(after.layer(layer, 22)))
         require(fill.count() == len(levels[name]), "geometry count")
@@ -244,7 +250,9 @@ def readback(db, layout, path, levels, report):
             from .stream import boxes
 
             metal = boxes((path.parent / "as_delivered.gds").read_bytes())
-            distance_test(shapes, metal, new.bbox().right, new.bbox().top)
+            distance_test(
+                shapes, metal, new.bbox().right, new.bbox().top, setback=margin
+            )
         require(
             (drawing + fill).merged().area() == facts["total_nm2"], "final coverage"
         )
@@ -288,7 +296,9 @@ def source(key, fetch):
     return original(key, fetch), binding(key)[1]["run"], None
 
 
-def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
+def attempt(
+    key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None, *, pair=None
+):
     from klayout import db
 
     require(db.__version__ == run.TOOL, "reader version")
@@ -317,7 +327,15 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
     groups = {}
     checks = {}
     for level in LEVELS:
-        groups[level], checks[level] = place(exe, layout, level, expected, fine, solver)
+        if pair is not None and level == "M2":
+            require(
+                key == "panel_four" and fine is solver is None, "wrong placement group"
+            )
+            groups[level], checks[level] = pair(raw)
+        else:
+            groups[level], checks[level] = place(
+                exe, layout, level, expected, fine, solver
+            )
         print(
             key,
             level,

@@ -1,0 +1,9 @@
+# Can two neighbors move together?
+
+The [six local passes](repair.md) end at 34.56052% on the primary. The last three passes and the hole scan added no area. This is an adaptive experiment on the remaining marker. Keep every earlier result. Reuse all three upper layers. Only the primary M2 proposal can move. Preserve each previous source byte.
+
+Visit every pair separated by at most 1,200 nm and each island within 1,220 nm of the boundary, in forward then reverse distance order, using the original index to break ties. Rebuild the neighbor list at each pass. Remove the one or two selected islands from the obstacles. In a window padded by 800 nm, maximize a single rectangle or a pair with a full horizontal or vertical gap, using the same histogram algorithm as in [the prior search](../density/local.md). Accept strict total-area increases. Stop at a stationary pass or four passes. This is a local search, with no general optimality claim.
+
+First use the original 420 nm internal boundary allowance. If below 35%, start from that solution and repeat at 210 nm, then at 105 nm if still below target. Keep the gap between actual shapes at 420 nm throughout. This changes only the space reserved against unknown neighbors. Each narrower edge is a **different diagnostic condition**. It needs at least the balance of the 420 nm gap in adjoining space and a new top-level review. Do not present an inset below 420 nm as clearing the original target. Keep every trial and stop at the first meeting 35%. A failed last attempt also goes through standalone DRC and the three device comparisons.
+
+Run `fill-demo.yml` with `design=panel_four`, `local=true` and `refine=false`. The standalone results, including a zero-marker result, must never authorize deployment. This design still needs a ruling on the process parameter discrepancy. It also needs a layout-specific extraction and a separate timing evaluation before use.

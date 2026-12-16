@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       local:
-        description: Test moves and splits on the two remaining M2 targets
+        description: Repack neighbors for panel_four or test moves and splits on design all
         type: boolean
         default: false
       check:
@@ -74,8 +74,14 @@ jobs:
         env:
           DESIGN: ${{ inputs.design }}
           REFINE: ${{ inputs.refine }}
+          PAIR: ${{ inputs.local }}
         run: |
           entry=diagnostic
+          if [ "$PAIR" = true ]; then
+            test "$DESIGN" = panel_four
+            test "$REFINE" = false
+            entry=pairing
+          fi
           if [ "$REFINE" = true ]; then
             entry=repair
             build/db-reader/bin/python -m manufacturing.density.local_tests
