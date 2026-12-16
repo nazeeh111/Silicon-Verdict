@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Same circuit, different layout · Silicon Verdict</title>
+    <meta
+      name="description"
+      content="Inspect eight different layouts for five ways to compute the same arithmetic function. Explore the limits of a forecast made before routing."
+    />
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="../research.css?v=cb48ccb559d5" />
+    <link rel="stylesheet" href="plot.css?v=60b38ef843b3" />
+    <script defer src="data.js?v=b98a90aa246e"></script>
+    <script defer src="compare.js?v=3d1cdd9f0169"></script>
+  </head>
+  <body>
+    <a class="skip" href="#study">Skip to comparison</a>
+    <header>
+      <div class="line width">
+        <a class="brand" href="../index.html"
+          ><img src="../mark.svg" alt="" width="32" height="32" />Silicon
+          Verdict</a
+        >
+        <span>IHP SG13G2 · Simulated timing · Diagnostic</span>
+      </div>
+    </header>
+    <main id="study" class="width">
+      <nav class="line">
+        <a href="../assignment/index.html">← Choose before placement</a
+        ><a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/df16f05e2f97d2552235f00f57dd3ea7afad626c/benchmark/representation"
+          >Read the experiment ↗</a
+        >
+      </nav>
+      <h1>Same circuit, different layout</h1>
+      <p class="intro">
+        Five programs compute the same byte. Keep each mapped circuit fixed and
+        change its internal names, cell order or pin locations. Does the fastest
+        program stay ahead?
+      </p>
+      <p class="notice">
+        The original report reader failed after routing. These diagnostics use
+        the preserved reports.
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/cf29318f84a1eb77f5c043712f45d562d4ddea8c/benchmark/representation/recovery.md"
+          >What happened ↗</a
+        >
+      </p>
+      <p id="fallback" class="note">
+        Both prediction rules chose the same program on all 32 functions. Enable
+        JavaScript to inspect each comparison or
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/df16f05e2f97d2552235f00f57dd3ea7afad626c/benchmark/representation/records/recovered/results.json"
+          >review the exact tables ↗</a
+        >.
+      </p>
+      <div id="app" hidden>
+        <div class="tools">
+          <label
+            >Task group<select id="group">
+              <option value="sample">Reference sample · 24</option>
+              <option value="stress">Deliberate stress cases · 8</option>
+            </select></label
+          >
+          <label>Low byte of the sum<select id="task"></select></label>
+          <label
+            >Timing library<select id="corner">
+              <option value="tt">Typical · 1.20 V · 25 °C</option>
+              <option value="ss">Slow · 1.08 V · 125 °C</option>
+              <option value="ff">Fast · 1.32 V · −40 °C</option>
+            </select></label
+          >
+        </div>
+        <section id="missing" class="review" hidden>
+          <h2>Comparison withheld</h2>
+          <p id="reasons" role="status"></p>
+        </section>
+        <div id="qualified">
+          <section class="large">
+            <section aria-labelledby="range-title">
+              <h2 id="range-title">Which program needs the least time?</h2>
+              <p class="note">
+                Each line spans eight layouts. Its right end is the longest
+                required period. Shorter is better.
+              </p>
+              <div class="key">
+                <span><i class="other"></i>Predicted choice</span
+                ><span><i class="best"></i>Lowest worst case</span>
+              </div>
+              <div id="ranges"></div>
+              <p class="callout" id="choice" aria-live="polite"></p>
+            </section>
+            <section aria-labelledby="pair-title">
+              <h2 id="pair-title">Does the order flip?</h2>
+              <div class="pair">
+                <label>First program<select id="first"></select></label>
+                <label>Second program<select id="second"></select></label>
+              </div>
+              <div class="line axis">
+                <span id="leftwin"></span><span id="rightwin"></span>
+              </div>
+              <div id="gaps"></div>
+              <p class="note" id="result" role="status"></p>
+              <button id="flip" type="button">Find the next reversal</button>
+            </section>
+          </section>
+          <section class="review">
+            <div class="line">
+              <h2>Compare the individual routes</h2>
+              <button type="button" id="download">
+                Download this comparison
+              </button>
+            </div>
+            <p class="note">
+              Original uses the mapped netlist as written. Names changes only
+              internal identifiers. Order moves the cell statements. Both
+              applies the two changes together. Left and right describe the
+              input pin edge. The shorter time is in green.
+            </p>
+            <div class="tables" id="raw"></div>
+          </section>
+          <section class="review">
+            <h2>Does a winning choice travel?</h2>
+            <p class="note">
+              Each search gets four left-side routes. Keep the exact winner on
+              the right. The table shows picoseconds saved against the original
+              Signed layout on each side. Negative values mean the choice needs
+              more time.
+            </p>
+            <p class="note" id="searchInfo"></p>
+            <div id="search"></div>
+          </section>
+        </div>
+        <section class="fine">
+          <h2>Read the whole group</h2>
+          <p id="cohort"></p>
+          <p class="note">
+            The original forecast used ideal wires before placement. The
+            correction trained on 120 earlier functions changed no choices. The
+            main comparison uses the typical library. Other corners reuse the
+            same geometries and predictions. The ±25 ps test requires the same
+            advantage of more than 50 ps in all eight matched layouts. It
+            measures sensitivity under an assumed error bound. No devices were
+            measured.
+          </p>
+          <div class="links">
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/bc22d2a19210d035d9024809973443dbc499282b/benchmark/representation/plan.md"
+              >Original plan ↗</a
+            >
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/7773158ebb6175831e3c70b77dbe7e28940771cb/benchmark/representation/records/forecast.json"
+              >Frozen choices ↗</a
+            >
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/tree/df16f05e2f97d2552235f00f57dd3ea7afad626c/benchmark/representation/records"
+              >All results ↗</a
+            >
+            <a href="../index.html">Benchmark home →</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

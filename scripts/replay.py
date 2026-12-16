@@ -172,6 +172,7 @@ AUDITS = (
     ("presentation-comparison", "benchmark/representation/repeats.py"),
     ("presentation-check", "benchmark/representation/independent.py"),
     ("presentation-margins", "benchmark/representation/decompose.py"),
+    ("presentation-display", "benchmark/representation/export_web.py"),
     ("variable-product", "-m benchmark.product.replica"),
     ("variable-routes", "-m benchmark.product.evidence"),
     ("variable-hosts", "-m benchmark.product.hosts"),

@@ -2,6 +2,8 @@
 
 The [preparation plan](plan.md) and [first freeze](https://github.com/nazeeh111/Silicon-Verdict/commit/bc22d2a19210d035d9024809973443dbc499282b) describe the 32 new filters, five programs per filter and two samples. The [preparation run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49788563171) produced [483 archived records](https://github.com/nazeeh111/Silicon-Verdict/tree/d118b3bb130ce83f20fdcfbecb63fe28774db3a5/audit/representation/records). All FPGA numbers are routing estimates for iCE40. All IHP numbers are software estimates. No board or chip was measured.
 
+[Explore every layout](https://nazeeh111.github.io/Silicon-Verdict/representation/) · [Check the archived reports](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49848342745)
+
 ## What the recovered reports say
 
 The [reader failed after routing](recovery.md). The original primary result stays withheld. All 1,280 original reports passed separate recovery checks and qualified for diagnostic analysis. A clean repetition at [cf29318f](https://github.com/nazeeh111/Silicon-Verdict/commit/cf29318f84a1eb77f5c043712f45d562d4ddea8c) matched the parsed fields of all 1,280. No raw envelope was byte-identical. Both copies and all eight original failures remain available through the receipts. These comparisons use the first observations only.

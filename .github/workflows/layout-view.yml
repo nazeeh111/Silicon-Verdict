@@ -1,0 +1,40 @@
+name: Verify reversible layouts in the explorer
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Also check GitHub Pages against the committed files
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compare every endpoint and exercise filters, layouts, groups and downloads
+        env:
+          LIVE: ${{ inputs.live }}
+        run: |
+          python3 benchmark/representation/export_web.py
+          node test/representation.cjs
+          npm install --prefix "$RUNNER_TEMP/viewer" --ignore-scripts --no-package-lock --no-save playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/viewer/node_modules"
+          export SV_CHROMIUM="$(command -v google-chrome)"
+          node test/representation.browser.cjs
+          if [ "$LIVE" = true ]; then
+            node test/representation.browser.cjs --live
+          fi
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: presentation-views-${{ github.sha }}
+          path: build/ui/representation-*.png
+          if-no-files-found: error
+          retention-days: 5
