@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -357,6 +357,19 @@ jobs:
       - name: Build OpenSTA and CUDD from fixed revisions
         if: startsWith(inputs.stage, 'feedback-') && steps.feedbacksta.outputs.cache-hit != 'true'
         run: python3 characterization/exercise/instrument.py
+      - name: Check held and sensitized paths on the registered four-way macro
+        if: inputs.stage == 'feedback-compact' || inputs.stage == 'feedback-permuted'
+        env:
+          LABEL: ${{ inputs.stage }}
+        run: |
+          case "$LABEL" in
+            feedback-compact) design=four ;;
+            feedback-permuted) design=exchange4 ;;
+            *) exit 3 ;;
+          esac
+          python3 -B -u -m asic.fourway.timing "$design" --fetch --sta build/timing-tools/bin/sta --jobs 2
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - name: Match all selected direction constraints across the two timing executables
         if: inputs.stage == 'feedback-pinbuilds'
         run: |
@@ -779,6 +792,7 @@ jobs:
             build/deployment/census
             build/mixed/reports
             build/fourway/*/logic.json
+            build/fourway/reports/*.json
             build/fourway/*/map-proof/result.json
             build/masked/analysis
             build/masked/conditional
