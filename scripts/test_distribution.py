@@ -8,7 +8,7 @@ import json
 import unittest
 import zipfile
 
-from distribute import DUAL, EXPORTS, PANELS, ROOT, TESTS, TOP, files, kit, validate
+from distribute import DUAL, EXPORTS, PANELS, ROOT, SINGLE, TESTS, TOP, files, kit, validate
 
 
 def inventory(items):
@@ -50,7 +50,23 @@ def example():
 
 class Distribution(unittest.TestCase):
     def test_simulation_images_and_dual_reviews(self):
-        self.assertEqual(len([k for k in EXPORTS if k.endswith(".bin")]),12)
+        self.assertEqual(len([k for k in EXPORTS if k.endswith(".bin")]),14)
+        self.assertEqual(set(SINGLE), {"four", "exchange4"})
+        self.assertEqual(len(TESTS), 16)
+        for mode in SINGLE:
+            tag = f"fourway-{mode}-review"
+            self.assertEqual(TESTS[tag], 100864)
+            self.assertEqual(PANELS[f"silicon-verdict-{tag}.zip"], mode)
+            for host in ("linux-x64",):
+                image = "silicon-verdict-fourway.bin"
+                parent = f"fpga/four-evidence/{host}/{mode}"
+                source = EXPORTS[f"silicon-verdict-fourway-{mode}-{host}.bin"]
+                self.assertEqual(source, f"{parent}/{image}")
+                doc = json.loads((ROOT / parent / "summary.json").read_bytes())
+                self.assertEqual(doc["layout"], mode)
+                self.assertEqual(doc["count"], 52)
+                self.assertIs(doc["device_tested"], False)
+                self.assertEqual(doc["files"][image], sha256((ROOT / source).read_bytes()).hexdigest())
         self.assertEqual(len(set(EXPORTS.values())),len(EXPORTS))
         for mode in DUAL:
             tag="panel-"+mode+"-review"
