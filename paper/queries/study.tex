@@ -1,0 +1,413 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,headheight=14pt,headsep=16pt,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{19,34,48}
+\definecolor{blue}{RGB}{16,73,136}
+\definecolor{muted}{RGB}{66,84,101}
+\definecolor{fog}{RGB}{232,239,245}
+\definecolor{teal}{RGB}{7,100,81}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue,
+pdftitle={Which layout should be evaluated next?},pdfauthor={Silicon Verdict contributors}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus .5pt minus .5pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\emergencystretch}{1.6em}
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.11}
+\newcommand{\topic}[1]{\par{\bfseries\color{blue}#1}\enspace}
+\newcommand{\parttitle}[2]{\clearpage{\small\rmfamily\bfseries\color{blue}#1\par}
+{\Large\bfseries #2\par}\vspace{3pt}}
+\newcommand{\note}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\source}[2]{\href{#1}{#2}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\barline}[1]{\begingroup\color{teal}\rule{#1pt}{6pt}\endgroup}
+\input{values}
+\pagestyle{plain}
+\begin{document}
+\color{ink}
+\begin{center}
+{\LARGE\bfseries Which layout should be evaluated next?\par}
+\vspace{3pt}
+{\large Exact decisions with learned query ordering for byte filters\par}
+\vspace{7pt}
+Silicon Verdict contributors
+\end{center}
+\vspace{2pt}
+\begin{abstract}
+Choosing a circuit by its slowest modeled layout can require many expensive
+evaluations. We test whether timing discrepancies on earlier circuits help
+order these evaluations without changing the decision. We compare five
+equivalent arithmetic programs and four placement contexts on 88 held-out
+functions. A cutoff on an observed period gives a proof of elimination.
+Eight observations always suffice in hindsight for each interior optimum,
+whereas a search can need 20. \abstractresult{}
+The experiment evaluates every cell so that all policies can be replayed.
+An earlier 32-function development study includes eight failed reporting
+jobs. Recovered diagnostics agree with independent repetitions on every
+parsed field. The evidence consists of software runs. Device timing,
+energy and manufacturing yield remain unmeasured.
+\end{abstract}
+
+\section{A decision and a certificate}
+Consider two ways to implement an integer filter. One has the smaller
+ideal-wire delay. The other may benefit from a particular placement.
+An engineer who must choose a single circuit for several physical
+contexts cares about its largest delay. In this setting a prediction
+error can affect either the chosen circuit or the amount of work needed
+to justify the choice. We separate those outcomes.
+
+Let $c_{ij}$ be the required clock period for program $i$ in context $j$,
+with $i\in\{1,\ldots,5\}$ and $j\in\{1,\ldots,4\}$. Our target is
+\[
+             V=\min_i T_i,\qquad T_i=\max_j c_{ij}.
+\]
+The decision must return $V$ and one program attaining it. One query
+reveals one period. Predictions specify an order of queries. The
+certificate contains only observed periods, the value and the winner.
+Anyone can verify the optimum from that partial table given authentic
+measurements and eligibility. We test both conditions separately.
+
+\topic{Scope.} Each filter has two inputs, one byte of output and a fixed
+register boundary. The contexts vary two specific aspects of physical
+implementation. The worst case here is over those four contexts. No
+claim extends to unseen manufacturing conditions. We charged every
+mapping, collected every placement and measured potential savings in
+individual layout calls by replaying policies on the completed table.
+
+\parttitle{Experimental design}{Equivalent arithmetic and controlled layouts}
+\section{Programs, treatments and eligibility}
+For unsigned bytes $A,B$ we compute
+\[
+  y=(xA+zB)\bmod 256,\qquad 97\leq x<z\leq127,\quad x,z\ \mathrm{odd}.
+\]
+The 120 coefficient pairs are distinct functions, as is seen by
+evaluating $(A,B)=(1,0)$ and $(0,1)$. The first 24 in a published hash
+order formed a reference sample. Among the remainder, eight were chosen
+for disagreement between two structural proxies. The other 88 were
+held out for the query-ordering study. We give exact finite comparisons.
+The last group is a complement of two earlier selections.
+
+\topic{Menu.} Signed sums the positive and negative parts of nonadjacent
+signed digits. Split removes $64(A+B)$ and uses Signed on the residual.
+Direct infers constant products in synthesis. Binary builds balanced
+sums of shifts. Fold uses the identity
+\[
+  xA+zB=128(A+B)-\big[(128-x)A+(128-z)B\big].
+\]
+Only one parity bit contributes to the first term after reduction.
+Fold was proposed in a GPT-6 Codex session. The comparison cannot
+attribute its performance to model origin. The order just given breaks
+ties. The software checks all $65{,}536$ inputs per source, a synthesis
+miter, the two-edge mapped and routed functions and an intentionally
+incorrect control.
+
+\topic{Layout calls.} Yosys maps into the IHP SG13G2 five-metal cell
+library. OpenROAD places the registered block in a $115.2$ by
+$113.4\,\mu\mathrm{m}$ footprint, constructs a clock tree and routes
+it \cite{yosys,openroad,pdk}. We keep the clock and reset pins fixed.
+The inputs are on the left or the right with outputs opposite. We
+cross these positions with the original mapped file and one fixed
+permutation of automatic internal names. An inverse transformation must
+recover the input bytes. The development panel also crosses cell
+statement order, giving eight contexts there.
+
+\topic{Timing.} At typical voltage and temperature the cost in fs is
+$20{,}000{,}000-\min_b s_b$, where $s_b$ is setup slack at output bit
+$b$ under the 20 ns constraint. Setup and hold uncertainties are 100
+and 30 ps. The checks require consistent DEF and SPEF connectivity,
+complete signal annotation, zero reported routing and antenna violations,
+and passing setup, hold and electrical checks at all three library
+corners. A missing or disqualified cell withholds the full-cohort
+comparison, including when neither policy would query it. These checks
+concern an isolated block. They confer no foundry signoff.
+
+\parttitle{Search procedure}{Where proof ends and prediction begins}
+\section{Exact stopping with partial observations}
+The cost model admits any independently varying missing period in
+$\{1,\ldots,H\}$ fs, where $H=20{,}000{,}000$. This conditional model
+gives no free equality constraints, even when a similarity heuristic
+suggests two calls should agree. A query can be avoided only when all
+completions of the observed table yield the certified decision.
+
+\topic{An eight-cell witness.} Assume $1<V<H$. To certify an attaining
+program, all four cells of that program must be known. Any missing
+cell can be set to $H$, contradicting the reported value for that
+program. For every other program at least one observed cell must be
+at least $V$. Otherwise all its unobserved cells could be set to 1,
+and it would have smaller cost. These requirements are sufficient.
+An actual winner and one adverse cell for each rival give a certificate
+of size $4+4=8$, even when there are ties. This minimum uses hindsight.
+
+\topic{Two independent checks.} One checker verifies the observed
+winner and four inequalities directly. A second fills every missing
+cell first with 1 and then with $H$. For both completions it checks
+the claimed value and the proposed label. Componentwise monotonicity
+of each row maximum and of the minimum of those maxima makes these
+two endpoint tests sufficient. A separate comparison with the full
+census authenticates each disclosed observation. Synthetic tests also
+replace every reported value by 2 fs, preserving the internal logic
+of a witness while breaking its link to the source.
+
+\topic{Search rule.} Sort programs by ideal-wire period. Query the first
+row completely and let $U$ be its maximum. For each challenger, query
+different contexts until a period is at least $U$ or all four are
+known. If all are strictly smaller, replace the incumbent and set
+$U$ to the new maximum. This is a depth-two instance of pruning in a
+minimax tree \cite{knuth}. Each previous elimination is valid at the
+final threshold because $U$ cannot rise.
+
+\topic{Why the fixed comparator is tractable.} The threshold entering
+a row is the minimum of the true maxima of all previous rows. Changing
+the query order within a row cannot affect any later threshold. Thus
+the best fixed permutation per method is found by five independent
+enumerations of 24 permutations, instead of a search over $24^5$
+combinations. Training ties are broken lexicographically. We also
+enumerate their consequences retrospectively.
+
+\parttitle{Forecast and controls}{Learning an order from earlier discrepancies}
+\section{Adaptive and fixed policies}
+For a challenger with ideal-wire period $I$, let $b$ be the ideal
+electrical violation count clipped at 12. Let $v$ be the eight ideal
+setup slacks with their minimum subtracted. A development function
+$h$ supplies $(I_h,b_h,v_h)$ for the same method and the four residuals
+$d_{hj}=c_{hj}-I_h$. After observing contexts $S$ for this challenger
+we have $z_j=c_j-I$ for $j\in S$. The distance in femtoseconds is
+\[
+ D(h)=8|I-I_h|+400{,}000|b-b_h|
+       +\|v-v_h\|_1+32\sum_{j\in S}|z_j-d_{hj}|.
+\]
+Use the eight closest profiles, ordered by coefficient pair on a tie.
+The coefficients and neighborhood size were fixed before new mapping.
+
+For a permutation $\pi$ of the remaining $k$ contexts let
+\[
+ L_h(\pi,U)=\min\big(\{r\in\{1,\ldots,k\}: I+d_{h,\pi_r}\geq U\}
+                       \cup\{k\}\big).
+\]
+Minimize the sum of $L_h$ over the eight profiles. Break ties by larger
+sum of predicted first periods and then by lexicographic order. Execute
+the first query and update after a surviving observation. A one-shot
+ablation retains its first ordering. Neither rule may see unqueried
+outcomes. A test with two groups of profiles forces different second
+queries after one observation.
+
+\topic{Controls.} The canonical order is original left, original
+right, renamed left and renamed right. The historical baseline minimizes
+total development calls for each method under the same visiting rule.
+For a uniform order without replacement, $r>0$ possible cutoffs among
+four cells give expected cost $5/(r+1)$ by symmetry of the gaps
+between cutoff positions. With no cutoff the cost is four. We also
+compute the best fixed order on the completed test table to bound what
+this restricted family could have achieved in hindsight.
+
+\topic{Primary contrast.} Subtract historical calls from adaptive calls
+within each function. The prediction requires a strictly negative
+mean and a correct certificate in every case. We report the census
+value, the delete-one range, and the 250th and 9,750th sorted values
+from 10,000 paired task resamples with replacement using seed
+881760. Resampling describes sensitivity to task weighting. The finite
+census itself has no sampling error.
+
+\parttitle{Development evidence}{What an irrelevant text change can cost}
+\section{Recovery of the first 32 functions}
+An import collision stopped each of the eight development reporting
+jobs after all 160 operations in that job wrote their individual
+records. The first audit required the SHA-256 helper from the sibling
+connectivity code and resolved an older module with the same name.
+All failures remain public. We loaded the pinned sibling explicitly
+and repeated the analysis from the saved files. A separate run of
+every layout matched all parsed fields, including the three corners
+and the routed design digests. The 1,280 archive envelopes differed.
+Under the original rule these results are diagnostic only.
+
+\topic{Naming and order.} On the 24 reference functions, all 240
+method-by-side typical periods changed under renaming, decreasing in
+118 cases and increasing in 122. The largest absolute shift was
+88.083 ps. Reordering alone left every parsed routed field unchanged
+under either naming. At a fixed side, renaming reversed eight pair
+comparisons on seven functions and changed the leader on three. Across
+all contexts at least one pair reversed on nine functions. Related
+experiments have already identified sensitivity to names and to
+the choice of search strategy \cite{pilato,names,search}.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Choice & Mappings & Mean excess & Minima in 24\\
+\midrule
+Signed & 1 & 4.160\% & 7\\
+Fold & 1 & 4.482\% & 14\\
+Signed and Fold & 2 & 0.929\% & 20\\
+Split and Fold & 2 & 0.864\% & 17\\
+Median FPGA period & 5 & 2.255\% & 17\\
+Smallest ideal-wire period & 5 & 0.248\% & 22\\
+With a fitted timing correction & 5 & 0.248\% & 22\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 1. Excess is $100(T_i/V-1)$ using all eight development contexts.
+Pairs use the smaller ideal estimate. Split with Fold is the best pair
+in hindsight. The FPGA selector uses three software routes per program
+with nextpnr \cite{nextpnr}.}
+
+The earlier timing correction fitted relative errors on 120 older
+functions. It changed none of the 32 choices here. The same eight
+stress functions are kept separate, with eight common optimal decisions.
+The query model uses only the original and renamed contexts for
+training. Each of those 640 observations passed the repeat checks.
+None of the 88 evaluation functions occurs in these records.
+\parttitle{Held-out evaluation}{The cost of an exact choice}
+\section{Results on the remaining functions}
+The first forecast was committed before mapping, with the functions,
+training data and query rule. The second fixed the descriptors, five
+predicted choices and ten pair decisions before layout. The four layout
+runs returned all 1,760 requested cells. The independent checker recovered
+the input ordering, replayed each prefix using its observations alone,
+and verified the winning program and value under both extremal
+completions. \eligibility{}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Policy & Total & Per task & Above floor & \phantom{xx}Relative volume\\
+\midrule
+\costrows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 2. A call is one program and context. Bars start at zero.
+Uniform entries are exact expectations displayed to two decimals.
+Hindsight uses the test data and cannot supply an advance forecast.}
+
+\primaryresult{}
+
+\topic{A trace that can be checked by inspection.}
+\tracelead{}
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Program & Original left & Original right & Names left & Names right\\
+\midrule
+\tracerows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 3. Adaptive query trace, in ps. Superscripts indicate visit
+order. An em dash hides an observation. The selected program is bold.
+The complete table was collected separately from the policy replay.}
+\traceresult{}
+
+\parttitle{Interpretation}{When a resource advantage matters}
+\section{Sensitivity and cost of choosing incorrectly}
+\topic{Fixed-order ambiguity.}
+On the 32 development functions, the best fixed policies take 262
+calls, against 276 in canonical order. There are 6, 12, 24, 12 and 6
+minimizing permutations in menu order. This yields 124,416 distinct
+combinations. \tieresult{}
+
+\topic{Predicting before placement.}
+The timing correction is a ridge fit to the deviation of the worse
+of two earlier routes from the ideal-wire period. Responses and eight
+predictors are centered within each training task. The inputs include
+the ideal period, clipped violation count and operation statistics.
+The correction was fitted for relative choice. The ordering experiment
+uses the uncorrected estimate to visit programs.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Rule & Mean excess & Largest excess & Exact choices\\
+\midrule
+\rankrows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 4. All losses use the best of five maximum periods.
+The first two rows use the same five mapped programs. Exact choices
+include ties. These statistics concern the forecast before any queries.}
+\selectionresult{}
+
+\topic{Transfer to physical tests.}
+An actual device would require a different observation model. The
+hardware must check every output for correctness, exclude readout
+failures, measure clock and supply at the fixture, and preserve
+nonresponding parts and censored boundaries. If a failed clock trial
+gives only a bound on a period, the certificate may discard a rival
+only when its adverse lower bound reaches an authenticated upper bound
+for the incumbent. Both the timing instrument and the eligibility test
+need calibration. An uncertainty model derived from software runs cannot
+authorize those bounds on a new device.
+
+\parttitle{Reproduction}{Audit trail and references}
+\section{Replaying the decisions}
+The \source{https://github.com/nazeeh111/Silicon-Verdict}{project archive}
+contains the arithmetic generators, proof scripts, pin assignments,
+timing reports and independent checkers. The following records establish
+the chronology. Each revision links to its full public identifier.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Record & Public revision or run\\
+\midrule
+Development protocol and first predictions &
+\source{https://github.com/nazeeh111/Silicon-Verdict/commit/bc22d2a19210d035d9024809973443dbc499282b}{bc22d2a1},
+\source{https://github.com/nazeeh111/Silicon-Verdict/commit/7773158ebb6175831e3c70b77dbe7e28940771cb}{7773158e}\\
+Repair and independent repeat &
+\source{https://github.com/nazeeh111/Silicon-Verdict/commit/cf29318f84a1eb77f5c043712f45d562d4ddea8c}{cf29318f},
+\source{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49848342745}{49848342745}\\
+Untested complement, before mapping &
+\source{https://github.com/nazeeh111/Silicon-Verdict/commit/4f0dcf5b29b84c9065cce00c8cd6f005349a5765}{4f0dcf5b}\\
+Query forecast, before placement &
+\source{https://github.com/nazeeh111/Silicon-Verdict/commit/f82947335b7325204ee5a440017d4c46271457ac}{f8294733}\\
+New outcomes and proof replay & \prooflink\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+From the data revision, run \code{python3 benchmark/cutoff/certificate.py}
+with Python 3.12 or later. It uses only the standard library and checks
+the certificates from the retained tables. Separate raw replay
+validates the source files on the archived branches. The study uses
+a pinned LibreLane image with Yosys 0.71, OpenROAD
+\code{lln-26.4.post5} and OpenSTA 3.1.0. Browser views and manuscript
+tables are derived artifacts.
+
+\topic{Limitations.} The complement covers a small arithmetic family.
+The comparison counts route calls rather than wall time, tool licenses
+or fabrication cost. Conditional cost proofs cannot identify the best
+untested arithmetic graph. Automated tools contributed code, experiment
+design and manuscript drafting. Formal and independent software checks
+provide no evidence of independent laboratory participation.
+\begingroup\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{knuth} D. E. Knuth and R. W. Moore.
+\source{https://doi.org/10.1016/0004-3702(75)90019-3}{An analysis of alpha-beta pruning}.
+\emph{Artificial Intelligence}, 6(4), 293--326, 1975.
+\bibitem{pilato} C. Pilato.
+\source{https://arxiv.org/abs/2612.09567}{Reproducible but Not Robust: An Empirical Study of Open-Source RTL-to-GDS Flows}.
+arXiv:2612.09567, 2026.
+\bibitem{names} Maris Stella Labs.
+\source{https://marisstella.app/writing/verified-dse-openroad-names-not-order/}{OpenROAD ignores netlist order but not names}.
+Technical report, 21 November 2026.
+\bibitem{search} Maris Stella Labs.
+\source{https://marisstella.app/writing/verified-dse-naming-noise-ladder-edge/}{Does netlist naming noise change which chip search wins?}
+Technical report, 22 November 2026.
+\bibitem{yosys} YosysHQ.
+\source{https://github.com/YosysHQ/yosys}{Yosys Open Synthesis Suite}. Project repository.
+\bibitem{openroad} The OpenROAD Project.
+\source{https://github.com/The-OpenROAD-Project/OpenROAD}{OpenROAD}. Software and documentation.
+\bibitem{pdk} IHP.
+\source{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open Source PDK}. SG13G2 process and libraries.
+\bibitem{nextpnr} YosysHQ.
+\source{https://github.com/YosysHQ/nextpnr}{nextpnr}. Portable FPGA place and route.
+\end{thebibliography}
+\endgroup
+\end{document}

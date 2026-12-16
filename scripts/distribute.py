@@ -24,6 +24,8 @@ FIXED = (
     "paper/silicon-verdict-source.tar.gz",
     "output/pdf/silicon-verdict-full.pdf",
     "paper/technical/silicon-verdict-full.tar.gz",
+    "output/pdf/layout-queries.pdf",
+    "paper/queries/layout-queries-source.tar.gz",
     "fpga/evidence/silicon-verdict.bin",
     "fpga/probe-evidence/silicon-verdict-probe.bin",
     "fpga/accumulator-evidence/silicon-verdict-accumulator.bin",
