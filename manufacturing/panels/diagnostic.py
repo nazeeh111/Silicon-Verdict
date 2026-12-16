@@ -67,7 +67,7 @@ def identity(mode, doc):
     )
 
 
-def validate(mode, folder, fetch=False, raw=None):
+def validate(mode, folder, fetch=False, raw=None, *, refined=False):
     doc = json.loads((folder / "density.json").read_bytes())
     identity(mode, doc)
     if raw is None:
@@ -92,6 +92,10 @@ def validate(mode, folder, fetch=False, raw=None):
     )
     width, height = bounds.size(mode)
     total = width * height
+    if refined:
+        from .repair import check_geometry
+
+        check_geometry(mode, doc, groups, raw)
     require(
         groups.keys() == item["layers"].keys() == place.LEVELS.keys(), "fill layer set"
     )
@@ -99,7 +103,12 @@ def validate(mode, folder, fetch=False, raw=None):
         stats = item["layers"][name]
         policy = stats["policy"]
         require(
-            policy in (("top",) if name == "TM1" else ("manual", "strict")),
+            policy
+            in (
+                ("combined",)
+                if refined and name == "M2"
+                else (("top",) if name == "TM1" else ("manual", "strict"))
+            ),
             "unknown policy",
         )
         lo, hi, grid, _, _ = place.VIEWS[policy]
@@ -124,7 +133,8 @@ def validate(mode, folder, fetch=False, raw=None):
             "coverage mismatch",
         )
         if name == "M2":
-            require(occupied <= doc["bounds"][policy]["upper_nm2"], "area bound")
+            bound_key = "manual" if policy == "combined" else policy
+            require(occupied <= doc["bounds"][bound_key]["upper_nm2"], "area bound")
         print(
             mode,
             name,
@@ -172,7 +182,7 @@ def validate(mode, folder, fetch=False, raw=None):
     return data
 
 
-def build(mode, pdk, fetch):
+def build(mode, pdk, fetch, *, refined=False):
     devices.audit(mode)
     work = compute.ROOT / "build/dsp-density"
     work.mkdir(exist_ok=False, parents=True)
@@ -202,7 +212,12 @@ def build(mode, pdk, fetch):
     args = dict(geometry, design=key, gds=digest(raw), **report["bounds"]["manual"])
     exe = work / "place"
     place.compile_placer(exe)
-    trial = place.attempt(key, pdk, False, exe, args, True)
+    extra = {}
+    if refined:
+        from .repair import prepare
+
+        extra = prepare(mode, work, report)
+    trial = place.attempt(key, pdk, False, exe, args, True, **extra)
     groups = recover(raw, (work / key / "layout.gds").read_bytes(), trial)
     report["copy"] = trial
     (out / "density.json").write_bytes(formatted(report))
@@ -210,7 +225,7 @@ def build(mode, pdk, fetch):
     (out / "comparisons.json").write_bytes(
         (work / key / "comparisons.json").read_bytes()
     )
-    validate(mode, out, raw=raw)
+    validate(mode, out, raw=raw, refined=refined)
 
 
 def verify(mode, fetch=False, admit=False):

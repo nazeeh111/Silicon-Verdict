@@ -8,7 +8,7 @@ on:
         options: [sv1, all, counter_two, dual, toggle_area, toggle_delay, practice, plain, ring, phase_two, phase_four_area, phase_four, accumulator_area, accumulator_two, panel_base, panel_exchange, panel_mask, panel_mixed, panel_swapped, panel_four, panel_exchange4]
         default: sv1
       refine:
-        description: Use design all to combine M2 scans on the three unresolved designs
+        description: Combine M2 scans on design all or repair a one-tile four-way copy
         type: boolean
         default: false
       local:
@@ -73,8 +73,14 @@ jobs:
         if: startsWith(inputs.design, 'panel_')
         env:
           DESIGN: ${{ inputs.design }}
+          REFINE: ${{ inputs.refine }}
         run: |
-          build/db-reader/bin/python -u -m manufacturing.panels.diagnostic "${DESIGN#panel_}" --fetch --pdk build/ihp
+          entry=diagnostic
+          if [ "$REFINE" = true ]; then
+            entry=repair
+            build/db-reader/bin/python -m manufacturing.density.local_tests
+          fi
+          build/db-reader/bin/python -u -m "manufacturing.panels.$entry" "${DESIGN#panel_}" --fetch --pdk build/ihp
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: inputs.design == 'accumulator_two' || startsWith(inputs.design, 'panel_')

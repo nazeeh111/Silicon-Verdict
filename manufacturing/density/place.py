@@ -272,6 +272,7 @@ def source(key, fetch):
         return files, report["run"], None
     if key == "accumulator_two":
         from asic.recurrence import evidence
+
         panel = json.loads((evidence.BASE / "silicon-checks/two.json").read_bytes())
         return evidence.inputs("two", fetch)[2], panel["run"], panel["devices"]
     if key == "sv1":
@@ -325,10 +326,15 @@ def attempt(key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None):
             round(checks[level]["total_nm2"] * 100 / b.area(), 5),
             flush=True,
         )
-    if fine is not None:
-        refine.verify_layers(key, checks)
-    if solver is not None:
-        local.verify_set(key, checks)
+    if fine is not None and key.startswith("panel_"):
+        from manufacturing.panels.repair import compare
+
+        compare(key.removeprefix("panel_"), checks)
+    else:
+        if fine is not None:
+            refine.verify_layers(key, checks)
+        if solver is not None:
+            local.verify_set(key, checks)
     data, proof = insert(raw, groups)
     path_new = folder / "layout.gds"
     path_new.write_bytes(data)

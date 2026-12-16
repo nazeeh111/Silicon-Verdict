@@ -40,13 +40,16 @@ def solve(exe, w, h, metal, start, passes, pad):
 
 
 def improve(exe, key, rectangle, w, h, initial, stats, greedy):
-    require(key in OPEN, "wrong target")
-    prior = json.loads((HERE / "refined" / (key + ".json")).read_bytes())
-    require(
-        prior["layers"]["M2"] == stats
-        and stats["rectangles_sha256"] == digest(formatted(initial)),
-        "different seed",
-    )
+    live = key in ("panel_four", "panel_exchange4")
+    if live:
+        from manufacturing.panels.repair import check_scan
+
+        check_scan(key.removeprefix("panel_"), stats)
+    else:
+        require(key in OPEN, "wrong target")
+        prior = json.loads((HERE / "refined" / (key + ".json")).read_bytes())
+        require(prior["layers"]["M2"] == stats, "different seed")
+    require(stats["rectangles_sha256"] == digest(formatted(initial)), "seed shapes")
     solid = measure(rectangle)
     previous = stats["total_nm2"]
     boxes = initial
@@ -78,7 +81,7 @@ def improve(exe, key, rectangle, w, h, initial, stats, greedy):
         "final area",
     )
     verify(final, rectangle, w, h)
-    return final, {
+    record = {
         "policy": "combined",
         "seed": digest(formatted(stats)),
         "count": len(final),
@@ -87,6 +90,10 @@ def improve(exe, key, rectangle, w, h, initial, stats, greedy):
         "updates": trace,
         "extra": count,
     }
+    if live:
+        record["scan"] = stats
+        record["seed_rectangles"] = initial
+    return final, record
 
 
 def verify_set(key, checks):
