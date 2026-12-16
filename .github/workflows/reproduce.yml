@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-path-loads, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-path-loads, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, fourway-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -185,6 +185,15 @@ jobs:
         run: |
           python3 fpga/paired_inputs.py
           python3 -u fpga/catalog/dual.py build/dual-uart
+          git diff --exit-code
+      - name: Replay the selected four-way assignment through the RTL and packed iCEBreaker
+        if: inputs.stage == 'fourway-board'
+        env:
+          LAYOUT: ${{ inputs.panel }}
+        run: |
+          python3 -B -m unittest firmware.test_fourway -v
+          python3 -B -u fpga/fourway.py "$LAYOUT"
+          python3 -B fpga/fourway.py "$LAYOUT" --verify "build/fpga-fourway/$LAYOUT"
           git diff --exit-code
       - name: Send mixed arithmetic commands through the original RTL and both unpacked board images
         if: inputs.stage == 'paired-board'
@@ -846,6 +855,11 @@ jobs:
             build/fpga-product/silicon-verdict-products.bin
             build/dual-uart/*/receipt.json
             build/dual-uart/*/cycles.txt.gz
+            build/fpga-fourway/*/silicon-verdict-fourway.bin
+            build/fpga-fourway/*/summary.json
+            build/fpga-fourway/*/serial.json
+            build/fpga-fourway/*/route.json
+            build/fpga-fourway/*/icetime.rpt
             build/fpga-mixed/*/silicon-verdict-mixed.bin
             build/fpga-mixed/*/summary.json
             build/fpga-mixed/*/frames.jsonl
