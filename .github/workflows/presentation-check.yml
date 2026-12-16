@@ -31,16 +31,28 @@ jobs:
         run: |
           python3 benchmark/representation/lock.py
           python3 benchmark/representation/route_lock.py
-          python3 -u benchmark/representation/evidence.py "$PHASE" --fetch
+          if [ "$PHASE" = map ]; then
+            python3 -u benchmark/representation/evidence.py map --fetch
+          else
+            python3 -u benchmark/representation/recovery.py "$PHASE" --fetch
+            python3 -u benchmark/representation/repeats.py "$PHASE" --fetch
+            if [ "$PHASE" = base-left ]; then
+              python3 benchmark/representation/test_recovery.py --raw
+            fi
+          fi
       - name: Check the controls and issued choices
         if: matrix.phase == 'map'
         run: |
           python3 benchmark/representation/test_frame.py -v
           python3 benchmark/representation/test_scoreboard.py -v
+          python3 benchmark/representation/test_recovery.py -v
+          python3 benchmark/representation/test_repeats.py -v
           python3 benchmark/representation/fixture.py verify
       - name: Repeat the score from the locked panel
         if: inputs.all_stages && matrix.phase == 'map'
         run: |
-          python3 benchmark/representation/verdict.py
+          python3 benchmark/representation/recovery.py
+          python3 benchmark/representation/repeats.py
           python3 benchmark/representation/independent.py
+          python3 benchmark/representation/decompose.py
       - run: git diff --exit-code
