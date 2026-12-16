@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-path-loads, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -346,6 +346,14 @@ jobs:
           python3 -u benchmark/portability/selftest.py -v
           python3 -u benchmark/portability/candidates.py --generate
           bash benchmark/portability/engine.sh evaluate
+      - name: Recompute one-tile loading on all shared conditional paths
+        if: inputs.stage == 'process-path-loads'
+        env:
+          LAYOUT: ${{ inputs.panel }}
+        run: |
+          python3 -B -m unittest manufacturing.loading.test_passive -v
+          python3 -B -u -m manufacturing.loading.single "$LAYOUT" --fetch --compute
+          git diff --exit-code
       - name: Install SG13 feedback timing dependencies
         if: startsWith(inputs.stage, 'feedback-')
         run: |
@@ -824,6 +832,7 @@ jobs:
             build/mixed/reports
             build/fourway/*/logic.json
             build/fourway/reports/*.json
+            build/fourway/reports/*.csv
             build/fourway/*/map-proof/result.json
             build/masked/analysis
             build/masked/conditional

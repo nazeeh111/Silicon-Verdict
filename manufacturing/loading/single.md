@@ -1,0 +1,7 @@
+# Do the new islands change electrical load on the registered paths?
+
+The printed capacitor multisets on both one-tile designs moved when rectangular fill was added. This analysis is exploratory. Apply the original [passive comparison](plan.md) to every wire on the earlier bit-1 target and to the union of all [common query](../../asic/fourway/support.md) paths, including their clock leaves. Count each net once per set. Keep the missing lane on the primary target explicit. A common chain is a logic and conditional timing observation. It need not admit a usable observation interval.
+
+Keep the first 25 nm attempts, the two refined placements, and the primary's two-island follow-up at 210 nm as five separate networks. Reconstruct the signal-to-device correspondence for each of the three extractor controls for every case. Require port-preserving MOS graph equality and three rejected mutations. On the native and filler views also solve the printed capacitor network exactly. Check every reduced load against both independent enclosure endpoints. Report the per-signal changes and signed counts for the data and clock groups separately.
+
+The drawing-purpose contrast is an extractor control. The passive diagonal with every other port clamped ignores joint switching and drive impedance. Nothing in this study converts a capacitor delta into a path delay, measured energy, process margin or signoff.

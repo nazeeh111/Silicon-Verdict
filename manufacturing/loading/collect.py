@@ -23,6 +23,10 @@ HERE = Path(__file__).resolve().parent
 
 
 def inputs(mode):
+    if mode not in bounds.MATCHED:
+        from . import single
+
+        return single.inputs(mode)
     require(mode in bounds.MATCHED, "layout")
     paths = design.HERE / "records" / mode
     result = json.loads((paths / "result.json").read_bytes())
@@ -48,6 +52,10 @@ def inputs(mode):
 
 
 def members(rows, pins):
+    if rows.get("origin") == "one_tile":
+        from . import single
+
+        return single.members(rows, pins)
     groups = []
     signals = set()
     cases = rows["tests"]
@@ -220,7 +228,9 @@ def generate(mode, out, fetch=False):
         "physical": False,
         "layout": mode,
         "pnl": digest(source),
-        "plan": digest((HERE / "plan.md").read_bytes()),
+        "plan": digest(
+            (HERE / ("plan.md" if mode in bounds.MATCHED else "single.md")).read_bytes()
+        ),
         "cells": desc,
         "placed": rows(left),
         "ports": pins,
