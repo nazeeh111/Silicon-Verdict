@@ -13,13 +13,15 @@ from manufacturing import dsp_pex
 from manufacturing.extraction import full, macro, probe
 from manufacturing.records import REV, digest, formatted, require
 
-from . import diagnostic, repair
+from . import diagnostic, pairing, repair
 from .bounds import BASE, GDS, GEOMETRIES, SINGLE, package
 
 STAGE = "dsp-extract"
 PREFIX = "audit/pex/dsp/reports/"
 PROTOCOL = "7f42cd11ae6ba6585de8d5da1e98021ccaa90d370cd04e2a4e5fa358b0bc1930"
 PINS = {
+    "fine-exchange4": "1a9cbb5561a1fb3460c7c7a32b0d68da2aa4256b2dab8b1e6ec706f9ed78d832",
+    "fine-four": "0ccc165ceb42526d6551a0eeb419c9187d2df4346942ac7342c49ad67d4e1f6b",
     "exchange4": "33ef342b1e5f5c4dafb39f2ebe03860fbc8013922b1fb740e51874cf5cb9cc88",
     "four": "95d428420755434a8ed546f949d570cf6784e8e32bf6f1983fd769ca4f379f6e",
     "swapped": "aa2693422206fda2a9f81fed8fd5e7427c82fa5d639e8ab970552e8cf4fac592",
@@ -72,6 +74,8 @@ REFINED = tuple("fine-" + name for name in SINGLE)
 
 def stage(mode):
     """Resolve the geometrical experiment independently of the original design."""
+    if mode == "edge-four":
+        return "four", pairing.ROOT / "four", pairing
     if mode in REFINED:
         design = mode.removeprefix("fine-")
         return design, repair.ROOT / design, repair
@@ -239,7 +243,7 @@ def verify(mode, raw=False, fetch=False, admit=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=GEOMETRIES + REFINED)
+    cli.add_argument("mode", choices=GEOMETRIES + REFINED + ("edge-four",))
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")
     cli.add_argument("--raw", action="store_true")

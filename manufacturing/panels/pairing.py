@@ -13,7 +13,8 @@ from . import bounds, diagnostic, repair
 
 ROOT = bounds.BASE / "neighbors"
 EDGES = (420, 210, 105)
-PIN = None
+PIN = "578744ee818068ea74a49d084fb1495d0949ec6be01c4780c8ce0a085e0f93d7"
+PINS = {"four": PIN}
 
 
 def seed():
