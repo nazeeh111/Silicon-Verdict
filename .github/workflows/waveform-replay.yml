@@ -77,7 +77,17 @@ jobs:
                   python3 -B -u -m characterization.aliases.verify --point "$ITEM" short "$level" --fetch
                 done
               else
-                python3 -B -u -m characterization.aliases.verify --panel "$ITEM" --fetch
+                python3 -B -u - <<'PY'
+          import json, os
+          from characterization.aliases import verify as v
+          from manufacturing.records import digest, formatted, require
+          key=os.environ["ITEM"]
+          result=v.panel(key,raw=True,fetch=True)
+          data=v.INDEX.read_bytes()
+          require(digest(data)==v.PIN and result==json.loads(data)[key],"trace index disagreement")
+          print("::notice title=Raw waveform replay::",key,digest(formatted(result)),"34 traces")
+          PY
+                python3 -B -m characterization.aliases.analysis
               fi
               ;;
             tt|ff|ss)

@@ -15,7 +15,7 @@ from . import readout, run
 
 BASE = d.HERE / "records"
 NAME = "alias-summary.json"
-PIN = None
+PIN = "d5eaab7227460ba3d7a3b7f8d57a9fccb739ec02316c7b5b08de62818432fa33"
 INDEX = BASE / "index.json"
 FREEZE = "a1d5281d272eb2c2333ef185f251980d56dc9aa1"
 
