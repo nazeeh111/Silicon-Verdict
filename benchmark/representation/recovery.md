@@ -1,0 +1,15 @@
+# Recovery and repeat protocol
+
+The preparation run and both input locks stay unchanged. The eight first placement jobs at [7773158e](https://github.com/nazeeh111/Silicon-Verdict/commit/7773158ebb6175831e3c70b77dbe7e28940771cb) failed. The [attempt register](records/attempts.json) lists every original run, job, immutable archive and the first and last completion timestamps from each job log. All 160 operations per job wrote individual reports before the summarizer failed. The 1,280 raw reports are retained. No first-run job produced an aggregate table. The [failure rule](plan.md#failure-handling) applies to all subsequent computations. The primary result is withheld. Separate diagnostic calculations can still explain the behavior of these implementations.
+
+## Fault and repair
+
+Both the earlier portability experiment and its successor define a module named `binding`. The path for the portability code precedes the mirror code when these experiments share the original tool harness. The call at line 64 of the mirror connectivity reader resolved to a module without the required `sha` function. The first call occurs after all layout commands have returned. It aborted the audit before it could compare the DEF and SPEF digests.
+
+The diagnostic loader verifies the frozen manifest and imports the exact sibling file `benchmark/mirror/binding.py` by absolute path. It installs that module only on the connectivity checker while the reader is active, then restores the original module. This changes no RTL, proof command, treatment, footprint, tool version, seed, constraint, parser arithmetic or selector. The decoder still rejects changed proof text, receipt substitutions, terminal mismatches and unqualified records. Recovery has a separate directory. Its manifests must actually say `failure`. The success-only reader still rejects them.
+
+## Repeat fixed before the new runs
+
+Repeat every one of the eight presentations and orientations on a clean host using the original input and prediction locks. Charge these 1,280 attempts separately. Leave every first attempt in the audit trail. Count neither a duplicate success nor a recovered value as a new independent observation. Report whether the complete rerun reproduces every original parsed field apart from the envelope digest. Include the routed netlist, DEF and SPEF digest (excluding the SPEF date), connectivity, annotations, all setup and hold endpoints at the three corners, electrical and physical warnings, eligibility and the typical periods. Report the number of differing fields and rows, the largest absolute period discrepancy, and any changed eligibility. If an attempt fails or any data are missing, withhold complete repeatability. No repeat can promote this cohort to confirmatory status.
+
+Use the original raw objects to reconstruct the diagnostic tables. Do not fill a missing observation using a later run, and do not pool timing results across runs. A match on these two executions gives no probability guarantee for a new host, build, technology or fabricated device.
