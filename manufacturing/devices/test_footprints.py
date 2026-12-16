@@ -14,8 +14,26 @@ class Footprint(unittest.TestCase):
     def setUp(self):
         self.home = Path(__file__).resolve().parents[2]
         self.table = {
-            "1x1": ("area", "area1", "area2", "area3", "clock35", "delay"),
-            "1x2": ("two", "base", "exchange", "mask", "mixed", "swapped"),
+            "1x1": (
+                "area",
+                "area1",
+                "area2",
+                "area3",
+                "clock35",
+                "delay",
+                "four",
+                "exchange4",
+            ),
+            "1x2": (
+                "two",
+                "base",
+                "exchange",
+                "mask",
+                "mixed",
+                "swapped",
+                "fourwide",
+                "exchange4wide",
+            ),
             "2x2": ("maskwide",),
         }
 
@@ -52,18 +70,24 @@ class Footprint(unittest.TestCase):
                     self.check(body, value == tile)
 
     def test_matched_reports(self):
-        for mode in ("base", "exchange", "mixed", "swapped"):
-            group = "deployment" if mode in ("base", "exchange") else "mixed"
+        for mode in ("base", "exchange", "mixed", "swapped", "four", "exchange4"):
+            if mode in ("base", "exchange"):
+                group = "deployment"
+            elif mode in ("four", "exchange4"):
+                group = "fourway"
+            else:
+                group = "mixed"
             home = self.home / "asic" / group / "records/launch"
             body = json.loads((home / (mode + "-report.json")).read_bytes())
             self.assertEqual(body["tiles"], drc.FOOTPRINTS[mode])
             with patch.object(drc, "digest", return_value=body["gds_sha256"]):
                 self.check(body, True)
                 self.check(body, False, "two")
+                wrong_tiles = "1x2" if body["tiles"] == "1x1" else "1x1"
                 for k, v in [
                     ("physical", True),
                     ("approved_for_submission", True),
-                    ("tiles", "1x1"),
+                    ("tiles", wrong_tiles),
                     ("process", {"PDK_VERSION": "mismatch"}),
                 ]:
                     self.check({**body, k: v}, False)
