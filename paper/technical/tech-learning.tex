@@ -1,0 +1,19 @@
+\page{D1 \quad Model transfer}{What would a later chip test?}\phantomsection\label{app:learning}
+For calibration die $d$ let $S_d$ contain the lanes in complete banks. With $p_i$ the frozen extracted estimate, define
+$I_{di}=[\log(L_{di}/p_i),\log(H_{di}/p_i)]$. An informative device has at least one bank with six valid intervals. For $D$ such devices, minimize
+\[
+ J(w)=\frac{0.01}{2}\|w\|_2^2+
+ \frac{1}{2D}\sum_{d=1}^{D}\frac{1}{|S_d|}
+ \sum_{i\in S_d}\operatorname{dist}(w^\top z_i,I_{di})^2.
+\]
+For stage count $g_i$ and peak fanout $f_i$, the five coordinates are one, $\log(1+g_i)/4$, interconnect delay fraction, $\log(1+f_i)/4$ and signed clock skew divided by $p_i$. The ridge term gives a unique minimizer and $\|w-w^*\|\leq\|\nabla J(w)\|/0.01$ in exact arithmetic. We recompute the gradient with separate sums by die as a convergence diagnostic. The implementation has no rigorous floating-point error budget.
+
+\topic{Paired decisions.} A design's cost $C_i$ is the maximum of its two copy periods. Use the upper and lower maxima separately to bound it in $[a_i,b_i]$. If the corrected and the extracted rules select $i,j$, their regret difference at one completion is
+\[
+ R_i-R_j=\frac{C_i-C_j}{\min_k C_k}.
+\]
+Apply the common-completion bounds in Appendix A8. Both policies face the same realization. Independent maximization of the two regrets can overstate the uncertainty in their difference. The slower-copy criterion is a design choice. We also retain the two matched signs, since they can disagree when the maxima favor one design.
+
+\topic{Identity checks.} Before fitting, the timing vectors must distinguish each proposed arithmetic function from every other supported function, echo, XOR and counter at preload and at capture. A transition from $(0,0)$ to $(128,0)$ alone exercises every tested output yet gives the same response for all eight functions and both operand controls. We reject such a plan. Clock threshold, procedure and one operating condition are bound to the analysis. Per-die absences persist in the report.
+
+\topic{Rehearsal.} The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/da9660465e0fa9c336e29aa67a8221829865c900/bench/lineage}{offline protocol} rejects overlapping devices, functions, canonical sources, layouts and runs. It replays the complete fit before reading later trials. Three artificial training devices supplied 12, 12 and 6 intervals. A fourth was absent. Two complete subtraction and three complete filter decisions remained from four artificial test devices. We engineered the two tasks to give opposite loss signs. The software reproduced the sealed fit, forecast and score on two hosts. These fixtures test bookkeeping. Physical origin, chronology, enrollment, calibration and prospective improvement require independent evidence.

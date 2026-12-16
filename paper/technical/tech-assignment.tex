@@ -1,0 +1,28 @@
+\page{B22 \quad Placement and replication}{What if a different assignment wins?}\phantomsection\label{app:assignment}
+
+The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/bac3f726c1800c93cfdedd007e1afa5951ccd7f7}{one-tile experiment} implements $Q\gets(21A+25Q)\bmod 256$ with two copies each of Direct, Signed, Binary and Skew. The second assignment exchanges Direct with Signed and Binary with Skew. Each program has eight data endpoints per copy. For the registered setup calculation we hold the capture command and take the largest required period over all 16 endpoints. The 384 entries include 250 ps of clock uncertainty. Write $C_{si}$ for the resulting cost of program $i$ in layout and corner $s$.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Layout & Corner & Direct & Signed & Binary & Skew\\
+\midrule
+Primary & FF &1964.487&\textbf{1833.588}&2104.333&2068.479\\
+Exchanged & FF &1984.539&1924.050&\textbf{1792.053}&2125.139\\
+Primary & TT &2846.832&\textbf{2663.219}&3055.074&3025.390\\
+Exchanged & TT &2892.827&2770.927&\textbf{2585.118}&3111.437\\
+Primary & SS &4374.785&\textbf{4026.941}&4692.776&4635.775\\
+Exchanged & SS &4430.881&4232.860&\textbf{3927.310}&4757.110\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Periods in ps. The earlier isolated FPGA comparison chose Binary and the isolated ASIC comparison chose Skew. The prediction of Binary on both integrated assignments failed on the primary. Three of six pairs reverse at every corner. A different assignment can also change the mapped logic.}
+
+\topic{One offer.} After seeing these outcomes, we asked which program we would keep before learning the assignment or corner. For absolute loss $R_i=\max_s(C_{si}-\min_j C_{sj})$, Signed gives 305.550 ps, Direct 503.571, Binary 665.835 and Skew 829.800. Signed also minimizes maximum relative loss at 7.780\%. None of these summaries assumes a probability over the six contexts.
+
+\topic{Two offers.} Suppose a later observation can identify the best member of a retained list $S$ in the realized row. For errors in $[-r,r]$ per score, the largest possible excess is
+\[
+ \max\left\{0,\ \max_{s,j\notin S}
+          \left(\min_{i\in S}C_{si}-C_{sj}+2r\right)\right\}.
+\]
+Raise the offered programs and lower an outside witness to attain the bound. Only Signed and Binary together cover every nominal winner at size two. Their first outside tie is Direct at primary FF for $r=65.4495$ ps. This assumes access to realized scores in the recorded design. The targeted bit test failed to qualify both placements. Removing other lanes and routing again could also change the answer.

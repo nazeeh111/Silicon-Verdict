@@ -1,0 +1,25 @@
+\page{C11 \quad Extraction settings}{A resistance option recovers the archived network}\phantomsection\label{app:resistance}
+
+Does the pipeline respond to fill? The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/10b940fdcc62b9c00bac852d4ab14976725fc74c}{first extraction test} reads a routed DEF, extracts twice from the original and once after adding the 5,974 rectangles to its fill section. We read every shape back after import. The non-fill DEF is unchanged. We compare complete SPEF files after removing only the timestamp. We retain the archived extraction as a reference. A pipeline control increases every printed resistance and capacitance of the fresh network by a factor of 1.25.
+
+\topic{First mismatch.} Fresh bare, bare repeat and filled networks agree. The archived bare network differs. Looking at the \href{https://github.com/librelane/librelane/blob/ad205bb27222391ad14740d71046f26e6fab5535/librelane/scripts/openroad/rcx.tcl}{LibreLane driver} revealed both a different rules interface and a LEF resistance option. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/b94a80624b0894506eaf3c6f09ed8488320700b6}{specified three further tests} before rerunning.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & Resistance & \multicolumn{2}{c}{Changed slacks} & Changed paths\\
+\cmidrule(lr){3-4}
+Setting & entries & vs.\ archive & scaling & scaling\\
+\midrule
+Direct rules argument &11,747&1,193&4,752&111\\
+Rules setter &11,747&1,193&4,752&111\\
+Setter with LEF resistance &11,854&0&4,752&112\\
+Above without via merging &11,854&0&4,752&112\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{For each setting we time five networks, covering setup and hold at 400 registers with and without a held command at three corners. This gives 4,800 checks per network. Repeated endpoints are dependent. Scaling compares with the corresponding fresh bare result. Path counts compare ordered data pins.}
+
+\topic{Result.} The setter alone recovers the first attempt. Enabling LEF resistance reproduces the archive, including the ordered electrical network, all 12 path files and all diagnostics. Disabling via merging then makes no further difference. Across all four settings the new fill changes none of these bytes after timestamp normalization. The largest printed slack changes are 10 ps between bare models and 290 ps under scaling. No pass flips occur. The image's JSON writer gives only four significant digits.
+
+\topic{Limit.} The response to a changed network checks downstream timing sensitivity. This export has no observed sensitivity to the inserted fill. Magic detects a change. We cannot settle the electrical effect of floating metal or certify a post-fill operating point with these tests.

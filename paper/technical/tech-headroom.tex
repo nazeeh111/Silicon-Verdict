@@ -1,0 +1,24 @@
+\page{C16 \quad Forecasting bits}{Predicting a readout and choosing a clock}\phantomsection\label{app:headroom}
+
+In the Stored TT trial of Appendix C15, shortening the clock by 250 ps produced a split. The two Prefix inputs crossed half supply 108.445 and 82.328 ps before their local second clocks. Only the earlier input was captured. We used the mean of these two leads to fix an allowance $g=95.3865$ ps and \href{https://github.com/nazeeh111/Silicon-Verdict/commit/c8767f62447f52b17350ba6b98e2e4ba6bef1ebf}{forecast 18 new settings} on the same six cases.
+
+For each lane let $d_i=T+R_i$ from the prior midpoint, where $R_i$ is data crossing time minus local clock crossing time. Test $P=\max(d_3,d_6)+h$ with $h$ equal to 50, 100 or 175 ps. Predict the new bit if $d_i+g_i\le P$. Common uses $g$ for all lanes. Scaled multiplies $g$ by the corner's minimum clock period from cell widths relative to TT. This gives about 60.185, 95.387 and 154.435 ps from fast to slow.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Rule & FF & TT & SS & Vectors / 18 & Bits / 72 & Wrong new / old\\
+\midrule
+Scaled &6&5&5&16&67&1 / 0\\
+Common &5&5&2&12&62&5 / 1\\
+Zero or always target &4&3&1&8&56&12 / 0\\
+All old &0&1&2&3&46&0 / 22\\
+All new &0&0&0&0&22&46 / 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Each corner has six four-bit predictions. The 36 new simulations share 12 earlier initialization controls. One unqualified vector gives every rule zero credit for four bits and is separate from the wrong old and new counts.}
+
+\topic{Decision.} Scaled and Common differed only four times. Scaled won all four. Both missed Active TT at 100 ps. Active SS at 175 ps gave 0001 and 0011 at the two numerical settings. It remains unqualified. Applying the rules retrospectively to the observed data crossings leaves the vector counts unchanged. Six qualified cases split between copies.
+
+\topic{Selecting a test.} Choosing the shortest proposed pulse predicted to give the target succeeded in four of six cases for Scaled and three for Common. Always adding 175 ps succeeded in five. Zero succeeded in none. No new setting passed all the digital guards. The earlier midpoint succeeded in six cases under the original guards. Appendix C17 tests a second executable. Its mean excess spacing over the shortest tested success was 173.047 ps. None of the shorter rules qualifies for a comparison of mean excess under the fixed criterion.

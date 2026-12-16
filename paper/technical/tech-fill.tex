@@ -1,0 +1,26 @@
+\page{B6 \quad Physical integration}{When rectangular filler cannot suffice}\phantomsection\label{app:fill}
+
+The Tiny Tapeout precheck and Magic results concern their configured rule sets. The \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49023336198}{complete public IHP block checks} also ran the density, antenna and maximal decks. The eleven original layouts each reported low global density on M2, M3, M4 and TM1. The one-tile AREA 0 design gave the same four markers. The missing assembled-die context matters because the density deck uses the block extent in the absence of a chip boundary.
+
+\topic{A conditional obstruction.} Keep every conductor fixed. Permit separate axis-aligned M2 filler rectangles whose two sides lie between 1 and 5 $\mu$m. Use the 5 nm grid and a Euclidean clearance of at least 420 nm between rectangles and from existing metal \cite{layoutmanual}. We allow placement up to the block edge. What can this class achieve?
+
+Every grid element within a candidate belongs to a contained square of side 200 steps. Enumerate all origins of such squares with the required clearance from metal. Let $U$ be their union, ignoring mutual interference. For each contiguous run of $L$ steps on a row through $U$, the total length of $k$ nonempty filler intersections is at most
+\[
+  \min\{1000k,\,L-84(k-1)\}.
+\]
+The first term increases and the second decreases. A valid cap takes the larger value at the two integers bracketing $(L+84)/1084$, with zero for $L<200$. Sum along each axis separately, then take the smaller total. All legal rectangles in this class lie inside $U$. This relaxation counts space even when the implied arrangements on neighboring rows conflict.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Fixed layout & Raw M2 & Upper bound & Minimum\\
+\midrule
+SV1 & 18.204\% & 34.9277\% & 35\%\\
+Two-tile counter & 18.596\% & 33.4193\% & 35\%\\
+Toggle DELAY 4 & 18.958\% & 32.7956\% & 35\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{The three obstructions among twelve layouts. Upper bounds rounded upward. The other nine bounds are inconclusive. Two decompositions of the SV1 conductor union reproduce all five sweep counters.}
+
+The SV1 shortfall is at least $45.861195\,\mu\mathrm{m}^2$. The result does not cover connected islands, rerouting or the shuttle die. The integrator must resolve the fill policy and repeat rule checks, connectivity, extraction and timing on the final assembly. Every engineering package remains on hold.

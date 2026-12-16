@@ -1,0 +1,28 @@
+\page{B10 \quad Timing sensitivity}{How far did a shared wire change move the margin?}\phantomsection\label{app:wires}
+A cell-library sweep with a single extracted wire file cannot show how a decision depends on the interconnect model. We retained the original pre-fill SPEF of each of the five one-tile blocks and applied a \href{https://github.com/nazeeh111/Silicon-Verdict/commit/098b5ab8d0b1ca69cc9d0f1dfea470978ae2c5d8}{fixed set of interventions} after examining nominal results. No factor came from the preceding extraction exercise.
+
+\topic{Eleven common scenarios.} Scale all resistances by $r$ and all capacitor entries by $c$ for $(r,c)\in\{0.9,1,1.1\}^2$. At $r=1$ add two cases, scaling grounded and mutual entries in opposite directions by 10\%. Each intervention includes the clock and reference nets. Within a scenario all copies and libraries share the same multipliers. Both representations of every mutual capacitor must agree. We added each net's exact change to its printed total to retain any initial rounding residual.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Block & Comparison & Minimum & Nominal & Maximum\\
+\midrule
+AREA 0 & Add, Skew &187.111&199.345&211.751\\
+ & Add, Select &261.727&269.212&277.436\\
+ & FIR, Select &313.353&327.212&341.309\\
+ & FIR, Split &222.820&234.996&247.517\\
+AREA 1 & Add, Select &214.253&223.526&232.748\\
+AREA 2 & Add, Skew &$-578.211$&$-568.568$&$-559.841$\\
+ & Add, Select &1.317&3.020&4.314\\
+AREA 3 & Add, Select &$-419.803$&$-396.034$&$-372.518$\\
+AREA 0, $35\,\mu$m & Add, Skew &128.489&133.242&138.716\\
+ & Add, Select &228.572&232.089&235.879\\
+ & FIR, Select &295.586&305.217&315.036\\
+ & FIR, Split &216.108&227.876&239.733\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Decision margins in ps for all twelve scoreable cases. Eight other cases lack joint path witnesses. A pass requires a margin strictly greater than 50 ps. The nominal cases are reused.}
+
+\topic{Results.} Each scenario left nine passes and three failures. No sign reversed among $12\times6\times10=720$ non-nominal contrasts. The largest absolute shifts from resistance alone, uniform capacitance alone and opposing capacitor changes were 0.806, 23.507 and 4.508 ps. A separate \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49227420504}{rebuild and audit} recovered all 1,584 directed reports and 165 control views. No interpolation, process probability, post-fill timing or new delay-file result follows.

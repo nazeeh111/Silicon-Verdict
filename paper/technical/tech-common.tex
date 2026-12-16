@@ -1,0 +1,27 @@
+\page{B1 \quad Retrospective diagnosis}{Can a different trial rescue both mappings?}\phantomsection\label{app:common}
+After scoring the four frozen choices, we \href{https://github.com/nazeeh111/Silicon-Verdict/tree/852090c78f1fe4db4edf5a69bf1f6a8de4931d84/audit}{enumerated} every initial word and output bit for the same four comparisons. The question is whether a single stimulus, bit and ordering can work on both disclosed layouts. The outcome cannot change the earlier score.
+
+\topic{Criterion.} For trial $x$ and proposed winner $w$, index layout, corner and matched copy by $j$. Let $t_{wj}$ and $t_{\ell j}$ be the required input leads of the winner and its rival. Let $b_j$ be the maximum reference requirement for that layout and corner. Write
+\[
+ m(x,w)=\min_j\min\left\{t_{\ell j}-t_{wj},\,
+ t_{wj}-b_j,\,t_{\ell j}-b_j\right\}.
+\]
+Positive $m$ separates the two data requirements and places both above the control. A possible error of $\pm25$ ps at each endpoint requires $m>50$ ps. We maximize $m$ over trials and the two directions using integer femtoseconds.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Comparison & Joint paths & Pair only & Static $b$ & Conditional $b$\\
+\midrule
+Add, Skew &126,464 &16,512 &$-96.340$ &$-72.840$\\
+Add, Select &128,512 &98,304 &$-238.433$ &$-238.433$\\
+Sum, Select &99,616 &17,008 &$-1{,}473.124$ &$-1{,}434.819$\\
+Sum, Split &100,992 &24,576 &$-1{,}336.215$ &$-1{,}297.910$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Joint paths counts word and bit combinations admitting the required stable paths in both implementations. Pair only counts those exceeding 50 ps without either reference inequality. The last two columns give independently optimized joint margins in ps.}
+
+Of $2{,}097{,}152$ triples of comparison, bit and word, $651{,}264$ change the bit and $455{,}584$ meet the joint path test. We reduced the latter to 442 classes by exact pin sequences and fixed side inputs. A reverse traversal of both gate graphs reproduced all masks. Of 4,332 timing queries, 1,236 matched archived inputs and 3,096 used new processes. Each returned the requested path and polarity.
+
+\topic{Controls.} Ignoring reference timing admits 156,400 cases. None survives inclusion of the reference, even at zero added error. A \href{https://github.com/nazeeh111/Silicon-Verdict/tree/c1ef5b133496a84cd75008063471399f88c65f45/audit}{second calculation} conditions the echo and both XOR paths on the same inputs. The 36 new reports reduce the ceiling by at most 66.379 ps. The cheapest uniform reduction needed for a 50 ps pass had been 728.654 ps with data paths held fixed. A circuit redesign can move both quantities.

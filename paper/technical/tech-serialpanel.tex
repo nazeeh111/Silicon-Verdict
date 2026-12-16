@@ -1,0 +1,26 @@
+\page{B21 \quad Requests and replies}{Can the host recover every test?}\phantomsection\label{app:serialpanel}
+
+We built a bridge for the two integrated DSP assignments in Appendix A18 and a second bridge for the masked multiplier in Appendix A19. A transaction loads the initial contents, applies a prescribed number of updates and performs two checks of the stored data. The product bridge needs 42 command cycles on a continuously running 12 MHz fabric clock. In the proposed ASIC experiment the external clock stops between loading, the burst and readback. The distinction matters to the edge counter.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & Logic cells & \multicolumn{2}{c}{IceTime estimate, MHz} & Short test\\
+\cmidrule(lr){3-4}
+Panel & of 5,280 & macOS & Linux & Replies\\
+\midrule
+DSP base &1,626&21.82&20.91&43\\
+DSP exchange &1,636&21.28&21.16&43\\
+Masked product &2,152&19.60&19.83&51\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Separate iCE40 images. RTL and the logic decoded from each image produce the same expected bytes. Timing entries refer to the whole FPGA wrapper. No oscillator or board period is measured.}
+
+\topic{Single transaction.} For the product $U=259$, $M=768$ the host expects 771 after one edge and 777 after two. The request contains a tag, mode, initial word, mask and CRC. The reply echoes the fields and supplies the 16-byte state with a second CRC. Checks include a frame for the wrong controller and a deliberately incorrect second scan. A valid checksum need not imply correct arithmetic.
+
+\topic{All registered commands.} The broader \href{https://github.com/nazeeh111/Silicon-Verdict/tree/main/fpga/catalog}{pin simulation} takes 27 tests on each DSP assignment and 548 on the product. Each has six requests on each of three implementations, the RTL and the logic recovered from both bitstreams. The independent decoder checks
+\[
+ (27+27+548)\times6\times3=10{,}836
+\]
+replies and 173,376 state bytes. The replay drives only clock, reset and serial data. All three traces agree for each design. Both DSP assignments are functionally equivalent and give identical replies. A serial readback alone cannot identify a placement. An operator needs the exact image digest and a separate layout inventory to associate any later measurement with the intended intervention.

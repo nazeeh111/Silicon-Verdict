@@ -1,0 +1,15 @@
+\page{A3 \quad Arithmetic generation}{Does sharing an expression help?}\phantomsection\label{app:mirror}
+
+The fitted correction on twelve tasks left the circuit choices unchanged. We extended the comparison to six alternatives and changed the decision problem. The new question is how much routing is needed to choose the program with the smallest worst period over two bus placements. The placements retain the same clock, area, library and pin assumptions used in Appendix A2.
+
+\topic{Sample and source.} In the \href{https://github.com/nazeeh111/Silicon-Verdict/commit/6c37fc6c7c12972bbc9aa5cc1e508bda47bd470e}{registered experiment} we took all 51 remaining unordered pairs of distinct odd integers in $[3,31]$ after removing earlier tasks up to input exchange. We retained Direct, Binary, Signed and Skew. A conventional control, Shared, evaluates $x(A+B)+(y-x)B$ using nonadjacent signed digits and balanced trees. Common subexpression elimination and optimized adder graphs have established precedents \cite{pasko,cp26}. This finite experiment makes no priority claim.
+
+\topic{Joint.} The current Codex session proposed a rule for generating a circuit for each function. For either ordering $(U,V)$ of $(A,B)$, with corresponding target coefficients $u,v$, define $W=U+\sigma 2^s V$ and compute
+\[
+ cW+(u-c)U+(v-\sigma 2^s c)V\pmod {256}.
+\]
+Try both signs $\sigma$, $s=0,\ldots,4$ and $c=1,\ldots,31$. Represent the last two coefficients in $[-128,127]$. Use the same signed-digit routine on all three constants, combining positive and negative groups separately. This gives 620 expressions per function. Minimize, in order, word additions and subtractions, arithmetic depth and estimated active bit positions. Resolve ties in the published program order. Joint needs three word operations on 25 functions and four on 26. These counts cannot establish a timing advantage.
+
+\topic{Identity.} All 306 programs passed a SAT miter and an independent exhaustive byte check. The hashes identify 293 distinct source modules and 287 mapped netlists. Retaining identical implementations under different labels preserves the specified policy choices. It does not supply independent evidence.
+
+\topic{Before routing.} We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/3cb4b204c63e19f8876524bf540e6e59689b6045}{fixed the first choices} after 918 FPGA estimates. The first placement attempt stopped at an import error before any placement. The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/053314c70eb10c64e93a09984ffde5064de25b70}{replacement checksum} covers the corrected import. Comparison of both records shows identical features, choices and sampling arms.

@@ -1,0 +1,23 @@
+\page{D4 \quad External routing sweep}{When an unsuccessful strategy transfers}\phantomsection\label{app:skygrid}
+
+Alvi's SKY130A table \cite{skygrid} records four AREA strategies per block of circuit, requested period, utilization and density. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/49f23b8b8d4d17aa9a0601942fe481247b2821fa}{assigned roles} before reading development outcomes. In 80 training blocks on one multiplier, all four strategies gave a usable result together in 42 blocks and failed together in 38. Strategies 0 through 2 agreed in cell counts and usable printed arrivals. Strategy 3 tied their arrivals 19 times and was slower 23 times. All six pairs minimized training loss. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/a216e1eac5f388234f1fd0b8cb21dcdccc65a549}{fixed two policies} before reading the test outcomes. Empirical buys the first minimizing pair by index. Distinct restricts ties to pairs with differing training records.
+
+\topic{Primary transfer.} A usable record needs flow success, a positive arrival, and present extracted WNS and TNS values, excluding the ambiguous sentinel $-1$. Given a usable result, let $b$ be the smallest usable arrival across all four strategies and $t$ the best among the purchased attempts. Set loss to $1-b/t$ on a return and to one otherwise. For the 102 singly represented PicoRV32 blocks we obtain
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Purchased strategies & Returns & Mean loss (\%) & Mean $t/b-1$ on returns (\%)\\
+\midrule
+0 & 12 & 90.241 & 21.005\\
+3 & 31 & 69.608 & 0\\
+Empirical, 0 and 1 & 13 & 89.757 & 27.287\\
+Distinct, 0 and 3 & 31 & 69.608 & 0\\
+All four & 31 & 69.608 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Of the 20.149 points saved, 17.647 arose from 18 additional returns. The remaining 2.502 points came from 13 common returns. AREA 3 alone equaled Distinct. Both pairs tied on all 40 reserved multiplier blocks. On the CPU, 28 of 43 comparable cell-count orders reversed by arrival. There were 569 unavailable comparisons.
+
+\topic{Limits.} The \href{https://github.com/The-OpenROAD-Project/OpenLane/blob/ff5509f65b17bfa4068d5336495ab1718987ff69/scripts/report/report.py\#L375-L391}{reporter} uses a data arrival with external input delay removed where present. We score printed fields, without a verified frequency or equivalence test. The 1,053 Git rows contain 981 distinct tags. Retaining 18 additional CPU blocks with duplicated rows, all failures, gives a difference of $-17.127$ points. A \href{https://doi.org/10.17632/x2yhzts4h3.1}{separate deposit} advertises 1,440 runs. Its contents remain unverified. The public retrospective split tests one CPU and gives no evidence of a device effect.

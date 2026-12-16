@@ -1,0 +1,29 @@
+\page{B16 \quad Captured output}{A second pulse changes what we can infer}\phantomsection\label{app:capture}
+
+The propagation result stops at the receiving register's input. We next asked whether its stored bit was correct. The \href{https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/transient/capture-plan.md}{registered test} kept the disclosed second-step input $A=205$, preload 2 and command 47. The circuit includes all predecessors of four target bits, echo, both XOR references, the count and an extra-edge flag. This gives 36 state bits, 458 cells and 3,296 transistor calls.
+
+\topic{Trial.} Start from reset at every spacing. Drive two clock pulses with $250$ ps ramps and a high interval of half the requested separation, capped at 1 ns. Verify the local clocks, before-launch state, references and the final outputs at 2.7 and 3.3 ns after the second external rise. Require both samples of output bit 1 to be low. A control error invalidates all four comparisons. The low arithmetic bit is a separate check.
+
+\topic{Bracketing.} Begin with a 5 ns control and seven shorter spacings. Among valid trials reject a failure at a longer interval than a pass. Refine adjacent failure and pass endpoints to at most 20 ps and repeat both with a tighter solver. Let $F_i$ and $P_i$ be the largest failure and smallest pass for implementation $i$. With a monotone threshold on the tested interval,
+\[
+ \Delta=T_{\rm Binary}-T_{\rm Skew}
+ \ \in\ [F_{\rm Binary}-P_{\rm Skew},\ P_{\rm Binary}-F_{\rm Skew}].
+\]
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Corner & Preparation & Trials & Invalid bits & $\Delta$ at 10,11 & $\Delta$ at 13,12\\
+\midrule
+Fast & Original & 19 & 0 & $[120,160]$ & $[140,180]$\\
+Typical & Original & 24 & 0 & $[210,240]$ & $[210,240]$\\
+Slow & Original & 8 & 32 & Unresolved & Unresolved\\
+Fast & Revised & 19 & 0 & $[120,160]$ & $[140,180]$\\
+Typical & Revised & 24 & 0 & $[210,240]$ & $[210,240]$\\
+Slow & Revised & 21 & 4 & $[340,380]$ & $[360,400]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Intervals in ps. Counts include tighter solver repetitions of the same endpoints. Four invalid bits represent one unusable trial. The two copies are on the same routed design.}
+
+The original slow control failed preparation. With an 8 ns command lead, \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49236779217}{one trial} at 1,400 ps failed a reference. At 2,080 to 2,120 ps both Skew copies crossed from failure to pass. Both Binary copies required 2,460 to 2,480 ps. Across all six sweeps, both neighboring samples and linear interpolation agreed at all 16,560 voltage checks, including invalid trials. Every bracketing time gap was at most 8 ps. These are conditional brackets on one registered bit under a prescribed waveform. They imply no all-bit, all-input or manufactured speed.

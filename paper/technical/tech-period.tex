@@ -1,0 +1,18 @@
+\page{C3 \quad Shared input}{A common pulse for four lanes}\phantomsection\label{app:period}
+
+Consider an old word, a flipped input bit and a changing output bit. In a comparison against direct inference we require a unique directed route on each of four lanes with stable side inputs. A forward search and a separate backward traversal agree on 11,145,688 eligible triples from 17,981,440 changing triples. Grouping identical paths gives 20,428 classes.
+
+\topic{Ordering.} Assume recipe $F$ is faster than $S$. Write $[L_{ic},U_{ic}]$ for the SDF interval of a path including setup and the 250 ps allowance. For the original held-command control ceiling $C_c$, define
+\[
+ H=\min_{c,i}(L_{ic}-C_c),\qquad
+ W=\min_c\big\{\min_{i\in S}L_{ic}-\max_{i\in F}U_{ic}\big\}.
+\]
+The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/f5ddabe17534353f330dd6492bbea5d354068f70}{registered rule} requires $\min(H,W)>2r$. It protects the controls relative to every lane and gives an open interval at each corner,
+\[
+ \max(C_c,\max_{i\in F} U_{ic})+r < T_c < \min_{i\in S} L_{ic}-r.
+\]
+Both copies must use the same period. The matched comparison relaxes this by pairing equal copy indices. At $r=25$ ps, 845,058 triples pass using $W$ alone. Requiring $H$ eliminates every one, even with the matched relaxation.
+
+\topic{Verification cost.} For each of eight recipe comparisons, we \href{https://github.com/nazeeh111/Silicon-Verdict/commit/2e9899243b982aa775d74ed03846f2cdaba8d254}{froze} four choices. The first three maximize common margin, matched margin or $W$ alone. The fourth draws uniformly from the eligible triples. Order, output bit, flipped bit and old word break ties deterministically. The gate tests used 25 distinct operand transitions and checked 1,200 byte values. All 384 timing assignments matched the exact ordered pins and transitions in 300 distinct case-constrained OpenSTA reports.
+
+\topic{Disagreement.} Two methods select the same addition trial. OpenSTA gives $H=62.523$ ps and $W=93.069$ ps, with carry-select faster. The corresponding SDF score is $-368$ ps. These are the only two passes in the second calculation. None of the 32 choices has an opening in both models. This is a controlled disagreement on a development set, with correlated tools, repeated inputs and a fixed control ceiling.

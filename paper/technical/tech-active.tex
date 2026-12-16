@@ -1,0 +1,24 @@
+\page{B14 \quad Control timing}{What changes if we time switching references?}\phantomsection\label{app:active}
+For an actual comparison, the slowest path in the reference logic might never switch. A \href{https://github.com/nazeeh111/Silicon-Verdict/tree/3e9e71ef7ecfb3de52c80713560034b29175d7a4/asic/recurrence}{follow-up} on the disclosed DSP design varied the permitted state changes and the reference calculation separately. A less restrictive screen needs evidence that the controls still work.
+
+\topic{State changes.} The full enumeration includes 65,280 ordered pairs of distinct states. A changed output is required. We keep the same single launching bit on all four directed paths but allow other inputs to change when stability analysis permits it. In the control calculation the fixed input does not toggle the echo. The XOR outputs change where the input has a one. The pulse monitor must advance. Per corner we use the larger of the relevant delay-file upper ends and the matching directed reference requirements.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Function & Reference & Directed & Delay file & Joint pass\\
+\midrule
+$3A+27Q$ & Static & $-268.663$ & $-504.000$ & No\\
+ & Switching & $120.494$ & $-12.707$ & No\\
+$19A+25Q$ & Static & $-21.530$ & $-340.312$ & No\\
+ & Switching & $59.652$ & $-60.011$ & No\\
+$21A+25Q$ & Static & $71.534$ & $-102.312$ & No\\
+ & Switching & $140.770$ & $80.000$ & Yes\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Minimum margins in ps for selected representatives, including control clearance. Both state-change populations give the same margins. Inputs and forecast directions can differ between rows. Selection preceded each \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49227397780}{follow-up data-path query}. The level required is strictly above 50 ps.}
+
+\topic{Two witnesses.} On the last function Skew has a lower modeled period than Binary in the conditional comparison. For one changed bit the choice is $A=205$, $Q=2\to3\to28$. For unrestricted changes it is $A=1$, $Q=2\to71\to4$. Both use launch bit 0 and observe bit 1. The broader state search alone gives no extra passing comparison.
+
+\topic{Failure of a monitor.} An injected late monitor input in \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49229950069}{six gate simulations} allowed three clock pulses to return the two-pulse status A3 instead of A7. An independent clock capture is necessary. Correct status alone cannot qualify a measurement.

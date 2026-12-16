@@ -1,0 +1,28 @@
+\page{A2 \quad Technology transfer}{Did the correction change the decision?}\phantomsection\label{app:portability}
+
+We held back twelve new coefficient pairs drawn by a fixed hash order from the 63 remaining unordered odd pairs in $[3,31]$. Each byte function has four implementations. We trained on the twelve disclosed functions from the preceding study. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/a0d7a2b16a9352af3ef661ace4dcfc6826b2b63e}{published all 144 choices} before placing the new ASIC blocks. The FPGA input is a routed estimate. There was no new language model inference.
+
+\topic{Target.} Surround each function with 16 launch and eight capture registers. Route two blocks with opposite bus placements, including clock trees and nominal interconnect extraction. Use the larger of their two typical-library periods as the cost. All 96 test placements met the stated eligibility conditions. Twelve of 48 pre-placement designs had fanout flags. None remained in the 288 routed library views. These are isolated timing fixtures.
+
+\topic{Prediction.} For each alternative to Signed, take log ratios to Signed of pre-placement period, FPGA period, depth, gate count and LUT count. Fit the residual between the routed and pre-placement log period ratios on the 36 training contrasts by ridge regression with unit penalty and no intercept. Add this correction to the pre-placement estimate and minimize the predicted log ratio, including zero for Signed.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Rule & Best of four & Mean excess & Worst excess\\
+\midrule
+Pre-placement ASIC & 10/12 & 0.081\% & 0.579\%\\
+With correction & 10/12 & 0.081\% & 0.579\%\\
+Fewest arithmetic operations & 10/12 & 0.330\% & 3.560\%\\
+Minimum generic depth & 10/12 & 0.535\% & 5.843\%\\
+Median FPGA period & 8/12 & 1.188\% & 9.724\%\\
+Always Signed & 8/12 & 1.488\% & 9.724\%\\
+Always Direct & 0/12 & 17.660\% & 35.561\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Seven of twelve rules. Signed had the smallest mean excess among fixed methods. The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/a0724519e500a7c1f621a983c2e1f5885019811b/benchmark/portability}{complete evaluation} includes both layouts, all rules and the paired resampling procedure.}
+
+\topic{Result.} The correction left every choice unchanged. The two misses cost 7.833 and 12.003 ps. FPGA minus always Signed averaged $-0.300$ percentage points. The descriptive 95\% interval from 10,000 whole-function draws was $[-0.899,0]$. Only $21a+25b$ changed. Among 72 FPGA versus ASIC pairs, 15 reversed. Nine reversals retained gaps above 1\% on the FPGA and in all six ASIC views. Two of twelve prespecified reference draws met that stronger rule. The placements share functions.
+
+\topic{Exploratory error analysis.} For a period ratio $q$ to Signed, measure $|\log(\widehat q/q)|$. Correction improved 15 of 36 estimates. Its mean absolute log error rose from 0.019688 to 0.021017. Three of twelve functions improved on average. The pooled increase persisted when omitting any one function.

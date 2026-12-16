@@ -1,0 +1,35 @@
+\page{C14 \quad Timing correction}{A smaller timing error can leave every choice unchanged}\phantomsection\label{app:capturetransfer}
+
+The earlier guarded rule missed three complete vectors. We next tested the four stored-value choices on the two original Johnson layouts. Each of the 12 cells has two 8 ns initialization controls, a central solve and a tighter numerical solve. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/e4706bedf11506fdd33f3caf89f9be3a95f982b6}{bound all 48 decks} before scheduling. The operands differ from the earlier six cases. The filter also has a different layout.
+
+\begin{center}\small
+\begin{tabular}{@{}lllrcc@{}}
+\toprule
+Function & Alternative & $(A,B)$ before and after & Bit & Predicted & Observed\\
+\midrule
+$3A+5B$ & Ripple & $(43,76)\to(43,77)$ &7&0011&0011\\
+$3A+5B$ & Graph & $(59,16)\to(57,16)$ &7&1100&1100\\
+$A-B$ & Prefix & $(128,0)\to(128,4)$ &7&1100&1100\\
+$A-B$ & Graph & $(0,16)\to(0,0)$ &4&0011&0011\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each readout holds at all three corners. The four positions are Direct twice, then its competitor twice. No pair splits. All 48 signals agree with the stored-bit prediction. All-new and all-old each match 24, and the reversed directional rule matches zero. The tighter integration changes the reported crossings by at most 1.779 ps and no classification. Only these selected reduced models and particular pulse spacings have been tested.
+
+\topic{Learning from an earlier discrepancy.} Let $T$ be the external spacing, $R$ the observed half-supply data time minus the local second clock time and $A$ the maximum-path estimate before subtracting $T$. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/82d6ff556e08c3a98e31be802c31719ad194dcf3}{specified a correction} after scheduling and before inspecting these outcomes. Estimate $s=\operatorname{median}[(T+R)/A]$ using eight earlier lanes per corner, with a second estimate pooling all 24. Predict $\widehat R=sA-T$. Compare with $s=1$. No new period or input is chosen from these outcomes.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & Mean absolute & Signed mean & Worst & Filter & Subtraction\\
+\midrule
+Uncorrected &137.39&137.39&279.86&131.70&143.08\\
+Per corner &20.55&15.49&67.09&17.22&23.87\\
+Pooled &21.01&16.14&65.42&17.72&24.30\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Errors in ps on the central setting. The final two columns give mean absolute errors on 24 bits each. Signed error is prediction minus simulation.}
+
+Both corrections reduce all 48 absolute errors. Leaving out one whole cell gives 17.84--21.84 ps for the per-corner fit. At tighter integration its overall error is 21.00 ps, against 138.29 ps. All three rules already make the same bit predictions, even with the alternative setup adjustment. Timing accuracy alone cannot establish a better test choice.

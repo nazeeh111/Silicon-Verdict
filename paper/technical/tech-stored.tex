@@ -1,0 +1,27 @@
+\page{C7 \quad Early and late arrival}{Designing for old and new values}\phantomsection\label{app:stored}
+
+A more demanding objective places the slower transition after the capture edge plus hold time. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/66aec53123f6449fe38e8f9ee025668ea2bf497f}{specified this test} before inspecting the electrical outcomes. Write $B$ for the largest upper setup requirement of active controls and both intended new copies, removing the common allowance once. Write $A$ for the earliest arrival among both intended old copies relative to the local capture clock, subtracting nonnegative hold on each path. Let $F$ denote the 50\% duty floor from all 400 registers. With per-side design reserve $g$ and perturbation $r$, require
+\[
+  \max(B+g,F)+r<T<A-g-r .
+\]
+Require one open interval common to both timing models in each corner, along with same-edge hold slack greater than $r$ retaining the original 250 ps uncertainty. We check the required-time, setup, hold and common-path accounting against the timing reports \cite{openstapath}. Use outward rounding and a further 1 ps per side for OpenSTA precision. Negative hold earns no additional width.
+
+\topic{Choosing a test.} At $g=0$ maximize the minimum SDF width across corners, searching both possible orders and choosing one per trial. Of 11,145,688 eligible triples, 205,104 admit an order at $r=25$ ps. At $g=250$ ps none passes even at $r=0$. This is a result for a sufficient condition. We did not simulate every candidate electrically.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & SDF & OpenSTA & \multicolumn{3}{c}{Both, by $r$ in ps}\\
+Choice, eight per row & 25 & 25 & 0 & 25 & 50\\
+\midrule
+Original common or matched, each &0&0&0&0&0\\
+Ignoring controls during choice &4&3&3&3&1\\
+Uniform &0&0&0&0&0\\
+Active controls, guarded &1&0&1&0&0\\
+Stored value &5&4&5&4&2\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{All policies face the same active controls and early/late test after selection. Every choice counts, including duplicates. Data reserve is zero throughout the table.}
+
+Gate checks covered 1,824 byte values and both deliberate polarity faults. All 1,086 paired path requests matched 1,416 distinct signed timing reports. Four new choices clear both screens at 25 ps. Neither addition nor $5A+7B$ contributes. For subtraction against Prefix the fast interval is $(1079.895,1096.130)$ ps. At the midpoint the additional clock error must stay strictly below 8.1175 ps. A test instrument would also need to verify the clock at the load.

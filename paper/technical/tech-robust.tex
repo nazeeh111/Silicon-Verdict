@@ -1,0 +1,27 @@
+\page{B23 \quad Sensitivity of the decision}{Which competitor can tie first?}\phantomsection\label{app:robust}
+
+A comparison of two commitments needs one common cost table. For the nominal minimax winner $i$ and a rival $k$, find the smallest radius $r$ admitting a table $C'$ with $|C'_{sj}-C_{sj}|\le r$ and $R_k(C')\le R_i(C')$. The model permits an arbitrary shift of each score. It describes an uncertainty set without specifying a stochastic model.
+
+\topic{Cellwise errors.} Suppose $s$ attains the largest loss of $i$ on the perturbed table. Set $D_s=C_{si}-\min_{j\ne i}C_{sj}$ and $E_s=\max_{t\ne s}(C_{tk}-\min_j C_{tj})$. In row $s$ the rival must cost at most $i$. The leader can then lose at most $D_s+2r$ there and the rival must lose at least $E_s-2r$ elsewhere. Hence
+\[
+ r_*=\min_s\max\left\{0,\frac{C_{sk}-C_{si}}2,\frac{E_s-D_s}4\right\}.
+\]
+To see sufficiency, in a minimizing row raise $i$ by $r_*$ and lower every other score by $r_*$. In all other rows lower $k$ and raise the others. The rival's loss in every row is now bounded by the loss of $i$ in the chosen row. For Direct, exchanged TT gives $D_s=185.809$ ps and exchanged SS gives $E_s=503.571$ ps. At the first tie both losses are 344.690 ps.
+
+\topic{Shared errors.} If $C'_{sj}=C_{sj}+b_j$, define $A_{ij}=\max_s(C_{si}-C_{sj})$. A tie or overtake requires some $j\ne i$ for which
+\[
+ A_{ij}+b_i-b_j \ \ge\ A_{k\ell}+b_k-b_\ell\quad (\forall \ell).
+\]
+If the leader has zero regret, $j=k$ works whenever the rival also has zero regret. For fixed $j$ put $b_j=b_k=-r$ and the other offsets at $+r$. This simultaneously maximizes every difference, including repeated indices. Solve the inequalities and minimize the resulting radius over $j$.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+First tie with Signed (ps) & Direct & Binary & Skew\\
+\midrule
+Cellwise &\textbf{79.44050}&90.07125&170.25500\\
+Shared by program &99.01050&\textbf{90.07125}&222.57225\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Direct never wins a nominal row. The formulas put each boundary on a quarter-femtosecond grid. An independent enumeration checks the witness and preceding point. A possible tie on one table differs from a choice before any error is known. Maximizing separately over tables adds $2r$ to every singleton's worst loss here, leaving Signed optimal. Neither error model is calibrated to silicon.}

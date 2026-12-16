@@ -1,0 +1,29 @@
+\page{D2 \quad External FPGA measurements}{Does calibration transfer across boards?}\phantomsection\label{app:temperature}
+
+Hesselbarth et al.\ \cite{hesselbarth} published oscillator counts on Artix-7 devices. We use the temperature subset of 50 boards. The four configurations have 1,600, 1,600, 1,696 and 1,696 measured positions. The placement table can have a different length. We group measured columns by a fixed permutation within each configuration, without interpreting coordinates. Only measured positions enter the analysis. None implements an arithmetic task from the project.
+
+\topic{Question.} As on a replicated test chip, compare two alternatives with two positions each. Let $C_{ij}(t)$ be the median of 101 counts for board $i$, position $j$ and ambient temperature $t$ in degrees Celsius. Score each alternative by the lesser of its two counts. For the resulting scores $a,b$ choose the higher one, breaking a predicted tie in favor of the first. With a common gate time, the fractional excess period is $\max(a,b)/C_{\rm chosen}-1$.
+
+\topic{Test.} Use 25 boards as donors and hold out 25, in the same order across all four configurations. Compare local values at $25^\circ$C with the correction
+\[
+ \widehat C_{ij}(t)=C_{ij}(25)\;
+ \mathop{\mathrm{median}}_{d\in \mathrm{donors}}
+             \frac{C_{dj}(t)}{C_{dj}(25)}.
+\]
+Our \href{https://github.com/nazeeh111/Silicon-Verdict/commit/c8e53f0dedbffb1005970252c63d4bcd95122c60}{issuance record} bound all 20 configuration and target tables before the held-out reader used any other test-board temperatures. The original data were public throughout. A second program used integer cross-products to rank donor ratios and reproduced every forecast digest and decision tally from 199,737,600 counts.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Predicting the $55^\circ$C choice & Wrong & Reversals / strict & Mean loss, ppm\\
+\midrule
+First pair &20,334&20,334 / 41,180&4,840.205\\
+Donor target median &14,695&14,677 / 41,155&2,640.924\\
+Local $25^\circ$C &839&835 / 41,174&9.963\\
+Scaled local &795&795 / 41,180&8.993\\
+Extra local $45^\circ$C &447&443 / 41,166&3.050\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Which decisions changed?} Each board contributes 1,648 disjoint quartets. The primary comparison changes 514 of 41,200 decisions, correcting 276 errors and introducing 232. Six switches concern equal scores. The last control has a separate measurement budget and requires a condition closer to the target. It has the lowest mean loss. None of these comparisons establishes timing resolution for a future arithmetic chip.

@@ -1,0 +1,23 @@
+\page{C17 \quad Transfer across software builds}{The six-pass forecast fails on two clocks}\phantomsection\label{app:transfer}
+
+We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/a016ef7b35ed351908474eb0fc30873f676f88fa}{fixed the comparison} before querying the selected pin sequences in the image build. Each build ran 690 fresh interpreters per unscaled network with the same library, side inputs, command, edges and pin constraints as in Appendix C12. Each process printed JSON and a full clock report. All 2,760 paths matched the requested pins and polarities. The instrumented JSON files reproduced the earlier ones byte for byte. Limits reconstructed from the instrumented text differed from the earlier limits by at most 0.002 ps.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Input & View & Spacing & Lower & Upper & Width & Margin\\
+\midrule
+Active & FF &1354.3745&1325.436&1366.914&41.478&12.5395\\
+& TT &2035.567&1974.982&2065.651&90.669&30.084\\
+& SS &3237.5875&3134.296&3292.291&157.995&54.7035\\
+Stored & FF &1084&1093.531&1079.304&0&$-9.531$\\
+& TT &1637.5&1638.277&1650.142&11.865&$-0.777$\\
+& SS &2598.5&2575.282&2643.416&68.134&23.218\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Times in ps. Intersect the original delay annotation, both builds and both networks with each library's same-edge and duty constraints. The clock radius is 25 ps. The minimum remaining same-edge margin is 82.469 ps. Subtracting an extra 0.01 ps leaves every decision unchanged.}
+
+\topic{Size and direction.} In each network 407 of the 690 limits changed by more than 1 ps. Compared with the detailed build, the image never decreased a latest limit or increased an earliest one. The largest difference was 100.607 ps on a filter path. On the actual Stored FF path, the nominal network gave a guarded lane 6 lower limit of 1078.246 ps in the detailed build and 1093.531 ps in the image. The lane 7 upper limit moved from 1090.113 to 1079.304 ps before intersection with the other constraints.
+
+\topic{What transfers?} For clock radii of 0, 25 and 50 ps the image admitted 2, 1 and 0 selections out of 24, versus 2, 2 and 1 in the detailed build. The joint counts equal those of the image. A 250 ps additional reserve leaves none. The \href{https://nazeeh111.github.io/Silicon-Verdict/headroom/}{interactive comparison} exposes the empty interval and both earlier simulations. The experiment varies a build as a whole. It cannot identify a particular software change as the cause.

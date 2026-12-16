@@ -1,0 +1,23 @@
+\page{C4 \quad Active references}{What switches during a measurement?}\phantomsection\label{app:executed}
+
+A static control path can itself be inactive. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/f1bc51e5e42fddadd62568fccd20f8bf80252d3e}{specified a second test} after seeing the negative SDF result. Keep the first probes unchanged. Add one choice per comparison, maximizing the common margin with the controls that switch when the prepared counter advances from six to seven. Keep \texttt{0xd0} across both measurement edges.
+
+\topic{Control census.} For each layout, bit flip and old word, 300 or 301 of 304 control inputs are stable. The remaining three or four have directed paths. The revised $C_{mc}$ is the larger of the highest active control requirement in model $m$ and the SDF clock-width floor over all 400 registers assuming ideal half-period high and low times. Splitting by control paths gives 25,180 classes. At $r=25$ ps, 4,608 of the original eligible triples pass. This is a count of digital patterns, with no frequency interpretation for devices.
+
+\topic{Two models.} Require the smaller of the two within-model control gaps and the following cross-model separation to exceed $2r$,
+\[
+ W_*=\min_c\big\{\min_{m,i\in S} L_{mic}-\max_{m,i\in F} U_{mic}\big\}.
+\]
+A separate reader checked all six clock-width inventories. The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/b0a5a2534383894bea6169010de5347aa5ef9b74}{40 choices} use 32 distinct transitions. All 903 assignments match 606 signed timing reports. The four earlier policies contribute zero joint passes. Of eight new choices, two pass SDF and seven pass OpenSTA. Two satisfy the joint test. Both observe bit seven of $0-B$ with the alternative faster. Open periods are in ps.
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Recipe & $B$ & Fast & Typical & Slow\\
+\midrule
+Prefix & $0\to2$ & $(1353.875,1456)$ & $(1900.174,2082)$ & $(2859.867,3205)$\\
+Graph & $8\to0$ & $(1289.034,1315)$ & $(1801.700,1871)$ & $(2684.395,2855)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Why verify the output?} In the fast Graph trial the upper SDF setup periods of the two direct lanes fall to 1290 and 1265 ps when the common 250 ps allowance is removed. Both clear the joint midpoint of 1302.017 ps. The latest SDF data arrivals are 1220 and 1196 ps. Failing a guarded threshold does not establish that a particular bit will be wrong.

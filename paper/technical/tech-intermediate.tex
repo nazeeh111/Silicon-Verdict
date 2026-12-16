@@ -1,0 +1,27 @@
+\page{B9 \quad Reproduction}{Two levels of extraction disagree}\phantomsection\label{app:intermediate}
+The physical checks compare layouts before any interpretation of timing. They do not guarantee that intermediate representations survive regeneration. We separated three tests. Do top-level extraction records match as multisets? Do the sums for unordered pairs of endpoints match? Do exported SPICE capacitor lists, sorted after canonicalizing their endpoints, agree byte for byte?
+
+\topic{Paired experiment.} The first strict retry failed on all nine intermediate files. We then \href{https://github.com/nazeeh111/Silicon-Verdict/blob/main/manufacturing/extraction/repeat.md}{specified a paired repeat}. A \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49228616991}{single host} ran two separate Magic processes per geometry. For intermediate cap row $r$ let $n_i(r)$ be its multiplicity in pass $i$. We counted $\sum_r \min(n_1(r),n_2(r))$ common records. The two excesses equal the remaining counts, preserving duplicates. Parallel records with the same named endpoint pair were then summed in the printed scale before comparison.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Block & Added layer & First only & Common & Second only & Sums changed\\
+\midrule
+SV1 & None & 44 & 1,292,528 & 37 & 57\\
+ & Filler & 37 & 1,280,705 & 36 & 55\\
+ & Drawing & 339 & 1,650,650 & 330 & 515\\
+Toggle & None & 16 & 845,011 & 16 & 24\\
+ & Filler & 18 & 836,379 & 14 & 26\\
+ & Drawing & 221 & 1,209,393 & 214 & 336\\
+One tile & None & 16 & 537,198 & 15 & 23\\
+ & Filler & 24 & 533,742 & 22 & 29\\
+ & Drawing & 141 & 726,226 & 157 & 227\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Top-level EXT capacitor records, by layout and intervention. The final column counts unordered endpoint pairs within one view. The drawing rows are controls.}
+
+All 725,186 tracked non-capacitor records matched. The bare Toggle counts agreed yet 24 endpoint sums changed. Across the nine views 1,292 endpoint sums changed. No intermediate capacitor multiset matched exactly. In contrast, the nine normalized SPICE lists matched in both passes and agreed with the earlier complete extraction. The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/a67dd5505889710031ef9237d9e568c9f4cd523f/audit}{original lists} permit an independent recount. The retained intermediate comparisons are summaries.
+
+These results support exact reuse at one exported interface. They leave the source of intermediate variation open. The absolute size of a printed EXT term by itself supplies no error allowance on a delay or a measured energy.

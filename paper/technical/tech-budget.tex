@@ -1,0 +1,19 @@
+\page{A4 \quad Decision cost}{A minimum certificate for two placements}\phantomsection\label{app:budget}
+Minimum finding with queries has a literature on explorable uncertainty \cite{explorable}. A recent open design study examines pruning using approximate scores \cite{verifieddse}. Here a placement supplies an exact floor by construction. Write $L_i$ and $R_i$ for the required periods with the input bus on opposite sides of a registered block. Suppose every $L_i$ is known and acquiring each $R_i$ costs one call. The objective is $V=\min_i T_i$ with $T_i=\max(L_i,R_i)$. In this decision model the unknown $R_i$ are arbitrary positive numbers, even across labels with equivalent implementations. Eligibility remains a separate check.
+
+\topic{What an incomplete evaluation proves.} For any completed set $K\ne\emptyset$, let $\hat\imath_K$ attain $C=\min_{i\in K}T_i$. Then
+\[
+ B=\min\big(\{C\}\cup\{L_i:i\notin K\}\big)
+ \ \le V\le C,\qquad 0\le R(\hat\imath_K)\le C/B-1.
+\]
+Setting unseen right costs equal to $C$ attains the upper endpoint of the period interval. If $B<C$, an unseen label with floor $B$ can attain it by having $R_i\le B$. This gives the sharp worst-case regret of the best completed choice. With no observations on the right, an unrestricted unknown period has no finite ceiling. Separately established timing eligibility would supply a 20 ns ceiling.
+
+\topic{Exact number of calls.} Require the value and one observed attaining label. For the realized instance let $S=\{i:L_i<V\}$ and $W=\{i:T_i=V\}$. The minimum is
+\[
+ q^*=|S|+\mathbf{1}\{S\cap W=\emptyset\}.
+\]
+Every member of $S$ must be queried since a missing one could beat $V$. A witness in $W$ is also necessary. Together these conditions suffice because each remaining label has floor at least $V$. This sharpens the registered bound $\max(1,|S|)$. With $L=(1,2)$ and $R=(3,2)$ both queries are needed. Checking only the first label would leave the second cost unknown.
+
+Visiting increasing floors and skipping labels with $L_i\ge C$ attains $q^*$ when the floors are distinct. With tied floors the first minimizing label at the cutoff might come late. We enumerate the 63 nonempty subsets of six labels for comparison. This is a hindsight optimum. We also tested this policy with real routing calls.
+
+\topic{Sensitivity.} For per-period errors at most $e$, a unique robust choice requires every rival to exceed $V+2e$. If so, precisely the floors at or below that threshold must be checked. Otherwise even a complete sweep cannot prove this strict separation. We use $e=25$ ps as a sensitivity radius.

@@ -1,0 +1,25 @@
+\page{B8 \quad Parasitics}{A smaller entry can hide another path}\phantomsection\label{app:extraction}
+Floating metal complicates extraction \cite{kurokawa}. The archived OpenRCX wire descriptions precede the GDS-only changes. We tested the \href{https://github.com/IHP-GmbH/IHP-Open-PDK/blob/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.tech/magic/ihp-sg13cmos5l-extract.tech}{public Magic process view} separately, using version 8.3.715, ngspice style, coupling enabled and zero capacitor threshold. All comparisons use printed entries.
+
+\topic{Fixtures.} On four planes the exported capacitor list for two parallel traces stayed unchanged after inserting twenty isolated filler rectangles. We then placed two $4\times100\,\mu\mathrm{m}$ traces in vertical alignment. Each square of filler between them covers 4\% of the projected overlap. Moving sixteen squares $100\,\mu\mathrm{m}$ laterally recovered the bare result. Reclassifying the centered squares from filler to ordinary metal retained the direct entry, but produced 66 capacitor rows in place of three.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Electrodes & Bare & One square & Sixteen & Metal, direct & Metal, reduced\\
+\midrule
+M1, M3 & 9.24880 & 8.87885 & 3.32957 & 3.32957 & 13.01955\\
+M2, M4 & 9.24880 & 8.87885 & 3.32957 & 3.32957 & 13.22292\\
+M3, TM1 & 7.72360 & 7.41466 & 2.78050 & 2.78050 & 10.49206\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Pair term in fF. The last two columns use the same drawing control. We examined vertical coupling after seeing the first two macro contrasts. The reduction was exploratory.}
+
+For the printed linear network, impose zero incremental charge at each internal island. Keep both traces and substrate as terminals. Eliminating island $k$ by a Schur complement \cite{kron} changes the mutual coefficient of each remaining pair to
+\[
+ C'_{ij}=C_{ij}+\frac{C_{ik}C_{kj}}{\sum_{m\ne k}C_{km}}.
+\]
+Exact rational elimination in opposite orders agreed on all 27 fixtures. Reconstructing the island voltages recovered terminal charge for each unit excitation. The drawing control demonstrates a limitation of inspecting a single term. It supplies no conversion factor for filler.
+
+\topic{Routed blocks.} On SV1, area toggle and the one-tile reference, adding filler decreased the counts of positive capacitor entries by 4,799, 3,463 and 1,922. The full \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49227983146/job/151444863975}{recount} checked 3,703,311 entries including printed zeros across nine lists. Value multisets differed even without names. The initial incomplete runs agreed on the exported overlapping lists but differed on intermediate extraction hashes. No comparison here establishes the physical capacitance, a delay change or signoff.

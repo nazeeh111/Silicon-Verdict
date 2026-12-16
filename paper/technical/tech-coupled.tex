@@ -1,0 +1,22 @@
+\page{B18 \quad Loading}{Does the terminal voltage predict the readout?}\phantomsection\label{app:coupled}
+
+Can we first simulate delivery into a fixed capacitance and then use the recorded terminal voltage as an ideal source at the macro? At historical stub 34 with the project-era pad, all three primary pairs reached the terminal. We \href{https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/carrier/joint.md}{specified a coupled test} at that position. Delete exactly one lumped termination and merge its node with the project clock network, including the first buffer. Keep other loads fixed. This allows the receiver to affect its own waveform.
+
+\topic{What changes?} Both the 36-register model in Appendix B16 and the larger circuit use the commands for $A=205$ and preload two. Three preparation rises precede a 5 ns control or a shorter pair. Only the clock passes through the carrier. Non-clock inputs and supplies are ideal. Check the terminal and internal pulses, all retained reference bits and the same two stored-value samples. Repeat each short pair with the tighter solver.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrll@{}}
+\toprule
+Corner & Source (ps) & Refinement (ps) & One-way drive & Coupled drive\\
+\midrule
+Fast &965.0&0.095&Skew&Skew\\
+Typical &1462.5&0.048&Skew&Skew\\
+Slow &2333.0&0.028&Skew&Skew\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Skew denotes the recipe with the successful stored bit. Refinement gives the largest reported interval movement in the paired numerical settings for the small coupled circuit. Comparing decision labels can conceal differences in waveforms.}
+
+\topic{Wider load.} The 124-register version includes 2,247 cells and 17,358 transistor calls. Recording every internal signal exhausted available memory in the initial refined runs. We limited internal storage to the exported signals. In a typical small-load control, all 16,643 rows including 96 signals and a timestamp matched the first decoded export exactly. This checks a recording change on one circuit.
+
+Nine attempts with the original sparse solver and the larger load failed to provide a usable record. Timeout evidence was available directly in seven journals and separately from workflow messages in two others. At the typical corner three small and three full runs with KLU reached completion messages but had singular-matrix diagnostics. We withhold all six. Partial voltages and successful process exits do not recover missing observations. The smaller circuit alone cannot establish tolerance to simultaneous switching throughout the macro.

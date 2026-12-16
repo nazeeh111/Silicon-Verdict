@@ -1,0 +1,21 @@
+\page{A6 \quad Acquisition}{Can a short list prove its own answer?}\phantomsection\label{app:query}
+
+\topic{Which comparisons resist screening?} Before placement we picked two competitors to Signed for each function. One came from a fixed hash order. The other maximized disagreements among four early rankings, with a prespecified tie rule. Among complete cases, FPGA and paired ASIC timing reversed on 6 of 49 strict reference comparisons and 16 of 50 challenge comparisons. The reference arm had one tie. Across all 750 pairs there were 216 reversals among 728 strict comparisons. Of these, 199 reversed in each of six placement and library views. Pre-placement ASIC timing reversed on 26 of 730 strict comparisons. Selecting for disagreement changes what a benchmark measures.
+
+\topic{Actual acquisition.} An \href{https://github.com/nazeeh111/Silicon-Verdict/commit/976a357e7a9d83caa388d057d0a3bb9e66221b8c}{additional job} was launched without a right-side table. On each function it routed the union of requests made by the two locked policies. Each policy saw only its own requests and incurred the full charge for them. A failed acquisition ended the group. The first job retained 64 successful calls and one rejection. A \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49240337106}{fresh run} explicitly recorded the unresolved group. All 65 records matched the complete census in source, placement, normalized parasitics, timing and electrical status.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Complete functions & One call & Two calls & Three calls\\
+\midrule
+Exact minimum & 38 & 10 & 2\\
+Shortest left first & 38 & 10 & 2\\
+Fitted priority & 38 & 10 & 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The two orders each used 64 right placements after 300 initial placements, versus 300 more in the full sweep. Every completed decision attained its own minimum. They needed the same set of calls, although the order sometimes differed. This comparison counts calls under the stated oracle. It makes no claim about elapsed time, total computation saved in this study, chip area or manufacturing cost.
+
+\topic{Scope of the proof.} The cost certificate assumes the unqueried designs completed successfully. The stopping policy alone cannot establish that an unqueried circuit is eligible. We checked that condition separately with the complete census. The 50-case result is conditional on its outcome. The remaining function has no certificate.

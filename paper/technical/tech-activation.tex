@@ -1,0 +1,27 @@
+\page{C2 \quad Path activation}{Two copies may need different inputs}\phantomsection\label{app:activation}
+
+A different stimulus for each copy can make a test appear easier. Consider one signed register path on each of two copies. Let $V_i$ contain ordered operand pairs that exercise the reported transitions on copy $i$, with stable values at the other inputs to each gate. It is possible that
+\[
+ |V_1|>0,\qquad |V_2|>0,\qquad |V_1\cap V_2|=0.
+\]
+The last test matters when two copies share an input bus. It is separate from requiring the same pattern to work for two different recipes.
+
+\topic{Method.} We \href{https://github.com/nazeeh111/Silicon-Verdict/blob/74e4d92e2d2aaded216c99492a5a7adb1fc785a8/bench/lineage/exercise.md}{specified} a joint query over all $2^{32}$ ordered pairs of 16-bit words. For each layout, twelve arithmetic lanes and three corners give 36 worst setup paths. The two copies per recipe give 18 pairs. We retained the signs only when removing the additional sign field recovered the original timing report and the separate path printout agreed. No endpoint tie required expansion. Both solvers checked the full word domain. We also checked the single-bit witnesses by enumeration and exercised the complete gates. Reversing a required polarity had to fail.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Layout, counter & Directed & Settled & Stable & Both separately & Joint\\
+\midrule
+Earlier, binary & 24 & 23 & 18 & 9 & 2\\
+Earlier, Johnson & 24 & 21 & 18 & 9 & 0\\
+Later, binary & 21 & 18 & 12 & 6 & 0\\
+Later, Johnson & 20 & 20 & 15 & 6 & 3\\
+\midrule
+Denominator per row &36&36&36&18&18\\
+\bottomrule
+\end{tabular}
+\end{center}
+Directed checks the pin transitions. Settled also requires identical side values before and after the change. Stable further requires constancy under conservative propagation with uncertain arrival order. A zero means that this sufficient condition failed.
+
+\topic{Consequence.} In the earlier Johnson design all 18 addition paths pass separately. None of the nine pairs has a shared witness. Neither revised filter admits a stable witness for any limiting path. Subtraction admits 15 of 18. The initial 383 transitions reach 17 stable paths in the earlier Johnson model and none in the later one. We therefore searched other paths for a testable distinction. No observed path here identifies the first physical failure.

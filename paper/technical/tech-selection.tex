@@ -1,0 +1,30 @@
+\page{A5 \quad Locked forecasts}{Only one learned choice changed}\phantomsection\label{app:selection}
+
+\topic{Decision before the second placement.} On 96 previously disclosed SV4 pairs we fitted a ridge regression to $\log(R/L)$ with penalty four on standardized coefficients. We used log pre-placement period relative to $L$, plus the logs of $L$, FPGA period, ticks, depth, gates, lookup tables and addition count. The intercept was unpenalized. We chose the smallest $L\exp(\max(0,\hat y))$. The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/9477b08c11b93f51870402287a1e41b15799a10f}{second commitment} fixed predictions, query orders and the evaluator. An independent QR solver recovered all 306 predictions.
+
+\topic{Availability.} Only 611 of 612 placements passed. One resistor network had a disconnected sink (Appendix A7). We retain the locked 51-task calculations as diagnostics. Separately, 50 groups have all twelve electrical and network checks. Selecting these groups can bias a performance comparison.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{\hspace{20pt}}rrr@{}}
+\toprule
+&\multicolumn{3}{c}{All 51, diagnostic}&\multicolumn{3}{c}{50 complete cases}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Rule & Best & Mean & Worst & Best & Mean & Worst\\
+\midrule
+Direct & 1 & 21.357 & 49.553 & 1 & 20.928 & 49.553\\
+Binary & 2 & 13.943 & 47.002 & 2 & 13.701 & 47.002\\
+Signed & 28 & 2.998 & 15.000 & 27 & 3.058 & 15.000\\
+Skew & 9 & 19.646 & 55.306 & 9 & 19.110 & 55.306\\
+Shared & 2 & 26.130 & 69.036 & 2 & 26.147 & 69.036\\
+Joint & 16 & 7.201 & 39.523 & 16 & 7.206 & 39.523\\
+\midrule
+FPGA period & 31 & 2.732 & 15.684 & 31 & 2.647 & 15.684\\
+Pre-placement & 49 & 0.017 & 0.519 & 48 & 0.017 & 0.519\\
+Shortest left & 49 & 0.038 & 1.277 & 48 & 0.039 & 1.277\\
+Fitted & 48 & 0.045 & 1.277 & 47 & 0.046 & 1.277\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Best includes ties. Mean and worst report excess modeled period in percent. The first six rows use one fixed generator each. The final two rules each observe six left placements.}
+
+For $(13,23)$ the correction replaced Signed by Joint. Their paired periods were 2,024.500 and 2,031.090 ps. The loss of 6.590 ps is small relative to the assumed error. The rest of the choices were identical, including on the rejected task. Thus the mean difference of $+0.006383$ percentage points is unchanged by any completion of that delay. The 10,000 paired task resamples gave $[0,0.019148]$ points. This is descriptive sensitivity within a finite frame.

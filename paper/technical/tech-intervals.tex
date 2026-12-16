@@ -1,0 +1,18 @@
+\page{A8 \quad Partial identification}{How much can a rejected delay matter?}\phantomsection\label{app:intervals}
+
+Discarding an entire function can favor designs that are easy to implement. Substituting a period from another layout would change the estimand. We instead bound a contrast under every admissible completion of the missing period. This \href{https://github.com/nazeeh111/Silicon-Verdict/commit/004c030caac38272104530a19fb1ad5ff0245a1d}{secondary analysis} was prompted by a rejected query.
+
+\topic{Feasible costs.} Write $T_k\in[a_k,b_k]$ for the paired cost of label $k$. A checked pair fixes both endpoints. For an incomplete pair the usable placement gives a floor and we initially impose no upper bound. As a sensitivity analysis only, suppose the missing placement would meet the 20 ns setup constraint. This supplies a finite ceiling. Neither procedure imputes the returned timing.
+
+\topic{Sharp difference.} For choices $i,j$ fixed before seeing any missing values, the difference in percentage regret is
+\[
+ D_{ij}=100\,\frac{T_i-T_j}{\min_k T_k}.
+\]
+Identical choices cancel exactly. Otherwise enumerate the possible minimizer $w$, allowing ties, and fix $T_w=v$. Let $b_*=\min_k b_k$, finite because at least one complete pair is present. Feasibility is equivalent to $a_w\le v\le b_*$. For $k\ne w$ the remaining independent intervals are
+\[
+ [\ell_k(v),u_k(v)] = [\max(a_k,v),b_k],\qquad
+ \ell_w(v)=u_w(v)=v.
+\]
+At this $v$ the attainable extremes are $100(\ell_i-u_j)/v$ and $100(u_i-\ell_j)/v$. Between consecutive floors each finite expression has the form $c+d/v$. It therefore suffices to check the two interval endpoints and any interior floors. Treat an infinite upper endpoint separately. Setting $j=w$ gives the analogous result against the oracle. Averaging task extrema gives sharp bounds on the mean if the admissible completions are independent across tasks. This is a product-set assumption, with no probability model.
+
+\topic{Check.} An independent enumeration tested all 216 triples of closed integer intervals with endpoints in $\{1,2,3\}$. Every ordered pair of choices and every comparison with the oracle matched the formula in all 2,592 tests. Separate controls cover an unrestricted missing cost. Across 51 tasks, Joint minus Signed can be arbitrarily negative or as high as $+4.269$ points. With the 20 ns ceiling the interval becomes $[-13.256,4.269]$. Joint minus Shared stays in $[-18.941,-18.905]$ points even without a ceiling. These bounds concern fixed choices only.

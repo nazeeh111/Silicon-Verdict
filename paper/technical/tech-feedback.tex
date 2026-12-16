@@ -1,0 +1,23 @@
+\page{B2 \quad One-tile experiment}{Trading state for an observable edge}\phantomsection\label{app:feedback}
+
+We replaced the local input XOR and the separate launch registers with a feedback register in every lane. Load operand $B$ into the lane byte, present $A$ on the pins, apply one edge and read back the result. Each new comparison needs a fresh preload. The new chip fits in one $202.08\times154.98\,\mu\mathrm{m}$ tile at the development mapping. The two-tile and one-tile designs have different endpoints.
+
+\topic{What is measured.} Fifteen individually writable bytes hold data or reference outputs. Four more state bits record pulse history and an extra-command flag. For a trial we invert the low bit of $A$ at the macro input. The changed bit can now fall as well as rise. We include pin distribution, the selected arithmetic, the register feedback mux, clock arrival and setup. The output mux follows capture. The same edge checks an echo and two XOR lanes. A state-transition proof and separate readback tests check the digital protocol. Inputs can share distribution across lanes.
+
+\topic{Engineering attempts.} Two original implementations reported 16 loads at a clock root limited to eight. We excluded them, changed the clock-buffer spacing target to $45\,\mu\mathrm{m}$ and retained the limit. The resulting AREA 0 implementation and repeat agree on 80 of 96 files exactly. The remaining differences are explained by build metadata. None of the four exact logical trials from the previous probe passes the new joint criterion. Two lack complete path witnesses.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+New trial & $A\to A'$ & $B$ & Bit & Margin (ps) & SDF pair (ps)\\
+\midrule
+Add, Skew & $30\to31$ &1&4&199.345&36\\
+Add, Select & $62\to63$ &1&6&269.212&37\\
+Sum, Direct vs.\ Select & $59\to58$ &16&6&327.212&$-391$\\
+Sum, Direct vs.\ Split & $59\to58$ &16&5&234.996&$-456$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Development optima favor the challenger in addition and Direct in the weighted sum. The two sum choices share one stimulus. Conditional margins clear the 50 ps rule. None clears the alternate SDF test.}
+
+We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/254275b5aeafc2951198c0b7a4536203575009b2}{froze these four choices} before the one-tile DELAY 4 attempt. Placement required $30{,}536.693\,\mu\mathrm{m}^2$ for a $28{,}941.494\,\mu\mathrm{m}^2$ core. Utilization of 105.512\% prevented a routed comparison. There is no timing score for that attempt. The subsequent \href{https://github.com/nazeeh111/Silicon-Verdict/commit/24cbe0950e2e3f2c1acbb5a50e0a147737f705ce}{mapping and clock study} has a separate protocol.

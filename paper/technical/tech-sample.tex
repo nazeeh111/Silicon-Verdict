@@ -1,0 +1,10 @@
+\page{C6 \quad Clock alignment}{A half-supply lead can still leave the old bit}\phantomsection\label{app:sample}
+
+\begin{center}
+\includegraphics[width=\linewidth]{same-clock.png}
+\end{center}
+\note{Two directly synthesized subtraction lanes in the same reduced fast-corner simulation. Each time axis is centered on its own second rising clock edge at half supply. Markers show the half-supply arrival of bit 7. All traces are archived voltage samples from \href{https://github.com/nazeeh111/Silicon-Verdict/tree/7f4acb90ee1f1fd796a127fe9b08c76c343a9fa2/audit/transient/reports/aperture}{the same solve}. The graphic shows a short interval from the trace. Qualification uses the full samples.}
+
+\topic{Which bit changed?} The ideal arithmetic goes from $0-0=0$ to $0-2=254$ modulo 256. At 1.32 V the comparison voltage is 0.66 V. In the first lane the D input crosses that level 18.026 ps before the local clock. In the second it crosses 95.871 ps before the local clock. Both D inputs settle high, yet one Q output stays low. The four-bit readout including the Prefix pair is $0111$.
+
+\topic{Why both copies matter.} Either of the two Direct lanes alone would make this case look simpler. With the first lane alone the intended discrimination succeeds. With the second, every sampled implementation appears to have captured new data. Two disagreeing copies rule out both descriptions of this four-lane test. The \href{https://nazeeh111.github.io/Silicon-Verdict/register/}{interactive record} exposes the clock, data and stored value for each copy. Both the copied circuitry and the common launch stimulus induce dependence. We count one vector per program comparison and corner.

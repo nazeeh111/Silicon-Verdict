@@ -1,0 +1,27 @@
+\page{A19 \quad Test access}{A programmable transition reveals its limits}\phantomsection\label{app:mask}
+
+For a 16-bit word $U$ let $F(U)$ be the full product of its bytes. To launch any specified word $V$, keep a mask $M=F(U)\oplus V$ through two rising edges. With feedback $Q\gets F(Q)\oplus M$, the expected contents are
+\[
+  U\longrightarrow V\longrightarrow F(V)\oplus F(U)\oplus V .
+\]
+This construction works for any total function with equal input and output widths. A bit should change on the second edge exactly when the two products differ there. Preload and mask are independently readable. A valid first step need not imply a valid second one.
+
+\topic{Counting.} Each wire on a reported path has a Boolean value for each of 65,536 words. Form the sets of possible initial and final words for its prescribed pin directions. Intersect over the path, then group by the vector $s$ of off-path inputs. With initial and final counts $n_s,m_s$, the count of pairs with equal off-path values is $\sum_s n_s m_s$. This evaluates a $2^{32}$ pair domain. A separate restriction changes one input bit and requires the off-path pins to resolve with that bit unknown. A positive test of settled values cannot rule out hazards.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Constraint & Ideal, of 352 & Routed, of 2112\\
+\midrule
+Feedback, specified directions &39&207\\
+Also equal off-path pins &37&154\\
+Mask, specified directions &85&610\\
+Also equal off-path pins &79&460\\
+Mask, one change, stable off-path pins &67&425\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each label contributes 16 output endpoints per view. Even the unrestricted mask has no direction witness for any of the 22 ideal maxima or 132 routed maxima. For the three selected methods, the left assignment permits a common equal-pin test across corners at bit 0 only and the right at bit 1 only. The latter includes $259\to771$, mask 768 and second state 777. The result addresses reported endpoint paths with fixed directions. Other paths or transient hazards could still fail first.
+
+\topic{Implementation.} A separate two-tile macro pairs Direct, published CSA-Wallace and proposed Prefix in mirrored order. All eight routed state properties pass and eight incorrect ones give counterexamples. The stronger stable-pin criterion holds simultaneously in all six copies on 1,850,964 changing cases. Of 174 common bit positions, one is gained and another lost from the mapped circuit. Replaying the 548 pairwise positions checks 70,144 stopped reads and 221,088 settled pin values. It detects all 16 injected pin errors.

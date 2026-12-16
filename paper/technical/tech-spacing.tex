@@ -1,0 +1,27 @@
+\page{C15 \quad Test choice}{Does correcting the pulse help?}\phantomsection\label{app:spacing}
+
+We next \href{https://github.com/nazeeh111/Silicon-Verdict/commit/a26e112ca41f9ed6c1bf15a52dd477a25818165b}{fixed 48 electrical solves} on the four-tile subtraction layout before inspecting the 48 solves in Appendix C14. Keep the 24 earlier calibration lanes. Only two inputs meet the four-tile selection rule. At each corner, each method gets one spacing. Retain two numerical settings per method and two shared 8 ns controls. Require identical classifications and all controls as before. A split between copies is a failure.
+
+\topic{Prescriptions.} Midpoint takes the center $T$ of the joint digital interval at 25 ps clock radius and zero additional data reserve. Scale rounds $sT$ to the nearest femtosecond using the earlier per-corner correction. This deliberately applies the data correction to the whole period. Subtract uses $T-250$ ps, motivated by the earlier shortened pulses. None adapts to the new traces.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrccc@{}}
+\toprule
+& &\multicolumn{3}{c}{Spacing (ps)} & \multicolumn{3}{c}{Stored bits}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Input & View & Midpoint & Scale & Subtract & Midpoint & Scale & Subtract\\
+\midrule
+Active & FF &1354.4&1253.5&1104.4&0011&0011&0001\\
+& TT &2035.6&1885.8&1785.6&0011&0011&0011\\
+& SS &3237.6&3004.5&2987.6&0011&0011&0011\\
+Stored & FF &1084.0&1003.2&834.0&1100&1100&1111\\
+& TT &1637.5&1517.0&1387.5&1100&1100&1101\\
+& SS &2598.5&2411.4&2348.5&1100&1100&1100\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Active holds $A=0$ and changes $B$ from 0 to 2. Stored holds $A=128$ and changes $B$ from 0 to 4. Both read bit 7, Direct twice then Prefix twice. The target retains the old bits on Direct and the new bits on Prefix. Periods are rounded. Changing solver settings moved D delays by at most 2.299 ps.}
+
+\topic{Outcome.} Midpoint and Scale both succeed on six of six cells and 24 of 24 bits. The primary comparison is a tie. Only Midpoint maintains all digital margins. Scale loses a new-data guard in every cell even though both simulations agree with its target. Subtract succeeds on three cells and 20 bits. Its two splits affect the Prefix copies. With the stored input at FF both copies retain the old value and the digital control guard is lost. Earlier success with a fixed subtraction did not transfer to these cases.
+
+\topic{Decision.} Keep the midpoint in this instrument. Better data-arrival estimates alone do not justify shifting clock terms and margins. These selected cases share a layout, lanes and controls. They supply no frequency recommendation for the packaged device.

@@ -1,0 +1,23 @@
+\page{B5 \quad Verification}{What matches below the cell boundary?}\phantomsection\label{app:devices}
+
+A unique top-level match with black-box standard cells leaves the transistor interiors unchecked. We \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49019576916}{compared} eleven original layouts with schematics built from the powered gate netlists and the pinned SG13CMOS5L library \cite{ihp}. The source documents identify the exact GDS for each implementation. The controls alter only the schematic.
+
+\topic{Two circuit descriptions.} KLayout 0.30.14 extracted the devices from the unmodified GDS with the public process deck \cite{klayoutlvs}. Simulation-model calls in our first input yielded an empty schematic comparison. We switched to the library's primitive CDL view after comparing port order, transistor terminals, model and common geometry parameters in all 84 cell definitions. This check cannot identify a mistake shared by both library views. The powered graph agrees with the delivered gate connections, excluding supply terminals and intentional open outputs.
+
+\begin{center}\small
+\begin{tabular}{@{}lrp{.46\linewidth}@{}}
+\toprule
+SV1 quantity & Count & Interpretation\\
+\midrule
+Cell placements & 5,147 & Includes 1,118 empty filler cells.\\
+Matched subcircuits & 4,029 & All remaining cell instances.\\
+Matched device pairs & 290 & Counting each definition once.\\
+Device calls & 33,250 & Weighted by placement multiplicity.\\
+External pins & 45 & Includes both supply pins.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Perturbations.} All eleven hierarchical comparisons matched with top-port checks enabled. Grounding one flip-flop data terminal caused a mismatch at the top. Changing a used gate's internal nMOS width from 740 to 370 nm failed in the modified cell. All 22 controls were detected. A \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49024402812}{second execution} reproduced the inventories and comparison summaries exactly. This panel contains 375,296 device calls including 28 diodes. Several layouts share designs. No physical samples enter this count.
+
+\topic{A retained failure.} The original SV1 flat check failed despite a matching circuit entry in its report. The extracted layout had 3,818 pins, against 45 schematic pins. In a \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49020099925}{separate diagnostic copy} we removed precisely 210 child text elements, preserving every polygon and top label. There were then 32,788 simplified device pairs, 17,305 matching nets and 45 matching pins. The two controls failed as intended. This isolates a label-scope effect. The original flat failure stands.

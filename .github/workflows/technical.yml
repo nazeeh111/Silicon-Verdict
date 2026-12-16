@@ -1,0 +1,39 @@
+name: Independent compilation of extended manuscript
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  tex:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check the frozen paper, figures and numerical sources
+        run: |
+          python3 paper/technical/edition.py --check
+          python3 paper/technical/extra.py
+          python3 paper/technical/evidence_plots.py
+          python3 paper/technical/test_edition.py -v
+          python3 -m benchmark.assignment.check
+          python3 -m bench.lineage.headroom.refine.allowance
+          python3 -m external.skygrid.check
+      - name: Install TeX Live and Poppler
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get -o Acquire::Retries=3 install --no-install-recommends -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended poppler-utils
+      - name: Rebuild the submission using the extracted source files only
+        run: |
+          python3 paper/technical/edition.py --engine texlive --from-package
+          pdfinfo build/technical/texlive.pdf
+          sha256sum paper/technical/silicon-verdict-full.tar.gz output/pdf/silicon-verdict-full.pdf
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extended-texlive-${{ github.sha }}
+          path: build/technical/texlive.pdf
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,28 @@
+\page{C13 \quad Precision}{Do the earlier reports explain the differences?}\phantomsection\label{app:reportorder}
+
+The largest change between bare networks is 10 ps in the image build's JSON output and 1.4441 ps in the detailed build. All 9,600 corresponding ordered data-pin lists agree. There are 83 endpoints with an apparent 10 ps change in the first build. The detailed build gives changes of 0.0213 to 1.3127 ps there.
+
+\topic{Comparing decimal representations.} For positive printed slack $x$ let $p_-(x),p_+(x)$ be its neighbors at the writer's precision. A real input that rounds to $x$ must lie in
+\[
+ \left[(p_-(x)+x)/2,\ (x+p_+(x))/2\right].
+\]
+The steps differ across a power of ten. We allow both endpoints to retain possible ties. We found 128 disjoint pairs of such intervals. Every one involved reporting with a control word held constant. Rounding alone is insufficient.
+
+\topic{Order test.} The original driver asks for a set of reports without the held command before applying the control values. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/bb02384444b08d1350236b6abb758cc5272feb83}{specified a second order} applying the same constants in a new process immediately after loading the design. In both orders we saved both JSON and a full clock report with nine decimal places in ns. We checked all 19,200 endpoints in two programs, two networks and three libraries, with both setup and hold.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Text reports compared & Different / 4,800 & Above 1 ps & Maximum (ps)\\
+\midrule
+Image, early vs.\ late &0&0&0\\
+Detailed, early vs.\ late &0&0&0\\
+Between builds, early &714&26&9.027481\\
+Between builds, late &714&26&9.027481\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Both orders give exactly the original 128 incompatible JSON pairs. Every text slack is within 0.01 ps of its JSON rounding interval. Neither the reported signs nor the same-edge guards change. The largest difference is on the slow Default setup path to register 3797. The increment printed at the output of delay cell 728 differs by 9.013653 ps there. This localizes a discrepancy in the printed reports. It leaves the physical value unresolved.
+
+The change between builds exceeds the narrowest 2 ps margin in Appendix C12. A whole-register worst case cannot settle the corresponding question for a specific exercised bit.

@@ -1,0 +1,25 @@
+\page{A7 \quad Missing evidence}{A connected route with a missing sink}\phantomsection\label{app:annotation}
+
+The \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49237423049}{first demand-driven run} stopped on Signed for $(27,31)$. Both priority lists put it first. This circuit had zero reported DRC and antenna violations. The static timing tool reported a driver with incomplete annotation in all three library views. The missing sink was input B of cell \texttt{\_159\_} on the low bit of the first operand.
+
+\topic{Two graphs.} We traced all six named terminals in the route description (DEF) and extracted network (SPEF). In the DEF we applied the actual cell reflections, placed each library pin rectangle and joined the centers of vias on the layers identified in the technology file. The path from the register output to the missing input travels $4.32\,\mu$m on metal 3 and $8.82\,\mu$m on metal 2 with four layer changes. All five sinks are reachable even ignoring patch rectangles. In the SPEF, only four sinks are reachable from the same driver. The last input and one internal node form a separate component with a single $21.936\,\Omega$ edge. A coupling capacitor does not create a conducting edge.
+
+\topic{Follow-up.} We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/8ffc5b29cad345a00ef02e410289abca48e5280d}{specified six policies} after observing the failure. Each covers all six implementations and both pinouts, with identical upstream mapped inputs and two-edge proofs. The first four retain byte-identical DEF and gate files across extraction settings. The final two change placement density with the original extraction settings. Both change all twelve route and final gate files.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Change from density 0.60 & Qualified & SPEFs changed & Largest $|\Delta|$, ps\\
+\midrule
+Reference & 11/12 & 0 & 0.000\\
+Merge threshold $1\,\Omega$ & 11/12 & 12 & 0.135\\
+Separate via resistance & 11/12 & 0 & 0.000\\
+Both extraction changes & 11/12 & 12 & 0.135\\
+Density 0.55 & 12/12 & 12 & 43.091\\
+Density 0.65 & 12/12 & 12 & 48.101\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Maximum absolute change in the typical period of an individual placement, including the incomplete estimates for diagnosis. Only the date field is removed before comparing SPEFs.}
+
+The missing signal persisted even as the extracted resistor count on that circuit rose from 532 to 1,410. Both alternative placements favored Signed in the paired model. They establish neither the value of the failed reading nor the electrical accuracy of either representation.

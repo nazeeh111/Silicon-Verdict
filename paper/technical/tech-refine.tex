@@ -1,0 +1,30 @@
+\page{C18 \quad Numerical sensitivity}{One disputed bit and a 79 fs interval}\phantomsection\label{app:refine}
+
+Appendix C16 left one four-bit vector unqualified. Step size and tolerance had changed together. At 1.08 V and $125^\circ$C we retained the same model, initialization, inputs and readout. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/470ecd8929a28669bb99041c48349e3c16a2f6fe}{fixed eight further simulations} at 2813.4095 ps for Active and 2238.762 ps for Stored. The requested output step and maximum solver step changed together. Each run could use smaller internal steps.
+
+\begin{center}\small
+\begin{tabular}{@{}rrccrr@{}}
+\toprule
+Step & Relative & Active & Stored & Active 3 & Active 3\\
+(ps) & tolerance & bits & bits & lead (ps) & delay (ps)\\
+\midrule
+8 & $10^{-4}$ & 0001 & 1100 & 175.003 & ---\\
+8 & $2\cdot10^{-5}$ & 0001 & 1100 & 175.045 & ---\\
+4 & $10^{-4}$ & 0011 & 1100 & 175.872 & 743.909\\
+4 & $2\cdot10^{-5}$ & 0011 & 1100 & 175.858 & 744.393\\
+2 & $10^{-4}$ & 0011 & 1100 & 176.085 & 687.948\\
+2 & $2\cdot10^{-5}$ & 0011 & 1100 & 176.084 & 687.951\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Rows one and four were known. Times use linear interpolation at half supply. Lead is local clock time minus data crossing. Delay is the time from that clock to the output crossing. A dash indicates retention of the old bit.}
+
+All eight new vectors matched the forecast. Reducing the maximum step from 8 to 4 ps changed lane 3 of Active under both tolerances. No tolerance change at a fixed step changed a bit. The 4 and 2 ps results agree on bits even though the interpolated lane 3 delays differ by roughly 56 ps. This finite grid does not establish numerical convergence or recover the earlier trial.
+
+\topic{A retrospective fit.} Suppose a lane takes the new bit if and only if its lead $\ell$ satisfies $\ell\ge g$. The 26 old and 22 new readings jointly require
+\[
+   \max_{\rm old}\ell < g \le \min_{\rm new}\ell .
+\]
+With linear interpolation $g=175.08$ ps fits every reading. The limits are approximately 175.044815 and 175.123718 ps. Treating each threshold crossing as lying within the closed interval between its adjacent samples gives a different answer. For clock samples $[c_0,c_1]$ and data samples $[d_0,d_1]$, allow the entire lead interval $[c_0-d_1,c_1-d_0]$. A rule valid for all such choices would require $g>185.84010586$ ps from Active lane 3 and $g\le168$ ps from Stored lane 6. These boxes describe saved samples. We do not assume that all combinations occur in the circuit.
+
+With centers and bits fixed, the original brackets for Active 3 and Stored 6 at every setting rule out every fitted $g$. The other 36 admit the entire fitted range. Narrowing just these 12 lead brackets to radii below half its width (about 0.03945 ps) suffices at the midpoint. New centers or bits require a fresh test.

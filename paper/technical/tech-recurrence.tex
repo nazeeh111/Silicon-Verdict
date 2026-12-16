@@ -1,0 +1,23 @@
+\page{B13 \quad Feedback}{Both edges can use the same register}\phantomsection\label{app:recurrence}
+The one-tile controller can expose a clocked comparison by using the same state byte as a launch and capture bank. Preload $Q_0=B$, keep $A$ fixed and apply two consecutive updates. On a lane with coefficients $x,y$ the intended sequence is
+\[
+  Q_1=xA+yB,\qquad Q_2=xA+yQ_1\pmod{256}.
+\]
+For odd $x$, every ordered pair $(B,C)$ is reachable by the unique input $A=x^{-1}(C-yB)\bmod256$. This constraint couples the input to the launched transition. An arbitrary triple $(A,B,C)$ need not be reachable.
+
+\topic{Implementations.} We used five disclosed accumulator layouts and a new bank of six DSP programs, each with two stored copies. The DSP bank includes a hash-selected pair, the largest isolated FPGA decision loss and a function on which Skew won. All three earlier outcomes were known. The one-tile DSP attempt reached 104.9\% utilization during hold repair. We retained this failure. The \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49223460466}{two-tile design} passed 12,480 gate checks. A partitioned state proof retained all 124 arbitrary state bits, and five deliberate faults gave counterexamples. The hierarchical check covered a schematic inventory of 22,662 transistors with multiplicity. Four original block density markers remain. A scratch copy with 2,729 rectangles is separate.
+
+\topic{Single-bit screen.} Enumerate the 2,048 state changes with one bit switching, and eight observed bits per change. Require a common launch, a changed answer bit and stable side inputs in both copies of each design in a comparison. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/84d96f8bd830e9201eb9f1e4ead5729576526e31}{locked the choices} before the conditional queries. Three of 23 layout comparisons lacked a common trial. All 240 requested directed reports for the other twenty matched. At 25 ps per-path error, seven directed tests and three delay-file tests passed with the reference controls. The same three passed jointly.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Passing layout & Directed (ps) & Delay file (ps) & Joint (ps)\\
+\midrule
+AREA 0, 45 $\mu$m &351.097&148&148\\
+AREA 1, 45 $\mu$m &271.738&74&74\\
+AREA 0, 35 $\mu$m &339.257&120&120\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{All three cases favor Select over Direct on the same adder trial, $A=1$, $Q=62\to63\to64$, bit 6. These are implementations of one stimulus. No original DSP trial passed.}

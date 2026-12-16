@@ -1,0 +1,25 @@
+\page{A1 \quad A third prospective sample}{A conventional recoding led on unseen sums}\phantomsection\label{app:recode}
+
+\topic{Question.} Can a constrained language model pick a fast implementation when direct inference competes with a strong arithmetic baseline? We drew 12 previously unused coefficient pairs by hashing the 75 remaining eligible pairs. Each task computes $(x a+y b)\bmod 256$. We compared direct inference, balanced binary shifts, nonadjacent signed digits \cite{reit} and a shared $(a+b)$ term (Skew). All 48 graphs passed SAT and a separate check of all 65,536 inputs. We use the median estimated iCE40 period over three routing seeds per graph.
+
+\topic{Frozen choices.} Qwen3-0.6B \cite{qwen}, in the \href{https://ollama.com/library/qwen3:0.6b}{Q4\_K\_M build}, chose a single token from four textual options. We summed the logits assigned to each program under four cyclic rotations of the letter labels. We separately fitted the discrepancy model on 32 earlier tasks, retaining five continuous features and omitting recipe indicators. The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/d01519565594582534ae5f856179fa33051182f0}{published lock} fixed the scores and decisions before routing. The model saw text alone. The discrepancy rule used pre-route costs.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Decision rule & Best of 12 & Mean regret & Worst regret\\
+\midrule
+Constrained model, four rotations &0&26.47\%&51.44\%\\
+Discrepancy regression &7&4.00\%&23.53\%\\
+Fewer operations in the two expansions &10&1.68\%&17.51\%\\
+Direct inference &0&25.77\%&65.84\%\\
+Binary expansion &3&19.39\%&68.37\%\\
+Signed digits &11&0.18\%&2.14\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Best includes ties. Binary and signed digits tied on two tasks. Of 72 unordered pairs, 42 had strict orders under both generic depth and routing. Twelve of those reversed.}
+
+\topic{Position and task sensitivity.} On every task at least one rotation changed the winning option. Yet both the sum and the first rotation picked Skew on every task. The constrained model minus Direct averaged $+0.69$ percentage points with a paired 95\% task bootstrap interval $[-10.40,10.12]$. Regression minus Direct averaged $-21.78$ points $[-33.55,-10.90]$. The latter contrast misses the much stronger signed-digit baseline. The bootstrap uses 10,000 draws of whole tasks.
+
+The only signed-digit loss was $17a+19b$. Binary took 14,183 ps and signed digits 14,487 ps. That 304 ps difference accounts for the entire nonzero regret of the fixed rule. A restricted choice on twelve tasks cannot rank general RTL generators.

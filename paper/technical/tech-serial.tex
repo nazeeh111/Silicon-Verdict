@@ -1,0 +1,26 @@
+\page{B20 \quad Serial readout}{A reply can start before the request ends}\phantomsection\label{app:serial}
+
+The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/main/fpga/scope}{pin replay} uses the DSP request with $A=205$, preload two, a two-edge command and two internal scans. The request has eight bytes and the reply has 24. With a start and a stop bit these lengths correspond to 80 and 240 symbol intervals. Transmission and reception have separate conductors.
+
+\topic{Sampling interval.} Let $B$ denote the input symbol width in cycles of the receiver clock. Assume a constant rate, no edge coincidence and a phase $0<\phi<1$ between the start edge and the first sampling edge. The synchronizer delays detection and data equally. The receiver samples symbol $j$ at $\phi+52+104j$, counting from the start. To allow arbitrary data, place every sample strictly inside its intended symbol. A sufficient open interval over all phases follows from
+\[
+ jB < \phi+52+104j < (j+1)B,\quad 0\le j\le 9.
+\]
+The last symbol constrains both sides. Taking the limiting phases and excluding equality gives $989/10 < B < 988/9$. A new start may be sampled one cycle after the preceding stop. Jitter, changing frequency and metastability are outside this calculation.
+
+\topic{Waveforms.} We unpacked each iCE40 image, checked byte-identical repacking and simulated the recovered logic and source RTL. At each of three widths the pin reader identified 40 request transitions and 112 reply transitions per trace. It independently decoded framing, data, echoed inputs and checksums. All nine replies agreed.
+
+\begin{center}\small
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Cycles per input bit & Least sample margin (ticks) & Reply offset (cycles)\\
+\midrule
+104.166667 & 909,001 & $-10.99994$\\
+98.91      & 2,159   & $+41.18006$\\
+109.77     & 1,261   & $-67.49994$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Each simulation tick spans $1/18{,}000$ clock cycle. The offset is the first reply edge less the end of the last stop bit. A negative value requires the receive side to be listening before the request finishes.}
+
+\topic{Independent falsification.} Two consecutive zero bytes induced framing errors at 98.89 and 109.79 cycles at the specified test phases. At the longer width one byte was nevertheless accepted. A bounded SAT check over 1,988 steps forced exactly two valid strobes with the correct two arbitrary bytes under the symbolic sampling contract. Forcing the second stop low violated the same assertion at step 1,986. The proof concerns the RTL receiver. The recorded bitstreams and longer exchanges have digital simulation coverage. USB buffering and physical links still need a board test.

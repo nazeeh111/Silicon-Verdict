@@ -1,0 +1,25 @@
+\page{C9 \quad Interconnect}{Zero filler terms can coexist with a change}\phantomsection\label{app:capacitance}
+
+We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/67afca02057702ac73926844f0c98565e29e0f55}{extended the extraction test} to the larger Johnson circuit. Recover the bare layout from the original build. Insert the 5,974 recorded rectangles at datatype 22 on a separate copy. On a third copy, change only their datatype to conductor drawing. Keep this artificial control out of the submission geometry. The motivation is the distinction between what a field solver could infer for floating conductors and what is actually present in the exported circuit \cite{kurokawa,kron}.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Stream & Rows & Printed zero & Sum (fF) & Removed & Added\\
+\midrule
+Bare &349,084&160,103&35,957.058&0&0\\
+Filler &347,663&159,415&35,852.774&33,382&31,961\\
+Conductor &510,689&214,528&53,078.549&58,480&220,085\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Only the instance name is dropped in a row comparison. Retain terminal order, repeated terms and floating annotations. With $m_A(t)$ the multiplicity of row $t$ in circuit $A$, the number removed going from $A$ to $B$ is
+\[
+ N_-(A,B)=\sum_t\max\{0,m_A(t)-m_B(t)\}.
+\]
+Repeat using only the value token. With filler this loses 13,259 values and gains 11,838. Relabeling terminals alone cannot explain the change. All 5,974 identified filler nodes have a zero self term in the intermediate file. Counting those terms in isolation would miss the difference.
+
+\topic{Repeatability.} Two independent workflow invocations yield identical ordered capacitor text within each geometry. We checked all 2,414,872 rows and summed each printed capacitance with its unit as an exact rational. Counts of intermediate capacitance entries differ by $-5,-8,+15$ in table order. Each stream retains 54,278 subcircuit calls at this extraction hierarchy. Both runs include decoupling-cell warnings and a coordinate rescaling message.
+
+\topic{Interpretation.} The sums change by $-0.2900\%$ and $+47.6165\%$. A sum over elements depends on the representation of the network, including series and parallel branches. Neither difference gives a timing correction. Certified timing would require validated electrical treatment of the actual added metal, receiver loading, and full integration. The absence of markers in a separate layout cannot be attached to a timing report from the original.

@@ -1,0 +1,24 @@
+\page{B11 \quad Matched select experiment}{What did the extra area buy?}\phantomsection\label{app:footprint}
+
+We compared the two- and four-tile binary-counter layouts with the same AREA 0 synthesis strategy. The larger block is attractive under the stricter filler assumptions. It cost an additional 160 euros in the December 14 calculator check. The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/8910d5afa27215dbadbc91380e1debf5123e714d}{comparison plan} treats both original layouts as development data. Placement and routing changed with area. All timing here precedes any added fill.
+
+\topic{Experiment.} Hold the command at hexadecimal FF. After priming the old word, switch only the select input from low to high. The two stored words differ by one bit. A usable test must change the same observed bit in both copies of both circuits. Of $65{,}536\times16\times8$ cases per comparison, the addition bit changes in 1,836,032 cases and the weighted sum bit in 2,625,536. Requiring stable side inputs across both footprints leaves 163,712 and 161,072 cases for addition, and 72,707 and 72,475 for the weighted sum.
+
+We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/408187b5edab64d92137d56969a71fbe4947d618}{froze} the largest worst-case delay-file margin separately on each layout and jointly with the same stimulus, bit and ordering. We then tested those choices with conditional OpenSTA. Use the minimum of the signed pair gap and the reference clearance across both copies and three libraries. Require more than 50 ps in each model.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{OpenSTA} & Both models & Best joint\\
+\cmidrule(lr){2-3}
+Selection & Pair only & With controls & With controls & margin (ps)\\
+\midrule
+Two tiles & 2/4 & 0/4 & 0/4 & $-798.102$\\
+Four tiles & 2/4 & 2/4 & 0/4 & $-411.939$\\
+Same trial across both & 2/4 & 0/4 & 0/4 & $-798.102$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{The first two rows allow separate choices. All 192 \href{https://github.com/nazeeh111/Silicon-Verdict/tree/ee7785934f4068fef55e4f366e2e0eab02389b73/audit}{timing reports} matched the specified pins and directions. Gate simulations checked early and late capture and rejected a wrong capture value in all 16 trials.}
+
+\topic{Where the models disagree.} Hold $A=0$, change $B$ from 16 to zero and inspect bit 6 on four tiles. Both weighted-sum comparisons cleared conditional timing with margins of 72.026 and 86.379 ps. The delay-file envelopes gave $-453.000$ and $-411.939$ ps. No nonnegative error radius resolves a joint decision. This test provides no timing case for the premium. It leaves the value of extra room for integration open.

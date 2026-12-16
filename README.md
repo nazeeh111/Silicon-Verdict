@@ -8,6 +8,10 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 [Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Enter SV Open 01](benchmark/README.md) · [Paper](output/pdf/silicon-verdict.pdf) · [LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
 
+**[Extended paper](output/pdf/silicon-verdict-full.pdf)** · [Standalone LaTeX](paper/technical/silicon-verdict-full.tar.gz) · [Reproduction guide](paper/technical/README.md). The extended edition includes the decision proofs, placement diagrams, voltage comparisons, and external data analyses.
+
+**[Choose before placement](https://nazeeh111.github.io/Silicon-Verdict/assignment/)**. On the two recorded one-tile layouts, Signed minimizes the worst extra modeled period across three corners. The first possible tie is with Direct under separate timing errors and with Binary under a shared bias per program. [Recheck all 384 endpoint estimates](benchmark/assignment/). The result applies to the six known contexts.
+
 ## Can the chip test the prediction?
 
 The [eight-layout comparison](manufacturing/comparison/README.md) found four held-command period contrasts at an assumed 25 ps error radius. **None passes the added requirement that every limiting path can be exercised** in both copies at all three corners. Two solvers checked all possible ordered operand pairs. The result applies to the specified pin changes and stable side inputs. A different path could still determine the first physical failure.

@@ -1,0 +1,29 @@
+\page{C10 \quad Electrical boundary conditions}{Which way does the clock load move?}\phantomsection\label{app:ports}
+
+The sum of all capacitors decreased in the filler view. A pin can see the opposite sign. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/0f0cf06be0cc4a6f798738a9e5d4b61af4abfdc0}{specified} one unit step per named pin and one joint step on all eight operand pins. Hold the two supply nodes and the other signal terminals at zero. First fix every internal voltage at zero. Then require zero incremental charge at each internal node. The second calculation floats even nodes a transistor might actively drive. Neither model contains driver currents, interconnect resistance or the carrier.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Internal voltages fixed, fF}&\multicolumn{3}{c}{Internal charge fixed, fF}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Driven & Bare & Fill & Draw & Bare & Fill & Draw\\
+\midrule
+Clock &10.701&10.540&19.535&10.589&10.429&17.334\\
+Input 1 &2.224&2.286&3.088&2.130&2.192&2.896\\
+Output 7 &20.131&19.824&23.195&17.826&17.521&20.448\\
+Joint input &9.872&9.765&14.162&9.157&9.057&11.701\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Filler decreases the value for 42 of 43 individual excitations and increases it for input 1. The drawing control increases all 43. The two boundary conditions agree on every direction. On the clock, the $-0.16099$ fF clamped change comprises $-0.12671$ fF to the rails, $-0.03428$ fF to internal nodes and no change to the other signal terminals. On input 1, the rail contribution rises by 0.06868 fF. No intervention changed a labeled terminal into a measured device.
+
+\topic{Verification without a solver.} With one term per capacitor let $E(v)=\sum c_{ij}(v_i-v_j)^2$. The minimum at fixed boundary potentials gives the effective capacitance under a unit step. Write $L$ for its graph Laplacian and $I$ for internal nodes. For voltages rounded to multiples of $10^{-9}$, set $r=(Lv)_I$. Send these imbalances through a forest rooted at boundary nodes, with flow $F$ on its edges. By the energy principle \cite{doyle}, or by Cauchy--Schwarz applied to flows times voltage errors,
+\[
+ 0\le E(v)-E_* = r^\mathsf{T} L_{II}^{-1}r
+          \le \sum_e F_e^2/c_e .
+\]
+Every internal node connects to a boundary. We round flow costs up and intersect with a second interval from the maximum principle. Using the repeated extraction, 132 integer certificates each span less than $6.68\times10^{-12}$ fF. A separate conjugate-gradient solution agrees within $10^{-8}$ fF on the original export. This precision concerns the printed graph. It does not quantify fabrication error.
+
+\topic{Rebuilding the layout.} A fresh run of the original four-tile recipe reproduced 80 of 96 files exactly and all 96 after the predeclared metadata filters. The two timestamp-normalized streams also agreed after the same reversible insertion. This is a computational repeat by the project.

@@ -1,0 +1,27 @@
+\page{B12 \quad Power attribution}{What the supply plane would include}\phantomsection\label{app:switching}
+
+A smaller arithmetic circuit might still require more energy per measured transaction. Before proposing rail measurements, we examined which settled transitions a supply instrument would combine. We used the original, counter, dual and area-optimized one-bit layouts. Each has twelve arithmetic lanes including the second copies. All four use the same 383 matched stimulus changes for this diagnostic.
+
+\topic{Charging model.} Let $n_i$ count settled low-to-high transitions of net $i$ between five snapshots spanning two clock cycles. Let $C_i$ sum extracted wire capacitance and input pin capacitance counted once. At the nominal library convention $V=1.2$ V we compute the ideal source charging score
+\[
+ E^*=V^2\sum_i n_i C_i,\qquad D=E^*_{\rm active}-E^*_{\rm quiet}.
+\]
+The quiet window repeats the initial operands. It matches the command and clock sequence. Internal power, incomplete transitions, glitches, analog coupling dynamics, package loss and board consumption are outside the score.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+SV1 contrast & Copy A & Copy B & Error ceiling & Lower score\\
+\midrule
+Add, Skew & $+6.485$ & $+55.741$ & $1.621$ & Direct\\
+Add, Select & $-27.122$ & $+0.681$ & --- & unresolved\\
+Sum, Select & $-83.861$ & $-101.451$ & $20.965$ & Select\\
+Sum, Split & $-102.648$ & $-141.705$ & $25.662$ & Split\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Mean $D$ of challenger minus Direct, in fJ. Each contrast contains four windows. For absolute error at most $u$ per window, both signs are robust if they agree and the smaller absolute contrast exceeds $4u$. Displayed thresholds are rounded.}
+
+\topic{Overhead.} Across 48 lane means the clock tree contributes 88.42--94.78\% of active charging. After subtraction, 26.90--65.16\% of the mean change still comes from outside the selected combinational capture cone. This includes registered nets. Both filter contrasts agree across copies and layouts under two load conventions. No adder contrast does. On SV1 the tightest resolved threshold is below 0.020\% of the $8{,}330.752$ fJ clock score.
+
+\topic{Independent calculation.} A firmware-driven gate simulation and Boolean evaluation agreed on 659,250,240 settled values in 36,768 transactions. Counting rises by lane from the \href{https://github.com/nazeeh111/Silicon-Verdict/tree/1ab622be5c8f8433ea1e83826f195d0359228705}{preserved bit planes} recovers the 18,384 contrasts. No observation establishes that a physical instrument can attain these error ceilings.

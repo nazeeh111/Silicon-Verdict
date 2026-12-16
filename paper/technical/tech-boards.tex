@@ -1,0 +1,21 @@
+\page{B19 \quad Prototype}{One burst, two digital implementations}\phantomsection\label{app:boards}
+
+Each request should elicit one joint measurement. Reconstructing a vector from separate pulse trains could hide a different command or a lost edge. The snapshot controller preloads all lanes, clears the pulse monitor and executes zero to three consecutive capture commands. It reads the status before a later read edge can set the extra-command bit. A second scan must reproduce each data byte and the expected status change. The controller checks its request checksum and echoed operands before starting. The host recomputes the recurrence.
+
+\topic{Workload.} The serial corpus covers the selected words, boundary values, individual lane overrides and a status check. Each accepted request has eight bytes. Each reply has 24, including all data lanes, status and a check byte. We use 104 fabric cycles per UART bit at 12 MHz and test request widths of 102, 104 and 106 cycles. Six malformed cases per panel must produce no reply.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Program & Accepted frames & Logic LUTs & Carry primitives & Registers\\
+\midrule
+Accumulator & 43 & 695 & 69 & 277\\
+Six DSP programs & 39 & 852 & 58 & 277\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Functional test cases and Yosys counts for the Virtex-7 target. Carry primitives are CARRY4 cells. The eight RAM32M primitives per design are separate. The number of replies is shared across digital checks. There were zero physical trials.}
+
+\topic{Cross-check.} We generated iCEBreaker images, decoded the logic from the packed images and simulated the serial transactions. The second wrapper targets the VC709 \cite{vc709}. It divides the 200 MHz input by two, multiplies by nine and divides by 75. We traced the clock feedback, every register and memory write clock, the reset chain and the receiver synchronizer in each mapped netlist. Five deliberately damaged connections or settings failed the checks per panel. A digital clock model exercises lock loss during startup. It cannot predict physical jitter or loss of lock during a transaction.
+
+The \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49232628120}{Virtex-7 simulations} matched the same 82 expected replies at the source and mapped stages. Vendor placement, routing, timing, board access and hardware trials are pending on that target. No readback here measures the timing of a manufactured ASIC.

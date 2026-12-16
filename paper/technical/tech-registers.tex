@@ -1,0 +1,24 @@
+\page{C5 \quad Register readout}{Two copies can capture different values}\phantomsection\label{app:registers}
+
+At the six midpoints in Appendix C4 we \href{https://github.com/nazeeh111/Silicon-Verdict/commit/a2b5ef13737a49b267cca6aff331ce078c546c84}{froze three predictions}. The guarded rule predicts old on Direct and new on its alternative. Another calls new when the maximum-path data arrival, including common clock path compensation, precedes or equals the local capture edge. It omits setup and the 250 ps guard. The last always predicts new. Bit order is Direct twice, then the alternative twice. A split within either pair defeats separation.
+
+\topic{Input failure.} The last preparation high began at 63 ns and lasted 2.5 ns. Thus a check for exactly two rises and two falls beginning at 65 ns necessarily saw an extra fall. We found this in the stimulus before opening any output. Both readers reject all 18 completed original traces. Twelve auxiliary trials were left unstarted. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/4cc22548728a72e994e9fb0628e389994393a1f4}{specified a rerun} changing only that high time to 1 ns. Restoring the original edge recovers all 30 original input hashes.
+
+\topic{Reduced circuits.} Each retains 122 registers, mutual capacitance within the retained network, distributed resistance and grounded loads at cuts. Each case includes an 8 ns control with two initializations, the midpoint at two solver settings and a separate pulse spacing 250 ps shorter. All 30 new simulations pass the preload, clock, state and last-nanosecond checks, including 62,220 width tests. Refining integration moves no crossing more than 2.202 ps and changes no output bit.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Alternative & Corner & Guarded & Arrival & Simulated & Shorter\\
+\midrule
+Prefix & Fast &0011&0011&0111&0011\\
+& Typical &0011&0011&0011&0011\\
+& Slow &0011&0011&0011&0011\\
+Graph & Fast &1100&0000&0000&1100\\
+& Typical &1100&1000&0000&1100\\
+& Slow &1100&1100&1100&1100\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The guarded, arrival and all-new rules match 3, 4 and 2 complete vectors and 19, 22 and 17 of the 24 bits, respectively. At fast Prefix, Direct data precede the local rising edge at half supply by 18.03 and 95.87 ps. Only the second copy captures new. The shorter setting separates every case in the guarded direction. This sensitivity uses one integration setting and cannot substitute for a primary outcome. These related traces omit package, carrier and measured variation.

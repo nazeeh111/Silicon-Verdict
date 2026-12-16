@@ -1,0 +1,29 @@
+\page{A10 \quad Choice before synthesis}{When a compiler gets the first layout}\phantomsection\label{app:compiler}
+
+The opposite-placement experiment gave little room to improve on mapping every design. Can we make a decision \emph{before} mapping? Generators such as ArithsGen supply alternative arithmetic structures \cite{arithsgen}. LogikBench includes both human and model-generated circuits \cite{logikbench}. We fix the arithmetic and the cost of acquiring tool predictions, then compare proposals on new coefficient pairs.
+
+\topic{Two compilers.} Search the same 1,263 programs, including duplicates. There are three fixed recipes (Signed, Binary and Shared) and 1,260 bases extending Appendix A3. The analytic score $d_i$ propagates bit arrivals, charging for ripple carry and skipping structural zeros. The competing compiler corrects this proxy using the worse routed setup time $T$ on each of the 50 complete earlier tasks. For each of Binary, Shared and Joint relative to Signed ($s$), fit
+\[
+ b=\arg\min_v\sum_{t,i}
+ \left[\log(T_{ti}/T_{ts})-\log(d_{ti}/d_{ts})-z_{ti}^{\top}v\right]^2+4\|v\|^2.
+\]
+The columns of $z$ are root mean square scaled log ratios of structural counts and delay, with one added to counts before taking logarithms. Clip each new coordinate to the training range. Minimize the corrected log ratio, breaking ties within the prescribed rounding by analytic order. The nine evaluation labels include both compilers, the six earlier recipes and Digits. In Digits, local Qwen3-0.6B scores legal signed digits at each step with four rotations of the labels. No tool consumes free-form model text.
+
+\topic{Sampling.} Of the 120 odd pairs $33\le x<y\le63$, take 24 by hash order. Select eight others for predicted disagreement. \href{https://github.com/nazeeh111/Silicon-Verdict/commit/0e207060c422266be5602023ebc0779365f2b3a5}{Sources} precede synthesis and \href{https://github.com/nazeeh111/Silicon-Verdict/commit/751edff160ccab89e322e36165bbaea1c9a249ef}{mapped predictions} precede both placements. All 288 labels have both routed outcomes. Mean excess is measured against the best of nine. The last three choices use additional tool information.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Ordinary, 24} & \multicolumn{2}{c}{Stress, 8}\\
+Choice & Excess & Best or tied & Excess & Best or tied\\
+\midrule
+Signed &5.66\%&11&0.63\%&6\\
+Analytic &7.91\%&8&15.66\%&0\\
+Learned &2.95\%&17&0.98\%&6\\
+Digits &23.51\%&0&15.74\%&1\\
+Last simulated transition &4.55\%&10&5.07\%&3\\
+FPGA routing &6.28\%&14&2.62\%&4\\
+ASIC mapping, ideal wires &0.17\%&22&0.13\%&7\\
+\bottomrule
+\end{tabular}
+\end{center}

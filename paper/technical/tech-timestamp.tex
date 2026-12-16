@@ -1,0 +1,27 @@
+\page{C21 \quad Translation check}{The timestamp origin must not decide a trial}\phantomsection\label{app:timestamp}
+
+Translating every timestamp by a common amount should leave the inferred period unchanged within the supported range. This condition tests a property of the instrument software separately from the precision of the underlying measurements.
+
+\topic{Reproduction.} Consider the 1086 ps setting with $r=17$ ps, $u=3$ ps and 250 GSa/s. Each edge has one uncertain sample. The two last definite lows differ by 270 sample steps. The lower end of the reported period is exactly
+\[
+ 270(4)-2(4)-3=1069\ {\rm ps}=P-r.
+\]
+Parsing the absolute timestamps as binary floating-point numbers before subtracting them can instead give $1068.9999999999998$ ps. A small advance of later timestamps can also be completely lost at a large origin. The table gives two kinds of failure on synthetic pulses.
+
+\begin{center}\small
+\begin{tabular}{@{}rrlll@{}}
+\toprule
+Shift (ps) & Tail change (ps) & Required & Earlier & Revised\\
+\midrule
+0 &0 &Pass&Pass&Pass\\
+1000.2&0&Pass&Fail&Pass\\
+8796093021208.00475&0&Pass&Fail&Pass\\
+8796093022208&$-0.0001$&Fail&Pass&Fail\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{The tail change applies to all timestamps from 1000 ps in the original time coordinate. Its purpose is to test the boundary of the software. It does not imply an instrument can resolve that change.}
+
+\topic{Remedy and limits.} The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/8eed735bb8c051ac5513b28d9a00ac124557ed03}{revised reader} checks decimal times before conversion and refuses inexact decimal timing arithmetic. It rounds returned binary limits outward. It computes elapsed times before integrating power. No change can recover precision discarded upstream in an instrument or file export.
+
+We passed 288 extremal CSV traces, representing 192 distinct files, through the reader. It accepted 120 interior cases and 24 boundary cases and refused 144 outside cases. Four common translations preserved all 288 outcomes and the returned period bounds. The synthetic cohort retained its original analysis after the new reader was bound to a fresh forecast. No device or calibrated physical clock was involved.

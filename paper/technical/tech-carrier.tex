@@ -1,0 +1,25 @@
+\page{B17 \quad Delivered clock}{Two input pulses can merge}\phantomsection\label{app:carrier}
+
+A source can produce two correct edges while the circuit receives one. To test this failure mode, we used the released historical TT0004 layout and harness \cite{tt0004}. This earlier shuttle contains no Silicon Verdict device. We modeled selected routes as a sensitivity study. Its geometry gives no allocation, loading or pad specification for a future slot.
+
+\topic{Location selection.} The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/carrier}{route reconstruction} covers 64 components, including pad 49, two spines, 17 multiplexers and 40 populated positions. A second calculation checks contacts and geometry. We ranked positions by a sum of passive first moments, omitting active delay and source resistance. The extremes were stubs 26 and 34 at 346.284 and 525.423 ps. Halving the mesh spacing limit to $20\,\mu$m preserved the extremes and changed every score by at most 1 fs.
+
+\topic{Pad sensitivity.} Two pad schematics shared the newer transistor model cards. Each was evaluated against its own library for three slews, three loads and three process views. Across the 54 conditions and their solver repeats, the median pulse-width residual was 38.942 ps for the earlier schematic and $-0.428$ ps for the later one. The earlier residual reached 673.605 ps. Both are simulations.
+
+\begin{center}\small
+\begin{tabular}{@{}lrlrrr@{}}
+\toprule
+Corner & Source & Pad & Stub 26 & Stub 34 & High widths at 34\\
+\midrule
+Fast & 965.0 & Earlier & One rise & One rise & ---\\
+     &       & Later   & 899.696 & 898.743 & 256.401, 355.104\\
+Typical & 1462.5 & Earlier & One rise & One rise & ---\\
+        &        & Later & 1414.123 & 1413.939 & 488.360, 549.772\\
+Slow & 2333.0 & Earlier & 2200.388 & 2199.897 & 1325.436, 1471.351\\
+     &        & Later & 2312.840 & 2312.814 & 660.295, 686.284\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Source and stub columns report rising-edge separation in ps. The external high lasts half the nominal interval up to 1 ns. Require ordered half-supply crossings, two highs reaching 80\% and a low reaching 20\%.}
+
+Eight of twelve cases delivered a pair. Tightening the solver and mesh kept these classifications and moved reported intervals by at most 0.139 ps. Halving or doubling the termination retained eight. Removing wire resistance and capacitance together gave twelve. We kept two rejected source-width trials outside the 60 accepted simulations. The shared inputs and model errors preclude interpreting the 44 complete pairs as a yield estimate.

@@ -1,0 +1,24 @@
+\page{C19 \quad Instrument model}{A sharp sampling requirement for two edges}\phantomsection\label{app:sampling}
+
+Consider a uniform sample interval $h$ and a requested separation $P$. Assume the separation in the timestamp coordinate is in $[P-J,P+J]$. The period reader expands the final bracket by $u$ on each side. Both bounds require calibration. All other trace checks, including independent references and minimum plateaus, must pass separately.
+
+\topic{Unknown phase.} Translate the first definite low to time zero. With monotone crossings, let the two rising edges lie in $(0,mh)$ and $(kh,(k+n)h)$. Here $k$ is an integer and each of $m,n$ equals one or two. The larger span allows one indeterminate sample. Intersecting the open range of separations with the command range gives the attainable indices
+\[
+  \left\lfloor(P-J)/h\right\rfloor-n+1
+  \ \le k \le\
+  \left\lceil(P+J)/h\right\rceil+m-1.
+\]
+For every such index choose a feasible separation and then a first crossing in the intersection of the two translated brackets. Thus both extremes are attainable under this observation model. Smaller spans cannot enlarge the required interval.
+
+\topic{Reader.} The returned bracket is $[(k-m)h-u,(k+n)h+u]$. Put $c=m+n-1$. Taking the extreme indices, the smallest symmetric radius covering the result for every phase is
+\[
+ R=ch+u+\max\left\{P-h\left\lfloor \frac{P-J}{h}\right\rfloor,
+           h\left\lceil\frac{P+J}{h}\right\rceil-P\right\}.
+\]
+For zero-radius timing limits $A,B$ and same-edge margin $H$, accept this part of the calculation exactly when
+\[
+ R\ \le\ r\ <\ \min\{P-A,B-P,H\}.
+\]
+The first comparison admits equality. The second excludes it. The $r$ used here replaces the prior clock allowance. Across all six cases of Appendix C17 the strict ceiling on $r$ is 15.469 ps for the original periods, 17.469 ps with independent integer-ps setpoints and 17.8865 ps for freely chosen real periods.
+
+\topic{Instrument screen.} Even for $J=u=0$, a 16 GSa/s scope has $h=62.5$ ps. Two clear crossings require at least $h$ of radius. This excludes a 25 ps test using this reader on the listed Virginia Tech instrument~\cite{bricc}. It says nothing about a separately validated reconstruction method or actual access to that instrument.

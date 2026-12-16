@@ -1,0 +1,32 @@
+\page{B3 \quad Mapping sensitivity}{Only one of twelve decisions transferred}\phantomsection\label{app:panel}
+
+We held the one-tile RTL, stimulus, result bit, forecast sign and footprint fixed. Three configurations changed the area mapping. A fourth changed only the requested clock-buffer spacing. All produced distinct gate netlists. A single change in a configuration file can alter the realized logic, placement and clock tree together.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Addition} & \multicolumn{2}{c}{Weighted sum} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Mapping, spacing & Skew & Select & Select & Split & Clear\\
+\midrule
+AREA 0, 45 $\mu$m &199.345&269.212&327.212&234.996&4/4\\
+\midrule
+AREA 1, 45 $\mu$m &---&223.526&---&---&1/4\\
+AREA 2, 45 $\mu$m &$-568.568$&3.020&---&---&0/4\\
+AREA 3, 45 $\mu$m &---&$-396.034$&---&---&0/4\\
+\midrule
+AREA 0, 35 $\mu$m &133.242&232.089&305.217&227.876&4/4\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Entries are conditional margins in ps, taking the minimum of forecast gap and reference clearance over two copies and three libraries. A margin must exceed 50 ps. The first row was used for selection. A dash means that at least one copy lacked a single-switch witness.}
+
+\topic{Outcomes.} Among the twelve new mapping comparisons, eight were unavailable, one passed and one had conflicting copies. One retained its sign with only 3.020 ps of clearance. The fourth reversed sign in every modeled case. All four survived the clock configuration change. The separate SDF sensitivity test cleared none. The four trials share only three input stimuli, so there is no binomial sampling interpretation.
+
+\topic{Decision cost.} Let $p$ be the lead required by the selected option and $q$ that of its competitor. If $g=\min(q-p)$ over the comparisons and both leads have error at most $r$, worst excess lead lies in
+\[
+ \left[\max(0,-g-2r),\ \max(0,-g+2r)\right].
+\]
+For Select on AREA 3, change $A$ from 62 to 63, keep $B=1$ and inspect bit 6. Direct needed 7.274 to 396.034 ps less lead. The smallest gap cannot certify the opposite sign at $r=25$ ps. The worst nominal loss is 396.034 ps, bounded conditionally by 346.034 and 446.034 ps. No population coverage follows.
+
+\topic{Correction.} The first export marked eight rows unavailable but carried development scores into them. The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/966345a59ca3a97133fad458638752946167846f}{corrected export} leaves both score and clearance empty. The archived hashes allow both versions to be reconstructed. The availability flags and underlying timing records agree.

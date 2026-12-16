@@ -1,0 +1,23 @@
+\page{B15 \quad Transistor simulation}{A valid preload must come first}\phantomsection\label{app:transient}
+We tested the single-bit DSP witness in a different model. The four paths from launch bit 0 to observed bit 1 have a joint dependency circuit with eight state bits. We preserved the routed clock, data logic, ties, reset and their cell schematics. We retained distributed nominal wire resistance, grounded capacitance, internal coupling and loads at branch terminals. An omitted pin receives its library capacitance. A mutual capacitor to an omitted wire terminates at AC ground. The resulting voltages describe a reduced circuit with ideal rails.
+
+\topic{Preparation error.} After resetting the circuit, the first test allowed 2.5 ns between presenting the preload and its clock. In the slow model, only one of the four lanes stored the required high bit. In one failing lane D rose 106 ps before its local clock. A crossing that precedes the clock does not guarantee setup. Delaying the later launch left the preload fault intact. The two slow-corner runs yielded twelve failed arithmetic conditions and two valid monitor checks.
+
+We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/0644309c575789c2d9e25f993831a2582d60e62c}{changed the preparation} to allow 8 ns for each command before its own edge. The \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49235097948}{rerun} of all three corners passed the initial-state and waveform checks on 18 arithmetic and three monitor cases.
+
+\topic{Propagation.} Using ngspice 46 \cite{ngspice} with PSP device models, we computed the time from the first local clock rise at the capture cell to the subsequent D crossing. With $s$ the capture clock arrival less the launch clock arrival, the quantity is $t_{\rm cq}+t_{\rm data}-s$. It omits the next edge's setup requirement. We used half-supply crossings and retained signs from the two copies separately.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model & First pair & Second pair & All cases & Refinement\\
+\midrule
+Fast & $-143.549$ & $-165.690$ & $[-167.727,-140.052]$ & 0.956\\
+Typical & $-216.385$ & $-244.798$ & $[-247.494,-211.379]$ & 0.720\\
+Slow & $-348.379$ & $-378.912$ & $[-384.201,-340.862]$ & 0.552\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Times in ps. First two columns give Skew minus Binary at baseline. The range covers both copies with solver, initialization, clock ramp and omitted-load changes. Refinement is the largest shift in any one of four absolute times under a stricter solver, below the 5 ps cutoff.}
+
+The input was chosen after observing simpler models. The direction survives these checks on one transition. Actual capture, switched neighbors, rail impedance, package parasitics and random process variation require separate evidence.
