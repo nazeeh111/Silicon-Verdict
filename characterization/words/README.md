@@ -20,6 +20,12 @@ At the initial typical 1,462.5 ps probe, lanes 10–13 stored `30 4 0 30`. At 1,
 
 All 21 new input points qualified. At the fast 1,305 ps point the two settings disagree on state bit 30, outside the four target bytes. Target correctness is a local condition. The full 124-bit bank can still be wrong. The independent readout checks the other arithmetic lanes too.
 
+## Check the rest of the circuit
+
+The [separate register reader](registers.py) reconstructs the full state with Python integer operations from the retained per-bit readouts. It checks the clocks and the four samples at each flip-flop without importing either scoring program. In the 21 main and 11 additional width cases, both numerical settings passed all four target bytes at 16 source conditions. Only four passed the **whole 124-bit state**. Three were the longest new spacing at each corner and one was the 5 ns fixed-width guard. This pools different conditions solely to audit coverage. It cannot estimate the probability of a fault.
+
+The [64-row table](records/registers.csv) records the complete state with bit 0 on the right, error positions counted from zero and delivered durations in femtoseconds. The column `collateral` counts errors outside bits 80–111. All 28 control bits must pass. The table subtracts separately rounded timestamps. A duration computed before rounding may differ by one femtosecond. This reader checks the retained states, while `verify --fetch` also inspects the raw voltages.
+
 ## Verify
 
 From a full repository clone, compare the compact records, then restore and re-read the solver inputs and samples. Replace `--fetch` with `--raw` for populated evidence branches. Omit `--corner tt` to replay all three corners. The first check binds the previous wide guards and short controls.
@@ -28,7 +34,8 @@ From a full repository clone, compare the compact records, then restore and re-r
 python3 -B -m characterization.words.prior
 python3 -B -m characterization.words.verify
 python3 -B -m characterization.words.verify --corner tt --fetch
-python3 -B -m unittest characterization.words.test_words
+python3 -B -m characterization.words.registers
+python3 -B -m unittest characterization.words.test_words characterization.words.test_registers
 ```
 
 [Archived input replay on Linux](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49522829528) and a second replay on macOS produced identical corner digests. Both read the same historical samples. No fresh circuits were measured.
