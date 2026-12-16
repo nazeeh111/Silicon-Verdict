@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading]
+        options: [words, loading, width]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || '["mixed","swapped"]') }}
+        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || inputs.study == 'loading' && '["mixed","swapped"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
     steps:
@@ -55,6 +55,21 @@ jobs:
               require(answer == json.loads(v.SUMMARY.read_bytes())["results"][c],"result drift")
           key=digest(formatted(answer))
           print("::notice title=Raw waveform replay::",c,key,"14 traces",answer["comparison"]["decision"])
+          PY
+              ;;
+            width)
+              python3 -u -B - <<'PY'
+          from pathlib import Path
+          from characterization.width import audit as a
+          from manufacturing.records import digest, formatted
+          if a.PIN is None:
+              # The first review writes into scratch space, without creating a prior result.
+              tmp = Path("build/width-replay")
+              tmp.mkdir(parents=True, exist_ok=False)
+              a.INDEX = tmp / a.INDEX.name
+              a.SUMMARY = tmp / a.SUMMARY.name
+          result=a.summary(raw=True,fetch=True,record=a.PIN is None)
+          print("::notice title=Width recheck::",digest(formatted(result)),result["inventory"],result["comparison"]["primary"])
           PY
               ;;
             mixed|swapped)
