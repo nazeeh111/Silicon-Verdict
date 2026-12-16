@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Proof by inspection · Silicon Verdict</title>
+    <meta
+      name="description"
+      content="Step through a circuit selection audit. Remove a measured tool result and see how the provable range of the optimum changes."
+    />
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="../research.css?v=cb48ccb559d5" />
+    <link rel="stylesheet" href="queries.css?v=09f5aeb9e5b5" />
+    <script defer src="data.js?v=5f333b0cf682"></script>
+    <script defer src="replay.js?v=ffcdf5988d23"></script>
+  </head>
+  <body>
+    <a class="skip" href="#app">Skip to the proof</a>
+    <header>
+      <div class="line width">
+        <a class="brand" href="../index.html"
+          ><img src="../mark.svg" alt="" width="32" height="32" />Silicon
+          Verdict</a
+        >
+        <span>IHP SG13G2 · Software estimates only</span>
+      </div>
+    </header>
+    <main class="width">
+      <nav class="line">
+        <a href="../representation/index.html">← Compare individual layouts</a
+        ><a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/0ff4e5a3c03c46debc7f614a416477c692a5b715/benchmark/cutoff"
+          >Methods and evidence ↗</a
+        >
+      </nav>
+      <h1>How many layouts prove a winner?</h1>
+      <p class="intro">
+        Five programs produce the same byte. Each has four possible layouts.
+        Find the program whose slowest layout needs the least time. A single
+        slow result can rule out a rival.
+      </p>
+      <p id="fallback" class="note">
+        Enable JavaScript to replay the search or
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/0ff4e5a3c03c46debc7f614a416477c692a5b715/benchmark/cutoff/records/proofs.json"
+          >inspect the proof records ↗</a
+        >.
+      </p>
+      <div id="app" hidden>
+        <div class="tools">
+          <label>Low byte of the sum<select id="task"></select></label>
+          <label
+            >Order of queries<select id="strategy">
+              <option value="adaptive">Adaptive</option>
+              <option value="historical">Fitted fixed order</option>
+              <option value="one_shot">One prediction per challenger</option>
+              <option value="canonical">Original order</option>
+              <option value="witness">Minimum proof in hindsight</option>
+            </select></label
+          >
+          <div class="toolbar">
+            <button id="longest" type="button">Longest search</button
+            ><button type="button" id="minimum">Eight-cell proof</button>
+          </div>
+        </div>
+        <section class="large">
+          <section aria-labelledby="proof-title">
+            <div class="line">
+              <h2 id="proof-title">Observed periods</h2>
+              <output for="step" id="stepCount"></output>
+            </div>
+            <p id="hint" class="note">
+              Values are in picoseconds. Click an observed value to remove or
+              restore it. The bounds update using only the visible evidence.
+            </p>
+            <table id="matrix" aria-describedby="hint">
+              <thead>
+                <tr>
+                  <th rowspan="2" scope="col">Program</th>
+                  <th colspan="2" scope="colgroup">Original</th>
+                  <th colspan="2" scope="colgroup">Renamed</th>
+                </tr>
+                <tr>
+                  <th scope="col">Left</th>
+                  <th scope="col">Right</th>
+                  <th scope="col">Left</th>
+                  <th scope="col">Right</th>
+                </tr>
+              </thead>
+              <tbody id="grid"></tbody>
+            </table>
+            <div class="key">
+              <span><i class="winner"></i>Proved winner</span
+              ><span><i class="stop"></i>Rules out a rival</span
+              ><span><i class="hidden"></i>Unseen</span>
+            </div>
+            <label class="stepper"
+              >Replay the original query order<input
+                id="step"
+                aria-label="Completed queries"
+                type="range"
+                min="0"
+                max="20"
+                value="0"
+                step="1"
+            /></label>
+            <div class="buttons">
+              <button type="button" id="start">Start</button
+              ><button type="button" id="prev">Previous</button
+              ><button type="button" id="next">Next</button
+              ><button type="button" id="finish">Finish</button
+              ><button id="restore" type="button">Restore values</button>
+            </div>
+            <p id="message" class="note"></p>
+          </section>
+          <section aria-labelledby="decision-title" id="status">
+            <h2 id="decision-title">Can we certify the minimum?</h2>
+            <h3 id="state" aria-live="polite"></h3>
+            <p id="detail"></p>
+            <dl id="limits">
+              <div>
+                <dt>Lowest possible</dt>
+                <dd id="low"></dd>
+              </div>
+              <div>
+                <dt>Highest possible</dt>
+                <dd id="high"></dd>
+              </div>
+            </dl>
+            <p class="note">
+              Fill every gap first with 0.001 ps, then with 20,000 ps. If both
+              tables give the same optimum and the same program can attain it in
+              both, the proof is complete.
+            </p>
+            <p id="intent" class="note"></p>
+            <button id="download" type="button">
+              Download verified observations
+            </button>
+            <p class="note">
+              The offline checker verifies the mathematical proof. Its separate
+              census check authenticates the periods and verifies eligibility.
+            </p>
+          </section>
+        </section>
+        <section class="review">
+          <h2>What happened across all 88 filters?</h2>
+          <p class="note" id="summary"></p>
+          <div class="reading">
+            <div id="volume"></div>
+            <div>
+              <h3>What the test can show</h3>
+              <p class="note">
+                The original experiment collected all 20 layouts per task so
+                every policy could be checked. The chart counts how many of
+                those results each policy would have needed. The cost of the
+                initial five mappings is the same for every policy.
+              </p>
+              <p class="note" id="ties"></p>
+              <p class="note">
+                Each program has to pass all timing, geometry and connectivity
+                checks, including the cells omitted from the proof. This
+                calculation gives no manufacturing clearance.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section class="fine">
+          <h2>Read or repeat the experiment</h2>
+          <p class="note">
+            Left and right indicate the side of the input pins. Renamed uses a
+            fixed permutation of internal identifiers. The prediction affects
+            the order of the queries. Only observations can prove the winner.
+            Masking a value here tests the existing proof and never retrains the
+            model.
+          </p>
+          <div class="links">
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/4f0dcf5b29b84c9065cce00c8cd6f005349a5765/benchmark/cutoff/plan.md"
+              >Pre-registration ↗</a
+            >
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/f82947335b7325204ee5a440017d4c46271457ac/benchmark/cutoff/records/forecast.json"
+              >Forecast ↗</a
+            >
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/0ff4e5a3c03c46debc7f614a416477c692a5b715/benchmark/cutoff/certificate.py"
+              >Offline checker ↗</a
+            >
+            <a href="../index.html">Benchmark home →</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
