@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Choosing before placement · Silicon Verdict</title>
+<meta name="description" content="Compare four implementations on two one-tile assignments. Find the smallest timing error that can change the minimax decision.">
+<link rel="icon" type="image/svg+xml" href="../mark.svg">
+<link rel="stylesheet" href="../research.css?v=cb48ccb559d5">
+<link rel="stylesheet" href="panel.css?v=f82f1f5c8ce5">
+<script defer src="data.js?v=a1115e568edf"></script>
+<script defer src="panel.js?v=428573dab1ef"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the comparison</a>
+<header><div class="line width">
+<a class="brand" href="../index.html"><img src="../mark.svg" alt="" width="32" height="32">Silicon Verdict</a>
+<span>One-tile ASIC · Timing estimates only</span>
+</div></header>
+<main class="width" id="main">
+<nav class="line"><a href="../lab/index.html">← Timing lab</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/8ddda2c1fa2a861882373009a78dfcf9cb36246e/benchmark/assignment">Read the derivation ↗</a></nav>
+<h1>Choose before the layout is known</h1>
+<p class="intro">Four programs compute the same byte. Signed leads in the primary layout. Binary leads when their positions change. Which program would cost the least extra time in the worst case?</p>
+<p id="fallback" class="note">Signed has the smallest maximum loss across the six original cases at 305.550 ps. The controls require JavaScript and both local files. <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/8ddda2c1fa2a861882373009a78dfcf9cb36246e/benchmark/assignment/results.json">Read the exact tables ↗</a></p>
+<div id="app" hidden>
+<div class="tools">
+<label>Timing corners<select id="scope"><option value="full">All three corners</option><option value="ff">Fast only</option><option value="tt">Typical only</option><option value="ss">Slow only</option></select></label>
+<label>Timing errors<select id="model"><option value="cell">Separate for each score</option><option value="shared">One bias per program</option></select></label>
+<label>Challenge Signed with<select id="rival"><option value="auto">First competitor to tie</option><option value="direct">Direct</option><option value="binary">Binary</option><option value="skew">Skew</option></select></label>
+</div>
+<section class="large">
+<section aria-labelledby="limits">
+<div class="line"><h2 id="limits">Change the error bound</h2><output id="read" for="radius"></output></div>
+<p class="note" id="method"></p>
+<div class="slider"><input type="range" min="0" max="1200000" value="0" step="1" aria-label="Size of the timing errors in picoseconds" id="radius" aria-describedby="scale"><i id="marker" aria-hidden="true"></i></div>
+<div class="line" id="scale"><span>0 ps</span><span>150</span><span>300 ps</span></div>
+<div class="buttons"><button id="reset">Original table</button><button id="before">Just below</button><button id="tie">Show the tie</button></div>
+<div class="focus"><div><span>First possible tie</span><strong id="critical"></strong></div><div><span>Chosen comparison</span><strong id="target"></strong></div></div>
+<p id="meaning" class="note"></p>
+</section>
+<section aria-labelledby="top">
+<h2 id="top">Largest loss per program</h2>
+<p class="note">In each row, subtract its fastest period. Keep the largest difference for each program. Shorter bars win.</p>
+<div id="bars"></div>
+<p class="callout" id="winner" aria-live="polite"></p>
+</section>
+</section>
+<section class="review">
+<div class="line"><h2 id="tabletitle">Periods and losses</h2>
+<div class="buttons"><button id="period" aria-pressed="true">Period</button><button id="loss" aria-pressed="false">Loss</button><a id="download" download>CSV ↓</a></div>
+</div>
+<p class="note" id="legend">The best in each row is bold and underlined. Select a row to see how the errors move each estimate.</p>
+<div id="scroll" role="region" aria-labelledby="tabletitle" tabindex="0">
+<table id="detail" aria-describedby="legend">
+<thead><tr><th scope="col">Layout · Corner</th><th scope="col">Signed</th><th scope="col">Direct</th><th scope="col">Binary</th><th scope="col">Skew</th></tr></thead><tbody id="rows"></tbody>
+</table>
+</div>
+<div class="line" id="formula"></div>
+<p class="note" id="which"></p>
+</section>
+<section class="fine">
+<h2>What would a second option buy?</h2>
+<div class="reading">
+<div><label>Two programs to retain<select id="pair"></select></label>
+<p id="listResult" aria-live="polite"></p></div>
+<div><h3>What this calculation assumes</h3><p>Both programs stay in the recorded design. After learning the actual periods, you can use the faster of the two. This lower panel maximizes over all allowed tables, including cases beyond the example above. A new layout would need its own analysis.</p></div>
+</div>
+</section>
+</div>
+<section class="fine">
+<h2>What the chip would have to show</h2>
+<div class="reading">
+<div><h3>One clock and two copies</h3><p>Each program computes the low byte of 21A + 25Q. The period here is the largest requirement among eight outputs on each of two copies with the capture command held. The original analysis includes 250 ps of clock uncertainty. The error control adds a hypothetical change to each score.</p></div>
+<div><h3>One table at a time</h3><p>A tie shows a possible change of choice on the same table. If you instead minimize each program’s loss over its own worst table, all four worst losses here grow by twice the error bound and Signed stays first. No error distribution or fabricated measurement is available.</p></div>
+</div>
+<div class="links"><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/bac3f726c1800c93cfdedd007e1afa5951ccd7f7/asic/fourway">One-tile evidence ↗</a><a href="../headroom/index.html">Inspect a simulated bit →</a><a href="../index.html">Back to the benchmark</a></div>
+</section>
+</main>
+</body>
+</html>

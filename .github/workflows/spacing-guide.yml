@@ -21,6 +21,8 @@ jobs:
         run: |
           python3 -m bench.lineage.spacing.export
           node test/spacing.cjs
+          python3 -m benchmark.assignment.export
+          node test/assignment.cjs
           python3 -m bench.lineage.headroom.export
           node test/headroom.cjs
           python3 -m bench.lineage.sampling.export
@@ -29,9 +31,10 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/viewer/node_modules"
           export SV_CHROMIUM="$(command -v google-chrome)"
           node test/spacing.browser.cjs
+          node test/assignment.browser.cjs
           node test/headroom.browser.cjs
           node test/sampling.browser.cjs
-          if [[ '${{ inputs.live }}' == 'true' ]]; then node test/spacing.browser.cjs --live; node test/headroom.browser.cjs --live; node test/sampling.browser.cjs --live; fi
+          if [[ '${{ inputs.live }}' == 'true' ]]; then node test/assignment.browser.cjs --live; node test/spacing.browser.cjs --live; node test/headroom.browser.cjs --live; node test/sampling.browser.cjs --live; fi
           git diff --exit-code
       - uses: actions/upload-artifact@v7
         if: always()

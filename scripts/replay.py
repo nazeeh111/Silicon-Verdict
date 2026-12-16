@@ -141,6 +141,7 @@ AUDITS = (
     ("threshold-interval", "-m bench.lineage.headroom.refine.allowance"),
     ("assignment-choice", "-m benchmark.assignment.study"),
     ("assignment-checker", "-m benchmark.assignment.check"),
+    ("assignment-display", "-m benchmark.assignment.export"),
     ("common-clock-view", "-m bench.lineage.aperture.export --check"),
     ("monitor-view", "-m bench.lineage.export --check"),
     ("calibration-devices", "-m manufacturing.calibration_devices --check"),

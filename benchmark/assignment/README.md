@@ -2,7 +2,7 @@
 
 On the [two one-tile assignments](../../asic/fourway/), **Signed** minimizes the largest extra setup period over four programs, both assignments and all three library corners. Its maximum loss is 305.550 ps. This is a retrospective decision on six known modeled cases for the same byte function. It is useful only if the program must be chosen before the implementation context is revealed. It cannot identify a physically fastest design.
 
-[Source results before this analysis](https://github.com/nazeeh111/Silicon-Verdict/commit/bac3f726c1800c93cfdedd007e1afa5951ccd7f7) · [Exact calculations and counterexamples](results.json) · [Optimizer](robust.py) · [Independent enumeration](check.py)
+[Explore the timing choices](https://nazeeh111.github.io/Silicon-Verdict/assignment/) · [Source results before this analysis](https://github.com/nazeeh111/Silicon-Verdict/commit/bac3f726c1800c93cfdedd007e1afa5951ccd7f7) · [Exact calculations and counterexamples](results.json) · [Optimizer](robust.py) · [Independent enumeration](check.py)
 
 ## One slot
 
@@ -81,6 +81,8 @@ For a single bias b per method, put A(u,v) equal to the largest row difference b
 python3 -m benchmark.assignment.study
 python3 -m benchmark.assignment.check
 python3 -m unittest benchmark.assignment.test_robust -v
+python3 -m benchmark.assignment.export
+node test/assignment.cjs
 ~~~
 
 The optimization uses fractions. Starting from integer femtoseconds, a critical radius is a multiple of one quarter femtosecond by the formulas above. The independent checker rereads the endpoint reports, tests the simultaneous witness, and enumerates the sign choices at the boundary and one quarter femtosecond below it. For separate errors it retains all attainable pairs of running maximum losses as it visits each row. For shared offsets it enumerates 16 sign vectors once for the entire table. These extrema suffice by the monotonicity constructions above. The quarter-femtosecond unit describes the arithmetic of the stored estimates. It says nothing about timing accuracy.
