@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, alias-control, alias-primary, aliases, path-loads, tile-kits]
+        options: [words, loading, width, transport, alias-control, alias-primary, aliases, path-loads, tile-kits]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || '["width"]') }}
+        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || inputs.study == 'transport') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
       STUDY: ${{ inputs.study }}
@@ -66,7 +66,10 @@ jobs:
           fi
           case "$ITEM" in
             four|exchange4)
-              if [ "$STUDY" = alias-primary ]; then
+              if [ "$STUDY" = transport ]; then
+                python3 -B -m unittest characterization.transport.test_transport characterization.transport.test_attribution -v
+                python3 -B -u -m characterization.transport.verify --layout "$ITEM" --fetch
+              elif [ "$STUDY" = alias-primary ]; then
                 for pattern in original full; do
                   for level in d b; do
                     python3 -B -u -m characterization.aliases.verify --point "$ITEM" "$pattern" "$level" --fetch
