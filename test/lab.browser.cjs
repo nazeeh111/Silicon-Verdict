@@ -119,7 +119,12 @@ async function main() {
                   : 32,
               layout: 6,
               ties: 256,
-              word: 9,
+              word:
+                view === "word"
+                  ? { bank: 9, single: 96, width: 14, rail: 12 }[
+                      await page.inputValue("#study")
+                    ]
+                  : 9,
               loads: 111,
             }[view],
           );
@@ -208,6 +213,43 @@ async function main() {
     await page.selectOption("#corner", "ff");
     await page.selectOption("#level", "a");
     await check("point", 390);
+    await page.selectOption("#study", "single");
+    assert.equal(await page.inputValue("#trial"), "original");
+    assert.equal(await page.inputValue("#level"), "b");
+    assert.match(await text(), /8 \/ 8/);
+    assert.match(await text(), /3 \/ 8/);
+    await sizes("single");
+    await page.selectOption("#focus", "bit");
+    assert.equal(await page.locator(".oneBank .probeBit.pass").count(), 4);
+    await page.selectOption("#level", "a");
+    assert.match(await text(), /Excluded by the controls/);
+    assert.doesNotMatch(await text(), /0 \/ 8/);
+    await page.click('[data-select="trial"][data-value="full"]');
+    await page.selectOption("#level", "c");
+    assert.match(await text(), /State bit 54/);
+    await page.selectOption("#site", "exchange4");
+    await page.selectOption("#trial", "original");
+    assert.match(await text(), /State bit 109/);
+    await page.reload();
+    assert.match(await text(), /State bit 109/);
+    await check("unknown", 320);
+    await page.selectOption("#study", "width");
+    assert.equal(await page.inputValue("#spacing"), "1575");
+    assert.equal(await page.locator(".tracePair svg").count(), 2);
+    assert.match(await text(), /−11\.750/);
+    await sizes("width");
+    await page.selectOption("#solver", "refined");
+    assert.match(await text(), /−11\.699/);
+    await page.click('[data-value="1700"]');
+    assert.match(await text(), /same 850 ps pulse/);
+    await page.selectOption("#study", "rail");
+    assert.equal(await page.locator(".powerBar").count(), 8);
+    assert.match(await text(), /24\.425/);
+    await sizes("rail");
+    await page.selectOption("#amount", "total");
+    await page.selectOption("#solver", "fine");
+    assert.match(await text(), /24\.408/);
+    await check("totals", 320);
     await view("loads");
     assert.equal(await page.inputValue("#wire"), "bank0.z131");
     assert.match(await text(), /Opposite signs/);
@@ -242,7 +284,7 @@ async function main() {
     console.log(
       "VERIFIED",
       live ? "public" : "local",
-      "30 viewport checks, five views, twelve exports, navigation and missing data",
+      "Five views, four waveform experiments, navigation, exclusions and exports",
     );
   } catch (error) {
     const detail = [

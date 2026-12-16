@@ -282,3 +282,87 @@ console.log(
   queries,
   "path comparisons",
 );
+
+let reads = 0;
+const tally = { a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], d: [0, 0, 0] };
+for (const layout of ["four", "exchange4"]) {
+  for (const trial of ["short", "original", "full"]) {
+    for (const key of Object.keys(tally)) {
+      const point = api.probes(data, layout, trial, key);
+      assert.equal(
+        point.goal,
+        (21 * point.a + 25 * ((21 * point.a + 25 * point.q) & 255)) & 255,
+      );
+      assert.equal(point.lanes.length, 8);
+      const row = tally[key];
+      row[0] += point.bytes[0];
+      row[1] += point.bytes[1];
+      row[2] += point.matches[0];
+      for (const [i, l] of point.lanes.entries()) {
+        reads++;
+        assert.equal(l.id, 6 + i);
+        assert.equal(
+          l.byte,
+          l.value === null || !point.qualified ? null : point.goal === l.value,
+        );
+        assert.equal(
+          l.bit,
+          !point.qualified ? null : ((point.goal >> 3) & 1) === l.probe,
+        );
+        assert.equal(l.match, key === "b" ? true : null);
+      }
+    }
+  }
+}
+assert.equal(reads, 192);
+assert.deepEqual(tally, {
+  a: [8, 32, 0],
+  b: [15, 48, 48],
+  c: [26, 46, 0],
+  d: [48, 48, 0],
+});
+for (const solver of ["probe", "refined"]) {
+  const sweep = api.spacings(data, solver);
+  assert.deepEqual(
+    Array.from(sweep, (x) => x.period),
+    [1575, 1640, 1670, 1700, 1730, 1760, 1825],
+  );
+  assert.equal(sweep.filter((x) => x.shared).length, 1);
+  assert.equal(sweep[3].delta, 0);
+  assert.equal(sweep[0].delta, solver === "probe" ? -11750 : -11699);
+  for (const row of sweep) {
+    for (const key of ["fixed", "half"]) {
+      const values = row[key];
+      const [h, lo] = values.clocks_fs;
+      assert.ok(Math.abs(h + lo - values.pin_fs) <= 1);
+      assert.deepEqual(
+        Array.from(values.bytes),
+        row.period === 1575
+          ? [30, 12, 4, 30]
+          : row.period === 1825
+            ? [28, 28, 28, 28]
+            : [28, 12, 12, 28],
+      );
+    }
+  }
+}
+for (const setting of ["base", "fine"]) {
+  const rail = api.integrals(data, setting);
+  assert.equal(rail.length, 12);
+  for (const x of rail) {
+    if (x.mask === "idle") assert.equal(x.paired_aJ, null);
+    else assert.equal(x.absolute_aJ - x.idle_aJ, x.paired_aJ);
+  }
+  for (const layout of ["four", "exchange4"]) {
+    const pick = (m) => rail.find((r) => r.layout === layout && r.mask === m);
+    assert.equal(
+      pick("direct").paired_aJ > pick("signed").paired_aJ,
+      layout === "four",
+    );
+  }
+}
+console.log(
+  "OK",
+  reads,
+  "lane observations, both width policies and 24 rail integrals",
+);

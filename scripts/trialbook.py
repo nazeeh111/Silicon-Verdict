@@ -415,6 +415,130 @@ def stored():
     return result
 
 
+def pulse_checks():
+    """Retain bit-level ambiguity and the denominators used by the published readers."""
+    path = "characterization/aliases/records/"
+    table = obj(path + "index.json")
+    result = obj(path + "findings.json")
+    exported = rows(path + "readback.csv")
+    check(
+        result["index"] == SOURCES[path + "index.json"]
+        and result["csv"] == SOURCES[path + "readback.csv"]
+        and result["physical"] is result["approved"] is False
+        and len(exported) == 192,
+        "one-tile receipt mismatch",
+    )
+    groups = {}
+    for r in exported:
+        mode, trial, key = r["mode"], r["case"], r["level"]
+        who = table[mode][trial + "-" + key]
+        outcome = result["layouts"][mode][trial]["points"][key]
+        dest = groups.setdefault(mode, {}).setdefault(trial, {})
+        if key not in dest:
+            a, q = int(r["a"]), int(r["preload"])
+            launch = (21 * a + 25 * q) % 256
+            dest[key] = {
+                "ps": int(r["period_ps"]),
+                "run": r["run"],
+                "a": a,
+                "q": q,
+                "launch": launch,
+                "goal": (21 * a + 25 * launch) % 256,
+                "qualified": outcome["qualified"],
+                "unknown": who["differences"],
+                "veto": sorted(
+                    {n for report in who["controls"] for n in report["controls"]}
+                ),
+                "lanes": [],
+            }
+        item = dest[key]
+        lane = int(r["lane"])
+        j = lane - 6
+        value = who["observed"]["bytes"][j]
+        probe = who["observed"]["bit"][j]
+        check(
+            j == len(item["lanes"])
+            and value == outcome["raw_bytes"][j]
+            and str(who["run"]) == r["run"]
+            and item["goal"] == int(r["expected"])
+            and (str(value) if value is not None else "") == r["observed"]
+            and outcome["qualified"] == who["valid"],
+            "one-tile read alignment",
+        )
+        item["lanes"].append(
+            {
+                "id": lane,
+                "method": r["method"],
+                "value": value,
+                "probe": probe,
+                "bit": outcome["bit"][j],
+                "byte": outcome["bytes"][j],
+            }
+        )
+    check(sum(len(p) for g in groups.values() for p in g.values()) == 24, "pulse grid")
+    prefix = "characterization/width/records/"
+    width = obj(prefix + "result.json")
+    primary = obj("characterization/words/records/result.json")
+    check(
+        width["physical"] is width["approved"] is False
+        and width["comparison"]["primary"] == "supported"
+        and width["comparison"]["complete"]
+        and width["comparison"]["guards"] == {"half": True, "fixed": True},
+        "incomplete width comparison",
+    )
+    old = {v["ps"]: v for v in primary["results"]["tt"]["points"].values()}
+    levels = {}
+    for arm in ("fixed", "half"):
+        newer = {x["ps"]: x for x in width["new"][arm].values()}
+        for key, row in width["comparison"]["observations"][arm].items():
+            p = int(key)
+            point = newer[p] if p in newer else old[p]
+            check(not point["flags"], "unqualified pulse")
+            records = point["measurements"]
+            values = [row["bytes"][str(i)] for i in range(10, 14)]
+            for m in records.values():
+                check(
+                    [m["reads"][str(i)] for i in range(10, 14)]
+                    == [[v, v] for v in values],
+                    "bad storage",
+                )
+            levels.setdefault(key, {})[arm] = {
+                "period": p,
+                "width": 850 if arm == "fixed" else p / 2,
+                "values": values,
+                "run": point["run"],
+                "previous": p not in newer,
+                "pin": {
+                    k: {
+                        "period": v["pin"]["period_fs"],
+                        "highs": v["pin"]["highs_fs"],
+                        "low": v["pin"]["low_fs"],
+                        "wrong": v["wrong"],
+                    }
+                    for k, v in records.items()
+                },
+            }
+    check(
+        len(levels) == 7 and levels["1700"]["fixed"] == levels["1700"]["half"],
+        "shared input",
+    )
+    return {
+        "aliases": groups,
+        "rail": result["rail"],
+        "levels": levels,
+        "conditions": result["conditions"],
+        "width": {
+            k: width["comparison"][k]
+            for k in (
+                "lane_brackets_ps",
+                "residual_ps",
+                "word_only_open_ps",
+                "max_abs_pin_change_fs",
+            )
+        },
+    }
+
+
 def payload():
     SOURCES.clear()
     original = cases("initial")
@@ -442,6 +566,7 @@ def payload():
         "placement": coordinates(transfers),
         "commands": commands(),
         "stored": stored(),
+        "pulses": pulse_checks(),
         "loading": loads(),
         "inputs": dict(SOURCES),
     }

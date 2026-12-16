@@ -286,7 +286,82 @@
       return { value: null, low: null, word: null };
     return { value: a[0], low: (a[0] & 3) === 0, word: a[0] === 28 };
   }
+  function probes(data, layout, trial, key) {
+    const x = data.pulses.aliases[layout][trial][key];
+    const lanes = x.lanes.map((l) => {
+      const forecast = ["binary", "signed"].includes(l.method);
+      const match = key === "b" && l.bit !== null ? l.bit === forecast : null;
+      return { ...l, forecast, match };
+    });
+    function count(k) {
+      return [
+        lanes.filter((l) => l[k] === true).length,
+        lanes.filter((l) => l[k] != null).length,
+      ];
+    }
+    return {
+      ...x,
+      lanes,
+      bit: count("bit"),
+      bytes: count("byte"),
+      matches: count("match"),
+    };
+  }
+
+  function spacings(data, setting) {
+    return Object.values(data.pulses.levels)
+      .map(({ fixed, half }) => {
+        const get = (arm) => {
+          const p = arm.pin[setting];
+          return {
+            high_ps: arm.width,
+            pin_fs: p.period,
+            clocks_fs: [p.highs[0], p.low, p.highs[1]],
+            bytes: arm.values,
+            wrong: p.wrong.length,
+            prior: arm.previous,
+            run: arm.run,
+          };
+        };
+        const a = get(fixed),
+          b = get(half);
+        return {
+          period: fixed.period,
+          fixed: a,
+          half: b,
+          delta: a.pin_fs - b.pin_fs,
+          shared: a.run === b.run,
+        };
+      })
+      .sort((a, b) => a.period - b.period);
+  }
+
+  function integrals(data, solver) {
+    const j = solver === "base" ? 0 : 1;
+    const masks = ["idle", "direct", "signed", "binary", "skew", "all"];
+    return ["four", "exchange4"].flatMap((layout) => {
+      const table = data.pulses.rail[layout];
+      return masks.map((mask) => {
+        const absolute = table.absolute_aJ[mask][j];
+        const idle = table.absolute_aJ.idle[j];
+        return {
+          layout,
+          mask,
+          setting: solver,
+          absolute_aJ: absolute,
+          idle_aJ: idle,
+          paired_aJ:
+            mask === "idle"
+              ? null
+              : (table.relative[mask]?.difference_aJ[j] ?? null),
+        };
+      });
+    });
+  }
   scope.SV_LAB = {
+    probes,
+    spacings,
+    integrals,
     mean,
     uniq,
     methods,

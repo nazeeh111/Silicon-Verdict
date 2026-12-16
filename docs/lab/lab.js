@@ -1017,6 +1017,455 @@
     );
   }
 
+  const sites = { four: "Original", exchange4: "Exchanged" };
+  const words = { short: "A = 61", original: "A = 205", full: "A = 77" };
+  const times = { a: "1,250 ps", b: "1,532 ps", c: "1,782 ps", d: "5,000 ps" };
+  const openRun = (id) =>
+    `<a class="lineage" href="https://github.com/nazeeh111/Silicon-Verdict/actions/runs/${id}">${id} ↗</a>`;
+  const numberKnown = ([n, k]) => (k ? n + " / " + k : "—");
+  const navItem = (field, id, text, current) =>
+    `<button type="button" class="levelLink" data-select="${field}" data-value="${id}" aria-pressed="${id === current}">${text}</button>`;
+
+  function captured() {
+    const study = control(
+      "study",
+      "Experiment",
+      {
+        bank: "Two-tile corner sweep",
+        single: "One-tile bit forecast",
+        width: "Pulse width",
+        rail: "Modeled energy",
+      },
+      "bank",
+    );
+    return { bank, single: singleTile, width: widthView, rail: railView }[
+      study
+    ]();
+  }
+
+  function singleTile() {
+    project = "characterization/aliases";
+    q("#headline").textContent = "Can a correct bit hide a wrong byte?";
+    q("#question").textContent =
+      "Trace eight register lanes through one direct-drive simulation. The prediction calls for four correct and four incorrect bit values.";
+    const site = control("site", "Layout", sites, "four");
+    const trial = control("trial", "Held input", words, "original");
+    const level = control("level", "Separation", times, "b", true);
+    const focus = control(
+      "focus",
+      "Highlight",
+      { byte: "Full byte", bit: "Bit 3" },
+      "byte",
+    );
+    const row = calc.probes(data, site, trial, level);
+    const all = data.pulses.conditions[level];
+    const atTest = level === "b";
+    const shown = numberKnown(focus === "bit" ? row.bit : row.bytes);
+    const stats = facts(
+      metric(
+        atTest ? numberKnown(row.matches) : "Control",
+        "Bit forecasts matched",
+      ),
+      metric(numberKnown(row.bit), "Correct bit 3"),
+      metric(numberKnown(row.bytes), "Correct bytes"),
+      metric(row.goal, "Target byte"),
+    );
+    const head = `<div class="registerLab headLab"><span>Lane</span><div class="bits">${[7, 6, 5, 4, 3, 2, 1, 0].map((k) => `<span class="${k === 3 ? "probeCap" : ""}">${k}</span>`).join("")}</div><span>Byte</span></div>`;
+    function stripe(l, reference) {
+      const cells = Array.from({ length: 8 }, (_, k) => {
+        const bit = 7 - k;
+        const v =
+          l.value !== null ? (l.value >> bit) & 1 : bit === 3 ? l.probe : null;
+        const status = reference
+          ? ""
+          : !row.qualified || v === null
+            ? "blank"
+            : focus === "bit" && bit !== 3
+              ? "dim"
+              : v === ((row.goal >> bit) & 1)
+                ? "pass"
+                : "fail";
+        return `<span class="${status} ${bit === 3 ? "probeBit" : ""}" title="Bit ${bit}">${v ?? "·"}</span>`;
+      }).join("");
+      const test = l.byte;
+      return `<div class="registerLab ${reference ? "expected" : ""}"><div>${reference ? "<b>Expected</b>" : `<b>${show[l.method]}</b><small>Lane ${l.id}</small>`}</div><div class="bits">${cells}</div><b class="${reference || test == null ? "" : test ? "win" : "loss"}">${l.value ?? "—"}</b></div>`;
+    }
+    const registers = block(
+      "Captured state",
+      `<div class="oneBank">${head}${stripe({ value: row.goal }, true)}${row.lanes.map((l) => stripe(l, false)).join("")}</div>` +
+        caption(
+          "Green bits match the expected value. Orange bits differ. The framed column is bit 3. A dash withholds the byte. Where solver settings disagree, only the separate bit-3 reading is shown.",
+        ),
+      tag(
+        row.qualified
+          ? row.unknown.length
+            ? "Partial read"
+            : "Simulated"
+          : "Excluded",
+      ),
+    );
+    const overview = block(
+      "Three inputs, same paths",
+      `<div class="probeGrid" aria-label="Whole-byte verdict for each lane and input">
+        <strong>Lane</strong>${Object.entries(words)
+          .map(([k, v]) => navItem("trial", k, v, trial))
+          .join("")}
+        ${row.lanes
+          .map(
+            (l, index) =>
+              `<span>${l.id} · ${show[l.method]}</span>` +
+              Object.keys(words)
+                .map((k) => {
+                  const status =
+                    data.pulses.aliases[site][k][level].lanes[index].byte;
+                  return `<b class="${status === null ? "unknown" : status ? "ok" : "bad"} ${k === trial ? "selected" : ""}">${status === null ? "—" : status ? "Pass" : "Miss"}</b>`;
+                })
+                .join(""),
+          )
+          .join("")}
+      </div>` +
+        caption(
+          "Select a column for the detailed bit pattern. The three inputs share all 16 selected bit paths across the two layouts. Other bits can follow different paths.",
+        ),
+      tag("Whole bytes"),
+    );
+    const excluded = !row.qualified
+      ? note(
+          "Excluded by the controls",
+          "Both settings failed control bit " +
+            row.veto.join(", ") +
+            ". The display retains the raw arithmetic values in grey and omits this trial from the score.",
+        )
+      : row.unknown.length
+        ? note(
+            "Different solver readings",
+            "State bit " +
+              row.unknown.join(", ") +
+              " disagreed between the two settings. The affected byte is unresolved. Bit 3 remains readable.",
+          )
+        : atTest
+          ? note(
+              "Predicting an error counts as a match",
+              "Binary and Signed were expected to store bit 3 correctly. Direct and Skew were expected to miss. Across both layouts and all three inputs, 48 of 48 bit forecasts matched. Only 15 full bytes were correct.",
+            )
+          : note(
+              "Diagnostic spacing",
+              "The registered bit prediction applies only at 1,532 ps. The other three spacings check the controls and show how the outputs change.",
+            );
+    const details = block(
+      "Trial record",
+      textline(
+        "Preload → launch → target",
+        row.q + " → " + row.launch + " → " + row.goal,
+      ) +
+        textline("Bit 3 target", (row.goal >> 3) & 1) +
+        textline("Qualified pairs", all.qualified + " of 6") +
+        textline(
+          "Correct bytes across cases",
+          all.bytes_correct + " of " + all.bytes_known + " known",
+        ) +
+        textline("Archived run", openRun(row.run)),
+    );
+    announcement =
+      sites[site] +
+      " · " +
+      words[trial] +
+      " · " +
+      times[level] +
+      " · " +
+      (row.qualified ? shown + " correct" : "excluded by controls");
+    record = { layout: site, trial, level, ...row, population: all };
+    flat = Object.entries(times).flatMap(([key]) =>
+      Object.keys(words).flatMap((name) => {
+        const point = calc.probes(data, site, name, key);
+        return point.lanes.map((l) => ({
+          layout: site,
+          case: name,
+          a: point.a,
+          preload: point.q,
+          period_ps: point.ps,
+          qualified: point.qualified,
+          lane: l.id,
+          method: l.method,
+          expected: point.goal,
+          observed: l.value,
+          forecast_bit3_correct: key === "b" ? l.forecast : null,
+          bit3_correct: l.bit,
+          byte_correct: l.byte,
+          run: point.run,
+        }));
+      }),
+    );
+    return (
+      stats +
+      wide(registers + excluded, overview + details) +
+      note(
+        "Scope",
+        "The source drives the project clock directly. This model has ideal supplies and no carrier or package. Each observation uses two numerical settings. The lanes are copies on two related designs.",
+      )
+    );
+  }
+  function widthView() {
+    project = "characterization/width";
+    q("#headline").textContent = "Does pulse width change the answer?";
+    q("#question").textContent =
+      "Compare two source waveforms at the same requested spacing. The paths include a historical carrier, pad and two-tile core.";
+    const ref = data.pulses.width;
+    const solver = control(
+      "solver",
+      "Solver setting",
+      { probe: "Original", refined: "Refined" },
+      "probe",
+    );
+    const rows = calc.spacings(data, solver);
+    const selection = control(
+      "spacing",
+      "External spacing",
+      opts(
+        rows.map((r) => r.period),
+        (n) => format(n, 0) + " ps",
+      ),
+      1575,
+      true,
+    );
+    const point = rows.find((r) => r.period === Number(selection));
+    const stats = facts(
+      metric(ps(point.fixed.pin_fs) + " ps", "Pin spacing · fixed"),
+      metric(ps(point.half.pin_fs) + " ps", "Pin spacing · half"),
+      metric(delta(point.delta / 1000) + " ps", "Fixed minus half"),
+      metric(
+        point.shared
+          ? "Shared"
+          : point.fixed.bytes.join(" ") === point.half.bytes.join(" ")
+            ? "Same"
+            : "Different",
+        "Stored bytes",
+      ),
+    );
+    function trace(title, value, color) {
+      const [a, g, b] = value.clocks_fs;
+      const x = (t) => 10 + 480 * (t / 3120000);
+      const poly = (times, base) =>
+        `M${x(0)} ${base}v-23 H${x(times[0])} V${base} H${x(times[1])} v-23 H${x(times[2])} V${base} H498`;
+      const span = point.period * 1000,
+        width = value.high_ps * 1000,
+        arrival = a + g;
+      const marks = [0, 1, 2, 3]
+        .map(
+          (n) =>
+            `<path d="M${x(n * 1e6)} 6 V108" stroke="#d0dce6" stroke-dasharray="3,3"/><text x="${x(n * 1e6)}" y="125" text-anchor="${n ? "middle" : "start"}">${n} ns</text>`,
+        )
+        .join("");
+      return `<div class="tracePair"><h3>${title}<span>${value.high_ps} ps high</span></h3>
+        <svg viewBox="0 0 510 132" role="img" aria-label="${title}. External pair ${point.period} picoseconds. Delivered separation ${ps(value.pin_fs)} picoseconds.">${marks}
+        <rect y="2" height="105" x="${x(Math.min(span, arrival))}" width="${Math.abs(x(span) - x(arrival))}" fill="#ffe5bf"/>
+        <path d="${poly([width, span, span + width], 39)}" fill="none" stroke="#52677e" stroke-width="2.1"/>
+        <path d="${poly([a, arrival, arrival + b], 94)}" fill="none" stroke="${color}" stroke-width="2.6"/>
+        </svg>
+        <div class="traceFacts"><span>High 1 <b>${ps(a)}</b></span><span>Low <b>${ps(g)}</b></span><span>High 2 <b>${ps(b)}</b></span></div>
+        </div>`;
+    }
+    const graph = block(
+      "Rising edges aligned",
+      `<div class="pulseKey"><span>Source</span><span>Clock pin</span><span>Shift</span></div>` +
+        trace("Fixed", point.fixed, "#046c65") +
+        trace("Half", point.half, "#046c65") +
+        caption(
+          "Each trace starts at its own first rising midpoint. Connecting lines depict pulse widths in ps. They omit absolute pad latency, slew and voltage shape. Rounded durations can differ by 1 fs.",
+        ),
+      tag("Typical corner"),
+    );
+    const laneNames = ["Binary", "Skew", "Skew", "Binary"];
+    const bytes = block(
+      "Second-edge bytes",
+      grid(
+        ["Lane", "Fixed", "Half"],
+        laneNames.map((method, i) => {
+          const cell = (x) =>
+            `<b class="${x === 28 ? "win" : "loss"}">${x}</b>`;
+          return [
+            i + 10 + " · " + method,
+            cell(point.fixed.bytes[i]),
+            cell(point.half.bytes[i]),
+          ];
+        }),
+        "Stored byte at both source widths",
+      ) +
+        caption(
+          "The target is 28. A stored 12 has the right two low bits. Each entry requires agreement between two solver settings.",
+        ) +
+        textline("Fixed width", openRun(point.fixed.run)) +
+        (point.shared
+          ? caption(
+              "At 1,700 ps both policies use the same 850 ps pulse. The check reuses one earlier waveform.",
+            )
+          : textline("Half width", openRun(point.half.run))),
+    );
+    const noteGrid = block(
+      "Full-byte boundaries",
+      textline("Binary bracket", "1,575 – 1,640 ps") +
+        textline("Skew bracket", "1,760 – 1,825 ps") +
+        textline("After ±25 ps per boundary", ref.residual_ps + " ps") +
+        caption(
+          "Assuming monotone full-byte pass thresholds leaves an open interval from 1,665 to 1,735 ps. This does not predict the value of a wrong byte between samples.",
+        ),
+    );
+    flat = rows.flatMap((r) =>
+      ["fixed", "half"].map((k) => ({
+        solver,
+        policy: k,
+        requested_ps: r.period,
+        input_high_ps: r[k].high_ps,
+        pin_fs: r[k].pin_fs,
+        pin_high1_fs: r[k].clocks_fs[0],
+        pin_low_fs: r[k].clocks_fs[1],
+        pin_high2_fs: r[k].clocks_fs[2],
+        ...Object.fromEntries(r[k].bytes.map((v, i) => ["lane" + (i + 10), v])),
+        wrong_bank_bits: r[k].wrong,
+        run: r[k].run,
+        shared: r.shared,
+      })),
+    );
+    const table = block(
+      "Matched spacings",
+      grid(
+        [
+          "Source, ps",
+          "Fixed at pin, ps",
+          "Half at pin, ps",
+          "Shift, ps",
+          "Fixed · 10–13",
+          "Half · 10–13",
+        ],
+        rows.map((r) => [
+          navItem("spacing", String(r.period), format(r.period, 0), selection),
+          ps(r.fixed.pin_fs),
+          ps(r.half.pin_fs),
+          delta(r.delta / 1000),
+          r.fixed.bytes.join(" · "),
+          r.half.bytes.join(" · "),
+        ]),
+        "Matched width results",
+      ) +
+        caption(
+          "The maximum absolute shift across both numerical settings is " +
+            ps(ref.max_abs_pin_change_fs) +
+            " ps. Both separate 5 ns guards passed. Neither guard enters the brackets.",
+        ),
+    );
+    record = { ...point, solver, comparison: ref };
+    announcement =
+      point.period +
+      " ps · delivered difference " +
+      delta(point.delta / 1000) +
+      " ps";
+    return stats + wide(graph, bytes + noteGrid) + table;
+  }
+
+  function railView() {
+    project = "characterization/aliases";
+    q("#headline").textContent = "What changes when a program is enabled?";
+    q("#question").textContent =
+      "Integrate the shared model rail over 8.25 ns. Compare both assignments on A = 61 with two edges separated by 5,000 ps.";
+    const solver = control(
+      "solver",
+      "Maximum step",
+      { base: "8 ps", fine: "4 ps" },
+      "base",
+    );
+    const amount = control(
+      "amount",
+      "Quantity",
+      { delta: "Enabled minus idle", total: "Total rail" },
+      "delta",
+    );
+    const paired = amount === "delta";
+    const rows = calc.integrals(data, solver);
+    const value = (r) => (paired ? r.paired_aJ : r.absolute_aJ);
+    const candidates = rows.filter(
+      (r) => r.mask !== "idle" && r.mask !== "all",
+    );
+    const max = Math.ceil(Math.max(...candidates.map(value)) / 1e6);
+    const name = (k) =>
+      ({ idle: "Clocked idle", all: "All four" })[k] ?? show[k];
+    const shown = (x, n = 3) => (x == null ? "—" : format(x / 1e6, n));
+    const lookup = (site, mask) =>
+      rows.find((r) => r.layout === site && r.mask === mask);
+    const diff = (site) =>
+      lookup(site, "direct").paired_aJ - lookup(site, "signed").paired_aJ;
+    const graph = block(
+      "Two copies enabled",
+      `<div class="powerLegend"><span>Original</span><span>Exchanged</span></div>` +
+        ["direct", "signed", "binary", "skew"]
+          .map(
+            (key) =>
+              `<div class="powerPair"><strong>${show[key]}</strong>${Object.keys(
+                sites,
+              )
+                .map((k) => {
+                  const v = value(lookup(k, key));
+                  return `<div class="powerBar ${k}"><span style="width:${(100 * v) / (max * 1e6)}%"></span><b>${shown(v)} pJ</b></div>`;
+                })
+                .join("")}</div>`,
+          )
+          .join("") +
+        caption(
+          "All bars start at zero. The selected program is a pair of lanes. The model includes the clock and monitors. It excludes pads, external readout and input drivers.",
+        ),
+      tag(paired ? "Change from idle" : "Absolute rail"),
+    );
+    const factsBlock = facts(
+      ...Object.keys(sites).flatMap((k) => [
+        metric(
+          shown(lookup(k, "idle").absolute_aJ) + " pJ",
+          sites[k] + " idle",
+        ),
+        metric(
+          shown(lookup(k, "all").absolute_aJ) + " pJ",
+          sites[k] + " all enabled",
+        ),
+      ]),
+    );
+    const explanation =
+      block(
+        "Direct minus Signed",
+        Object.keys(sites)
+          .map((k) => textline(sites[k], delta(diff(k) / 1e6) + " pJ"))
+          .join("") +
+          caption(
+            "The difference changes sign across the two placements. There is no fixed energy order between these programs on this input.",
+          ),
+      ) +
+      note(
+        "One simulated supply",
+        "These are rail integrals from two numerical resolutions on the same circuit. The difference from idle includes shared switching. It cannot identify an isolated lane cost or physical energy per operation.",
+      );
+    const table = block(
+      "Rail integrals",
+      grid(
+        ["Layout", "Mask", "Total, pJ", "Idle, pJ", "Difference, pJ"],
+        rows.map((r) => [
+          sites[r.layout],
+          name(r.mask),
+          shown(r.absolute_aJ, 6),
+          shown(r.idle_aJ, 6),
+          shown(r.paired_aJ, 6),
+        ]),
+        "Absolute and paired simulated rail integrals",
+      ) +
+        caption(
+          "The machine table uses attojoules. Displayed digits preserve the recorded differences. They do not describe measurement precision.",
+        ),
+    );
+    record = { selected: rows, raw: data.pulses.rail };
+    flat = rows;
+    announcement =
+      "Modeled rail integral · " +
+      (solver === "base" ? 8 : 4) +
+      " ps maximum step";
+    return factsBlock + wide(graph, explanation) + table;
+  }
+
   function bank() {
     const corner = control("corner", "Timing corner", corners, "tt");
     const s = calc.bank(data, corner);
@@ -1180,7 +1629,7 @@
       cost,
       layout: placement,
       ties: controlTies,
-      word: bank,
+      word: captured,
       loads: charges,
     }[view]();
     q("#filters").innerHTML = filters.join("");
@@ -1203,6 +1652,10 @@
     if (["sample", "family", "estimator", "repeat"].includes(name))
       next.delete("command");
     if (view === "loads" && name !== "wire") next.delete("wire");
+    if (name === "study") {
+      render(new URLSearchParams({ view, study: value }), "study");
+      return;
+    }
     if (name === "set") {
       next.delete("policy");
       next.delete("reference");
