@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width]
+        options: [words, loading, width, alias-control, aliases, path-loads]
 permissions:
   contents: read
 jobs:
@@ -17,9 +17,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || inputs.study == 'loading' && '["mixed","swapped"]' || '["width"]') }}
+        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || startsWith(inputs.study, 'alias') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
+      STUDY: ${{ inputs.study }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -37,7 +38,22 @@ jobs:
       - name: Reconstruct the registered inputs and replay all retained samples
         run: |
           set -euo pipefail
+          if [ "$STUDY" = path-loads ]; then
+            python3 -B -u -m manufacturing.loading.single "$ITEM" --fetch --search --rebuild build/loads-recheck
+            git diff --exit-code
+            test -z "$(git status --porcelain)"
+            exit
+          fi
           case "$ITEM" in
+            four|exchange4)
+              if [ "$STUDY" = alias-control ]; then
+                for level in d b; do
+                  python3 -B -u -m characterization.aliases.verify --point "$ITEM" short "$level" --fetch
+                done
+              else
+                python3 -B -u -m characterization.aliases.verify --panel "$ITEM" --fetch
+              fi
+              ;;
             tt|ff|ss)
               python3 -u -B - <<'PY'
           import os
