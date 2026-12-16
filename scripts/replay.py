@@ -92,6 +92,8 @@ AUDITS = (
     ("toggle-display", "-m characterization.toggle.export --check"),
     ("paths", "-m characterization.exercise.receipts"),
     ("path-display", "characterization/exercise/atlas.py --check"),
+    ("sky130-grid", "-m external.skygrid.assess"),
+    ("sky130-independent", "-m external.skygrid.check"),
     ("temperature-second-reader", "-m external.thermal.independent"),
     ("temperature-explorer", "-m external.thermal.export"),
     ("published-temperature", "-m external.thermal.receipt"),

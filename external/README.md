@@ -1,5 +1,7 @@
 # Four checks with other researchers’ measurements
 
+A [separate SKY130A study](skygrid/) uses external software reports. It evaluates fixed two-attempt strategy choices on a different design. Those results are excluded from the measurement studies on this page.
+
 **[A held-out measurement on 25 other FPGAs](thermal/README.md)** checks whether a correction trained on a separate 25 boards can predict the slower of two repeated positions at 55 °C. Mean decision loss fell by about 0.97 ppm. Three of four other target temperatures moved in the opposite direction. All four configurations come from a published experiment, separate from our hardware.
 
 **These are external records.** None of these projects measured a Silicon Verdict design. The results do not enter a project forecast, the competition, or the learner for paired die measurements. They illustrate how to test a decision rule and how a readout can mislead it.
