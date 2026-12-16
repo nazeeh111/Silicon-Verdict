@@ -17,6 +17,8 @@ from . import bounds
 PLAN = "43475ca1aaae67c602e0cf6661f3d2715e293a39fcc00dc2b5e432fb2a67f88e"
 FILES = ("density.json", "comparisons.json", "rectangles.json")
 PINS = {
+    "exchange4": "32c17c3d2cab3597616d985358a8887030fa66e4ee46597435a87799538bf729",
+    "four": "50a0b3ba03d8e5859b837ce354df6a0fa05b9e6201a8f943e20183bb293a56fa",
     "swapped": "c5d94d30c5783f07c8a0b808afa7aefeb46402495a5295018afca1223abe5b29",
     "mixed": "557f65d36ded86ddd281969cf90c87faa787466fee53f6fa0d083f81ad849378",
     "mask": "2238c428259a3bd17d51810061f15cac7e67086eebce3f8fa2268c48d4670c94",

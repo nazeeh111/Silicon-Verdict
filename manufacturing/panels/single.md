@@ -12,3 +12,9 @@ python3 -m asic.accumulator.devices exchange4
 ```
 
 Use the `fill-demo.yml` workflow with `panel_four` and `panel_exchange4` to reproduce separate copies. Confirm the original GDS digest after stripping the additions, full marker inventory including density, the hierarchical schematic match and rejection of connectivity and width mutations. Extract original and modified copies independently. Keep the drawing-metal sensitivity case out of the manufacturing inventory. No action grants fabrication permission. An isolated diagnostic never substitutes for timing on the final assembled layout.
+
+## First diagnostic
+
+The geometric bound applies to **metal 2**. In the primary and exchanged layouts its strict upper bounds are 28.735% and 29.690% respectively, below the 35% target. The manual bounds are 37.947% and 38.551%. These are upper bounds for axis-aligned rectangular islands with the stated exclusion rules. They neither prove that a layout exists under the manual assumptions nor rule out a different kind of fill. The short subject for the bounds commit mistakenly said top metal.
+
+The first 25 nm heuristic reached 33.085% and 33.580% on M2. Both isolated copies retained one M2.j marker. M3, M4 and TM1 now passed the standalone deck, with TM1 at 32.013% on both copies. Rejection of the two defective schematics and the correct hierarchical match were reproduced on each. See the [primary record](four/density.json) and [exchanged record](exchange4/density.json). Keep the failed attempts in all subsequent assessments.
