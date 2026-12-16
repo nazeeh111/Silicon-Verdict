@@ -12,7 +12,7 @@ from . import bounds, diagnostic
 
 def validate(mode):
     bound = json.loads(bounds.table(mode).read_bytes())[mode]
-    w, h = bounds.SIZE
+    w, h = bounds.size(mode)
     require(
         (bound["width_nm"], bound["height_nm"]) == (w, h)
         and mode == bound["mode"]
@@ -76,8 +76,16 @@ if __name__ == "__main__":
     cli.add_argument("--fetch", action="store_true")
     cli.add_argument("--raw", action="store_true")
     cli.add_argument("--matched", action="store_true")
+    cli.add_argument("--single", action="store_true")
     args = cli.parse_args()
-    for name in (bounds.MATCHED if args.matched else bounds.MODES):
+    require(not (args.single and args.matched), "choose one study")
+    for name in (
+        bounds.SINGLE
+        if args.single
+        else bounds.MATCHED
+        if args.matched
+        else bounds.MODES
+    ):
         if args.raw or args.fetch:
             readback(name, args.fetch)
         else:

@@ -1,4 +1,4 @@
-"""Independent integer measurements of unmodified two-tile layouts."""
+"""Independent integer measurements of unmodified IHP layouts."""
 
 import argparse
 import json
@@ -13,18 +13,31 @@ BASE = Path(__file__).resolve().parent
 MODES = ("base", "exchange", "mask")
 MATCHED = ("mixed", "swapped")
 ALL_MODES = MODES + MATCHED
+SINGLE = ("four", "exchange4")
+GEOMETRIES = ALL_MODES + SINGLE
 SIZE = (202080, 313740)
 AREAS = BASE / "bounds.json"
 
 
+def size(mode):
+    require(mode in GEOMETRIES, "unknown block")
+    return (202080, 154980) if mode in SINGLE else SIZE
+
+
 def table(mode):
-    require(mode in ALL_MODES, "design")
+    require(mode in GEOMETRIES, "design")
+    if mode in SINGLE:
+        return BASE / "single.json"
     return BASE / "matched.json" if mode in MATCHED else AREAS
 
 
 def locations(mode):
-    require(mode in ALL_MODES, "design")
-    name = "mixed" if mode in MATCHED else ("product" if mode == "mask" else "deployment")
+    require(mode in GEOMETRIES, "design")
+    name = (
+        "mixed" if mode in MATCHED else ("product" if mode == "mask" else "deployment")
+    )
+    if mode in SINGLE:
+        name = "fourway"
     base = compute.ROOT / "asic" / name
     device = base / "silicon-checks"
     files = base / "records" / "launch"
@@ -40,7 +53,7 @@ def package(mode, fetch=False):
         report["run_receipt"] == lock
         and report["physical"] is report["approved_for_submission"] is False
         and report["stage"] == mode
-        and report["tiles"] == "1x2"
+        and report["tiles"] == ("1x1" if mode in SINGLE else "1x2")
         and report["gds_sha256"] == panel["gds"]
         and report["run"] == panel["run"]
         and panel["physical"] is False,
@@ -64,7 +77,7 @@ def evaluate(mode, work, fetch=False):
     gds = package(mode, fetch)[0][GDS]
     metal = sorted(stream.boxes(gds))
     pieces = list(strips.strips(metal))
-    width, height = SIZE
+    width, height = size(mode)
     require(
         all(0 <= a < c <= width and 0 <= b < d <= height for a, b, c, d in pieces),
         "drawing outside tile",
@@ -100,8 +113,9 @@ def evaluate(mode, work, fetch=False):
     }
 
 
-def verify(fetch=False, record=False, matched=False):
-    modes = MATCHED if matched else MODES
+def verify(fetch=False, record=False, matched=False, single=False):
+    require(not (single and matched), "choose one study")
+    modes = SINGLE if single else MATCHED if matched else MODES
     output = table(modes[0])
     compute.BUILD.mkdir(exist_ok=True, parents=True)
     holder = Path(tempfile.mkdtemp(dir=compute.BUILD, prefix="bound-"))
@@ -118,5 +132,6 @@ if __name__ == "__main__":
     p.add_argument("--record", action="store_true")
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--matched", action="store_true")
+    p.add_argument("--single", action="store_true")
     a = p.parse_args()
-    verify(a.fetch, a.record, a.matched)
+    verify(a.fetch, a.record, a.matched, a.single)
