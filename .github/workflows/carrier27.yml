@@ -1,0 +1,66 @@
+name: Check both macros on the pinned IHP 27a digital carrier
+on:
+  workflow_dispatch:
+    inputs:
+      plan:
+        type: choice
+        required: true
+        description: Run all packets or the first two per layout
+        options: [complete, quick]
+        default: complete
+permissions:
+  contents: read
+jobs:
+  shuttle:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check all public inputs, both repeat GDS files and the upstream generator dependencies
+        run: |
+          set -euo pipefail
+          python3 -B -m characterization.shuttle27.inputs --fetch
+          python3 -B -m characterization.shuttle27.routes
+          python3 -m pip install --disable-pip-version-check -r build/carrier27/sources/mux/py/requirements.txt
+          python3 -B -m unittest characterization.shuttle27.test_carrier -v
+          bash scripts/ci-toolchain.sh
+      - name: Reproduce selection and readback with both upstream generators
+        env:
+          PLAN: ${{ inputs.plan }}
+        run: |
+          set -euo pipefail
+          cmd=(python3 -B -u -m characterization.shuttle27.simulation build/carrier27/full --native)
+          if [[ "$PLAN" = quick ]]; then cmd+=(--small); fi
+          "${cmd[@]}"
+          cd build/carrier27/full
+          cat result.json
+          sha256sum result.json upstream-* *.txt *.log
+      - name: Compare to the checked-in result if present
+        if: inputs.plan == 'complete'
+        run: |
+          set -euo pipefail
+          if test -f characterization/shuttle27/full.json; then
+            cmp build/carrier27/full/result.json characterization/shuttle27/full.json
+          fi
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Show the failing check
+        if: failure()
+        run: |
+          cd build/carrier27/full || exit 0
+          for log in *.log; do
+            [ -f "$log" ] || continue
+            printf '%s\n' "$log"
+            tail -c 1400 "$log"
+          done
+          for file in tt_defs.vh tt_user_module.v; do
+            if [ -e "upstream-$file" ]; then
+              diff -wB "$file" "upstream-$file" | head -n 60 || :
+            fi
+          done
