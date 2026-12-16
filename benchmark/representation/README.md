@@ -2,6 +2,12 @@
 
 The [preparation plan](plan.md) and [first freeze](https://github.com/nazeeh111/Silicon-Verdict/commit/bc22d2a19210d035d9024809973443dbc499282b) describe the 32 new filters, five programs per filter and two samples. The [preparation run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49788563171) produced [483 archived records](https://github.com/nazeeh111/Silicon-Verdict/tree/d118b3bb130ce83f20fdcfbecb63fe28774db3a5/audit/representation/records). All FPGA numbers are routing estimates for iCE40. All IHP numbers are software estimates. No board or chip was measured.
 
+## First reports and repeat checks
+
+The [reader failed after the layout tools returned](recovery.md). Keep the original eight failures. The original and renamed cases on the two pin orientations provide 640 recovered layout reports and 640 separately executed controls. For these four cases the repeats reproduced the parsed fields exactly. Their archive envelopes differ. These calculations are diagnostic. No observation can be substituted for an original in this study.
+
+The chronological forecast below predates the first layout. The [follow-up experiment](./recovery.md#repeat-fixed-before-the-new-runs) retains the later executions separately. [Prior work on naming and order](https://marisstella.app/writing/verified-dse-openroad-names-not-order/) and [multi-fidelity search](https://marisstella.app/writing/verified-dse-naming-noise-ladder-edge/) already reports effects of netlist names on SKY130. Here we compare equivalent arithmetic programs in two IHP pin orientations, without claiming priority for naming sensitivity.
+
 ## Decision recorded before any ASIC placement
 
 The [issued predictions](records/forecast.json) already resolve one part of the question. The estimator trained on 480 older implementations picks **the same program as Ideal on all 32 functions**. A strict improvement on a complete cohort is therefore impossible, regardless of the routed periods. The two rules must have exactly equal paired loss on any common set of eligible functions, including any complete-case diagnostic. This does not establish equality of the delay predictions themselves. We keep the estimator, primary endpoint and all choices fixed.
