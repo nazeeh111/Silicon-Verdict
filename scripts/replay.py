@@ -139,6 +139,8 @@ AUDITS = (
     ("fixed-pulse-margins", "-m bench.lineage.headroom.export"),
     ("numerical-grid", "-m bench.lineage.headroom.refine.assess"),
     ("threshold-interval", "-m bench.lineage.headroom.refine.allowance"),
+    ("assignment-choice", "-m benchmark.assignment.study"),
+    ("assignment-checker", "-m benchmark.assignment.check"),
     ("common-clock-view", "-m bench.lineage.aperture.export --check"),
     ("monitor-view", "-m bench.lineage.export --check"),
     ("calibration-devices", "-m manufacturing.calibration_devices --check"),
