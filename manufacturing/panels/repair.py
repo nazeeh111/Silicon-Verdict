@@ -11,7 +11,10 @@ from manufacturing.records import digest, formatted, require
 from . import bounds, diagnostic
 
 ROOT = bounds.BASE / "refined"
-PINS = {}
+PINS = {
+    "exchange4": "bca6885282334c7d3f5f50580d95c44f83609468bffef902f92fec99f088849d",
+    "four": "35fef95111b3379267ca6dcc31b1a26e372b0489362e99fb26ff74731734310b",
+}
 
 
 def prior(mode):

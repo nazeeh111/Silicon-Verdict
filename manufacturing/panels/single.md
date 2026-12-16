@@ -18,3 +18,16 @@ Use the `fill-demo.yml` workflow with `panel_four` and `panel_exchange4` to repr
 The geometric bound applies to **metal 2**. In the primary and exchanged layouts its strict upper bounds are 28.735% and 29.690% respectively, below the 35% target. The manual bounds are 37.947% and 38.551%. These are upper bounds for axis-aligned rectangular islands with the stated exclusion rules. They neither prove that a layout exists under the manual assumptions nor rule out a different kind of fill. The short subject for the bounds commit mistakenly said top metal.
 
 The first 25 nm heuristic reached 33.085% and 33.580% on M2. Both isolated copies retained one M2.j marker. M3, M4 and TM1 now passed the standalone deck, with TM1 at 32.013% on both copies. Rejection of the two defective schematics and the correct hierarchical match were reproduced on each. See the [primary record](four/density.json) and [exchanged record](exchange4/density.json). Keep the failed attempts in all subsequent assessments.
+
+## Extraction and second attempt
+
+The three-way extraction on the first copies compared bare GDS, filler and drawing-metal controls. The [primary](four/response.json) capacitor-value multiset lost 15,079 entries and gained 12,637 with filler. The [exchange](exchange4/response.json) lost 14,891 and gained 12,426. Element identities, multiplicities and signs matter. Even the sum of printed values moved from 17,117.57764 to 17,055.02131 fF and from 17,468.29150 to 17,408.24717 fF respectively. These sums are diagnostics of this extractor. They do not measure effective switched load, delay or energy.
+
+Both [follow-up placements](repair.md) kept the first copies of M3, M4 and TM1 unchanged. Independently checked metal 2 grew from 33.08516% to [34.56052%](refined/four/density.json) on the primary, and from 33.58025% to [35.10838%](refined/exchange4/density.json) on exchange. One standalone flag remains on the former. The latter returned zero markers across the four checks. Both retained a hierarchical device match and rejected both wrong schematics. Neither is the layout that produced the primary timing result. The 1 µm minimum is still conditional on process and integrator review. Repeating these local checks requires the archived streams.
+
+```sh
+for design in four exchange4; do
+  python3 -m manufacturing.panels.repair "$design" --fetch
+  python3 -m manufacturing.panels.extract "$design" --raw --fetch
+done
+```

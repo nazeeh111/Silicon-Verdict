@@ -13,13 +13,15 @@ from manufacturing import dsp_pex
 from manufacturing.extraction import full, macro, probe
 from manufacturing.records import REV, digest, formatted, require
 
-from . import diagnostic
-from .bounds import BASE, GDS, GEOMETRIES, package
+from . import diagnostic, repair
+from .bounds import BASE, GDS, GEOMETRIES, SINGLE, package
 
 STAGE = "dsp-extract"
 PREFIX = "audit/pex/dsp/reports/"
 PROTOCOL = "7f42cd11ae6ba6585de8d5da1e98021ccaa90d370cd04e2a4e5fa358b0bc1930"
 PINS = {
+    "exchange4": "33ef342b1e5f5c4dafb39f2ebe03860fbc8013922b1fb740e51874cf5cb9cc88",
+    "four": "95d428420755434a8ed546f949d570cf6784e8e32bf6f1983fd769ca4f379f6e",
     "swapped": "aa2693422206fda2a9f81fed8fd5e7427c82fa5d639e8ab970552e8cf4fac592",
     "mixed": "7e90c1e701c9ba3e6b5fef21c021939956aa50af725c8fe1763aca647d5161c3",
     "mask": "1085379e709a445352ea2dc3e9469ec6c73e8b27b9f9b03138c0513d236f0303",
@@ -65,21 +67,35 @@ def quantify(observed):
     }
 
 
+REFINED = tuple("fine-" + name for name in SINGLE)
+
+
+def stage(mode):
+    """Resolve the geometrical experiment independently of the original design."""
+    if mode in REFINED:
+        design = mode.removeprefix("fine-")
+        return design, repair.ROOT / design, repair
+    require(mode in GEOMETRIES, "unknown copy")
+    return mode, BASE / mode, diagnostic
+
+
 def reconstruct(mode, fetch=False):
-    filled = diagnostic.verify(mode, fetch)
-    bare = package(mode)[0][GDS]
-    report = json.loads((BASE / mode / "density.json").read_bytes())["copy"]
+    design, root, group = stage(mode)
+    filled = group.verify(design, fetch)
+    bare = package(design)[0][GDS]
+    report = json.loads((root / "density.json").read_bytes())["copy"]
     return macro.controls(report, bare, filled)
 
 
 def metadata(mode):
+    design, _, group = stage(mode)
     require(
         digest((BASE / "extraction.md").read_bytes()) == PROTOCOL, "extraction plan"
     )
     return {
         "schema": "sv-registered-pex-1",
         "design": mode,
-        "diagnostic_manifest": diagnostic.PINS[mode],
+        "diagnostic_manifest": group.PINS[design],
         "method": PROTOCOL,
         "script": digest((probe.HERE / "probe.tcl").read_bytes()),
         "pdk": REV,
@@ -136,7 +152,7 @@ def read_text(blob, r):
 
 
 def verify(mode, raw=False, fetch=False, admit=False):
-    folder = BASE / mode
+    design, folder, group = stage(mode)
     data, record = archives.read(STAGE, ["response.json"], prefix=PREFIX, root=folder)
     h = digest((folder / (STAGE + ".json")).read_bytes())
     require(
@@ -161,7 +177,7 @@ def verify(mode, raw=False, fetch=False, admit=False):
         copy = json.loads((folder / "density.json").read_bytes())["copy"]
         manifest = json.loads((folder / "manifest.json").read_bytes())
         require(
-            digest((folder / "manifest.json").read_bytes()) == diagnostic.PINS[mode]
+            digest((folder / "manifest.json").read_bytes()) == group.PINS[design]
             and manifest["files"]["audit/density.json"]
             == digest((folder / "density.json").read_bytes()),
             "diagnostic mismatch",
@@ -223,7 +239,7 @@ def verify(mode, raw=False, fetch=False, admit=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=GEOMETRIES)
+    cli.add_argument("mode", choices=GEOMETRIES + REFINED)
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")
     cli.add_argument("--raw", action="store_true")
