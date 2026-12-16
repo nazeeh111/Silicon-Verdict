@@ -22,7 +22,13 @@ TRACKS = ("four", "exchange4", "fine-four", "fine-exchange4", "edge-four")
 STUDY = "process-path-loads"
 OUTPUT = collect.HERE.parents[1] / "build/fourway/reports"
 STORE = collect.HERE / "single"
-PINS = {}
+PINS = {
+    "edge-four": "2bff92dcbf3eb82da32e2c197c6527c5d92a1c16f1a657825be707625a27b375",
+    "fine-exchange4": "137cfb812e7c8b648e6b85a0678b6016b8fc93e5996fb82cec3a89f190f07eb9",
+    "fine-four": "fff7a91bad1c1f037340282836d5ede7e320f8767c44767b721b3f07eb6fdd15",
+    "exchange4": "6304a18c05895d6d749de5c1e0d011d1f7fa9f8b09d77207502b9118f439cfda",
+    "four": "21b4b666a08cee13bf369b25a6e4fdee33d9492635e046963c89f94ab4f44fd7",
+}
 
 
 def inputs(mode):
