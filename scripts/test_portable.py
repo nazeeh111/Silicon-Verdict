@@ -1,7 +1,20 @@
+import subprocess
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from portable import MAIN, PUBLIC, fetch_snapshot, refs, snapshots, validate_manifest
+from portable import (
+    MAIN,
+    PUBLIC,
+    fetch_snapshot,
+    git,
+    object_cache,
+    refs,
+    seed_public,
+    snapshots,
+    validate_manifest,
+)
 
 
 class IndexControls(unittest.TestCase):
@@ -32,6 +45,96 @@ class IndexControls(unittest.TestCase):
                 snapshots(names, value)
         with self.assertRaises(ValueError):
             snapshots({**names, "refs/heads/other": "f" * 40}, 1)
+
+    def test_subdivide_incomplete_transfers(self):
+        pins = {MAIN: "d" * 40, "refs/heads/codex/evidence-22222222": "7" * 40}
+        fail = subprocess.CalledProcessError(1, "git")
+        with patch("portable.git", side_effect=[fail, None, fail, None]) as run:
+            fetch_snapshot("test", pins, 5)
+        attempts = [
+            c.args[c.args.index(PUBLIC + ".git") + 1 :] for c in run.call_args_list
+        ]
+        self.assertEqual(
+            attempts, [attempts[0], attempts[0][:1], attempts[0][1:], attempts[0][1:]]
+        )
+        self.assertEqual(len(attempts[0]), 2)
+        self.assertTrue(all("--atomic" in c.args for c in run.call_args_list))
+        with (
+            patch("portable.git", side_effect=fail) as run,
+            self.assertRaises(subprocess.CalledProcessError),
+        ):
+            fetch_snapshot("test", pins, 1)
+        self.assertEqual(run.call_count, 2)
+
+    def test_object_cache_cannot_introduce_local_history(self):
+        with TemporaryDirectory() as temp:
+            cache = Path(temp) / "test cache.git"
+            dest = Path(temp) / "destination.git"
+            output = Path(temp) / "data.bundle"
+            replica = Path(temp) / "replay.git"
+            for repo in (cache, dest):
+                subprocess.run(
+                    ["git", "init", "--bare", "-q", "--initial-branch=main", str(repo)],
+                    check=True,
+                )
+
+            def commit(note):
+                tree = (
+                    subprocess.check_output(["git", "mktree"], input=b"", cwd=cache)
+                    .decode()
+                    .strip()
+                )
+                return (
+                    git(
+                        "-c",
+                        "user.name=Test",
+                        "-c",
+                        "user.email=test@example.invalid",
+                        "commit-tree",
+                        tree,
+                        "-m",
+                        note,
+                        cwd=cache,
+                    )
+                    .decode()
+                    .strip()
+                )
+
+            older = commit("older")
+            source = commit("source")
+            private = commit("unpublished")
+            git("update-ref", MAIN, private, cwd=cache)
+            git("update-ref", "refs/heads/codex/kit-12345678", private, cwd=cache)
+            pins = {MAIN: source, "refs/heads/codex/evidence-12345678": older}
+            with object_cache(cache):
+                available = seed_public(dest, pins)
+                self.assertEqual(available, set(pins))
+                with patch("portable.git") as fn:
+                    fetch_snapshot(dest, pins, 4, available)
+                    fn.assert_not_called()
+                self.assertEqual(refs(git("show-ref", "--heads", cwd=dest)), pins)
+                git("bundle", "create", str(output), "--branches", "HEAD", cwd=dest)
+            self.assertFalse((dest / "objects/info/alternates").exists())
+            subprocess.run(
+                ["git", "clone", "--bare", "--quiet", str(output), str(replica)],
+                check=True,
+            )
+            self.assertEqual(refs(git("show-ref", "--heads", cwd=replica)), pins)
+            self.assertEqual(
+                git("rev-parse", "HEAD", cwd=replica).decode().strip(), source
+            )
+            self.assertEqual(
+                set(git("rev-list", "--all", cwd=replica).decode().splitlines()),
+                {source, older},
+            )
+            self.assertEqual(
+                subprocess.check_output(
+                    ["git", "cat-file", "--batch-check"],
+                    cwd=replica,
+                    input=(private + "\n").encode(),
+                ).decode(),
+                private + " missing\n",
+            )
 
     def test_allowlisted_heads(self):
         names = [

@@ -43,7 +43,7 @@ The 33 directed exchanges are a prefix of the 387-pair run. Four supplement tria
 
 To carry the research to a disconnected machine, keep the archive, its index and checksums together. A standard source ZIP includes the software and derived evidence at one revision. The Git bundle additionally preserves the entire public main history and the original data-only workflow branches. No unpublished working files, local tags, other remotes, private observations or tool installations are packaged.
 
-With Git and Python 3.12+, build from the current published revision in a fresh output directory. This reads public GitHub data without issuing a write to GitHub. The download and verification can take hours. The command stops if local HEAD differs from public main or an approved data reference moves during capture.
+With Git and Python 3.12+, build from the current published revision in a fresh output directory. This reads public GitHub data without issuing a write to GitHub. The download and verification can take hours. The command checks that local HEAD matches public main at the initial query. It then keeps those exact object IDs through any retries. A newer public revision does not change an in-progress snapshot.
 
 ```sh
 python3 scripts/portable.py --build build/public-delivery
@@ -56,6 +56,8 @@ python3 scripts/portable.py --check ../public-history.json
 python3 scripts/replay.py --tests
 git status --porcelain
 ```
+
+For a checkout that already holds many of the public records, add `--use-object-cache` to the build command to avoid downloading those objects again. The builder asks GitHub for the allowed names and exact commits on every build. It checks reachability in the local object store and downloads missing commits from GitHub. It never selects local branch names. The cache is borrowed only during the build. The temporary bare repository may therefore require the original cache. The distributable bundle is self-contained. Verify this using the separate clone above.
 
 The four distributable files are `Silicon-Verdict.zip`, `Silicon-Verdict.bundle`, `public-history.json` and `SHA256SUMS`. The temporary bare Git repository stays in the build directory. The index lists each run, originating main commit, manifest digest, conclusion, and artifact file count. Branch counts include failed attempts and separate records of the same run. They are not independent experiment counts. The checker verifies file membership and SHA-256 against the stored manifests without running artifact code. It checks the identified source commit against the captured history. These checks do not verify an instrument, replace external authentication, or confer submission approval. Compare the revision against GitHub before relying on a copy from someone else.
 

@@ -7,6 +7,7 @@ Local modifications, tags, forks and other branches are never included.
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -234,24 +235,124 @@ def snapshots(names, limit):
     return [order[i : i + limit] for i in range(0, len(order), limit)]
 
 
-def fetch_snapshot(repo, names, batch_size):
-    """Use immutable refspecs and only objects reachable from published revisions."""
-    groups = snapshots(names, batch_size)
-    for i, group in enumerate(groups, 1):
-        git(
-            "fetch",
-            "--quiet",
-            "--no-tags",
-            "--no-write-fetch-head",
-            "--no-auto-maintenance",
-            PUBLIC + ".git",
-            *(names[ref] + ":" + ref for ref in group),
+@contextmanager
+def object_cache(source):
+    """Borrow objects in this process only. Never copy or enumerate local refs."""
+    if source is None:
+        yield
+        return
+    key = "GIT_ALTERNATE_OBJECT_DIRECTORIES"
+    require(not os.environ.get(key), "unexpected inherited Git cache")
+    path = (
+        git("rev-parse", "--path-format=absolute", "--git-path", "objects", cwd=source)
+        .decode()
+        .rstrip("\n")
+    )
+    require(
+        Path(path).is_absolute()
+        and Path(path).is_dir()
+        and not any(c in path for c in (os.pathsep, "\n", '"')),
+        "invalid object directory",
+    )
+    os.environ[key] = path
+    try:
+        yield
+    finally:
+        del os.environ[key]
+
+
+def seed_public(repo, names):
+    """Use only exact public commit objects whose reachable graph is present."""
+    snapshots(names, 1)
+    command = ["git", "--no-replace-objects"]
+    keys = list(dict.fromkeys(names.values()))
+    response = (
+        subprocess.check_output(
+            [*command, "cat-file", "--batch-check=%(objectname) %(objecttype)"],
+            input="".join(k + "\n" for k in keys).encode(),
             cwd=repo,
         )
-        print("Fetched public batch", i, "of", len(groups), flush=True)
+        .decode()
+        .splitlines()
+    )
+    valid = set()
+    for key, row in zip(keys, response, strict=True):
+        require(row in (key + " commit", key + " missing"), "unexpected public object")
+        if row.endswith(" commit"):
+            valid.add(key)
+    if not valid:
+        return set()
+    # A partial cache may contain a commit without all its trees and blobs.
+    # On an incomplete graph fetch the whole set through the normal path.
+    status = subprocess.run(
+        [
+            *command,
+            "rev-list",
+            "--objects",
+            "--no-object-names",
+            "--missing=error",
+            "--stdin",
+        ],
+        cwd=repo,
+        input="".join(k + "\n" for k in sorted(valid)).encode(),
+        stdout=subprocess.DEVNULL,
+        check=False,
+    )
+    if status.returncode:
+        print("Incomplete cache. Fetching public snapshot.", flush=True)
+        return set()
+    present = {k for k, v in names.items() if v in valid}
+    changes = "".join(f"create {k} {names[k]}\n" for k in sorted(present))
+    subprocess.run(
+        [*command, "update-ref", "--stdin"],
+        cwd=repo,
+        input=changes.encode(),
+        check=True,
+    )
+    return present
 
 
-def release(destination, batch_size=24):
+def fetch_snapshot(repo, names, batch_size, present=frozenset()):
+    """Keep the issued identity through partial transfers and retries."""
+    groups = snapshots(names, batch_size)
+    require(set(present) <= set(names), "unknown cached reference")
+
+    def fetch(group, retry=True):
+        if not group:
+            return
+        try:
+            git(
+                "fetch",
+                "--atomic",
+                "--quiet",
+                "--no-tags",
+                "--no-write-fetch-head",
+                "--no-auto-maintenance",
+                PUBLIC + ".git",
+                *(names[ref] + ":" + ref for ref in group),
+                cwd=repo,
+            )
+        except subprocess.CalledProcessError:
+            if len(group) > 1:
+                cut = len(group) // 2
+                fetch(group[:cut])
+                fetch(group[cut:])
+            elif retry:
+                fetch(group, False)
+            else:
+                raise
+
+    for i, group in enumerate(groups, 1):
+        fetch([key for key in group if key not in present])
+        print("Resolved public batch", i, "of", len(groups), flush=True)
+
+
+def release(destination, batch_size=24, use_object_cache=False):
+    with object_cache(ROOT if use_object_cache else None):
+        publish_snapshot(destination, batch_size, use_object_cache)
+
+
+def publish_snapshot(destination, batch_size, use_object_cache):
     # Fetch only the public service into a new bare repository. No local refs
     # or working files can change which objects make it into the release.
     require(1 <= batch_size <= 1000, "invalid batch size")
@@ -265,7 +366,10 @@ def release(destination, batch_size=24):
     destination.mkdir(parents=True)
     repo = Path(tempfile.mkdtemp(dir=destination, prefix=".public-"))
     git("init", "--quiet", "--bare", "--initial-branch=main", cwd=repo)
-    fetch_snapshot(repo, names, batch_size)
+    git("config", "fetch.unpackLimit", "1", cwd=repo)
+    cached = seed_public(repo, names) if use_object_cache else set()
+    print("Reused", len(cached), "of", len(names), "public heads", flush=True)
+    fetch_snapshot(repo, names, batch_size, cached)
     actual = refs(git("show-ref", "--heads", cwd=repo))
     require(actual == names, "public heads moved during fetch. Start a new snapshot")
     lock = destination / INDEX
@@ -317,8 +421,15 @@ if __name__ == "__main__":
         default=24,
         help="number of hosted refs to fetch at a time during --build (1 to 1000)",
     )
+    p.add_argument(
+        "--use-object-cache",
+        action="store_true",
+        help="borrow exact published objects from this checkout while building",
+    )
     opts = p.parse_args()
+    if opts.use_object_cache and not opts.build:
+        p.error("--use-object-cache requires --build")
     if opts.build:
-        release(opts.build, opts.batch_size)
+        release(opts.build, opts.batch_size, opts.use_object_cache)
     else:
         check(opts.check, ROOT)
