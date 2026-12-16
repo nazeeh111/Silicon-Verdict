@@ -1,0 +1,46 @@
+name: Replay representation study
+on:
+  workflow_dispatch:
+    inputs:
+      all_stages:
+        description: Verify all published views after the results freeze
+        default: false
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.repository == 'nazeeh111/Silicon-Verdict' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        phase: ${{ fromJSON(inputs.all_stages && '["map","base-left","base-right","names-left","names-right","order-left","order-right","both-left","both-right"]' || '["map"]') }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify the original inputs and public records
+        env:
+          PHASE: ${{ matrix.phase }}
+        run: |
+          python3 benchmark/representation/lock.py
+          python3 benchmark/representation/route_lock.py
+          python3 -u benchmark/representation/evidence.py "$PHASE" --fetch
+      - name: Check the controls and issued choices
+        if: matrix.phase == 'map'
+        run: |
+          python3 benchmark/representation/test_frame.py -v
+          python3 benchmark/representation/test_scoreboard.py -v
+          python3 benchmark/representation/fixture.py verify
+      - name: Repeat the score from the locked panel
+        if: inputs.all_stages && matrix.phase == 'map'
+        run: |
+          python3 benchmark/representation/verdict.py
+          python3 benchmark/representation/independent.py
+      - run: git diff --exit-code

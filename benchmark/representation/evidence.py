@@ -58,6 +58,10 @@ def files_for(phase, book):
 
 
 def provenance(phase, book, meta, doc, prior=None):
+    if run.PREDICTIONS.exists() or phase != "map":
+        import route_lock
+
+        route_lock.verify()
     manifest = archives.check(meta, "presentation-" + phase)
     expected = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
     require(sha(expected) == meta["pin"]["manifest_sha256"], "manifest digest")
@@ -189,6 +193,10 @@ def issue(phase, commit):
 
 
 def check(phase, raw=False, fetch=False):
+    if fetch:
+        import route_lock
+
+        route_lock.verify()
     book = run.full()
     receipt, table = names(phase)
     earlier = None if phase == "map" else run.verify(book)
@@ -229,7 +237,7 @@ def predict():
     _, forecast = run.inputs(run.full())
     with run.PREDICTIONS.open("xb") as out:
         out.write(encoded(forecast))
-    run.verify(run.full())
+    require(run.PREDICTIONS.read_bytes() == encoded(forecast), "forecast issue")
     print("Issued", hashfile(run.PREDICTIONS), "before layout")
 
 
