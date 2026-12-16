@@ -1,0 +1,45 @@
+name: Audit the untouched layout choices
+on:
+  workflow_dispatch:
+    inputs:
+      complete:
+        type: boolean
+        default: false
+        description: Also check the four layout tables and replay every proof
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'nazeeh111/Silicon-Verdict' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        phase: ${{ fromJSON(inputs.complete && '["map","base-left","base-right","names-left","names-right"]' || '["map"]') }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check original inputs and all raw records
+        env:
+          PHASE: ${{ matrix.phase }}
+        run: |
+          python3 benchmark/cutoff/freeze_cutoff.py
+          python3 -u benchmark/cutoff/receipts_cutoff.py "$PHASE" --fetch
+      - name: Replay the pre-registration and negative controls
+        if: matrix.phase == 'map'
+        run: |
+          python3 -u benchmark/cutoff/cohort.py --exhaustive
+          python3 benchmark/cutoff/test_policy.py -v
+          python3 benchmark/cutoff/test_decisions.py -v
+      - name: Audit the choice trace and all possible completions
+        if: matrix.phase == 'map' && inputs.complete
+        run: |
+          python3 benchmark/cutoff/decision_score.py
+          python3 benchmark/cutoff/certificate.py
+      - run: git diff --exit-code
