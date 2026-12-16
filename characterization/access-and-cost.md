@@ -1,12 +1,12 @@
 # Choosing a fabrication route and a bench
 
-Shuttle and price snapshot checked December 15, 2026. There is no order, quotation, reserved area, equipment booking, laboratory approval or external evaluation. Do not submit or spend without the project's explicit approval after review of the specific order and final files.
+Shuttle and price snapshot checked December 16, 2026. There is no order, quotation, reserved area, equipment booking, laboratory approval or external evaluation. Do not submit or spend without the project's explicit approval after review of the specific order and final files.
 
 ## Costed experiment
 
-The [shuttle calendar](https://www.tinytapeout.com/chips/) showed [TTIHP27a](https://app.tinytapeout.com/shuttles/ttihp27a) open from December 10, 2026 through **March 8, 2027**, with chips expected July 12 and shipping estimated August 23, 2027. At about 06:50 UTC on December 15 the live status listed **60 of 384 tiles available**. Of the 324 allocated tiles, 34 were submitted, 17 paid, none unpaid and 273 reserved. The page had listed 62 available at 22:18 UTC on December 14. This observation does not guarantee space for a particular footprint. Confirm capacity, process revision, timing limits, delivery contents, cost tier and a written quote before any commitment. The separate December GF run was workshop-reserved.
+The [shuttle calendar](https://www.tinytapeout.com/chips/) showed [TTIHP27a](https://app.tinytapeout.com/shuttles/ttihp27a) open from December 10, 2026 through **March 8, 2027**, with chips expected July 12 and shipping estimated August 23, 2027. Around 10:50 UTC on December 16, the live status listed **40 of 384 tiles available**. Of the 344 allocated tiles, 38 were submitted, 33 paid, none unpaid and 273 reserved. The page had listed 60 available around 06:50 UTC on December 15 and 62 at 22:18 UTC on December 14. This observation does not guarantee space for a particular footprint. Confirm capacity, process revision, timing limits, delivery contents, cost tier and a written quote before any commitment. The separate December GF run was workshop-reserved.
 
-The [Tiny Tapeout calculator](https://app.tinytapeout.com/calculator) was checked again on December 15, 2026 around 06:51 UTC (app revision 62215b4) with IHP and digital selected. Both customer categories, four tile counts and both kit quantities below are readings from that check. For individuals the last displayed figure includes a discount. The previous revision 353d88a gave the same totals for the twelve earlier combinations. The calculator URL does not record the customer category. Set the stated category manually. Values are in euros. Confirm eligibility and obtain a written all-in quote including taxes, customs and actual shipping. Staff time, bench and fixture costs are additional. No quotation was requested.
+The [Tiny Tapeout calculator](https://app.tinytapeout.com/calculator) was checked again on December 16, 2026 around 10:53 UTC (app revision e4eb26e) with IHP and digital selected. Both customer categories, four tile counts and both kit quantities below are readings from that check. For individuals the last displayed figure includes a discount. The sixteen totals agree with the December 15 check on revision 62215b4. The calculator URL does not record the customer category. Set the stated category manually. Values are in euros. Confirm eligibility and obtain a written all-in quote including taxes, customs and actual shipping. Staff time, bench and fixture costs are additional. No quotation was requested.
 
 | Actual calculator inputs | Customer category | Tile line | DevKits | Economy shipping | Total |
 |---|---|---:|---:|---:|---:|
@@ -36,6 +36,21 @@ The [fill sensitivity study](../manufacturing/density/diagnostics.md) changes ho
 The [matched select test](footprint/) found no additional decision at the €160 premium. On the larger design, two weighted-sum trials cleared conditional OpenSTA with reference timing. Both failed the delay-file screen. A larger block could still help integration, but these four comparisons give no timing justification for spending more.
 
 For the original two-tile academic/industry example, the two functions each have a baseline, a draw and a selected challenger. This gives six within-function unordered implementation pairs per die before counting physical repeats. If three kits contain three traceably distinct devices, there are 18 pair–die observations at about €61.39 each, versus €79.17 with one kit. These pairs share operands, clock, control logic and silicon. The number of independent packages would be **three**, possibly from one wafer. Verify package identifiers, wafer provenance if available, delivery contents, instrument limits and return logistics. Price spare ASIC boards separately if a controller can be shared. A single board cannot establish manufacturing variation.
+
+## One-tile follow-up
+
+The [four-program result](../asic/fourway/) gives a more focused option. Both assignments of one arithmetic function now fit 1×1. Each assignment exposes two copies of each of four methods and permits six unordered comparisons per die. Only three of those six modeled rankings reverse after exchange. Two reversals clear the opposing 25 ps screen at all corners. Neither footprint has a physically qualified comparison. A two-tile mixed panel tests a different, broader question.
+
+| Cost case at the academic/industry rate | One kit | Three kits | Comparison supported if qualified |
+|---|---:|---:|---|
+| Single one-tile assignment | €395 | €1,025 | Four methods on one layout |
+| Both one-tile assignments with shared kits | €475 | €1,105 | Also tests a within-die change of assignment |
+| Both assignments, separate orders | €790 | €2,050 | Two purchases, no assumed die pairing |
+| Both earlier two-tile mixed assignments with shared kits | €635 | €1,265 | Also varies the arithmetic function |
+
+The shared figures use the total number of tiles as one calculator line. Availability on the same shuttle, adjacency, multiple project acceptance, separately selectable macros and a common carrier all need confirmation. Separate orders are twice the one-assignment one- or three-kit entry and do not assume merged shipping. The nominal €80 increment for the paired one-tile option is useful only if both fits and their readings qualify. Three common chips would offer 18 matched method-pair contrasts for €1,105 (about €61.39 per contrast before bench expenses). There would still be at most three chip-level clusters. Chips could share a process lot. This estimate gives no yield forecast or evidence on unrelated filters. With the present holds, there is no finite price per **validated** decision.
+
+Both original blocks retain four standalone density flags. The [separate study](../manufacturing/panels/single.md) achieved a zero-marker primary copy only under a smaller internal edge allowance. Integrator disposition, electrical reevaluation on the selected final geometry and delivered-pulse controls therefore take priority over any booking. Favor an FPGA replication and a timing-instrument feasibility test while those gates are open. If only the one-function placement question is selected, compare both one-tile assignments on a shared die before buying more assignments. If design diversity is the aim, use the broader study below.
 
 ## A costed choice for this run
 
