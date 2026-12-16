@@ -107,7 +107,7 @@ def restore(parts, key):
             == h(
                 parts[
                     "experiment/plan.md"
-                    if key in MATCHED
+                    if key in MATCHED or key in ("four", "exchange4")
                     else "experiment/forecast.json"
                 ]
             )
@@ -142,7 +142,9 @@ def restore(parts, key):
             "design identity",
         )
         gate = (
-            "PASS trials=848 checks=54272 guards=18"
+            "PASS trials=788 checks=100864 guards=37"
+            if key in ("four", "exchange4")
+            else "PASS trials=848 checks=54272 guards=18"
             if key in MATCHED
             else "PASS trials=288 checks=18432 guards=18"
             if key == "mask"
@@ -202,7 +204,10 @@ def diagnostic(parts, gds, review):
     for level, index in LAYER.items():
         check(len(layers[level]) == copy["layers"][level]["count"], "polygon count")
         for x, y, u, v in layers[level]:
-            check(0 <= x < u <= 202080 and 0 <= y < v <= 313740, "polygon outside tile")
+            h_limit = 154980 if review.get("tiles") == "1x1" else 313740
+            check(
+                0 <= x < u <= 202080 and 0 <= y < v <= h_limit, "polygon outside tile"
+            )
             buf.extend(
                 pack(
                     ">10H10i2H",

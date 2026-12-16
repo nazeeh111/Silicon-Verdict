@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, alias-control, alias-primary, aliases, path-loads]
+        options: [words, loading, width, alias-control, alias-primary, aliases, path-loads, tile-kits]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || startsWith(inputs.study, 'alias') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || '["width"]') }}
+        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
       STUDY: ${{ inputs.study }}
@@ -35,9 +35,29 @@ jobs:
           if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
             git fetch --no-tags --unshallow https://github.com/nazeeh111/Silicon-Verdict.git refs/heads/main
           fi
+      - name: Rebuild and test the standalone one-tile assets
+        if: inputs.study == 'tile-kits'
+        run: |
+          bash scripts/ci-toolchain.sh
+          python3 -B -m manufacturing.fourway --layout "$ITEM" --out build/tile-kits
       - name: Reconstruct the registered inputs and replay all retained samples
         run: |
           set -euo pipefail
+          if [ "$STUDY" = tile-kits ]; then
+            python3 -B - <<'PY'
+          from pathlib import Path
+          import os, sys
+          sys.path.insert(0,"scripts")
+          from distribute import exercise
+          folder=Path("build/tile-kits")
+          name="silicon-verdict-fourway-"+os.environ["ITEM"]+"-review.zip"
+          summary=exercise(folder/name,100864,folder)
+          print("::notice title=Standalone kit::",name,summary)
+          PY
+            git diff --exit-code
+            test -z "$(git status --porcelain)"
+            exit
+          fi
           if [ "$STUDY" = path-loads ]; then
             python3 -B -u -m manufacturing.loading.single "$ITEM" --fetch --search --rebuild build/loads-recheck
             git diff --exit-code

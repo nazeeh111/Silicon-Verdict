@@ -34,6 +34,7 @@ FIXED = (
     "fpga/product-evidence/linux-x64/silicon-verdict-products.bin",
 )
 DUAL = ("mixed", "swapped")
+SINGLE = ("four", "exchange4")
 # Original build names are identical across assignments. Keep both host versions
 # with independent output names and compare each with its exact checkout path.
 EXPORTS = {Path(k).name: k for k in FIXED}
@@ -43,6 +44,11 @@ for host in ("linux-x64", "darwin-arm64"):
             f"fpga/paired-evidence/{host}/{layout}/silicon-verdict-mixed.bin"
         )
 PANELS = {f"silicon-verdict-panel-{k}-review.zip": k for k in ("base","exchange","mask",*DUAL)}
+for layout in SINGLE:
+    PANELS[f"silicon-verdict-fourway-{layout}-review.zip"] = layout
+    EXPORTS[f"silicon-verdict-fourway-{layout}-linux-x64.bin"] = (
+        f"fpga/four-evidence/linux-x64/{layout}/silicon-verdict-fourway.bin"
+    )
 TESTS = {
     "reference-review": 15180,
     "counter_two-review": 16717,
@@ -56,6 +62,8 @@ TESTS = {
     "panel-base-review": 12480,
     "panel-exchange-review": 12480,
     "panel-mask-review": 18432,
+    "fourway-four-review": 100864,
+    "fourway-exchange4-review": 100864,
     "panel-mixed-review": 54272,
     "panel-swapped-review": 54272,
 }
@@ -193,7 +201,10 @@ def kit(path):
     if path.name in PANELS:
         if str(ROOT) not in sys.path:
             sys.path.insert(0,str(ROOT))
-        from manufacturing.panels.package import verify_package as verify_panel
+        if PANELS[path.name] in SINGLE:
+            from manufacturing.fourway import verify_package as verify_panel
+        else:
+            from manufacturing.panels.package import verify_package as verify_panel
         require(verify_panel(parts)["layout"]==PANELS[path.name],"panel mislabeled")
     return parts, identity
 
@@ -224,7 +235,7 @@ def exercise(path, expected, work):
             else f"PASS trials=276 checks={expected}"
         )
         if path.name in PANELS:
-            trials, guards = ((848,18) if PANELS[path.name] in DUAL else
+            trials, guards = ((788,37) if PANELS[path.name] in SINGLE else (848,18) if PANELS[path.name] in DUAL else
                               (288,18) if PANELS[path.name]=="mask" else (260,37))
             signature=f"PASS trials={trials} checks={expected} guards={guards}"
         require(
@@ -313,7 +324,16 @@ def exercise(path, expected, work):
                 and sum(f.is_file() for f in (base/"reports").rglob("*"))==192
                 and digest(base/"separate-diagnostic.gds")==info["diagnostic_gds_sha256"]!=identity,
                 "wrong panel gate or separate diagnostic")
-            if layout in DUAL:
+            if layout in SINGLE:
+                tasks = (["unittest", "bench.fourway.test_rig"],
+                         ["bench.fourway", "exercise", layout, "exercise"],
+                         ["bench.fourway.wires", layout, "registered/"+layout])
+                subprocess.run([sys.executable, "experiment/independent.py"], cwd=base,
+                               check=True, timeout=600, stdout=subprocess.DEVNULL)
+                demo = subprocess.check_output([sys.executable, "fpga/four_serial.py", layout],
+                                               cwd=sandbox, timeout=300)
+                require(json.loads(demo)["validated_replies"]==52,"four-way UART playback")
+            elif layout in DUAL:
                 tasks = (["unittest","bench.mixed.test_mixed"],
                          ["bench.mixed","exercise",layout,"product","exercise"],
                          ["bench.mixed","exercise",layout,"filter","filter-demo","--timing-only"],
@@ -331,7 +351,11 @@ def exercise(path, expected, work):
                                stdout=subprocess.DEVNULL)
             frames=json.loads((sandbox/"registered"/layout/"result.json").read_bytes())
             summary=json.loads((sandbox/"exercise/analysis.json").read_bytes())
-            if layout in DUAL:
+            if layout in SINGLE:
+                reads=frames["read_bytes"]
+                require(frames["tests"]==1183 and set(frames["faults"])=={"extra","short","preflight"},
+                        "incomplete protocol replay")
+            elif layout in DUAL:
                 other=json.loads((sandbox/"filter-demo/analysis.json").read_bytes())
                 require(other["family"]=="filter" and len(other["events"])==53
                         and other["source"]=="offline_fixture" and other["origin_verified"] is False
@@ -339,9 +363,9 @@ def exercise(path, expected, work):
                 reads=frames["read_bytes"]
             else:
                 reads=frames["reads"]
-            require(reads==(324608 if layout in DUAL else 140288 if layout=="mask" else 3024)
+            require(reads==(302848 if layout in SINGLE else 324608 if layout in DUAL else 140288 if layout=="mask" else 3024)
                 and frames["physical"] is summary["origin_verified"] is False
-                and summary["source"]=="offline_fixture" and len(summary["events"])==(80 if layout in DUAL else 68),
+                and summary["source"]=="offline_fixture" and len(summary["events"])==(116 if layout in SINGLE else 80 if layout in DUAL else 68),
                 "incomplete panel verification")
         if "practice" in path.name:
             subprocess.run(
@@ -419,15 +443,15 @@ def package(dest, online, portable):
     dest.mkdir(parents=True, exist_ok=False)
     work = ROOT / "build/distribution-tests" / revision
     work.mkdir(parents=True, exist_ok=True)
-    for label in ("kit", "probe", "contest", "calibration", "accumulator", "recurrence", "outline", "panels.package"):
+    for label in ("kit", "probe", "contest", "calibration", "accumulator", "recurrence", "outline", "panels.package", "fourway"):
         module = "bench.lineage.outline.package" if label == "outline" else "manufacturing." + label
         args = [sys.executable, "-m", module, "--out", dest]
-        if label in ("contest", "calibration", "outline", "panels.package") and online:
+        if label in ("contest", "calibration", "outline", "panels.package", "fourway") and online:
             args.append("--fetch")
         with (work / (label + ".log")).open("wb") as f:
             rc = subprocess.run(
                 args, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT,
-                timeout=9000 if label=="panels.package" else 900
+                timeout=9000 if label in ("panels.package","fourway") else 900
             ).returncode
         if rc:
             raise ValueError((work / (label + ".log")).read_text()[-1500:])
