@@ -1,0 +1,64 @@
+name: Exercise every standalone distribution kit
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 135
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check out the exact source lineage and prepare the pinned OSS CAD tools
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
+            git fetch --no-tags --unshallow https://github.com/nazeeh111/Silicon-Verdict.git refs/heads/main
+          fi
+          bash scripts/ci-toolchain.sh
+      - name: Build all kits and test the extracted copies
+        run: |
+          set -euo pipefail
+          python3 -B -u scripts/distribute.py --fetch --out build/research
+      - name: Reopen the finished distribution and compare released files with the checkout
+        run: |
+          set -euo pipefail
+          python3 -B scripts/distribute.py --check build/research
+          (cd build/research && sha256sum --check SHA256SUMS)
+          python3 -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,"scripts")
+          from distribute import EXPORTS, TESTS
+          base=Path("build/research")
+          info=json.loads((base/"release.json").read_bytes())
+          assert info["commit"]==os.environ["GITHUB_SHA"]
+          assert not info["full_git_snapshot"]
+          assert info["hardware_measurements"]==0 and info["approved_for_submission"] is False
+          assert len(info["review_kits"])==len(TESTS)==16
+          for name,source in EXPORTS.items():
+              assert (base/name).read_bytes()==Path(source).read_bytes()
+          print((base/"SHA256SUMS").read_text())
+          print("::notice title=Distribution::",len(TESTS),"kits",len(EXPORTS),"companion files",hashlib.sha256((base/"release.json").read_bytes()).hexdigest())
+          PY
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Identify a failing kit
+        if: failure()
+        run: |
+          find build/distribution-tests -type f -name '*.log' -exec sh -c '
+            for f do
+              echo "== $f"
+              tail -c 900 "$f"
+            done
+          ' sh {} +
