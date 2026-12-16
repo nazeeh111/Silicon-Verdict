@@ -21,7 +21,7 @@ FREEZE = "eaa899379f14789252162f508ad5b9406ec3e897"
 STORE = i.HERE / "records"
 SUMMARY = STORE / "result.json"
 INDEX = STORE / "receipts.json"
-PIN = None
+PIN = "858a63fc6c9b26bd312fe641e2149bae98fe3d6747c8b453981dbd9ff246842c"
 
 
 @lru_cache(maxsize=32)

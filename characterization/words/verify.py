@@ -18,7 +18,7 @@ STORE = e.BASE / "records"
 INVENTORY = STORE / "receipts.json"
 SUMMARY = STORE / "result.json"
 REPORT = "word-summary.json"
-PIN = None
+PIN = "216d2c94628d5ebe77038ec4926102b88c16d25e8a769f362292f6863b76385e"
 FREEZE = "c64d9d42f47abdbf6980d776592f44fab259f4b5"
 
 
