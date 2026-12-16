@@ -16,10 +16,10 @@ The [reader failed after routing](recovery.md). The original primary result stay
 | Median FPGA route | 2.255% | 13.300% | 17 |
 | Shortest mapped depth | 6.241% | 18.073% | 6 |
 | Shortest unit-delay simulation | 6.174% | 26.505% | 7 |
-| Signed alone | 4.161% | 12.302% | 7 |
+| Signed alone | 4.160% | 12.301% | 7 |
 | Fold alone | 4.482% | 28.760% | 14 |
 | Signed with Fold | 0.929% | 12.174% | 20 |
-| Signed with Split | 2.681% | 9.427% | 10 |
+| Signed with Split | 2.680% | 9.427% | 10 |
 | Split with Fold | 0.864% | 7.329% | 17 |
 
 Split with Fold has the smallest mean among ten pairs on these data. Treat its selection from the table as retrospective. See the [full 20-rule table](records/recovered/results.json) and [per-function decisions](records/recovered/task-results.json). Each single program needs one mapping, a pair uses two and the general selectors inspect five. In every case the reference optimum uses all five.
