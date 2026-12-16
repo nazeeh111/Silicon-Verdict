@@ -21,6 +21,10 @@ FOOTPRINTS = {
     **dict.fromkeys(("area", "area1", "area2", "area3", "delay", "clock35"), "1x1"),
     **dict.fromkeys(("two", "base", "exchange", "mask", "mixed", "swapped"), "1x2"),
     "maskwide": "2x2",
+    "four": "1x1",
+    "exchange4": "1x1",
+    "fourwide": "1x2",
+    "exchange4wide": "1x2",
 }
 
 
