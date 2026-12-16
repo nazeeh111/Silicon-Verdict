@@ -12,7 +12,7 @@ from .. import records as old
 from . import protocol as p
 
 JOBS = "19b29ea1dacba50f0466a811d075b81bda13b26263d452cf1716fb9335a9198e"
-INDEX = None
+INDEX = "0270c5144acca9ca4057740e5a41235d16adacd6d5200d75e45b34fdbcfbed31"
 DEST = p.HERE / "records"
 FILES = [k + ".json" for k in p.PERIODS]
 PREFIX = integrity.PREFIX + "refine/"

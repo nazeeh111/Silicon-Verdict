@@ -18,6 +18,8 @@ jobs:
             sha: e5de91fa583adb379c8b57c80107b85503edbc3d1e3612d6c8639be1524ba67c
           - panel: headroom
             sha: 7e51226a83133e01567942198d8826058566867eb608a870d012136f523e6084
+          - panel: headroom.refine
+            sha: d7bc2c7ec7656c2ff85a5bb8d55903321313c98ef108c502b6811af691582e7e
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -31,11 +33,16 @@ jobs:
           EXPECTED: ${{ matrix.sha }}
         run: |
           set -eu
-          file="bench/lineage/$PANEL/results.json"
+          folder=$(printf '%s' "$PANEL" | tr . /)
+          file="bench/lineage/$folder/results.json"
           opts=()
           if ! test -f "$file"; then opts+=(--write); fi
           python3 -u -m "bench.lineage.$PANEL.assess" --fetch "${opts[@]}"
           echo "$EXPECTED  $file" | sha256sum -c -
           python3 -m "bench.lineage.$PANEL.assess"
-          python3 -m unittest discover -v -s "bench/lineage/$PANEL" -t .
+          if [ "$PANEL" = headroom.refine ]; then
+            python3 -u -m bench.lineage.headroom.refine.extract
+            python3 -m bench.lineage.headroom.refine.allowance
+          fi
+          python3 -m unittest discover -v -s "bench/lineage/$folder" -t .
           git diff --exit-code
