@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, alias-control, aliases, path-loads]
+        options: [words, loading, width, alias-control, alias-primary, aliases, path-loads]
 permissions:
   contents: read
 jobs:
@@ -46,7 +46,13 @@ jobs:
           fi
           case "$ITEM" in
             four|exchange4)
-              if [ "$STUDY" = alias-control ]; then
+              if [ "$STUDY" = alias-primary ]; then
+                for pattern in original full; do
+                  for level in d b; do
+                    python3 -B -u -m characterization.aliases.verify --point "$ITEM" "$pattern" "$level" --fetch
+                  done
+                done
+              elif [ "$STUDY" = alias-control ]; then
                 for level in d b; do
                   python3 -B -u -m characterization.aliases.verify --point "$ITEM" short "$level" --fetch
                 done
