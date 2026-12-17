@@ -41,6 +41,13 @@ jobs:
           cd build/carrier27/full
           cat result.json
           sha256sum result.json upstream-* *.txt *.log
+      - name: Verify private, broadcast and matched control writes through both digital carriers
+        run: |
+          set -euo pipefail
+          python3 -B -u -m asic.controlpreload.carrier --run build/carrier27/private --native
+          sha256sum asic/controlpreload/records/carrier.{txt,json}
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - name: Compare to the checked-in result if present
         if: inputs.plan == 'complete'
         run: |

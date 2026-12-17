@@ -48,9 +48,23 @@ We traced **all** structural Q predecessors of each D input in each routed netli
 
 The bound supposes a settled, known starting state, first capture as specified, no pulse anomaly and quiescent outputs of registers that retain their value. It does not address glitches caused by clock feedthrough, crosstalk, coupling, package effects, supply disturbance, aging, electrical clock limits or a different captured state. A wrongly stored bit may also happen to agree with a predicted value later. A change in the selected bit alone cannot certify a byte. Even the [calibrated clock study](../../characterization/sampling/) used modeled waveforms. The actual lab observation problem remains open.
 
+## Through the public 27a digital carrier
+
+The [digital carrier rehearsal](carrier.py) assigns the two project names to hypothetical locations on the [pinned test fixture](../../characterization/shuttle27/). No shuttle locations have been obtained. It enumerates 1,024 selector states, including 320 project positions and 704 inactive states. For each layout it runs all five probes in each of three ways. A broadcast alone and a matched write of the same value must agree everywhere. Writing one instead must change only byte 3 at every scan.
+
+Both the source and routed digital versions reproduced the [same 7,680 bytes](records/carrier.txt) with 340 project edges per layout. Each rejected an adjacent selection, a missing pulse, an extra pulse and four layout-specific negative cases covering a missing write and a wrong arithmetic expectation. The [receipt](records/carrier.json) binds the exact sequence. This test omits the electrical clock path and timing effects of the carrier.
+
+```sh
+python3 -B -m asic.controlpreload.carrier
+python3 -B -m characterization.shuttle27.inputs --fetch
+python3 -B -u -m asic.controlpreload.carrier --run build/carrier27/private
+```
+
+The first command reconstructs expected bytes offline. The next two fetch pinned files and run Icarus. Add `--native` after installing the upstream generator dependencies as shown in the [Linux workflow](../../.github/workflows/carrier27.yml). Both modes check the registered assembly digest.
+
 ## Test the prediction
 
-Use the [frozen 100-run ngspice plan](../../characterization/monitor/plan.md) to compare the static prediction to modeled stored bits and full bytes. The [lab reader](../../bench/witness/) separately registers paired assignments and preserves all five probes, both copies and every missed attempt. Its synthetic example deliberately separates a change of winner on the selected bits from the outcome on the complete bytes.
+Use the [frozen 100-run ngspice plan](../../characterization/monitor/plan.md) and [scoring procedure](../../characterization/monitor/scoring.md) to compare the static prediction to modeled stored bits and full bytes. The [lab reader](../../bench/witness/) separately registers paired assignments and preserves all five probes, both copies and every missed attempt. Its synthetic example deliberately separates a change of winner on the selected bits from the outcome on the complete bytes.
 
 ## How the comparison is checked
 
