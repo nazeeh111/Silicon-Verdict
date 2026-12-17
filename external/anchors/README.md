@@ -6,9 +6,13 @@
 
 **What if calibration readings change too?** [The post hoc recalculation](gain.md) applies one gain per device and channel to both calibration and target readings. At one feasible 0.1% perturbation, scoring the original choices favors Fit by 409.393 ppm. Reissuing the choices favors Decision by 34.614 ppm. This example uses the same five evaluation devices throughout. It estimates no instrument error.
 
+[Explore the recorded choices and recalculation](https://nazeeh111.github.io/Silicon-Verdict/anchors/). Use the signed gain control, inspect the two sides of a tie, omit a device or export each target's contribution. The browser rounds ratios for display. The accompanying proof uses exact decimal inputs.
+
 ## What was measured
 
-Tim Strobel recorded ten 22 nm FDSOI ring oscillators on an Advantest V93000. [The DaRUS V1 archive](https://doi.org/10.18419/DARUS-5866) gives a frequency $f$ and VDD current $I$ at each operating point. At one common supply we prefer the lower score $C=|I|/f^2$. It is proportional to a supply energy-delay product if the readings are comparable steady-state quantities with common scales. Supply voltage cancels between alternatives in one comparison. We give no absolute energy, safe operating setting, background correction or allocation to just the oscillator. Bias-rail energy is absent from this score.
+Tim Strobel recorded ten 22 nm FDSOI ring oscillators. [The DaRUS V1 archive](https://doi.org/10.18419/DARUS-5866) lists frequency $f$ in hertz and VDD current $I$ in amperes. Its description names an Advantest V93000 while the Instruments field gives V97000. We leave the exact tester model unresolved and use no tester-specific accuracy specification.
+
+At one common supply we prefer the lower score $C=|I|/f^2$. It is proportional to a supply energy-delay product if the readings are comparable steady-state quantities with common scales. Supply voltage cancels between alternatives in one comparison. We give no absolute energy, safe operating setting, background correction or allocation to just the oscillator. Bias-rail energy is absent from this score.
 
 This is **historical external evidence** from devices with the same circuit function. These chips have no Silicon Verdict design on them. The data do not enter the competition, hardware learner or submission decision.
 
@@ -63,10 +67,13 @@ python3 -m external.anchors.independent
 python3 -m external.anchors.sensitivity
 python3 -m external.anchors.gain
 python3 -m external.anchors.verify_gain
+python3 -m external.anchors.export
 python3 -m unittest external.anchors.test_anchors external.anchors.test_sensitivity external.anchors.test_gain -v
 ~~~
 
 The first scorer uses rational arithmetic and outward integer intervals. The independent implementation redraws labels, enumerates calibration sets, recomputes ordered choices and checks the reported bounds at 90-digit precision. The primary [result intervals](records/results.json) use units of $10^{-15}$ in relative loss. The [additional bounds](records/sensitivity.json) use $10^{-9}$. The gain bracket has denominator $10^{12}$.
+
+To test the browser calculation independently, run `node test/anchors.cjs`. This compares 4,001 slider positions with direct evaluation of all ten pairs. Open [the static page](../../docs/anchors/index.html) offline or run `node test/anchors.browser.cjs` with Playwright 1.56.1 and `SV_CHROMIUM` set to the Chromium executable.
 
 For a raw replication, use two clean, full checkouts. Run `python3 -m external.anchors.experiment collect` in the first and `python3 -m external.anchors.experiment assess` in the second. This requires curl, an internet connection and about 750 MB of space per checkout. Compare the SHA-256 values of the numerical tables under `build/anchors/` to the corresponding published files. The collection reads only development and calibration responses. The assessment checks commitments before parsing evaluation responses. Repeating a published study creates no new holdout.
 

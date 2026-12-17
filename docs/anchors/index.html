@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>When calibration flips the ranking · Silicon Verdict</title>
+    <meta
+      name="description"
+      content="Replay a decision made from four ring oscillator readings per device. Compare fixed and recalculated choices at each gain threshold."
+    />
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="../research.css?v=cb48ccb559d5" />
+    <link rel="stylesheet" href="gain.css?v=4d4c2961584e" />
+    <script defer src="data.js?v=fba2b16d0405"></script>
+    <script defer src="model.js?v=235fee5d36e3"></script>
+    <script defer src="view.js?v=64eff7e11429"></script>
+  </head>
+  <body>
+    <a class="skip" href="#experiment">Skip to the controls</a>
+    <header>
+      <div class="line width">
+        <a class="brand" href="../index.html"
+          ><img src="../mark.svg" alt="" width="32" height="32" />Silicon
+          Verdict</a
+        >
+        <span>External oscillator measurements · 22 nm FDSOI</span>
+      </div>
+    </header>
+    <main class="width">
+      <nav class="line" aria-label="Study navigation">
+        <a href="../oscillators/index.html">← Earlier oscillator study</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/14a73c44720e9fb1b812d5e472ba77841a88e213/external/anchors/gain.md"
+          >Exact proof and code ↗</a
+        >
+      </nav>
+      <h1>When does calibration flip the ranking?</h1>
+      <p class="intro">
+        Two rules use four readings to choose between devices.
+        <strong>Decision</strong> learns from the cost of choosing badly.
+        <strong>Fit</strong> learns from prediction error. On five devices, one
+        pair accounts for every disagreement.
+      </p>
+      <section id="fallback" class="fine">
+        <h2>At the recorded readings, Fit wins by 365.859 ppm</h2>
+        <p>
+          Under a hypothetical +0.1% gain change, Fit still wins if the choices
+          stay fixed. Recalculating them puts Decision ahead by 34.614 ppm.
+          Enable JavaScript to inspect each threshold or
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/14a73c44720e9fb1b812d5e472ba77841a88e213/external/anchors/records"
+            >download the tables</a
+          >.
+        </p>
+      </section>
+      <div id="experiment" hidden>
+        <section class="workspace" aria-labelledby="result-title">
+          <div class="plot">
+            <div class="line">
+              <h2 id="result-title">Excess loss of Decision over Fit</h2>
+              <span class="units">Parts per million</span>
+            </div>
+            <div class="key">
+              <span><i class="published"></i>Keep the original choices</span
+              ><span><i class="updated"></i>Recalculate the choices</span>
+            </div>
+            <svg
+              id="graph"
+              role="img"
+              aria-label="Mean excess loss against signed gain. Positive favors Fit. Negative favors Decision."
+              aria-describedby="guide"
+            ></svg>
+            <p class="axis">Signed gain on pair 07 / 09 (%)</p>
+            <p id="guide" class="note">
+              Above zero favors Fit. Below zero favors Decision. A solid dot
+              includes the tie. An open dot shows the limit just above it.
+            </p>
+          </div>
+          <section class="panel" aria-labelledby="perturb">
+            <div class="line">
+              <h2 id="perturb"><label for="gain">Signed gain</label></h2>
+              <output id="indicator" for="gain"></output>
+            </div>
+            <input
+              id="gain"
+              type="range"
+              min="-2000"
+              max="2000"
+              step="1"
+              value="0"
+              aria-describedby="explain"
+            />
+            <div class="line scale">
+              <span>−0.2%</span><span>0</span><span>+0.2%</span>
+            </div>
+            <div class="choices" role="group" aria-label="Test a gain">
+              <button type="button" data-x="0">Recorded</button>
+              <button type="button" data-x="1000">+0.1%</button>
+              <button type="button" data-x="-1700">−0.17%</button>
+            </div>
+            <div
+              class="outcome"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <div class="fixed">
+                <span>Original choices</span><strong id="fixed"></strong
+                ><span id="oldWinner"></span>
+              </div>
+              <div class="reissue">
+                <span>Recalculated</span><strong id="fresh"></strong
+                ><span id="newWinner"></span>
+              </div>
+              <p id="change"></p>
+            </div>
+            <div class="line cohort">
+              <label for="omit">Evaluation devices</label>
+              <select id="omit">
+                <option value="0">All five</option>
+                <option value="6">Omit 06</option>
+                <option value="7">Omit 07</option>
+                <option value="8">Omit 08</option>
+                <option value="9">Omit 09</option>
+                <option value="10">Omit 10</option>
+              </select>
+            </div>
+            <p class="note" id="explain">
+              A positive gain raises the recorded current magnitude on 07 and
+              lowers its frequency by the same percentage. Device 09 gets the
+              opposite changes. Only recalculation applies them to calibration
+              as well.
+            </p>
+          </section>
+        </section>
+        <section class="reading jumps" aria-labelledby="switch">
+          <div>
+            <h2 id="switch">Inspect a switch</h2>
+            <p>
+              Each rule uses the nearest of its four calibration settings. Three
+              settings can change which device it picks. Compare the value at
+              each tie with the limit immediately above it.
+            </p>
+            <p class="note">
+              A tie selects 07. With all five devices, Fit has lower loss at
+              every allowed gain through the last tie. The next interval favors
+              Decision. This is a sensitivity test, with no estimate of actual
+              instrument error.
+            </p>
+            <p id="detail" class="note"></p>
+          </div>
+          <table id="thresholds">
+            <caption class="sr">
+              Calibration ties and one-sided limits. Gains are approximate.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Index</th>
+                <th scope="col">Gain (%)</th>
+                <th scope="col">At tie</th>
+                <th scope="col">Just above</th>
+              </tr>
+            </thead>
+            <tbody id="switches"></tbody>
+          </table>
+        </section>
+        <section class="review">
+          <div class="line">
+            <h2>Where the difference comes from</h2>
+            <button type="button" id="download">Download all 204 rows</button>
+          </div>
+          <p class="note" id="rowCount"></p>
+          <div id="rowTools" class="line">
+            <label for="group"
+              >Show
+              <select id="group">
+                <option value="fresh">Recalculated disagreements</option>
+                <option value="old">Original disagreements</option>
+                <option value="all">Every setting for 07 / 09</option>
+              </select></label
+            >
+            <div class="pages">
+              <button type="button" id="prev">Previous</button
+              ><output id="position" aria-live="polite"></output
+              ><button type="button" id="next">Next</button>
+            </div>
+          </div>
+          <div
+            id="scroll"
+            class="scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Target rows"
+          >
+            <table id="cases">
+              <caption class="sr">
+                Calibration indices and decision contributions sorted by
+                absolute contribution. Each pair lists Decision first.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Setting × 100</th>
+                  <th scope="col">Indices</th>
+                  <th scope="col">Original</th>
+                  <th scope="col">Recalculated</th>
+                  <th scope="col">Original ppm</th>
+                  <th scope="col">New ppm</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <p id="empty" class="note"></p>
+          <p class="note">
+            Setting labels give VDD, VBBN and VBBP in that order. Each pair
+            lists Decision first and Fit second. The last two columns give
+            contributions to the full mean. The download includes the perturbed
+            ratio and both sets of choices.
+          </p>
+        </section>
+      </div>
+      <section class="fine reading">
+        <div>
+          <h2>What the original test found</h2>
+          <p>
+            The study compared six rules over 204 settings and ten device pairs.
+            Decision and Fit differed 14 times. Decision helped twice and hurt
+            twelve times. Speed had the lowest mean loss, yet it made 49 more
+            wrong choices than Fit.
+          </p>
+          <p>
+            Loss is the chosen cost divided by the lower cost, minus one. Cost
+            is |I| / f² using supply current and frequency at the same voltage.
+            This ratio omits bias rails and cannot isolate oscillator energy.
+          </p>
+          <p class="note">
+            The table always uses the published choices and readings across all
+            five devices. The 2,040 comparisons reuse devices. No Silicon
+            Verdict chip or board contributed measurements.
+          </p>
+        </div>
+        <table id="policies" hidden>
+          <caption>
+            Original test · loss in ppm
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Rule</th>
+              <th scope="col">Readings</th>
+              <th scope="col">Wrong</th>
+              <th scope="col">Mean</th>
+              <th scope="col">Worst</th>
+            </tr>
+          </thead>
+          <tbody id="policiesBody"></tbody>
+        </table>
+      </section>
+      <footer>
+        <div class="links">
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/91c8263723a746ac1a8f5cb766e4b0820ca828a9/external/anchors/plan.md"
+            >Plan before collection ↗</a
+          ><a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/61b51d694d0f79b3f40afbef928bb276e75ed89d/external/anchors/records"
+            >Choices before scoring ↗</a
+          ><a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/14a73c44720e9fb1b812d5e472ba77841a88e213/external/anchors"
+            >Reproduce the study ↗</a
+          >
+        </div>
+        <p class="note">
+          Selected measurements from Tim Strobel,
+          <a href="https://doi.org/10.18419/DARUS-5866">DaRUS V1 (2026)</a>,
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+          We scaled labels and computed ratios, decisions and hypothetical
+          perturbations. This display rounds continuous values. The proof checks
+          the exact thresholds.
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>
