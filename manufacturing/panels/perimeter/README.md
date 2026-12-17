@@ -2,7 +2,7 @@
 
 **285 nm was the largest setback in this search that reached 35% Metal2 coverage.** It left a surplus of just 2.167410 µm². The next tested position missed by 0.463590 µm². These are properties of particular rectangular fills on a fixed drawing. The search does not rule out another placement.
 
-[Search plan](plan.md) · [All 43 positions](records/summary.json) · [Endpoint rectangles](records/sweeps.json) · [Rule and device checks](records/checks.json) · [Linux build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49981897716) · [Raw extractions](https://github.com/nazeeh111/Silicon-Verdict/tree/83ce149a168951d29baa045891053e5a694c6f8c)
+[Compare the two fills on 366 signals](loads.md) · [Search plan](plan.md) · [All 43 positions](records/summary.json) · [Endpoint rectangles](records/sweeps.json) · [Rule and device checks](records/checks.json) · [Linux build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49981897716) · [Raw extractions](https://github.com/nazeeh111/Silicon-Verdict/tree/83ce149a168951d29baa045891053e5a694c6f8c)
 
 ## Area
 

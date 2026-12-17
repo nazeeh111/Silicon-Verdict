@@ -34,6 +34,8 @@ done
 
 ## Joint neighbors and the remaining assumption
 
+The [row-by-row search](perimeter/) subsequently found a standalone 285 nm copy. Its [load comparison](perimeter/loads.md) covers all 366 matched signals and gives a separate decision for an unknown distribution of signal importance. The earlier neighbor checks below cover the original two selected patterns.
+
 The [two-island experiment](pairing.md) reached 34.666639% while retaining the 420 nm internal edge allowance. That fails the original target. At 210 nm from the edge it reached 35.033751% and the [new copy](neighbors/four/density.json) returned zero markers. Each inter-island and island-to-wire gap inside the layout must still be at least 420 nm. The hierarchical comparison accepted the original and rejected both altered schematics. We retain this as a separate conditional geometry. The smaller edge allowance requires corresponding space across the boundary.
 
 [Direct rectangle comparisons](abutting.json) tested the two selected diagnostic layouts, both as center and neighbor, in eight relative positions with four reflected orientations of the neighbor. None of these 128 placements had a sub-420 nm gap crossing the boundary and involving an added M2 island. The test exercised pairs at equality, corners and a deliberate 415 nm fault. The result covers only the two rectangular tiles and those relative placements. It omits top-level interconnect, unrelated projects and integrator obstructions. This is no assurance of a legal shuttle placement.
