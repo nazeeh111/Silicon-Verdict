@@ -906,6 +906,10 @@ jobs:
           if [[ '${{ inputs.stage }}' =~ ^interface(-lab|-live)?$ ]]; then
             python3 scripts/trialbook.py
             python3 -B -m characterization.sampling.book
+            python3 -B -m fpga.stopped.book
+            node test/burst.cjs
+            node test/burst.browser.cjs
+            if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/burst.browser.cjs --live; fi
             node test/clock.cjs
             node test/clock.browser.cjs
             if [[ '${{ inputs.stage }}' == 'interface-live' ]]; then node test/clock.browser.cjs --live; fi

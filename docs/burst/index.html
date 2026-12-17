@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="Replay 36 serial replies from two decoded FPGA images and examine a reset-pulse alias. Simulation only."
+    />
+    <title>Stopped readout · Silicon Verdict</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="records.js"></script>
+    <script defer src="read.js"></script>
+    <script defer src="panel.js"></script>
+  </head>
+  <body>
+    <a href="#work" class="skip">Skip to demonstration</a>
+    <header>
+      <div class="wrap top">
+        <a href="../index.html#chip" class="name"
+          ><img src="../mark.svg" alt="" width="30" height="30" />Silicon
+          Verdict</a
+        >
+        <a class="crumb" href="../clock/index.html">Clock transfer</a>
+        <span class="context">FPGA simulation</span>
+      </div>
+    </header>
+    <main class="wrap" id="work">
+      <section class="open">
+        <div>
+          <p class="eyebrow">Independent clock experiment</p>
+          <h1>Stop the clock. Read the bank.</h1>
+          <p class="lede">
+            Step through a pulse test on two decoded iCE40 images. The serial
+            port keeps running while all 16 registers hold their values. No
+            board was connected.
+          </p>
+        </div>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/fpga/stopped"
+          class="outside"
+          >Study and source ↗</a
+        >
+      </section>
+      <p id="waiting">Checking the archived serial frames…</p>
+      <noscript
+        >Enable JavaScript to replay the frames. All records are linked in the
+        study.</noscript
+      >
+      <div id="loaded" hidden>
+        <div class="inputs">
+          <label
+            >Assignment<select id="layout">
+              <option value="four">Original</option>
+              <option value="exchange4">Exchanged</option>
+            </select></label
+          >
+          <label
+            >Trial<select id="trial">
+              <option value="uart-6">Broadcast · A 205, Q 2</option>
+              <option value="uart-40">Override · A 77, Q 114</option>
+            </select></label
+          >
+          <div class="tools">
+            <button type="button" id="copy">Copy link</button
+            ><button type="button" id="download">Save trace ↓</button>
+          </div>
+        </div>
+        <input id="url" aria-label="Selection link" readonly hidden />
+        <section aria-label="Register sequence" class="console">
+          <div id="steps" role="group" aria-label="Choose a stage"></div>
+          <div class="summary">
+            <div class="stage">
+              <div class="cap" id="progress"></div>
+              <h2 id="title"></h2>
+              <p id="narrative"></p>
+            </div>
+            <div class="witness">
+              <p class="cap">External edges in this command</p>
+              <div class="pulses">
+                <strong id="observed"></strong>
+                <div aria-hidden="true" id="code"></div>
+              </div>
+              <p id="witness-text"></p>
+            </div>
+          </div>
+          <div class="footer">
+            <span class="green">Both scans agree</span
+            ><span>Phase <b id="phase"></b></span>
+            <span>Command <b id="cmd"></b></span><span>CRC <b>Valid</b></span>
+          </div>
+        </section>
+
+        <section class="readout" aria-labelledby="reg-heading">
+          <div class="row">
+            <h2 id="reg-heading">What did the bank store?</h2>
+            <span id="changes"></span>
+          </div>
+          <p>
+            Choose a register to see its previous value and the independent
+            arithmetic check.
+          </p>
+          <div
+            class="reg-grid"
+            role="group"
+            aria-label="Register address and decimal byte"
+            id="registers"
+          ></div>
+          <div id="detail" aria-live="polite"></div>
+          <details id="wire">
+            <summary>Inspect raw UART frames</summary>
+            <p>
+              Eight request bytes and 29 reply bytes, in hexadecimal. The seal
+              includes the first scan after the hardware compared two complete
+              scans. Each highlight marks the selected byte in the reply.
+            </p>
+            <div id="hex"></div>
+            <p>
+              <a id="record" href="https://github.com/nazeeh111/Silicon-Verdict"
+                >Raw simulation JSON ↗</a
+              >
+              ·
+              <a id="run" href="https://github.com/nazeeh111/Silicon-Verdict"
+                >Build record ↗</a
+              >
+            </p>
+          </details>
+        </section>
+        <section class="compare" aria-labelledby="counter-title">
+          <div class="question">
+            <p class="eyebrow">A failure in the first prototype</p>
+            <h2 id="counter-title">Can 17 edges look like one?</h2>
+            <p>
+              A reset should receive one edge. The original phase counter
+              repeats after 16 edges, and reset clears its second counter. Try
+              adding a complete cycle.
+            </p>
+            <div id="inject" role="group" aria-label="Reset edges">
+              <button type="button" data-pulse="1">1 edge</button
+              ><button type="button" data-pulse="17">17 edges</button
+              ><button type="button" data-pulse="33">33 edges</button>
+            </div>
+            <p class="explain">
+              This separate digital example starts at phase 07. The
+              <a
+                href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/fpga/stopped/alias.py"
+                >historical test</a
+              >
+              reproduces all three replies. The revised pin simulation includes
+              the 17-edge fault. The controller also tests 33.
+            </p>
+          </div>
+          <div class="comparison" aria-live="polite">
+            <div id="input-stamps" aria-hidden="true"></div>
+            <div class="row">
+              <h3>Original monitor</h3>
+              <strong id="old-state"></strong>
+            </div>
+            <p id="old-detail"></p>
+            <div class="row">
+              <h3>Revised monitor</h3>
+              <strong id="new-state"></strong>
+            </div>
+            <p id="new-detail"></p>
+          </div>
+        </section>
+        <p class="limits">
+          The revised count saturates at four. This check assumes every digital
+          edge reaches the clock input. It cannot determine electrical pulse
+          width, jitter or a physical failure boundary.
+        </p>
+        <footer>
+          <a href="../clock/index.html">Clock interval explorer →</a
+          ><a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/fpga/stopped/operator.md"
+            >Lab protocol ↗</a
+          ><a href="https://github.com/nazeeh111/Silicon-Verdict/issues/1"
+            >Independent replication ↗</a
+          >
+        </footer>
+        <div class="sr" id="announce" role="status"></div>
+      </div>
+    </main>
+  </body>
+</html>

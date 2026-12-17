@@ -2,7 +2,7 @@
 
 This prototype separates the external pulse input from the 12 MHz UART receiver. The test bank is the registered four-way RTL. The serial controller can read all 16 bytes twice without another bank edge. Nothing here configures an instrument or authorizes operation. No board is attached. All binary and waveform records in this experiment are for simulation and electrical review.
 
-[Results, full UART contract and offline demos](operator.md) · [Stage and witness verification](audit.py) · [Physical access status](../../characterization/access-and-cost.md)
+[Replay the two trials in your browser](https://nazeeh111.github.io/Silicon-Verdict/burst/) · [Results, full UART contract and offline demos](operator.md) · [Stage and witness verification](audit.py) · [Physical access status](../../characterization/access-and-cost.md)
 
 ## A failure missed by the first two builds
 

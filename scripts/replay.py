@@ -259,6 +259,7 @@ AUDITS = (
     ("pitch-formulas", "-m characterization.sampling.logic"),
     ("interval-separation", "characterization/sampling/separation.py"),
     ("clock-viewer", "-m characterization.sampling.book"),
+    ("burst-viewer", "-m fpga.stopped.book"),
     ("product-serial", "fpga/product_read.py"),
     ("matched-serial", "fpga/matched_audit.py"),
     ("catalog-pins", "fpga/catalog/audit.py"),
