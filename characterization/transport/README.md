@@ -2,7 +2,7 @@
 
 **The inverse estimate reproduced the modeled interval. It did not make more bytes correct overall.** A command derived from a prior **two-tile** clock model delivered 1,532.070–1,532.098 ps at a 1,532 ps target across two **one-tile** layouts, both inputs and both numerical settings. On the primary input it reproduced all 16 earlier bit forecasts, including eight predicted errors. Only 5 of 16 stored bytes were correct.
 
-[Registration](plan.md) · [Input freeze](https://github.com/nazeeh111/Silicon-Verdict/commit/5d45ae194c3ee86b840b82599fa824bb80ad7242) · [Additional validity check](attribution.md) · [Scored comparisons](records/summary.json) · [Run index](records/index.json) · [Download 256 lane observations](records/voltages.csv)
+[Explore the clocks and stored bytes](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Sampling limits](../sampling/) · [Registration](plan.md) · [Input freeze](https://github.com/nazeeh111/Silicon-Verdict/commit/5d45ae194c3ee86b840b82599fa824bb80ad7242) · [Additional validity check](attribution.md) · [Scored comparisons](records/summary.json) · [Run index](records/index.json) · [Download 256 lane observations](records/voltages.csv)
 
 These are prospective **software simulations** on two related loads of a historical TT0004 carrier model. The eight lanes, two numerical settings and two layouts do not constitute independent samples from manufactured chips. No physical pulse, package, board, die or 27a signal path was measured.
 

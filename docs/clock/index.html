@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="Compare a timing forecast, the stored bytes and the clock interval a sampled trace can establish. Inspect two simulated IHP layouts with no hardware data."
+    />
+    <title>Clock transfer · Silicon Verdict</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="../research.css" />
+    <link rel="stylesheet" href="clock.css" />
+    <script defer src="measure.js"></script>
+    <script defer src="reader.js"></script>
+    <script defer src="clock.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#controls">Skip to the experiment</a>
+    <header>
+      <div class="line width">
+        <a class="brand" href="../index.html"
+          ><img src="../mark.svg" alt="" width="31" height="31" />Silicon
+          Verdict</a
+        >
+        <span class="route"
+          ><a href="../lab/index.html#view=word&amp;study=single">Timing lab</a
+          ><span aria-hidden="true">/</span> Clock transfer</span
+        >
+        <span class="tag">Simulation only</span>
+      </div>
+    </header>
+    <main class="width">
+      <div class="opening">
+        <div>
+          <h1>What arrived at the clock pin?</h1>
+          <p class="intro">
+            Send two pulses through the modeled carrier. Compare the interval
+            that arrived with what each circuit stored.
+          </p>
+        </div>
+        <a
+          class="quietLink"
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/transport"
+          >Study records <span aria-hidden="true">↗</span></a
+        >
+      </div>
+      <noscript
+        >Enable JavaScript for the trace controls. The
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/transport/README.md"
+          >full results and raw records</a
+        >
+        are available separately.</noscript
+      >
+      <div id="controls" class="filters" tabindex="-1">
+        <label
+          >Layout<select id="layout">
+            <option value="four">Original</option>
+            <option value="exchange4">Exchanged</option>
+          </select></label
+        >
+        <label
+          >Input and preload<select id="trial">
+            <option value="original">205 · 2</option>
+            <option value="draw0">88 · 131</option>
+          </select></label
+        >
+        <label
+          >Clock policy<select id="level">
+            <option value="a">Direct · 1,532 ps</option>
+            <option value="b">Fixed offset · 1,567 ps</option>
+            <option value="c" selected>Inverse · 1,574 ps</option>
+            <option value="d">Wide guard · 5,000 ps</option>
+          </select></label
+        >
+        <label
+          >Solver setting<select id="setting">
+            <option value="fine">Fine · 3 ps</option>
+            <option value="base">Base · 6 ps</option>
+          </select></label
+        >
+      </div>
+      <div id="error" role="alert" hidden></div>
+      <div id="results" hidden>
+        <section class="acquisition" aria-label="Clock delivery">
+          <div class="headline">
+            <div>
+              <span class="field">Project pin</span>
+              <p class="measure">
+                <strong id="spacing"></strong><span> ps</span>
+              </p>
+            </div>
+            <p id="errorPs"></p>
+            <div class="key">
+              <span><i class="padKey"></i>Pad input</span>
+              <span><i class="chipKey"></i>Project pin</span>
+            </div>
+          </div>
+          <div id="wave" class="chart"></div>
+          <p class="caption" id="caption"></p>
+        </section>
+        <div class="two">
+          <section aria-labelledby="compare">
+            <div class="heading">
+              <h2 id="compare">Which command was closer?</h2>
+            </div>
+            <p class="short">
+              Absolute error from the 1,532 ps project target. Choose a policy
+              to inspect its result.
+            </p>
+            <div id="policies"></div>
+            <p class="caption" id="sensitivity"></p>
+          </section>
+          <section aria-labelledby="bytes">
+            <div class="heading">
+              <h2 id="bytes">What did the lanes store?</h2>
+              <span id="goal"></span>
+            </div>
+            <p id="readSummary" class="short"></p>
+            <div id="lanes" aria-label="Eight arithmetic lanes"></div>
+            <p id="laneNote" class="caption"></p>
+          </section>
+        </div>
+        <section class="sampler" aria-labelledby="qualification">
+          <div class="sectionIntro">
+            <div>
+              <h2 id="qualification">Could a sampler verify this interval?</h2>
+              <p class="short">
+                Move the sample grid relative to the two rising edges. For a
+                pass, the entire period bracket must fit inside the target ±25
+                ps.
+              </p>
+            </div>
+            <a
+              class="quietLink"
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/sampling/resolution.md"
+              >Read the derivation <span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <div class="samplingTools">
+            <label
+              >Observation point<select id="channel">
+                <option value="clk">Project pin · hypothetical</option>
+                <option value="pad">Pad input</option>
+              </select></label
+            >
+            <label>Sampling rate<select id="rate"></select></label>
+            <label class="slider"
+              ><span
+                >Sample phase <output id="offset" for="phase"></output></span
+              ><input
+                type="range"
+                min="0"
+                max="999"
+                step="1"
+                id="phase"
+                value="0"
+            /></label>
+          </div>
+          <div class="analysis">
+            <div>
+              <div id="edges" class="edges"></div>
+              <div class="key smallkey">
+                <span><b class="tick"></b>Sample</span
+                ><span><b class="warnTick"></b>Uncertain</span>
+                <span><b class="region"></b>Crossing bracket</span>
+              </div>
+            </div>
+            <div class="bracket">
+              <span class="field">Period bracket</span>
+              <p id="period"></p>
+              <p id="verdict"></p>
+              <p id="overall" class="caption"></p>
+            </div>
+          </div>
+          <div id="rates" aria-label="Tested rates"></div>
+          <p class="caption">
+            The rate strip checks every possible phase, including exact ties.
+            The slider shows 1,000 example offsets. The pad target is the
+            command. The internal clock is a model signal with no confirmed
+            external probe point.
+          </p>
+          <details>
+            <summary>What the sampler assumes</summary>
+            <p>
+              Samples are uniform, with a 1% voltage uncertainty and a 2 ps
+              interval allowance. The two-pulse reader uses the last definite
+              low and first definite high around each rise. It rejects two
+              consecutive ambiguous samples. A denser grid can expose that
+              ambiguity.
+            </p>
+            <p>
+              The plot is simplified to within 1 mV of the rounded simulation
+              samples. Decisions use separately retained crossings and nearest
+              binary64 sample voltages. Smaller steps do not create new analog
+              detail. No analog bandwidth limit, additional jitter, fixture
+              response or instrument qualification is implied.
+            </p>
+            <p>
+              The two numerical settings also change tolerances and wire
+              subdivision. These are sensitivity checks on one solution, not
+              separate chips. Every waveform uses the historical TT0004 stub 34
+              model with ideal supplies at 25 °C. No result measures the IHP 27a
+              carrier.
+            </p>
+          </details>
+        </section>
+        <section class="footline" aria-label="Sources and downloads">
+          <div class="links">
+            <a
+              id="run"
+              href="https://github.com/nazeeh111/Silicon-Verdict/actions"
+              >Simulation run ↗</a
+            >
+            <a id="raw" href="https://github.com/nazeeh111/Silicon-Verdict/"
+              >Raw archive ↗</a
+            >
+            <a href="../sampling/index.html">Earlier sampling study →</a>
+          </div>
+          <div class="actions">
+            <button type="button" id="copy">Copy link</button
+            ><button type="button" id="download">Download case ↓</button
+            ><button type="button" id="clear">Reset</button>
+          </div>
+          <input id="address" aria-label="Selection link" readonly hidden />
+        </section>
+      </div>
+      <div id="live" role="status" class="sr"></div>
+      <footer class="line">
+        <span>Silicon Verdict · Pre-silicon study</span
+        ><a href="../studio/index.html">Submit a prediction →</a>
+      </footer>
+    </main>
+  </body>
+</html>
