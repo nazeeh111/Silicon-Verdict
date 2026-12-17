@@ -48,9 +48,10 @@ for host in ("linux-x64", "darwin-arm64"):
 PANELS = {f"silicon-verdict-panel-{k}-review.zip": k for k in ("base","exchange","mask",*DUAL)}
 for layout in SINGLE:
     PANELS[f"silicon-verdict-fourway-{layout}-review.zip"] = layout
-    EXPORTS[f"silicon-verdict-fourway-{layout}-linux-x64.bin"] = (
-        f"fpga/four-evidence/linux-x64/{layout}/silicon-verdict-fourway.bin"
-    )
+    for host in ("linux-x64", "darwin-arm64"):
+        EXPORTS[f"silicon-verdict-fourway-{layout}-{host}.bin"] = (
+            f"fpga/four-evidence/{host}/{layout}/silicon-verdict-fourway.bin"
+        )
 TESTS = {
     "reference-review": 15180,
     "counter_two-review": 16717,

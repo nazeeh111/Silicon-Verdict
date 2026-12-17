@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, transport, sampling, perimeter, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits]
+        options: [words, loading, width, transport, sampling, perimeter, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || inputs.study == 'transport' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
+        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || inputs.study == 'fpga-images' || inputs.study == 'transport' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
       STUDY: ${{ inputs.study }}
@@ -35,8 +35,8 @@ jobs:
           if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
             git fetch --no-tags --unshallow https://github.com/nazeeh111/Silicon-Verdict.git refs/heads/main
           fi
-      - name: Install fixed arithmetic solvers for the pitch checks
-        if: inputs.study == 'sampling'
+      - name: Install pinned FPGA and arithmetic tools
+        if: inputs.study == 'sampling' || inputs.study == 'fpga-images'
         run: bash scripts/ci-toolchain.sh
       - name: Rebuild and test the standalone one-tile assets
         if: inputs.study == 'tile-kits'
@@ -85,7 +85,10 @@ jobs:
           fi
           case "$ITEM" in
             four|exchange4)
-              if [ "$STUDY" = sampling ]; then
+              if [ "$STUDY" = fpga-images ]; then
+                python3 -B fpga/test_four_platforms.py -v
+                python3 -B -u fpga/four_platforms.py --decode "$ITEM" --out build/independent
+              elif [ "$STUDY" = sampling ]; then
                 python3 -B -m characterization.sampling.logic --solve
                 python3 -B characterization/sampling/separation.py --solve
                 python3 -B -m unittest characterization.sampling.test_phase characterization.sampling.test_pitch characterization.sampling.test_separation -v

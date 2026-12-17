@@ -1,5 +1,7 @@
 # iCEBreaker bench
 
+[Four-way arithmetic on two build hosts](four-platforms.md) compares all four packed images, exercises the UART without hardware and describes how to preserve a future board log.
+
 Additional functional prototypes cover [paired DSP assignments](matched.md), [programmable multipliers](product.md) and [burst capture with two scans](snapshot.md). Each has its own image, simulation evidence and host checks. No board run has been recorded.
 
 The [VC709 rehearsal](vc709/) runs both snapshot designs through Virtex-7 logic mapping and checks the same serial protocol. Vendor timing verification and a physical board test remain open.

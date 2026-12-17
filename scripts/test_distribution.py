@@ -50,14 +50,14 @@ def example():
 
 class Distribution(unittest.TestCase):
     def test_simulation_images_and_dual_reviews(self):
-        self.assertEqual(len([k for k in EXPORTS if k.endswith(".bin")]),14)
+        self.assertEqual(len([k for k in EXPORTS if k.endswith(".bin")]),16)
         self.assertEqual(set(SINGLE), {"four", "exchange4"})
         self.assertEqual(len(TESTS), 16)
         for mode in SINGLE:
             tag = f"fourway-{mode}-review"
             self.assertEqual(TESTS[tag], 100864)
             self.assertEqual(PANELS[f"silicon-verdict-{tag}.zip"], mode)
-            for host in ("linux-x64",):
+            for host in ("linux-x64", "darwin-arm64"):
                 image = "silicon-verdict-fourway.bin"
                 parent = f"fpga/four-evidence/{host}/{mode}"
                 source = EXPORTS[f"silicon-verdict-fourway-{mode}-{host}.bin"]
