@@ -162,6 +162,18 @@
         signed(r.initial),
         signed(r.delta),
       ]);
+    for (const tr of list.children) {
+      for (const [parent, child] of [
+        [0, 1],
+        [2, 4],
+        [3, 5],
+      ]) {
+        const compact = document.createElement("span");
+        compact.className = "compact-value";
+        compact.textContent = tr.cells[child].textContent;
+        tr.cells[parent].append(compact);
+      }
+    }
     id("rows").replaceChildren(list);
     id("scroll").hidden = n === 0;
     id("rowTools").hidden = !record.included;

@@ -93,7 +93,7 @@ const signed = (x) =>
         if (document.documentElement.scrollWidth > w)
           result.push("body " + document.documentElement.scrollWidth);
         for (const el of document.querySelectorAll(
-          "#policies,#thresholds,.outcome,#graph,.cohort,#indicator,.pages,#change,.choices button,.outcome strong",
+          "#scroll,#cases,#policies,#thresholds,.outcome,#graph,.cohort,#indicator,.pages,#change,.choices button,.outcome strong",
         )) {
           const b = el.getBoundingClientRect();
           if (
@@ -111,6 +111,20 @@ const signed = (x) =>
               el.scrollWidth,
               el.clientWidth,
             ]);
+        }
+        for (const tr of document.querySelectorAll("#cases tbody tr")) {
+          for (const [parent, child] of [
+            [0, 1],
+            [2, 4],
+            [3, 5],
+          ]) {
+            const extra = tr.cells[parent].querySelector(".compact-value");
+            if (
+              innerWidth <= 760 !== !!extra.offsetHeight ||
+              extra.textContent !== tr.cells[child].textContent
+            )
+              result.push("missing mobile entry");
+          }
         }
         const g = document.querySelector("#graph").getBoundingClientRect();
         for (const text of document.querySelectorAll("#graph text")) {
