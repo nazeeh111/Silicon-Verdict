@@ -302,6 +302,7 @@ SUITES = (
     ("joint-orders", "-m unittest bench.fourpair.test_bounds -v"),
     ("four-pair-reader", "-m unittest bench.fourpair.test_cohort -v"),
     ("preload-controls", "-m unittest -v asic.controlpreload.test_monitor"),
+    ("private-probe-cohort", "-m unittest -v bench.witness.test_witness"),
     ("preload-readout", "-m unittest -v characterization.monitor.test_readout"),
     ("probe-control-tests", "-m unittest bench.fourpair.test_suites bench.fourpair.test_clearance -v"),
     ("fourway-frames", "fpga/test_four_serial.py -v"),

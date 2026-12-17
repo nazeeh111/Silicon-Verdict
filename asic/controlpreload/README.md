@@ -48,6 +48,10 @@ We traced **all** structural Q predecessors of each D input in each routed netli
 
 The bound supposes a settled, known starting state, first capture as specified, no pulse anomaly and quiescent outputs of registers that retain their value. It does not address glitches caused by clock feedthrough, crosstalk, coupling, package effects, supply disturbance, aging, electrical clock limits or a different captured state. A wrongly stored bit may also happen to agree with a predicted value later. A change in the selected bit alone cannot certify a byte. Even the [calibrated clock study](../../characterization/sampling/) used modeled waveforms. The actual lab observation problem remains open.
 
+## Test the prediction
+
+Use the [frozen 100-run ngspice plan](../../characterization/monitor/plan.md) to compare the static prediction to modeled stored bits and full bytes. The [lab reader](../../bench/witness/) separately registers paired assignments and preserves all five probes, both copies and every missed attempt. Its synthetic example deliberately separates a change of winner on the selected bits from the outcome on the complete bytes.
+
 ## How the comparison is checked
 
 The [primary calculation](search.py) derives a separate control period for every probe using the [routed graph](graph.py). The maximum can now change as probes are removed. It first finds the greatest feasible set under the reference constraint alone, then tests the attainable ranking margin. Starting with only the full menu's margin can produce a false negative. The [second reader](verify.py) reconstructs control transitions and timing from the original endpoints and represents the required witnesses as Boolean implications. It searches by cardinality and asks Z3 and cvc5 whether a smaller solution exists. It also checks the full admissible set and rejects a lead one femtosecond higher than the reported maximum. Cases sharing identical profiles can use the same Boolean variable because repeating a timing vector cannot change any maximum.
