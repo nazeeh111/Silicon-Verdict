@@ -15,7 +15,7 @@ The target was 12 MHz on the original iCEBreaker with an iCE40UP5K-SG48. Values 
 
 ## Inspect and reproduce
 
-Run at the project root. The first two commands use Python and the stored records. Each test vector binds a 12-byte request to a 28-byte reply. The transcript tests also exercise nine rejected requests, a reset during transmission, ordered scans and arithmetic correctness. The first three checks below do not open any device.
+Run at the project root. The first two commands use Python and the stored records. Each test vector binds a 12-byte request to a 28-byte reply. The transcript tests also exercise nine rejected requests, resets after malformed input, ordered scans and arithmetic correctness. The first three checks below do not open any device.
 
 ```sh
 python3 -B fpga/four_platforms.py
@@ -34,6 +34,20 @@ done
 ```
 
 The [rebuild driver](four_host.py) uses the pinned builder and extends the wall-clock limit of its final decoded simulation. This accommodates slow machines without shortening the stimulus. Compare the full image digests for the corresponding host. Preserve any different image, source hashes, tool versions and simulator log as a separate result.
+
+## Send real POSIX bytes to running RTL
+
+The test in [four_link.py](four_link.py) creates its own pseudoterminal. It has no option to open a physical port. An Icarus instance accepts each request from the terminal, drives the RX pin and samples the resulting TX transitions. A relay splits the reply into three writes. An independent arithmetic routine checks the received bytes and the next request depends on the preceding reply for the final 16 transfers. The first 52 transactions must match both decoded images byte for byte.
+
+Each run interrupts an RX start bit and an active TX byte with reset, then requires all 68 exchanges to succeed. In the first Mac run the payload checks passed but an immediate terminal-state check failed. An idle terminal reproduced the change in `PENDIN` alone. The final test polls the queue without consuming data, requires an exact match of every original setting and reads a fresh canonical input line. The [original](four-evidence/link/four.json) and [exchanged](four-evidence/link/exchange4.json) records contain all requests, replies, source identities and evidence labels. They are software simulations.
+
+```sh
+python3 -B fpga/test_four_link.py -v
+python3 -B fpga/four_link.py four --simulate
+python3 -B fpga/four_link.py exchange4 --simulate
+```
+
+Omit `--simulate` to verify the stored traces. Simulation needs Icarus and a POSIX terminal implementation. Each live run accepts only the internally generated commands. A timeout is a failed software test and has no physical timing interpretation.
 
 ## Only after acquiring a matching board
 
