@@ -1,0 +1,32 @@
+name: Cross-check settled net changes in both routed assignments
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  census:
+    if: github.event.repository.private == false && github.repository == 'nazeeh111/Silicon-Verdict' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      matrix:
+        circuit: [four, exchange4]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install the pinned Icarus build
+        run: bash scripts/ci-toolchain.sh
+      - name: Check every changed terminal, capture and bus read
+        env:
+          CIRCUIT: ${{ matrix.circuit }}
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v manufacturing.toggles.test_gates
+          python3 -Bu -m manufacturing.toggles.gates "$CIRCUIT" --out "build/toggles/$CIRCUIT"
+          sha256sum "build/toggles/$CIRCUIT/rows.bin"
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
