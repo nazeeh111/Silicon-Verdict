@@ -63,7 +63,15 @@ def chips():
     return {k: digest((sim.TECH / "ngspice/models" / k).read_bytes()) for k in FILES}
 
 
+def seeded(program, seed):
+    """Require an explicit seed in the parsed input options before expansion."""
+    require("\n.option seed=" not in program, "seed already present")
+    title, body = program.split("\n", 1)
+    return f"{title}\n.option seedinfo seed={seed}\n{body}"
+
+
 def call(label, seed, program, names):
+    program = seeded(program, seed)
     require(re.fullmatch("[-_a-z0-9]+", label), "job name")
     dest = sim.BASE / "jobs" / label
     dest.mkdir(exist_ok=False, parents=True)
@@ -101,14 +109,16 @@ def call(label, seed, program, names):
             "console": sim.pack(out.stdout),
             "diagnostics": diag,
         }
-        values = replay(payload, program, names, seed)
+        values = replay(payload, program, names, seed, prepared=True)
         return values, payload
     except (ValueError, OSError):
         print(out.stdout[:1040], out.stdout[-1070:], flush=True)
         raise
 
 
-def replay(record, program, names, seed):
+def replay(record, program, names, seed, *, prepared=False):
+    if not prepared:
+        program = seeded(program, seed)
     require(
         record["program"] == digest(program.encode())
         and record["init"] == digest(startup(seed).encode())
