@@ -269,6 +269,7 @@ AUDITS = (
     ("clock-sampling", "-m characterization.sampling.audit"),
     ("pitch-formulas", "-m characterization.sampling.logic"),
     ("shape-crossings", "-m characterization.edgecal.collect"),
+    ("shape-visual", "-m characterization.edgecal.book"),
     ("shape-enclosures", "-m characterization.edgecal.study"),
     ("shape-integrity", "characterization/edgecal/certificate.py"),
     ("shape-margins", "-m characterization.edgecal.sensitivity"),

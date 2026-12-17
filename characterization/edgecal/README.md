@@ -2,7 +2,7 @@
 
 **The guard calibration worked on the simulated input pad. It still could not distinguish two close timing corrections.** On all 24 short traces the estimated pad interval stayed within 14.5 ps of its command, for every sample phase and every allowed voltage label. The model uses prescribed input ramps. No real probe, digitizer, fixture, time base or chip was tested.
 
-[Analysis plan committed before fitting](https://github.com/nazeeh111/Silicon-Verdict/blob/ba8babb8428da4a2af057d2431dd5fdb0b80776a/characterization/edgecal/plan.md) · [Full comparison table](records/comparisons.csv) · [Summary](records/summary.json) · [Guard calibration](records/calibration.json) · [Second calculation](records/certificate.json) · [Coupled simulations](../transport/)
+[Change a voltage reading](https://nazeeh111.github.io/Silicon-Verdict/edge/) · [Analysis plan committed before fitting](https://github.com/nazeeh111/Silicon-Verdict/blob/ba8babb8428da4a2af057d2431dd5fdb0b80776a/characterization/edgecal/plan.md) · [Full comparison table](records/comparisons.csv) · [Summary](records/summary.json) · [Guard calibration](records/calibration.json) · [Second calculation](records/certificate.json) · [Coupled simulations](../transport/)
 
 ## Which timing question can be answered?
 
