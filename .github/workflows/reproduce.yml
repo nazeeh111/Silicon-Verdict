@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, presentation-map, presentation-base-left, presentation-base-right, presentation-names-left, presentation-names-right, presentation-order-left, presentation-order-right, presentation-both-left, presentation-both-right, cutoff-map, cutoff-base-left, cutoff-base-right, cutoff-names-left, cutoff-names-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-transport, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-path-loads, process-carrier27, process-extraction, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-layouts, interface-queries, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, fourway-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, presentation-map, presentation-base-left, presentation-base-right, presentation-names-left, presentation-names-right, presentation-order-left, presentation-order-right, presentation-both-left, presentation-both-right, cutoff-map, cutoff-base-left, cutoff-base-right, cutoff-names-left, cutoff-names-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-transport, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-path-loads, process-carrier27, process-extraction, process-perimeter, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-layouts, interface-queries, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, fourway-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -64,7 +64,7 @@ jobs:
   rebuild:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.stage == 'process-extraction' && 255 || inputs.stage == 'process-carrier27' && 175 || (inputs.stage == 'transient-refine' || inputs.stage == 'transient-words' || inputs.stage == 'transient-transport' || inputs.stage == 'transient-aliases' || inputs.stage == 'transient-width' || (inputs.stage == 'transient-joint' && inputs.solver != 'sparse')) && 354 || (startsWith(inputs.stage, 'whole-') || inputs.stage == 'feedback-orders' || startsWith(inputs.stage, 'feedback-set-') || inputs.stage == 'feedback-census' || inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped') && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing' || inputs.stage == 'transient-headroom') && 324 || startsWith(inputs.stage, 'products-') && 240 || (startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-') || startsWith(inputs.stage, 'presentation-') || startsWith(inputs.stage, 'cutoff-')) && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
+    timeout-minutes: ${{ inputs.stage == 'process-perimeter' && 310 || inputs.stage == 'process-extraction' && 255 || inputs.stage == 'process-carrier27' && 175 || (inputs.stage == 'transient-refine' || inputs.stage == 'transient-words' || inputs.stage == 'transient-transport' || inputs.stage == 'transient-aliases' || inputs.stage == 'transient-width' || (inputs.stage == 'transient-joint' && inputs.solver != 'sparse')) && 354 || (startsWith(inputs.stage, 'whole-') || inputs.stage == 'feedback-orders' || startsWith(inputs.stage, 'feedback-set-') || inputs.stage == 'feedback-census' || inputs.stage == 'feedback-mixed' || inputs.stage == 'feedback-swapped') && 320 || (inputs.stage == 'feedback-mask' || inputs.stage == 'feedback-vectors') && 235 || (inputs.stage == 'feedback-base' || inputs.stage == 'feedback-exchange') && 185 || (inputs.stage == 'transient-joint' || inputs.stage == 'transient-aperture' || inputs.stage == 'transient-prime' || inputs.stage == 'transient-stored' || inputs.stage == 'transient-spacing' || inputs.stage == 'transient-headroom') && 324 || startsWith(inputs.stage, 'products-') && 240 || (startsWith(inputs.stage, 'budget-') || startsWith(inputs.stage, 'gain-') || startsWith(inputs.stage, 'presentation-') || startsWith(inputs.stage, 'cutoff-')) && 250 || startsWith(inputs.stage, 'rewrite-') && 210 || (inputs.stage == 'transient-sweep' || inputs.stage == 'transient-capture' || inputs.stage == 'transient-delivery' || inputs.stage == 'transient-cascade') && 240 || 100 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -718,7 +718,7 @@ jobs:
             ihp-sg13cmos5l/libs.tech/magic
             ihp-sg13g2/libs.tech/magic
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        if: inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction'
+        if: inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction' || inputs.stage == 'process-perimeter'
         with:
           repository: IHP-GmbH/IHP-Open-PDK
           ref: e73adb4045731ddec21634146d536380057f6a26
@@ -736,7 +736,7 @@ jobs:
             ihp-sg13cmos5l/libs.tech/magic
             ihp-sg13g2/libs.tech/magic
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        if: inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction'
+        if: inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction' || inputs.stage == 'process-perimeter'
         with:
           repository: TinyTapeout/IHP-Open-PDK
           ref: 04d45a1494e8f6d3337971e7105ee6b456ad9d38
@@ -754,14 +754,14 @@ jobs:
             ihp-sg13cmos5l/libs.tech/magic
             ihp-sg13g2/libs.tech/magic
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        if: inputs.stage == 'dsp-extract' || inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction'
+        if: inputs.stage == 'dsp-extract' || inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction' || inputs.stage == 'process-perimeter'
         with:
           repository: RTimothyEdwards/magic
           ref: 2d29aa6a8c54efd5b146f0a47826a9c10341e43c
           path: build/tool
           persist-credentials: false
       - name: Build pinned layout extractor
-        if: inputs.stage == 'dsp-extract' || inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction'
+        if: inputs.stage == 'dsp-extract' || inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction' || inputs.stage == 'process-perimeter'
         run: |
           sudo apt-get -o Acquire::Retries=3 update -q
           sudo apt-get install --no-install-recommends -y build-essential m4 tcsh tcl-dev tk-dev libcairo2-dev libx11-dev libxext-dev libxrender-dev libglu1-mesa-dev libncurses-dev zlib1g-dev python3-venv
@@ -773,7 +773,7 @@ jobs:
           test -x "$GITHUB_WORKSPACE/build/local/bin/magic"
           echo "$GITHUB_WORKSPACE/build/local/bin" >> "$GITHUB_PATH"
       - name: Verify both public PDK checkouts and install the pinned KLayout binary
-        if: inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction'
+        if: inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction' || inputs.stage == 'process-perimeter'
         run: |
           python3 -B -m characterization.shuttle27.technology --checkouts build/ihp build/pdk27
           curl -fsSL --retry 3 --max-time 240 https://www.klayout.org/downloads/Ubuntu-24/klayout_0.30.14-1_amd64.deb -o build/klayout.deb
@@ -782,6 +782,14 @@ jobs:
           python3 -m venv build/db-reader
           build/db-reader/bin/python -m pip install --only-binary=:all: klayout==0.30.14
           klayout -b -v
+      - name: Sweep independent rows, merge pools and check the chosen setback on a separate layout
+        if: inputs.stage == 'process-perimeter'
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          build/db-reader/bin/python -u -m manufacturing.panels.perimeter.tiny
+          build/db-reader/bin/python -u -m manufacturing.panels.perimeter.propose
+          git diff --exit-code
       - name: Compare repeated extractions in balanced order on this runner
         if: inputs.stage == 'process-extraction'
         env:
@@ -952,6 +960,7 @@ jobs:
             build/pex/dsp/reports
             build/carrier27/process/reports
             build/carrier27/contrast/reports
+            build/carrier27/perimeter/reports
             build/registered-uart/*/receipt.json
             build/registered-pins/*/result.json
             build/fpga-matched/*/silicon-verdict-matched-*.bin
