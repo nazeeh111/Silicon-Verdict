@@ -57,7 +57,9 @@ module tb_pins;
     endtask
 
     integer file, got, total, count, period, i;
-    reg [63:0] request, seal;
+    reg [63:0] request, seal, arm_reset, seal_reset;
+    reg silent=0;
+    always @(negedge tx) if(silent) $fatal(1,"unqualified burst received a reply");
     reg [231:0] ack, response;
     reg [1023:0] path;
     initial begin
@@ -71,6 +73,7 @@ module tb_pins;
         while(!$feof(file)) begin
             got=$fscanf(file,"%h %h %h %h %d %d\n",request,ack,seal,response,count,period);
             if(got==6) begin
+                if(total==0) begin arm_reset=request;seal_reset=seal;end
                 exchange(request,ack,1,102+2*(total%3));
                 #25783;
                 for(i=0;i<count;i=i+1) begin
@@ -92,6 +95,21 @@ module tb_pins;
         if(red_n!==0 || green_n!==1 || tx!==1) $fatal(1,"idle activity undetected");
         button=0;repeat(32) @(negedge clk);
         if(red_n!==1 || green_n!==1 || tx!==1) $fatal(1,"fault reset");
+        // Inject the exact whole-cycle alias on the extracted pin model.
+        button=1;repeat(25) @(negedge clk);
+        fork send_packet(arm_reset,104); read_packet(); join
+        repeat(210) @(negedge clk);
+        if(received[231:216]!==16'h6bb6 || red_n!==1 || green_n!==0)
+            $fatal(1,"missing new reset acknowledgement");
+        silent=1;
+        for(i=0;i<17;i=i+1) begin
+            pulse=1; #30888 pulse=0; #30889;
+        end
+        repeat(24) @(negedge clk);
+        send_packet(seal_reset,104);
+        repeat(2500) @(negedge clk);
+        if(red_n!==0 || green_n!==1 || tx!==1) $fatal(1,"reset alias");
+        $display("CAUGHT 17 reset edges");
         $display("PASS %0d bursts, %0d frames, idle fault and reset",total,2*total);
         $finish;
     end

@@ -141,6 +141,13 @@ module tb_session;
         burst=0;refused();control=control+1;
         clear();feed(arms[0]);ready(1,0,0);pulses(1,130019);
         feed(seals[0]);ready(0,0,0);pulses(1,110099);refused();control=control+1;
+        // The first monitor wrapped at 16. Reset held the total counter at zero.
+        clear();feed(arms[0]);ready(1,0,0);pulses(17,61777);
+        feed(seals[0]);refused();control=control+1;
+        clear();feed(arms[0]);ready(1,0,0);pulses(33,31111);
+        feed(seals[0]);refused();control=control+1;
+        clear();feed(arms[0]);ready(1,0,0);pulses(1,119021);
+        feed(seals[0]);ready(0,0,0);pulses(16,2111);refused();control=control+1;
         $display("PASS %0d stages %0d controls",total,control);
         $finish;
     end

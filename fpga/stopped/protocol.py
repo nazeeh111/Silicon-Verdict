@@ -27,7 +27,7 @@ def crc8(data):
 
 
 def protect(body):
-    return body + bytes([crc8(body)])
+    return bytes(body) + bytes([crc8(body)])
 
 
 @dataclass(frozen=True)
@@ -70,28 +70,45 @@ class Step:
             )
         )
 
-    def counts(self, phase, total):
+    def counts(self, phase, total, mark):
         require(
-            phase in CYCLE and total in (0, 1, 3, 7, 15, 31), "unreachable counters"
+            type(phase) is type(total) is type(mark) is int
+            and phase in CYCLE
+            and total in (0, 1, 3, 7, 15, 31, 63, 127)
+            and 0 <= mark < 32
+            and (mark & 15) in (0, 1, 3, 7, 15),
+            "unreachable counters",
         )
         epoch = CYCLE[(CYCLE.index(phase) + self.count) % 16]
         thermometer = 0 if self.op == 0 else ((total + 1) << self.count) - 1
         require(thermometer < 64, "too many edges without reset")
-        return epoch, thermometer
+        result = (
+            mark if not self.count else ((mark ^ 16) & 16) | ((1 << self.count) - 1)
+        )
+        return epoch, thermometer, result
 
-    def response(self, action, phase, total, fields):
+    def response(self, action, phase, total, mark, fields):
         request = self.request(action)
         if action == ARM:
-            later, after = phase, total
+            later, after, end = phase, total, mark
             payload = bytes(16)
         else:
-            later, after = self.counts(phase, total)
+            later, after, end = self.counts(phase, total, mark)
             payload = bytes(fields)
         require(len(payload) == 16, "snapshot length")
+        loaded = (0xA0 if action == ARM else 0x50) | (end & 15)
         return protect(
             bytes([107])
             + request[:6]
-            + bytes([phase, later, total, after, 0xA5 if action == ARM else 0x5A])
+            + bytes(
+                [
+                    phase,
+                    later,
+                    total | ((mark & 16) << 3),
+                    after | ((end & 16) << 3),
+                    loaded,
+                ]
+            )
             + payload
         )
 
@@ -101,17 +118,17 @@ class Step:
             type(response) is bytes and len(response) == 29 and crc8(response) == 0,
             "bad response CRC or length",
         )
-        phase, total = response[7], response[9]
-        self.counts(phase, total)
-        require(
-            before is None or before == (phase, total), "extra activity between stages"
-        )
+        if before is None:
+            require(action == ARM and self.op == 0, "start at a fresh reset")
+            mark = ((response[9] & 128) >> 3) | (response[11] & 15)
+            before = (response[7], response[9] & 127, mark)
+        after = self.counts(*before)
         fields = response[12:28]
         require(
-            response == self.response(action, phase, total, fields),
+            response == self.response(action, *before, fields),
             "different layout, echo, activity or status",
         )
-        return (response[8], response[10]), fields
+        return (before if action == ARM else after), fields
 
 
 def sequence(mode, tx):
@@ -173,19 +190,19 @@ def trials(mode, scope):
 
 def vectors(mode, scope):
     """Return each stimulus, response and observation lineage in order."""
-    phase = total = 0
+    phase = total = mark = 0
     i = 0
     for name, packet in trials(mode, scope):
         for step, state in expected(mode, packet):
             request = step.request(ARM)
             seal = step.request(SEAL)
-            first = step.response(ARM, phase, total, state)
-            last = step.response(SEAL, phase, total, state)
+            first = step.response(ARM, phase, total, mark, state)
+            last = step.response(SEAL, phase, total, mark, state)
             # Periods are in simulator picoseconds. Sweep arrival relative
             # to the 12 MHz observer, including two transitions between ticks.
             period = (109313, 177137, 51383, 238841, 139927)[i % 5]
             yield name, step, request, first, seal, last, period
-            phase, total = step.counts(phase, total)
+            phase, total, mark = step.counts(phase, total, mark)
             i += 1
 
 

@@ -25,6 +25,28 @@ module sv_stopped #(parameter [7:0] LAYOUT=8'hc4)(
     assign LEDG_N = !armed;
 endmodule
 
+// Count the edges within ONE issued command, including bank reset.
+// A new command requests the complement of the last observed token.
+// Its first edge starts a new count. Four edges saturate the field.
+module sv_stamp_next(
+    input wire [4:0] prior,
+    input wire token,
+    output wire [4:0] following
+);
+    assign following = {token, (token!=prior[4]) ? 4'b0001 : {prior[2:0],1'b1}};
+endmodule
+
+module sv_stamp_match(
+    input wire [4:0] prior, observed,
+    input wire [1:0] count,
+    output wire accepted
+);
+    wire [3:0] want = count==1 ? 4'b0001 :
+                      count==2 ? 4'b0011 : 4'b0111;
+    assign accepted = count==0 ? (observed==prior) :
+                      (observed=={~prior[4],want});
+endmodule
+
 module sv_stopped_bank #(parameter [7:0] LAYOUT=8'hc4)(
     input wire clk, burst, reset,
     input wire [7:0] incoming,
@@ -38,6 +60,11 @@ module sv_stopped_bank #(parameter [7:0] LAYOUT=8'hc4)(
     // edges. A complete allowed sequence uses at most six after RESET.
     reg [7:0] phase=0;
     reg [6:0] total=0;
+    reg [4:0] stamp=0;
+    reg [4:0] start_stamp, end_stamp;
+    reg token;
+    wire [4:0] stamp_next;
+    sv_stamp_next count_step(stamp,token,stamp_next);
     reg [7:0] held, operand;
     reg [3:0] address;
     wire release_bank = armed && held!=8'h00;
@@ -49,17 +76,19 @@ module sv_stopped_bank #(parameter [7:0] LAYOUT=8'hc4)(
         .uio_in(cmd),.uo_out(result),.uio_out(zero_out),.uio_oe(zero_oe)
     );
     always @(posedge burst) begin
+        stamp <= stamp_next;
         phase <= {phase[6:0],!phase[7]};
         total <= release_bank ? {total[5:0],1'b1} : 7'b0;
     end
 
     // Synchronizers are monitors only. Decisions use settled values after
     // a quiet guard. A scope is still needed to attribute and time edges.
-    (* async_reg = "true" *) reg [15:0] meta=0, obs=0;
+    (* async_reg = "true" *) reg [20:0] meta=0, obs=0;
     always @(posedge clk) begin
-        meta <= {burst, total, phase};
+        meta <= {stamp, burst, total, phase};
         obs <= meta;
     end
+    wire [4:0] witness = obs[20:16];
     wire high = obs[15];
     wire [6:0] pulses = obs[14:8];
     wire [7:0] ticker = obs[7:0];
@@ -134,7 +163,10 @@ module sv_stopped_bank #(parameter [7:0] LAYOUT=8'hc4)(
     // The open interval starts after the ARM acknowledgement drains. The
     // first byte of SEAL fixes the end observation and closes the interval.
     wire window = armed && state==LISTEN && pos==0;
-    wire moved = watching && !window && (high || ticker!=end_phase || pulses!=end_count);
+    wire moved = watching && !window &&
+                 (high || ticker!=end_phase || pulses!=end_count || witness!=end_stamp);
+    wire count_ok;
+    sv_stamp_match confirm(start_stamp,end_stamp,expected,count_ok);
     assign send_now = !reset && !fault && state==SEND && !busy;
     always @* begin
         case(index)
@@ -147,9 +179,9 @@ module sv_stopped_bank #(parameter [7:0] LAYOUT=8'hc4)(
             6: outgoing={6'b0,expected};
             7: outgoing=start_phase;
             8: outgoing=end_phase;
-            9: outgoing={1'b0,start_count};
-            10: outgoing={1'b0,end_count};
-            11: outgoing=armed ? 8'ha5 : 8'h5a;
+            9: outgoing={start_stamp[4],start_count};
+            10: outgoing={end_stamp[4],end_count};
+            11: outgoing={armed ? 4'ha : 4'h5,end_stamp[3:0]};
             28: outgoing=crc;
             default: outgoing=armed ? 0 : first[index[3:0]-4'd12];
         endcase
@@ -162,6 +194,7 @@ module sv_stopped_bank #(parameter [7:0] LAYOUT=8'hc4)(
             pos<=0; gap<=0; index<=0; address<=0; delay_count<=0; pass<=0;
             candidate<=0; value<=0; requested<=0; tag<=0; crc<=0;
             ticket<=0; operand<=0; held<=0; expected<=0;
+            start_stamp<=0; end_stamp<=0; token<=0;
             start_phase<=0; end_phase<=0; start_count<=0; end_count<=0;
         end else if(fault || moved || framing || (valid && state!=LISTEN)) begin
             // A fault is retained until explicit reset. Never continue
@@ -177,7 +210,8 @@ module sv_stopped_bank #(parameter [7:0] LAYOUT=8'hc4)(
                         0: begin
                             if(high || incoming!=(armed ? 8'hb7 : 8'hb6)) fault<=1;
                             crc<=crc8(0,incoming);
-                            end_phase<=ticker; end_count<=pulses; watching<=1;
+                            end_phase<=ticker; end_count<=pulses;
+                            end_stamp<=witness; watching<=1;
                         end
                         1: if(incoming!=LAYOUT) fault<=1;
                         2: tag<=incoming;
@@ -199,10 +233,11 @@ module sv_stopped_bank #(parameter [7:0] LAYOUT=8'hc4)(
                     if(!op_ok) fault<=1;
                     else begin
                         held<=candidate; operand<=value; ticket<=tag; expected<=requested[1:0];
+                        start_stamp<=end_stamp; token<=~end_stamp[4];
                         start_phase<=end_phase; start_count<=end_count;
                         armed<=1; state<=SETTLE;
                     end
-                end else if(!echo_ok || end_phase!=want_phase || end_count!=want_count || end_count[6]) begin
+                end else if(!echo_ok || end_phase!=want_phase || end_count!=want_count || end_count[6] || !count_ok) begin
                     fault<=1;
                 end else begin
                     armed<=0; state<=SETTLE;

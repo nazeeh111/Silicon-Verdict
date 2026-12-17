@@ -78,6 +78,25 @@ def structure(mod):
     byq = {}
     counts = Counter()
     roles = Counter()
+    names = mod["netnames"]
+
+    def nets(key):
+        return names[key]["bits"]
+
+    # The mapper can retain a flattened port name or its original net
+    # name. Identify monitor registers by output connectivity.
+    stamps = [nets(k) for k in ("bank.stamp", "bank.count_step.prior") if k in names]
+    require(
+        stamps and len(stamps[0]) == 5 and all(b == stamps[0] for b in stamps),
+        "ambiguous edge monitor mapping",
+    )
+    groups = {
+        "phase": nets("bank.phase"),
+        "total": nets("bank.total"),
+        "stamp": stamps[0],
+    }
+    observed_role = {q: name for name, bits in groups.items() for q in bits}
+    require(len(observed_role) == 20, "collapsed pulse monitors")
     fans = Counter()
     for name, cell in mod["cells"].items():
         kind = cell["type"]
@@ -97,19 +116,15 @@ def structure(mod):
         byq[q] = (domain, signals["D"][0])
         counts[domain] += 1
         if domain == "BURST":
-            role = (
-                name.split(".")[1].split("_SB")[0]
-                if name.startswith("bank.")
-                else "outside"
+            role = observed_role.get(
+                q, "core" if name.startswith("bank.core.") else "outside"
             )
             roles[role] += 1
     require(
-        roles == {"core": 124, "phase": 8, "total": 7} and counts["CLK"] > 200,
+        roles == {"core": 124, "phase": 8, "total": 7, "stamp": 5}
+        and counts["CLK"] > 200,
         "burst ownership",
     )
-
-    def nets(key):
-        return mod["netnames"][key]["bits"]
 
     def sync(key):
         require(
@@ -128,15 +143,15 @@ def structure(mod):
         )
         return [x, y, z]
 
-    monitors = nets("bank.phase") + nets("bank.total") + [pin["BURST"]]
+    monitors = nets("bank.phase") + nets("bank.total") + [pin["BURST"]] + stamps[0]
     observed = [
         chain(a, b, c)
         for a, b, c in zip(monitors, sync("bank.meta"), sync("bank.obs"), strict=True)
     ]
     require(
-        len(observed) == 16
-        and len(set(monitors)) == 16
-        and all(byq[n][0] == "BURST" for n in monitors[:-1]),
+        len(observed) == 21
+        and len(set(monitors)) == 21
+        and all(byq[n][0] == "BURST" for n in monitors if n != pin["BURST"]),
         "monitor source",
     )
     return {
@@ -198,7 +213,9 @@ def frames(stdout):
             _, message, reply = line.split()
             found.append([message, reply])
     require(
-        "PASS 9 bursts, 18 frames, idle fault and reset" in stdout and len(found) == 18,
+        "CAUGHT 17 reset edges" in stdout
+        and "PASS 9 bursts, 18 frames, idle fault and reset" in stdout
+        and len(found) == 18,
         "incomplete pin simulation",
     )
     return found
@@ -298,7 +315,7 @@ def build(mode):
         "bank_tb.sv",
     )
     raw = run("verify-bank", "vvp", "-i", "bank.vvp", "+vectors=all.txt")
-    require("PASS 4139 stages 13 controls" in raw, "wrong control coverage")
+    require("PASS 4139 stages 16 controls" in raw, "wrong control coverage")
     observed = (bytes.fromhex(x[5:]) for x in raw.splitlines() if x.startswith("READ "))
     (out / "readback.csv").write_bytes(readback(mode, observed))
 
@@ -381,7 +398,7 @@ def build(mode):
     require(post == original, "image replay drift")
     (out / "uart.json").write_bytes(formatted({"rtl": original, "decoded": post}))
     summary = {
-        "schema": "sv-stopped-1",
+        "schema": "sv-stopped-2",
         "layout": mode,
         "device_tested": False,
         "physical": False,
@@ -397,7 +414,7 @@ def build(mode):
         "inputs": p.catalog.KEY,
         "cases": 1031,
         "stages": 4139,
-        "controls": 13,
+        "controls": 16,
         "pin_frames": len(post),
     }
     (out / "summary.json").write_bytes(formatted(summary))

@@ -201,6 +201,8 @@ jobs:
         env:
           LAYOUT: ${{ inputs.panel }}
         run: |
+          python3 -B -m fpga.stopped.proof
+          python3 -B -m unittest -v fpga.stopped.test_protocol
           python3 -B -u -m fpga.stopped.build "$LAYOUT"
           git diff --exit-code
       - name: Replay the selected four-way assignment through the RTL and packed iCEBreaker
