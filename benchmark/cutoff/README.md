@@ -53,6 +53,13 @@ done
 
 ## Try a deletion
 
-Open [the interactive checker](https://nazeeh111.github.io/Silicon-Verdict/queries/), choose **Eight-cell proof** and remove any revealed period. The interval of feasible optima opens or the proposed winner loses its proof. Restore all values and download a proof. Check the downloaded file from the repository root with `python3 benchmark/cutoff/certificate.py --proof PATH.json`. This isolated command proves the answer from the observations supplied. A partial table cannot establish its own authenticity. Running the checker without arguments separately checks the original trace values against the census.
+Open [the interactive checker](https://nazeeh111.github.io/Silicon-Verdict/queries/), choose **Eight-cell proof** and remove any revealed period. The interval of feasible optima opens or the proposed winner loses its proof. Restore all values and download a proof. From the repository root, substitute its path for `PATH.json`.
+
+```sh
+python3 benchmark/cutoff/certificate.py --proof PATH.json
+python3 benchmark/cutoff/certificate.py --proof PATH.json --against-census
+```
+
+The first command uses only the supplied observations. A changed nonlimiting period can still prove exactly the same winner. The second command replays all 88 tasks and requires the download to agree with the [published evidence](https://github.com/nazeeh111/Silicon-Verdict/tree/0ff4e5a3c03c46debc7f614a416477c692a5b715/benchmark/cutoff/records). It checks the index and proof digests, units, eligibility, status, task, winner, optimum, and the values in acquisition order for the named strategy. The checker accepts masked observations only when the remaining ordered subset still proves the answer. It reports the full trace length separately. Masking an observation after a run cannot save its cost. Several strategies may share the same observations. A match establishes consistency with one schedule, without identifying who created the download.
 
 The proof requires the winning maximum and one observed attaining program. It assumes all missing values are independent in the mathematical sense that every completion within the bounds is allowed. Unknown periods can range from 1 fs to 20 ns. The test fills missing cells at both extremes and evaluates the minimum of the row maxima. Full qualification remains separate even for a program the policy eliminates with one observation. No proof here authorizes fabrication.

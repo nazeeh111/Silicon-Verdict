@@ -138,6 +138,56 @@ const exportDir = path.resolve("build/proof-browser");
     assert.equal((await verify()).n, 0);
     await id("finish").click();
     assert.equal((await verify()).n, max.n);
+    async function downloadAndMatch(name, task, strategy, size, full) {
+      const result = page.waitForEvent("download");
+      await id("download").click();
+      const copy = await result;
+      const dest = path.join(exportDir, name);
+      await copy.saveAs(dest);
+      const file = JSON.parse(fs.readFileSync(dest, "utf8"));
+      assert.equal(file.calls, size);
+      assert.equal(file.task, task);
+      assert.equal(file.strategy, strategy);
+      assert.equal(file.source, db.source);
+      assert.equal(file.physical, false);
+      assert.equal(file.approved, false);
+      const args = ["benchmark/cutoff/certificate.py", "--proof", dest];
+      const run = (...flags) =>
+        execFileSync("python3", [...args, ...flags], { encoding: "utf8" });
+      assert(run().includes(size + " observations prove"));
+      const matched = run("--against-census");
+      assert(
+        matched.includes(
+          size + " observations match the published " + task + " " + strategy,
+        ),
+      );
+      assert(matched.includes("Full trace length " + full));
+      return file;
+    }
+    // Suppress one observation that was useful during the search but is
+    // unnecessary for the mathematical proof. The original cost must survive.
+    const original = readProof(max.k, max.policy);
+    const skip = original.trace.findIndex((_, i) => {
+      const [lo, hi] = bounds(original.trace.filter((_, j) => j !== i));
+      return lo === hi;
+    });
+    assert(skip >= 0);
+    const [method, index] = original.trace[skip];
+    const hide = methods.indexOf(method) * 4 + index;
+    await page.locator('button[data-cell="' + hide + '"]').click();
+    assert((await verify([hide])).ready);
+    const shorter = await downloadAndMatch(
+      "masked.json",
+      max.k,
+      max.policy,
+      max.n - 1,
+      max.n,
+    );
+    assert.deepEqual(
+      shorter.trace,
+      original.trace.filter((_, j) => j !== skip),
+    );
+    await id("restore").click();
     await id("minimum").click();
     const tiny = await verify();
     assert.equal(tiny.n, 8);
@@ -148,23 +198,10 @@ const exportDir = path.resolve("build/proof-browser");
       await b.click();
       assert((await verify()).ready);
     }
-    const d = page.waitForEvent("download");
-    await id("download").click();
-    const copy = await d;
-    const dest = path.join(exportDir, "proof.json");
-    await copy.saveAs(dest);
-    const file = JSON.parse(fs.readFileSync(dest, "utf8"));
+    const file = await downloadAndMatch("proof.json", tiny.k, "witness", 8, 8);
     const known = readProof(tiny.k, "witness");
     assert.deepEqual(file.trace, known.trace);
     assert.equal(file.winner, known.winner);
-    assert.equal(file.source, db.source);
-    assert(!file.approved && !file.physical);
-    const audit = execFileSync(
-      "python3",
-      ["benchmark/cutoff/certificate.py", "--proof", dest],
-      { encoding: "utf8" },
-    );
-    assert(audit.includes("8 observations"));
     const first = tiny.cells[0][0];
     await page.setViewportSize({ width: 375, height: 830 });
     await page.locator('button[data-cell="' + first + '"]').click();
@@ -180,7 +217,7 @@ const exportDir = path.resolve("build/proof-browser");
     await verify();
     assert.deepEqual(errors, []);
     console.log(
-      "Verified 88 tasks, five orders, each deletion of a minimum proof, masks, reloads and the downloaded proof.",
+      "Verified 88 tasks, five orders, each deletion of a minimum proof, masks, reloads and the downloaded proof against the census.",
     );
   } finally {
     await browser.close();

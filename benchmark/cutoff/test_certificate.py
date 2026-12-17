@@ -8,6 +8,105 @@ import certificate as audit
 import policy
 
 
+class Exports(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.document = audit.load("proofs")
+        cls.catalog = cls.document["proofs"]
+
+    def examples(self):
+        for task, answer in self.catalog.items():
+            for name, proof in {
+                **answer["formal"],
+                "witness": answer["witness"],
+            }.items():
+                yield {
+                    **copy.deepcopy(proof),
+                    "strategy": name,
+                    "source": self.document["evidence_sha256"],
+                    "task": task,
+                    "unit": "fs",
+                    "approved": False,
+                    "physical": False,
+                }
+
+    def test_entire_cohort_and_nonessential_observations(self):
+        count = masked = 0
+        for proof in self.examples():
+            paid = proof["calls"]
+            self.assertEqual(audit.match_export(proof, self.catalog), paid)
+            count += 1
+            for j in range(paid):
+                shorter = copy.deepcopy(proof)
+                shorter["trace"].pop(j)
+                shorter["calls"] -= 1
+                try:
+                    audit.blind(shorter)
+                except ValueError:
+                    with self.assertRaises(ValueError):
+                        audit.match_export(shorter, self.catalog)
+                else:
+                    self.assertEqual(audit.match_export(shorter, self.catalog), paid)
+                    masked += 1
+        self.assertEqual(count, 440)
+        self.assertGreater(masked, 0)
+
+    def test_counterfeit_value_and_permutation_can_still_prove_same_answer(self):
+        proof = next(self.examples())
+        # Alter a non-limiting delay below the known maximum. Both endpoint
+        # tests still hold, but the delay did not occur in this workflow.
+        j = next(
+            i
+            for i, (m, _, x) in enumerate(proof["trace"])
+            if m == proof["winner"] and x < proof["optimum"]
+        )
+        forged = copy.deepcopy(proof)
+        forged["trace"][j][2] -= 1
+        reordered = copy.deepcopy(proof)
+        t = reordered["trace"]
+        t[0], t[1] = t[1], t[0]
+        for invalid in (forged, reordered):
+            self.assertTrue(audit.blind(invalid))
+            with self.assertRaisesRegex(ValueError, "ordered"):
+                audit.match_export(invalid, self.catalog)
+
+    def test_metadata_and_types(self):
+        proof = next(self.examples())
+        for k, v in (
+            ("task", "k0x0"),
+            ("task", list(self.catalog)[1]),
+            ("task", []),
+            ("source", "0" * 64),
+            ("strategy", "revised"),
+            ("strategy", None),
+            ("unit", "ps"),
+            ("approved", 0),
+            ("physical", True),
+            ("calls", float(proof["calls"])),
+            ("measured_devices", 1),
+            ("winner", ["fold"]),
+            ("optimum", proof["optimum"] + 1),
+        ):
+            with self.subTest(field=k), self.assertRaises(ValueError):
+                audit.match_export({**proof, k: v}, self.catalog)
+        for key in proof:
+            with self.assertRaises(ValueError):
+                audit.match_export(
+                    {k: v for k, v in proof.items() if k != key}, self.catalog
+                )
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            audit.decode_proof(b'{"physical":true,"physical":false}')
+
+    def test_other_strategy_same_task(self):
+        for proof in self.examples():
+            source = self.catalog[proof["task"]]["formal"]["adaptive"]
+            if proof["calls"] == source["calls"] and proof["trace"] != source["trace"]:
+                with self.assertRaises(ValueError):
+                    audit.match_export({**proof, "strategy": "adaptive"}, self.catalog)
+                return
+        self.fail("no distinct schedules found")
+
+
 class Extremal(unittest.TestCase):
     def test_endpoints_exact(self):
         order = list(policy.METHODS)

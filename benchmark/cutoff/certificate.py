@@ -33,6 +33,9 @@ M = ("signed", "split", "direct", "binary", "fold")
 K = list(STAGES)
 LIMIT = 20000000
 SELECTIONS = ("canonical", "historical", "adaptive", "one_shot")
+# Taken from 0ff4e5a3c03c46debc7f614a416477c692a5b715 after the study.
+PUBLISHED_INDEX = "c79cb319d1f72fd0484ad30bb20b174a8c5da75daeaabafae4d0e4a3a824e81e"
+PUBLISHED_PROOFS = "1ba78d6de5684b70a56f152cb3e902b1e9c3101905d38909d4a089ff25569970"
 
 
 def check(test, reason):
@@ -246,8 +249,20 @@ def issue():
 def blind(proof):
     # For any missing cell, try 1 fs everywhere and 20 ns everywhere.
     # Monotonicity makes these two completions sharp bounds on the optimum.
+    check(
+        isinstance(proof, dict)
+        and proof.get("winner") in M
+        and type(proof.get("calls")) is int
+        and type(proof.get("optimum")) is int
+        and isinstance(proof.get("trace"), list)
+        and len(proof["trace"]) == proof["calls"]
+        and 8 <= proof["calls"] <= 20,
+        "invalid proof header or query accounting",
+    )
     cells = {}
-    for method, j, x in proof["trace"]:
+    for item in proof["trace"]:
+        check(isinstance(item, list) and len(item) == 3, "invalid observation")
+        method, j, x = item
         check(
             method in M
             and type(j) is int
@@ -258,9 +273,8 @@ def blind(proof):
             "invalid certificate entry",
         )
         cells[method, j] = x
-    check(len(cells) == proof["calls"] and 8 <= len(cells) <= 20, "query accounting")
     check(
-        type(proof["optimum"]) is int and 1 < proof["optimum"] < LIMIT,
+        1 < proof["optimum"] < LIMIT,
         "non-interior optimum",
     )
     for fill in (1, LIMIT):
@@ -270,6 +284,63 @@ def blind(proof):
             "unproved optimum",
         )
     return cells
+
+
+def decode_proof(raw):
+    def unique(pairs):
+        fields = {}
+        for name, value in pairs:
+            check(name not in fields, "duplicate field")
+            fields[name] = value
+        return fields
+
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+def match_export(proof, catalog):
+    """Match a complete or masked browser proof to a replayed published schedule.
+
+    A mask can hide extra observations. It cannot change their acquisition order.
+    The length of a surviving certificate is not the cost of running the policy.
+    """
+    blind(proof)
+    check(
+        set(proof)
+        == {
+            "winner",
+            "optimum",
+            "calls",
+            "trace",
+            "task",
+            "strategy",
+            "unit",
+            "source",
+            "approved",
+            "physical",
+        }
+        and proof["source"] == PUBLISHED_INDEX
+        and proof["unit"] == "fs"
+        and proof["approved"] is proof["physical"] is False,
+        "expected an unapproved simulated export in femtoseconds from the published index",
+    )
+    key = proof["task"]
+    name = proof["strategy"]
+    check(
+        type(key) is str and key in catalog and name in (*SELECTIONS, "witness"),
+        "unknown task or schedule",
+    )
+    answer = catalog[key]
+    ref = answer["witness"] if name == "witness" else answer["formal"][name]
+    check(
+        proof["winner"] == ref["winner"] and proof["optimum"] == ref["optimum"],
+        "published answer mismatch",
+    )
+    pending = iter(ref["trace"])
+    check(
+        all(row in pending for row in proof["trace"]),
+        "not an ordered subset of the published observations",
+    )
+    return ref["calls"]
 
 
 def best_next(source, threshold, seen, library):
@@ -465,10 +536,11 @@ def census():
     result = load("results")
     proofs = load("proofs")
     check(
-        result["proofs_sha256"] == identity(DATA / "proofs.json")
+        result["proofs_sha256"] == identity(DATA / "proofs.json") == PUBLISHED_PROOFS
         and result["evidence_sha256"]
         == proofs["evidence_sha256"]
-        == identity(DATA / "index.json"),
+        == identity(DATA / "index.json")
+        == PUBLISHED_INDEX,
         "derived record",
     )
     check(
@@ -562,7 +634,7 @@ def census():
     expected = None if missed else sum(calls["adaptive"]) < sum(calls["historical"])
     check(result["hypothesis_met"] is expected, "wrong decision")
     if not test:
-        return
+        return {}
     summary = result["diagnostic"] if missed else result["census"]
     for k, vs in calls.items():
         check(
@@ -613,22 +685,48 @@ def census():
         expected,
         "primary outcome.",
     )
+    return proofs["proofs"]
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--prepare", action="store_true")
-    cli.add_argument(
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--prepare", action="store_true")
+    mode.add_argument(
         "--proof",
         type=Path,
         help="check just one extracted trace, independent of the census",
     )
+    cli.add_argument(
+        "--against-census",
+        action="store_true",
+        help="also replay the census and match a downloaded proof to its original task and ordered observations",
+    )
     a = cli.parse_args()
+    if a.against_census and not a.proof:
+        cli.error("--against-census requires --proof")
     if a.proof:
-        print(
-            len(blind(json.loads(a.proof.read_bytes()))),
-            "observations prove the claimed optimum, conditional on authenticity and eligibility",
-        )
+        try:
+            supplied = decode_proof(a.proof.read_bytes())
+            size = len(blind(supplied))
+            if a.against_census:
+                cost = match_export(supplied, census())
+                print(
+                    size,
+                    "observations match the published",
+                    supplied["task"],
+                    supplied["strategy"],
+                    "trace and prove the optimum. Full trace length",
+                    cost,
+                    "· simulated periods only · no fabrication approval",
+                )
+            else:
+                print(
+                    size,
+                    "observations prove the claimed optimum, conditional on authenticity and eligibility",
+                )
+        except (ValueError, OSError, RecursionError) as error:
+            cli.error(str(error))
     elif a.prepare:
         issue()
     else:

@@ -40,6 +40,8 @@ On [twelve new filters](benchmark/portability/), the FPGA rule picked eight ASIC
 
 ## How much routing decides a winner?
 
+On [88 new arithmetic tasks](benchmark/cutoff/), an adaptive search proved the winner in **743 simulated layout calls** across the cohort, compared with 749 for the registered fixed order. We actually ran all 1,760 layouts to check both policies. Among equally good training orders, 1,152 tied the adaptive schedule on the new tasks. [Try removing an observation](https://nazeeh111.github.io/Silicon-Verdict/queries/) · [Eight-page paper](output/pdf/layout-queries.pdf) · [LaTeX](paper/queries/layout-queries-source.tar.gz) · [Inspect the 32 development tasks](https://nazeeh111.github.io/Silicon-Verdict/representation/).
+
 [Reveal the second placement](https://nazeeh111.github.io/Silicon-Verdict/mirror/) for any of 51 additional filters. In the 50 complete groups, two frozen policies each used the exact minimum of **64 opposite placements after 300 initial routes**. The sole changed initial choice increased the modeled period by 6.590 ps. An incomplete connection leaves the last group unresolved. [Read the evidence and limits](benchmark/mirror/), including all failed and repeated calls.
 
 ## What changed the choice?
