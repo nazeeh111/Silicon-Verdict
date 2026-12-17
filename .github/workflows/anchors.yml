@@ -1,0 +1,56 @@
+name: Verify oscillator calibration choices on historical data
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        required: true
+        options: [collect, assess, replay]
+        description: Read development and calibration rows, score a published issue or replay offline
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      PHASE: ${{ inputs.phase }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify the frozen code and run artificial controls
+        run: |
+          python3 -m external.anchors.experiment seal
+          python3 -m unittest external.anchors.test_anchors -v
+      - name: Reuse only rehashed, public DaRUS V1 files
+        if: inputs.phase != 'replay'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: build/darus/dut-5-*
+          key: darus-5866-voltage-v1-${{ hashFiles('external/darus/inputs.json') }}
+      - name: Select one phase and require an exact reproducible issue before evaluation
+        run: |
+          set -euo pipefail
+          case "$PHASE" in
+            collect|assess) python3 -u -m external.anchors.experiment "$PHASE" ;;
+            replay)
+              python3 -m external.anchors.experiment issue
+              python3 -m external.anchors.experiment evaluate
+              python3 -m external.anchors.independent
+              ;;
+            *) exit 1 ;;
+          esac
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        if: inputs.phase != 'replay'
+        with:
+          name: external-darus-${{ inputs.phase }}-${{ github.sha }}
+          path: build/anchors/*.csv
+          if-no-files-found: error
+          retention-days: 5
