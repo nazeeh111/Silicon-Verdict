@@ -76,6 +76,8 @@ An authorized operator must supply a calibrated rig adapter to [collect](../benc
 python3 -m bench.fourway replay "$RUN/plan.json" "$RUN/procedure.txt" "$PIN" "$RUN/raw" "$END"
 ```
 
+For the two broadcast layouts on the same die, follow the [paired enrollment and scoring protocol](../bench/fourpair/operator.md). It binds both sets of plans and the analysis before either run, preserves lost attempts and reports all possible counts of joint reversals. The private monitor stimulus needs a separate registration.
+
 Use a slow functional check first. Sweep approved conditions with paired assignments on the same identified device. Block by lot, temperature and supply, balance order, reuse held inputs, include clocked idle and repeat near each transition. Do not replace a measured interval with a setpoint. Separate reference and disagreement-selected inputs. Keep a bit pass distinct from a byte pass. Report uncertain order, failure brackets and paired excess period separately. Only integrate synchronized rail traces with a measured uncertainty budget. Omit an energy claim when the contribution cannot be isolated.
 
 ### 4. Fit once and test on new designs

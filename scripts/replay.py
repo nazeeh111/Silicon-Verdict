@@ -295,6 +295,7 @@ SUITES = (
     ("fourway-sampling", "-m unittest characterization.aliases.test_readout characterization.aliases.test_analysis -v"),
     ("fourway-experiment", "-m unittest bench.fourway.test_rig firmware.test_fourway -v"),
     ("joint-orders", "-m unittest bench.fourpair.test_bounds -v"),
+    ("four-pair-reader", "-m unittest bench.fourpair.test_cohort -v"),
     ("probe-control-tests", "-m unittest bench.fourpair.test_suites bench.fourpair.test_clearance -v"),
     ("fourway-frames", "fpga/test_four_serial.py -v"),
     ("fourway-platforms", "fpga/test_four_platforms.py -v"),
