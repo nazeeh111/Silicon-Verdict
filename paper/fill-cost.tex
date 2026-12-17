@@ -1,0 +1,29 @@
+\page{07z.8 \quad Passive loading}{Which fill would we keep before timing?}
+
+Changing the fill rearranged islands throughout the layout. A comparison with the earlier 210 nm copy therefore cannot isolate the effect of setback. We asked a narrower question after selecting the geometry. If the relative importance of the nets is unknown, which copy limits the largest avoidable increase in a weighted average of printed capacitances?
+
+\topic{Decision set.} On each matched signal $i$, let $d_i=C_{285,i}-C_{210,i}$ in fF. Force a unit voltage there, ground the other device nets and minimize electrostatic energy over floating nodes. Use the same signal set in both copies. With $n$ signals, allow weights $0\le w_i\le\lambda$ summing to one, for $1/n\le\lambda\le1$. Let $L,U$ be the minimum and maximum of $w^\top d$. Relative to the better of the two copies for each weight vector, the worst excesses are
+\[
+    R_{210}=[-L]_+,\qquad R_{285}=[U]_+,\qquad
+    [x]_+=\max(0,x).
+\]
+The two worst cases can involve different wires.
+
+\topic{Every real cap.} For the maximum, move mass toward larger $d_i$ until each weight reaches the cap or all mass is assigned. Reverse the order for the minimum. At $\lambda=1/k$ the extrema are the means of the top and bottom $k$ values. Between adjacent such caps each extremum is affine. Strict preference for 285 requires both $-L>0$ and $-L-U>0$. Check both inequalities at each knot. Under these conditions the gap $R_{210}-R_{285}$ is the minimum of those two affine functions on each interval, so its minimum occurs at a knot too.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Population & $n$ & Lower & Equal & Higher & Least gap (fF) & Cap there\\
+\midrule
+Target data & 51 & 26 & 16 & 9 & 0.003856 & $1/51$\\
+Target clocks & 12 & 8 & 1 & 3 & 0.001087 & $1/12$\\
+Common data & 344 & 145 & 140 & 59 & 0.002276 & $1/344$\\
+Common clocks & 20 & 9 & 1 & 10 & 0.001290 & $1/18$\\
+Union & 366 & 155 & 142 & 69 & 0.002225 & $1/366$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Counts compare 285 with 210. Path sets overlap. Each row has its own weights. The \href{https://github.com/nazeeh111/Silicon-Verdict/blob/main/manufacturing/panels/perimeter/loads.md}{complete calculation} uses exact fractions for the printed model.}
+
+\topic{A fragile preference.} At $\lambda=1$ the union gives $R_{210}=0.107950$ fF and $R_{285}=0.063600$ fF. Omitting just \texttt{lane\_13.b[1]} reverses this choice. One target chain in that lane was already unresolved. Resistance, driver response, input correlation and simultaneous switching could change the relevant costs. Neither copy has integrated approval. This result provides no delay or energy ranking.

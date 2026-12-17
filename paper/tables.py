@@ -455,6 +455,97 @@ class Tables:
         for k in ("bare", "filler"):
             self.phrase("perimeter", f"{trial['networks'][k]['capacitors']:,}")
 
+    def fill_cost(self):
+        base = "manufacturing/panels/perimeter/records/loads/"
+        choice, proof = [data(base + k + ".json") for k in ("choice", "certificate")]
+        check(
+            choice["evidence"] == "printed_passive_capacitors"
+            and proof["evidence"] == "analytical_bound_on_printed_capacitors"
+            and not choice["integrated"]
+            and not choice["physical"]
+            and not proof["physical"]
+            and choice["units"] == proof["units"] == "1e-24 F",
+            "load domains",
+        )
+
+        def ff(amount):
+            return f"{float(Fraction(amount) / 10**9):.6f}"
+
+        for title, key in (
+            ("Target data", "target_data"),
+            ("Target clocks", "target_clocks"),
+            ("Common data", "common_data"),
+            ("Common clocks", "common_clocks"),
+            ("Union", "all"),
+        ):
+            costs, cert = [d["groups"][key] for d in (choice, proof)]
+            n = cert["n"]
+            counts = costs["directions"]
+            (k,) = cert["closest_reciprocals"]
+            check(
+                sum(counts.values()) == n == costs["count"]
+                and Fraction(cert["strict_minimum_advantage"]) > 0
+                and 1 <= k <= n,
+                "load comparison",
+            )
+            self.row(
+                "fill-cost",
+                title,
+                n,
+                counts["lower"],
+                counts["equal"],
+                counts["higher"],
+                ff(cert["strict_minimum_advantage"]),
+                f"$1/{k}$",
+            )
+        union = proof["groups"]["all"]
+        for width in ("210", "285"):
+            self.phrase(
+                "fill-cost", "R_{" + width + "}=" + ff(union["adversarial_" + width])
+            )
+        check(
+            union["exceptions_when_omitted_at_cap_one"] == [["lane_13.b[1]", "210"]],
+            "load sensitivity",
+        )
+        self.phrase("fill-cost", r"lane\_13.b[1]")
+
+    def stopped(self):
+        total = 0
+        for title, name in (("Original", "four"), ("Exchanged", "exchange4")):
+            base = f"fpga/stopped/records/{name}/"
+            trial = data(base + "summary.json")
+            clk = data(base + "clocks.json")
+            uart = data(base + "uart.json")
+            design = trial["implementation"]
+            check(
+                trial["evidence"] == "fpga_simulation"
+                and not trial["physical"]
+                and not trial["device_tested"]
+                and design["target_mhz"] == 12
+                and not design["crossings_timed_as_synchronous"]
+                and trial["layout"] == name
+                and trial["controls"] == 16
+                and clk["burst"]["core"] == 124
+                and sum(clk["burst"].values()) == clk["flops"]["BURST"] == 144
+                and uart["rtl"] == uart["decoded"]
+                and len(uart["decoded"]) == trial["pin_frames"],
+                "stopped readout",
+            )
+            freq = design["clock_estimates_mhz"]
+            self.row(
+                "stopped",
+                title,
+                f"{design['cells']:,}",
+                f"{freq['CLK']:.3f}",
+                f"{freq['BURST']:.3f}",
+                f"{trial['stages']:,}",
+                trial["pin_frames"],
+            )
+            self.phrase("stopped", f"{trial['cases']:,} controller sequences")
+            total += len(uart["decoded"])
+        self.phrase("stopped", f"{total} combined replies")
+        self.phrase("stopped", "124 core and 20 observer registers")
+
     def audit(self):
         self.selection()
         self.one()
@@ -462,6 +553,8 @@ class Tables:
         self.thermal()
         self.clocks()
         self.perimeter()
+        self.fill_cost()
+        self.stopped()
         print(
             dict(self.count),
             sum(self.count.values()),

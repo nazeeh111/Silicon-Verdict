@@ -1,0 +1,23 @@
+\page{07z.9 \quad FPGA evidence}{When seventeen reset edges look like one}
+
+An independent input clocks the test bank while a 12 MHz host services the serial port. After a burst the bank stops. The host reads all sixteen bytes twice and returns the first scan only if both scans agree. This separates pulse generation from serial readout. It also creates a failure mode that two perfect scans can miss.
+
+\topic{Counterexample.} Our \href{https://github.com/nazeeh111/Silicon-Verdict/blob/main/fpga/stopped/alias.py}{historical replay} starts at phase \texttt{07} and count \texttt{03} in hexadecimal. The phase repeats every sixteen edges. Every reset edge clears the other counter as well as the arithmetic bank. One, seventeen and thirty-three reset edges all end at phase \texttt{0F} and count \texttt{00}. Replaying the original RTL with the same input packet gave byte-identical accepted replies. The first thirteen controls on each assignment missed this fault.
+
+\topic{A command-local check.} Let $t$ be the stored token and $a=1-t$ the token held throughout the next command. With no edge, the old stamp persists. The first edge replaces it by $(a,1)$. Each later edge shifts a one into the four low bits, saturating at fifteen. Bank reset leaves this rule intact. For a request of $r\in\{1,2,3\}$ edges, accept the stamp only at $(a,2^r-1)$. A zero request requires an unchanged stamp. A SAT check covers all 32 initial stamps, all four requests and zero through five steps. Step four is a fixed point, extending the check to any longer burst with that token. A wrapping mutant fails.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Assignment & Logic cells & Host (MHz) & Bank (MHz) & Stages & UART replies\\
+\midrule
+Original & 1,624 & 32.705 & 45.358 & 4,139 & 18\\
+Exchanged & 1,609 & 31.798 & 53.217 & 4,139 & 18\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Post-route estimates within each domain, using a 12 MHz target on both. The bank clock drives 124 core and 20 observer registers. All results are digital simulations or tool estimates.}
+
+\topic{Scope of the check.} Each assignment exercises 1,031 controller sequences. Only two traverse the complete serial interface in both RTL and the logic recovered from the packed image. The \href{https://nazeeh111.github.io/Silicon-Verdict/burst/}{interactive replay} decodes their 36 combined replies. A separate test injects seventeen reset edges. The revised controller withholds the reply and latches a fault.
+
+A second proof checks one arbitrary host transition with unconstrained observers. It cannot prove electrical delivery, stable asynchronous inputs or complete sequential reachability. An independent instrument must still verify every pulse, the quiet interval and the settling margin. We have no board measurements.
