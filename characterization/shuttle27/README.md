@@ -2,7 +2,7 @@
 
 The public [IHP 27a source](https://github.com/TinyTapeout/tinytapeout-ihp-27a/tree/88a5cfc766908ef0233e8604ca15846eebb116c0) specifies [ihp-sg13cmos5l](https://github.com/TinyTapeout/tinytapeout-ihp-27a/blob/88a5cfc766908ef0233e8604ca15846eebb116c0/config.yaml). We pinned that snapshot and its three submodules. A historical [TT0004 waveform](../carrier/) remains a separate diagnostic. Neither source describes our own assigned site. There is no reservation, order, submission or physical observation.
 
-[56-file lock](inputs.json) · [Technology comparison](comparison.json) · [DEF and GDS census](routes.json) · [Digital fixture](registration.json) · [Manual CI](../../.github/workflows/carrier27.yml)
+[Recheck layout and extraction under the carrier PDK](extraction.md) · [56-file lock](inputs.json) · [Technology comparison](comparison.json) · [DEF and GDS census](routes.json) · [Digital fixture](registration.json) · [Manual CI](../../.github/workflows/carrier27.yml)
 
 ## Could the changed routing rule affect these layouts?
 

@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, transport, alias-control, alias-primary, aliases, path-loads, tile-kits]
+        options: [words, loading, width, transport, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || inputs.study == 'transport') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || '["width"]') }}
+        item: ${{ fromJSON(inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || inputs.study == 'transport') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
       STUDY: ${{ inputs.study }}
@@ -43,6 +43,14 @@ jobs:
       - name: Reconstruct the registered inputs and replay all retained samples
         run: |
           set -euo pipefail
+          if [ "$STUDY" = carrier-check ]; then
+            python3 -B -m unittest -v characterization.shuttle27.test_process characterization.shuttle27.test_contrast
+            python3 -B -u -m characterization.shuttle27.check_process --fetch
+            python3 -B -u -m characterization.shuttle27.check_contrast --fetch
+            git diff --exit-code
+            test -z "$(git status --porcelain)"
+            exit
+          fi
           if [ "$STUDY" = tile-kits ]; then
             python3 -B - <<'PY'
           from pathlib import Path
