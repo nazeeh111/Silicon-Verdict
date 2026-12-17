@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       draft_id:
-        description: "0 verifies only. A matching empty prerelease draft can receive the files."
+        description: "0 verifies only. A matching prerelease draft can receive missing files."
         type: string
         default: '0'
         required: true
@@ -62,7 +62,7 @@ jobs:
           df -h .
           python3 -B -u scripts/research_release.py stage build/research build/download
           df -h .
-      - name: Transfer only to the specified empty draft, leaving publication separate
+      - name: Transfer only missing assets to the verified draft, leaving publication separate
         if: inputs.draft_id != '0'
         env:
           GH_TOKEN: ${{ github.token }}

@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from hashlib import sha256
 from pathlib import Path
+from unittest.mock import patch
 
 import research_release as rr
 
@@ -133,6 +134,146 @@ class Local(unittest.TestCase):
                 )
             with self.assertRaisesRegex(ValueError, "existing destination"):
                 rr.distribute.copy_snapshot(self.src, out, enabled)
+
+
+class Delivery(unittest.TestCase):
+    def setUp(self):
+        sandbox = tempfile.TemporaryDirectory()
+        self.addCleanup(sandbox.cleanup)
+        self.root = Path(sandbox.name)
+        self.expected = {}
+        for name in ("a.bin", "z.pdf", rr.DOWNLOADS):
+            content = ("fixture " + name).encode()
+            (self.root / name).write_bytes(content)
+            self.expected[name] = (len(content), sha256(content).hexdigest())
+        self.record = {
+            "id": 42,
+            "draft": True,
+            "prerelease": True,
+            "tag_name": "v0.1.0-rc.1",
+            "target_commitish": revision,
+            "assets": [],
+        }
+        self.mock = patch.object(rr, "upload", side_effect=self.receive).start()
+        self.pause = patch.object(rr.time, "sleep").start()
+        self.addCleanup(patch.stopall)
+
+    def receive(self, number, path, size):
+        self.assertEqual(number, 42)
+        self.assertEqual(self.expected[path.name][0], size)
+        self.assertNotIn(path.name, [v["name"] for v in self.record["assets"]])
+        row = {
+            "name": path.name,
+            "size": size,
+            "state": "uploaded",
+            "digest": "sha256:" + rr.digest(path),
+        }
+        self.record["assets"].append(row)
+        return row
+
+    def send(self):
+        rr.transfer(self.root, self.expected, lambda: self.record, 42, revision)
+
+    def test_interrupted(self):
+        self.receive(42, self.root / "z.pdf", self.expected["z.pdf"][0])
+        self.send()
+        self.assertEqual(
+            [call.args[1].name for call in self.mock.call_args_list],
+            ["a.bin", rr.DOWNLOADS],
+        )
+        self.send()
+        self.assertEqual(self.mock.call_count, 2)
+        rr.compare(self.record["assets"], self.expected)
+
+    def test_changed_or_foreign_file(self):
+        item = self.receive(42, self.root / "z.pdf", self.expected["z.pdf"][0])
+        for data in (
+            {"name": "external"},
+            {"state": "starter"},
+            {"digest": None},
+            {"size": 1},
+        ):
+            self.record["assets"] = [dict(item, **data)]
+            with self.assertRaises(ValueError):
+                self.send()
+        self.assertFalse(self.mock.called)
+
+    def test_post_commit_disconnect(self):
+        def lost(*args):
+            self.receive(*args)
+            raise ConnectionResetError("connection closed after commit")
+
+        self.mock.side_effect = lost
+        self.send()
+        self.assertEqual(self.mock.call_count, 3)
+
+    def test_disconnect_before_write(self):
+        self.mock.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            self.send()
+        self.assertEqual(self.mock.call_count, 3)
+        self.assertEqual(self.record["assets"], [])
+
+    def test_state_change(self):
+        def changed(*args):
+            item = self.receive(*args)
+            self.record["draft"] = False
+            return item
+
+        self.mock.side_effect = changed
+        with self.assertRaisesRegex(ValueError, "matching prerelease"):
+            self.send()
+        self.assertEqual(self.mock.call_count, 1)
+
+    def test_lost_file_and_local_drift(self):
+        def changed(*args):
+            item = self.receive(*args)
+            self.record["assets"] = []
+            return item
+
+        self.mock.side_effect = changed
+        with self.assertRaisesRegex(ValueError, "lost"):
+            self.send()
+        (self.root / "a.bin").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "local asset"):
+            self.send()
+
+    def test_binary_upload_contract(self):
+        patch.stopall()
+        path = self.root / "z.pdf"
+        with (
+            patch.dict(os.environ, {"GH_TOKEN": "fixture"}),
+            patch.object(rr.http.client, "HTTPSConnection") as connection,
+        ):
+            server = connection.return_value
+            response = server.getresponse.return_value
+            received = []
+
+            def send(method, endpoint, *, body, headers):
+                self.assertEqual(method, "POST")
+                self.assertEqual(
+                    endpoint,
+                    "/repos/nazeeh111/Silicon-Verdict/releases/42/assets?name=z.pdf",
+                )
+                self.assertEqual(headers["Content-Length"], str(path.stat().st_size))
+                self.assertEqual(headers["Content-Type"], "application/pdf")
+                received.append(body.read())
+
+            server.request.side_effect = send
+            response.status = 201
+            response.read.return_value = b'{"name":"z.pdf"}'
+            self.assertEqual(
+                rr.upload(42, path, path.stat().st_size), {"name": "z.pdf"}
+            )
+            self.assertEqual(received, [path.read_bytes()])
+            self.assertEqual(connection.call_args.args[0], "uploads.github.com")
+            self.assertTrue(server.close.called)
+            response.status = 302
+            with self.assertRaisesRegex(ValueError, "302"):
+                rr.upload(42, path, path.stat().st_size)
+            response.status = 502
+            with self.assertRaises(ConnectionError):
+                rr.upload(42, path, path.stat().st_size)
 
 
 class Host(unittest.TestCase):

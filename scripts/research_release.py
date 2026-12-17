@@ -1,16 +1,18 @@
 """Prepare and authenticate the downloadable files without operating hardware.
 
 Assembly and inspection work locally. The optional upload command only adds
-checked files to an empty, exact-revision GitHub draft. No tag creation,
+checked files to an exact-revision GitHub draft with no conflicting assets. No tag creation,
 publication, replacement or manufacturing submission is implemented here.
 """
 
 import argparse
+import http.client
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -252,6 +254,115 @@ def compare(uploaded, expected):
     require(actual == expected, "hosted bytes differ")
 
 
+def staged(rows, expected):
+    """Allow an interrupted transfer only when every staged byte matches."""
+    names = {row["name"] for row in rows}
+    require(names <= expected.keys(), "foreign asset on release")
+    compare(rows, {key: expected[key] for key in names})
+    return names
+
+
+def upload(number, path, size):
+    """Stream a file to this release ID over HTTPS, with known length.
+
+    No credential, redirect location or server response body is logged.
+    No redirects, deletions or replacement uploads are followed.
+    """
+    require(type(number) is int and number > 0, "numeric release ID required")
+    require(
+        re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", path.name)
+        and path.is_file()
+        and not path.is_symlink()
+        and path.stat().st_size == size
+        and 0 < size < parts.LIMIT,
+        "changed upload source",
+    )
+    token = os.environ.get("GH_TOKEN")
+    require(token, "release job token required")
+    media = {
+        ".pdf": "application/pdf",
+        ".json": "application/json",
+        ".zip": "application/zip",
+        ".gz": "application/gzip",
+        ".sha256": "text/plain",
+    }.get(path.suffix, "application/octet-stream")
+    server = http.client.HTTPSConnection(
+        "uploads.github.com", timeout=600, blocksize=1024 * 1024
+    )
+    try:
+        with path.open("rb") as stream:
+            server.request(
+                "POST",
+                f"/repos/{REPO}/releases/{number}/assets?name={path.name}",
+                body=stream,
+                headers={
+                    "Content-Type": media,
+                    "Content-Length": str(size),
+                    "Accept": "application/vnd.github+json",
+                    "Authorization": "Bearer " + token,
+                    "User-Agent": "Silicon-Verdict-release",
+                },
+            )
+        response = server.getresponse()
+        if response.status in (408, 429, 500, 502, 503, 504):
+            raise ConnectionError(f"temporary upload failure {response.status}")
+        require(
+            response.status == 201, f"asset upload failed with HTTP {response.status}"
+        )
+        return json.loads(response.read(1024 * 1024))
+    finally:
+        server.close()
+
+
+def transfer(folder, entries, get, number, revision):
+    """Recheck identity, draft flags, names, digests and sizes before every write."""
+    draft = get()
+    tag = remote(draft, revision, number)
+    present = staged(draft["assets"], entries)
+
+    def confirm(before):
+        current = get()
+        require(remote(current, revision, number) == tag, "draft changed")
+        seen = staged(current["assets"], entries)
+        require(before <= seen, "draft lost an asset")
+        return seen
+
+    # Post the transport receipt last. Never imply a partial upload is complete.
+    for name in sorted(entries, key=lambda k: (k == DOWNLOADS, k)):
+        wanted = entries[name]
+        path = folder / name
+        require(
+            path.is_file()
+            and not path.is_symlink()
+            and path.stat().st_size == wanted[0]
+            and digest(path) == wanted[1],
+            "different local asset " + name,
+        )
+        for attempt in range(3):
+            present = confirm(present)
+            if name in present:
+                break
+            try:
+                response = upload(number, path, wanted[0])
+            except (OSError, http.client.HTTPException):
+                # A failed client read can follow a successful server write.
+                # Check the original draft again before any retry.
+                time.sleep(3 * (attempt + 1))
+                present = confirm(present)
+                if name in present:
+                    break
+                if attempt == 2:
+                    raise
+                continue
+            compare([response], {name: wanted})
+            present.add(name)
+            break
+        require(name in present, "unconfirmed transfer")
+        print("VERIFIED_DRAFT_ASSET", name, flush=True)
+    require(confirm(present) == set(entries), "missing remote file")
+    print("DRAFT_CHECKED", number, tag, revision, len(entries), flush=True)
+
+
 def attach(folder, number):
     rev = inputs()
     require(
@@ -259,6 +370,7 @@ def attach(folder, number):
         and os.environ.get("GITHUB_REF") == "refs/heads/main"
         and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
         and os.environ.get("GITHUB_SHA") == rev
+        and type(number) is int
         and number > 0,
         "manual repository run required",
     )
@@ -267,33 +379,7 @@ def attach(folder, number):
     def get():
         return json.loads(subprocess.check_output(["gh", "api", base]))
 
-    draft = get()
-    tag = remote(draft, rev, number)
-    require(draft["assets"] == [], "refusing to overwrite assets")
-    entries = validate(folder, rev)
-    for name in sorted(entries):
-        require(remote(get(), rev, number) == tag, "draft changed")
-        # Use the numeric draft identity, never a moving branch or latest release.
-        url = f"https://uploads.github.com/{base}/assets?name={name}"
-        data = subprocess.check_output(
-            [
-                "gh",
-                "api",
-                "--method",
-                "POST",
-                url,
-                "--header",
-                "Content-Type: application/octet-stream",
-                "--input",
-                str(folder / name),
-            ]
-        )
-        compare([json.loads(data)], {name: entries[name]})
-        print("VERIFIED_DRAFT_ASSET", name, flush=True)
-    final = get()
-    require(remote(final, rev, number) == tag, "draft changed")
-    compare(final["assets"], entries)
-    print("DRAFT_CHECKED", number, tag, rev, len(entries), flush=True)
+    transfer(folder, validate(folder, rev), get, number, rev)
 
 
 if __name__ == "__main__":
