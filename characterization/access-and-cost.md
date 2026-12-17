@@ -1,6 +1,6 @@
 # Choosing a fabrication route and a bench
 
-Tiny Tapeout snapshot checked December 16, 2026. Direct IHP run terms and the BRICC instrument listing checked December 17 UTC. There is no order, quotation, reserved area, equipment booking, laboratory approval or external evaluation. Do not submit or spend without the project's explicit approval after review of the specific order and final files.
+Tiny Tapeout snapshot checked December 16, 2026. Direct IHP run terms and the BRICC and MICS instrument listings checked December 17 UTC. There is no order, quotation, reserved area, equipment booking, laboratory approval or external evaluation. Do not submit or spend without the project's explicit approval after review of the specific order and final files.
 
 ## Costed experiment
 
@@ -77,7 +77,7 @@ The [IHP open-source packaging table](https://dk.ihp-microelectronics.com/OpenSo
 | Resource | Public capability | Decision before use |
 |---|---|---|
 | [ECE computer engineering labs and AMP Lab](https://ece.vt.edu/about/resources.html) | FPGA coursework in Durham Hall. AMP supports mentored projects. | Confirm eligibility, exact board, lab rules and supervision. The available bitstream targets iCEBreaker v1.0e. Port, constrain and rebuild for any different board. |
-| [MICS group](https://www.mics.ece.vt.edu/Facilities/overview.html) | IC characterization and digital instrumentation. | First request a packaged-board feasibility check from a lab sponsor. Confirm independent double-pulse delivery, timing uncertainty, digital capture and rail access before proposing a sweep. |
+| [MICS group](https://www.mics.ece.vt.edu/Facilities/overview.html) | Lists a Picosecond 10070A, Agilent 1672G logic analyzer and high-speed scopes. | The [Tektronix family data sheet, p. 3](https://download.tek.com/datasheet/PSPL10050A-10060A-10070A-Pulse-Generator-Datasheet-1PW309272.pdf#page=3) lists a 10 µs minimum repetition period. Adjustable single-pulse duration does not establish two rising edges only 1.5–1.9 ns apart. Verify a separately qualified paired source, delivered waveform, rail access and supervision. No access or matching configuration is confirmed. |
 | [BRICC](https://bricc.ece.vt.edu/equipment_facilities.html) | TS2000-IFE wafer and die probing. An eight-channel 6 GHz Keysight EXR oscilloscope is listed at up to 16 GSa/s. | A possible scope or bare-die resource. A 16 GSa/s interval is 62.5 ps. Require a qualified source, edge uncertainty budget, calibrated channels, fixture access and a sponsor. Probe-card and pad plans matter for direct die. |
 | [NCFL](https://www.ncfl.ictas.vt.edu/access-the-ncfl.html) | Shared characterization infrastructure with instrument-specific training and charges. | Confirm relevancy, authorized account and instrument time before incurring charges. Avoid budgeting microscopy as a timing bench. |
 
