@@ -92,6 +92,28 @@ async function main() {
     assert.match(await show("#current"), /1,567.*1,588/);
     assert.match(await show("#meets"), /14\.5 ps .*within/);
     assert.equal(await loc("#pickers select").count(), 3);
+    const optionValues = async (k) =>
+      loc("#" + k + " option").evaluateAll((list) =>
+        list.map((el) => [el.value, el.textContent]),
+      );
+    assert.deepEqual(await optionValues("setting"), [
+      ["fine", "3 ps"],
+      ["base", "6 ps"],
+    ]);
+    const commands = await optionValues("command");
+    assert.deepEqual(commands, [
+      ["a", "Plain · 1,532 ps"],
+      ["b", "Fixed · 1,567 ps"],
+      ["c", "Inverse · 1,574 ps"],
+    ]);
+    for (const [cmd, label] of commands) {
+      const actual = await page.evaluate(
+        (k) =>
+          window.edgeEvidence.trials["four/original/" + k + "/fine/pad"].target,
+        cmd,
+      );
+      assert.equal(Number(label.replace(/[^0-9]/g, "")) * 1000, actual);
+    }
     for (const width of widths) await inspect(width);
     await photo("primary", true);
     await inspect(390);

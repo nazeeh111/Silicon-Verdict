@@ -30,7 +30,7 @@
     Array.from($(id).options).some((o) => o.value === val);
   const key = (s) => fields.map((k) => s[k]).join("/");
   const label = (k) =>
-    k === 19 ? "Below 20%" : k === 80 ? "80% or more" : k + "–" + (k + 1) + "%";
+    k === 19 ? "<20%" : k === 80 ? "≥80%" : k + "–" + (k + 1) + "%";
   const xs = (list, f) => list.map(f).join("");
   const line = (x1, y1, x2, y2, c) =>
     '<line class="' +
@@ -251,10 +251,7 @@
     let n = 0;
     for (const [k, list] of record.saved.samples.entries()) {
       const e = record.edges[k * 2];
-      text(
-        "n" + k,
-        e.cells.length + " of " + list.length + " constrain the edge",
-      );
+      text("n" + k, e.cells.length + " of " + list.length + " readings used");
       for (const [i] of list) {
         const c = e.cells.find((a) => a.index === i);
         const active = c && (c.low === e.low || c.high === e.high);
