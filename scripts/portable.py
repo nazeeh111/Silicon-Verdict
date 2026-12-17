@@ -282,24 +282,36 @@ def seed_public(repo, names):
             valid.add(key)
     if not valid:
         return set()
-    # A partial cache may contain a commit without all its trees and blobs.
-    # On an incomplete graph fetch the whole set through the normal path.
-    status = subprocess.run(
-        [
-            *command,
-            "rev-list",
-            "--objects",
-            "--no-object-names",
-            "--missing=error",
-            "--stdin",
-        ],
-        cwd=repo,
-        input="".join(k + "\n" for k in sorted(valid)).encode(),
-        stdout=subprocess.DEVNULL,
-        check=False,
-    )
-    if status.returncode:
-        print("Incomplete cache. Fetching public snapshot.", flush=True)
+
+    # A cache may have a commit and still lack one of its trees or blobs.
+    # Isolate incomplete subgraphs so a single interrupted transfer cannot
+    # force a download of unrelated, already verified revisions.
+    def reachable(revisions):
+        result = subprocess.run(
+            [
+                *command,
+                "rev-list",
+                "--objects",
+                "--no-object-names",
+                "--missing=error",
+                "--stdin",
+            ],
+            cwd=repo,
+            input="".join(k + "\n" for k in revisions).encode(),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        if result.returncode == 0:
+            return set(revisions)
+        if len(revisions) == 1:
+            print("Fetch incomplete public revision", revisions[0], flush=True)
+            return set()
+        middle = len(revisions) // 2
+        return reachable(revisions[:middle]) | reachable(revisions[middle:])
+
+    valid = reachable(sorted(valid))
+    if not valid:
         return set()
     present = {k for k, v in names.items() if v in valid}
     changes = "".join(f"create {k} {names[k]}\n" for k in sorted(present))
@@ -312,7 +324,9 @@ def seed_public(repo, names):
     return present
 
 
-def fetch_snapshot(repo, names, batch_size, present=frozenset()):
+def fetch_snapshot(
+    repo, names, batch_size, present=frozenset(), *, refetch_missing=False
+):
     """Keep the issued identity through partial transfers and retries."""
     groups = snapshots(names, batch_size)
     require(set(present) <= set(names), "unknown cached reference")
@@ -324,6 +338,10 @@ def fetch_snapshot(repo, names, batch_size, present=frozenset()):
             git(
                 "fetch",
                 "--atomic",
+                # Force a full response for missing revisions only. Normal
+                # negotiation can mistake a borrowed incomplete tip for a
+                # fully present object graph.
+                *(["--refetch"] if refetch_missing else []),
                 "--quiet",
                 "--no-tags",
                 "--no-write-fetch-head",
@@ -369,7 +387,7 @@ def publish_snapshot(destination, batch_size, use_object_cache):
     git("config", "fetch.unpackLimit", "1", cwd=repo)
     cached = seed_public(repo, names) if use_object_cache else set()
     print("Reused", len(cached), "of", len(names), "public heads", flush=True)
-    fetch_snapshot(repo, names, batch_size, cached)
+    fetch_snapshot(repo, names, batch_size, cached, refetch_missing=use_object_cache)
     actual = refs(git("show-ref", "--heads", cwd=repo))
     require(actual == names, "public heads moved during fetch. Start a new snapshot")
     lock = destination / INDEX

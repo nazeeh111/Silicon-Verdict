@@ -136,6 +136,81 @@ class IndexControls(unittest.TestCase):
                 private + " missing\n",
             )
 
+    def test_partial_commit_is_refetched_without_discarding_complete_heads(self):
+        # An interrupted download can leave the commit and tree but no blob.
+        # Construct this state deliberately without deleting an object.
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote, cache, dest, copy = [
+                base / (s + ".git") for s in ("public", "borrowed", "stage", "replica")
+            ]
+            for directory in (remote, cache, dest):
+                subprocess.run(
+                    [
+                        "git",
+                        "init",
+                        "-q",
+                        "--bare",
+                        "--initial-branch=main",
+                        str(directory),
+                    ],
+                    check=True,
+                )
+
+            def put(repo, kind, raw):
+                return (
+                    subprocess.check_output(
+                        ["git", "hash-object", "-w", "-t", kind, "--stdin"],
+                        cwd=repo,
+                        input=raw,
+                    )
+                    .decode()
+                    .strip()
+                )
+
+            def make(repo, body):
+                tree = put(repo, "tree", body)
+                person = "Test <test@example.invalid> 1234567890 +0000"
+                return put(
+                    repo,
+                    "commit",
+                    f"tree {tree}\nauthor {person}\ncommitter {person}\n\nTrial\n".encode(),
+                )
+
+            blob = put(remote, "blob", b"verified data\n")
+            structure = b"100644 sample.json\0" + bytes.fromhex(blob)
+            complete = make(cache, b"")
+            partial = make(cache, structure)
+            self.assertEqual(complete, make(remote, b""))
+            self.assertEqual(partial, make(remote, structure))
+            label = "refs/heads/codex/evidence-10203040"
+            names = {MAIN: complete, label: partial}
+            for name, revision in names.items():
+                git("update-ref", name, revision, cwd=remote)
+
+            with (
+                object_cache(cache),
+                patch("portable.PUBLIC", remote.with_suffix("").as_uri()),
+            ):
+                usable = seed_public(dest, names)
+                self.assertEqual(usable, {MAIN})
+                fetch_snapshot(dest, names, 24, usable, refetch_missing=True)
+                self.assertEqual(
+                    git("show", partial + ":sample.json", cwd=dest), b"verified data\n"
+                )
+                self.assertEqual(refs(git("show-ref", "--heads", cwd=dest)), names)
+                bundle = base / "verified.bundle"
+                git("bundle", "create", str(bundle), "--branches", "HEAD", cwd=dest)
+            # An ordinary clone has no access to the borrowed object directory.
+            subprocess.run(
+                ["git", "clone", "--quiet", "--bare", str(bundle), str(copy)],
+                check=True,
+            )
+            self.assertEqual(
+                git("show", partial + ":sample.json", cwd=copy), b"verified data\n"
+            )
+            self.assertEqual(refs(git("show-ref", "--heads", cwd=copy)), names)
+
     def test_allowlisted_heads(self):
         names = [
             MAIN,
