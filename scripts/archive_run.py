@@ -281,6 +281,15 @@ def adaptive_inventory(summary):
     return want
 
 
+CARRIER27 = "audit-process-carrier27-"
+CARRIER27_FILES = frozenset("audit/carrier27/process/reports/" + k + ".json" for k in (
+    "bare", "filler", "drawing", "bare-checks", "filler-checks", "comparison"))
+
+
+def audit_name(name, sha):
+    return name == CARRIER27 + sha or bool(re.fullmatch(r"audit-[a-z-]+-" + sha, name))
+
+
 def publish(run_id):
     base = "runs/" + run_id
     run = json.loads(api(base))
@@ -347,8 +356,7 @@ def publish(run_id):
                 or run["path"] == PEX and a["name"] != "probe-data-" + run["head_sha"]
                 or run["path"] == PAIRED and a["name"] != "audit-paired-" + run["head_sha"]
                 or run["path"] == EXERCISE and a["name"] != "audit-exercise-" + run["head_sha"]
-                or run["path"] == AUDIT and not re.fullmatch(
-                    r"audit-[a-z-]+-" + run["head_sha"], a["name"])):
+                or run["path"] == AUDIT and not audit_name(a["name"], run["head_sha"])):
             continue
         if kit and a["name"] != "tt_submission":
             continue
@@ -416,6 +424,9 @@ def publish(run_id):
             count += 1
         print(a["name"], count, "files", flush=True)
         meta["artifacts"].append(dict(receipt, selected=count))
+    if (any(a["name"] == CARRIER27 + run["head_sha"] for a in meta["artifacts"])
+            and (len(meta["artifacts"]) != 1 or set(meta["files"]) != CARRIER27_FILES)):
+        raise ValueError("unexpected carrier process comparison")
     if run["path"] == LINEAGE and set(meta["files"]) != LINEAGE_FILES:
         raise ValueError("unexpected two-vehicle evidence")
     if run["path"] == CALIBRATION_FILL and set(meta["files"]) != {
