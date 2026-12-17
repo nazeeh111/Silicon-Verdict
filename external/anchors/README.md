@@ -6,6 +6,8 @@
 
 **What if calibration readings change too?** [The post hoc recalculation](gain.md) applies one gain per device and channel to both calibration and target readings. At one feasible 0.1% perturbation, scoring the original choices favors Fit by 409.393 ppm. Reissuing the choices favors Decision by 34.614 ppm. This example uses the same five evaluation devices throughout. It estimates no instrument error.
 
+[Separating the two stages](frontier.md) shows that the answer depends on whether gains are shared across settings. An error at setting 22 alone can reverse the winner if calibration settings may have different errors. Within the 0.2% model, preserving the ordered comparisons at 22 and 24 is necessary and sufficient to keep Fit strictly ahead.
+
 [Explore the recorded choices and recalculation](https://nazeeh111.github.io/Silicon-Verdict/anchors/). Use the signed gain control, inspect the two sides of a tie, omit a device or export each target's contribution. The browser rounds ratios for display. The accompanying proof uses exact decimal inputs.
 
 ## What was measured
@@ -39,7 +41,19 @@ Loss is $C_{\rm chosen}/\min(C_i,C_j)-1$. Values in parts per million (ppm) mult
 
 Decision minimized empirical choice loss. Fit minimized squared error of the dimensionless spread $(C_i-C_j)/(C_i+C_j)$. Their four-element sets differed at one index. Distance optimized coverage without response data, while Center used only the required anchor. All three of Decision, Distance and Center returned identical choices here. Speed compared frequencies at Decision's nearest anchor. Interpolate used the four Fit anchors with reciprocal squared-distance weights. [The plan](plan.md) specifies ties, masks, integer rounding and the sample exactly. All three training minimizers were unique.
 
-**The fewest wrong choices and the lowest average cost picked different rules.** Speed made 49 more mistakes than Fit and had the lowest average cost of these six. At label $(88,-139,5)$ Fit and Decision both incurred 31.807% loss on one pair. Speed chose correctly there. Deleting this setting cuts Speed's 155.974 ppm mean advantage over Fit to about 0.058 ppm. Also removing $(87,-189,15)$ reverses the contrast, leaving Speed behind by 38.184 ppm. These deletions were examined after scoring. No observation was removed from the registered result. [Searching again](records/results.json) on the evaluation responses can find four anchors with about 131.09 ppm. That figure is a hindsight comparison only.
+**The fewest wrong choices and the lowest mean relative regret picked different rules.** Speed made 49 more mistakes than Fit and had the lowest mean relative regret of these six. At label $(88,-139,5)$ Fit and Decision both incurred 31.807% loss on one pair. Speed chose correctly there. Deleting this setting cuts Speed's 155.974 ppm mean advantage over Fit to about 0.058 ppm. Also removing $(87,-189,15)$ reverses the contrast, leaving Speed behind by 38.184 ppm. These deletions were examined after scoring. No observation was removed from the registered result. [Searching again](records/results.json) on the evaluation responses can find four anchors with about 131.09 ppm. That figure is a hindsight comparison only.
+
+## Why the loss definition matters
+
+The registered comparison averages $C_{\rm selected}/\min(C_i,C_j)-1$ over settings and pairs. Averaging raw selected scores gives a different weight to each setting. Multiplying by the supply before averaging changes the weights again, even though it cannot change the preferred device at any one setting.
+
+| Rule | Mean relative regret (ppm) | Mean selected $C$ × $10^{19}$ | Mean selected $VC$ × $10^{19}$ |
+|---|---:|---:|---:|
+| Decision | 978.465 | 1.409811901 | 1.115714904 |
+| Fit | 612.606 | **1.409538441** | 1.115480201 |
+| Speed | **456.632** | 1.409553900 | **1.115470462** |
+
+All 2,040 original choices per rule enter each mean. The last two columns are post hoc diagnostics with $I$ in amperes, $f$ in hertz and supply $V$ in volts. The circuit contribution to total current is unknown. [Both calculations](weighting.py) verify the three rankings for [all six rules](records/weighting.json). The registered objective and choices stay fixed.
 
 ## Error and influence
 
@@ -67,7 +81,13 @@ python3 -m external.anchors.independent
 python3 -m external.anchors.sensitivity
 python3 -m external.anchors.gain
 python3 -m external.anchors.verify_gain
+python3 -m external.anchors.frontier
+python3 -m external.anchors.verify_frontier
+python3 -m external.anchors.local_errors
+python3 -m external.anchors.verify_local
+python3 -m external.anchors.weighting
 python3 -m external.anchors.export
+python3 -m unittest external.anchors.test_frontier external.anchors.test_local -v
 python3 -m unittest external.anchors.test_anchors external.anchors.test_sensitivity external.anchors.test_gain -v
 ~~~
 

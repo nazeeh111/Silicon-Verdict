@@ -20,7 +20,7 @@ The endpoints occur at opposing gains. Every intermediate ratio is attainable by
 
 The two rules use nearest measurements. For a pair with $i<j$ and calibration index $k$, the first device wins exactly when $z\le q_k=C_{jk}/C_{ik}$. Equality selects the lower identifier. The five distinct calibration labels used by Decision and Fit give 50 such comparisons across ten pairs. At $e\le0.2\%$ all 45 inequalities outside pair 07/09 retain their original signs. The nearest of them concerns 06/10 and would require about 0.27517%. Decision and Fit agree on every one of the other nine pairs at every target. No integral over independently perturbed pairs is needed.
 
-Write $z=M(u)$ for 07/09. Positive $u$ raises 07's current magnitude and lowers its frequency, with opposite changes on 09. Three switch values $u_k$ fall in the tested interval. The brackets below give outer bounds in **percent**, obtained by integer comparisons of cubes.
+Write $z=M(u)$ for 07/09. Positive $u$ increases the 07/09 cost ratio. One realization raises 07's current magnitude and lowers its frequency, with opposite changes on 09. Three switch values $u_k$ fall in the tested interval. The brackets below give outer bounds in **percent**, obtained by integer comparisons of cubes.
 
 | Index | Lower | Upper |
 |---|---:|---:|
@@ -47,7 +47,9 @@ At $u=0.1\%$, 96 Decision picks and 47 Fit picks change. There are 35 remaining 
 
 ## A different ordering for Speed
 
-Speed incurs lower observed mean cost than Fit despite making 49 more errors. It chooses 09 in all 159 disagreements with Fit. Under fixed choices, the opposing target gains needed to reverse this particular ordering are only 0.0329276776–0.0329276777%. At 0.05% they make Speed worse by 80.923 ppm. The largest single deletion leaves Speed ahead by about 0.058 ppm. Removing settings $(88,-139,5)$ and $(87,-189,15)$ together makes it worse by 38.184 ppm, using 2,020 remaining comparisons. Both omissions were selected after looking at the results. Neither alters the reported study.
+Speed incurs lower observed mean relative regret than Fit despite making 49 more errors. It chooses 09 in all 159 disagreements with Fit. Under fixed choices, the opposing target gains needed to reverse this particular ordering are only 0.0329276776–0.0329276777%. At 0.05% they make Speed worse by 80.923 ppm. The largest single deletion leaves Speed ahead by about 0.058 ppm. Removing settings $(88,-139,5)$ and $(87,-189,15)$ together makes it worse by 38.184 ppm, using 2,020 remaining comparisons. Both omissions were selected after looking at the results. Neither alters the reported study.
+
+[Separate calibration and scoring](frontier.md) to identify which settings matter. A single-device gain shared across all settings is a specific model. Allowing different errors at different settings can reverse the ranking while leaving the targets unchanged. [Changing how the original choices are averaged](README.md#why-the-loss-definition-matters) also changes the descriptive Speed versus Fit ordering.
 
 ## Reproduction
 
