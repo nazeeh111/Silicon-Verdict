@@ -1,0 +1,69 @@
+name: Rebuild the public review package from a full bundle
+on:
+  workflow_dispatch:
+    inputs:
+      draft_id:
+        description: "0 verifies only. A matching empty prerelease draft can receive the files."
+        type: string
+        default: '0'
+        required: true
+      source:
+        description: "Exact commit required for a draft transfer. Leave blank for verification."
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.event.repository.private == false && github.repository == 'nazeeh111/Silicon-Verdict' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 260
+    permissions:
+      contents: write
+    env:
+      DRAFT: ${{ inputs.draft_id }}
+      EXPECTED: ${{ inputs.source }}
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: pack.threads
+      GIT_CONFIG_VALUE_0: '1'
+      GIT_CONFIG_KEY_1: pack.windowMemory
+      GIT_CONFIG_VALUE_1: 128m
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Bind release mode to this source and run the controls
+        run: |
+          set -euo pipefail
+          [[ "$DRAFT" =~ ^(0|[1-9][0-9]*)$ ]]
+          if [[ "$DRAFT" != 0 ]]; then test "$GITHUB_SHA" = "$EXPECTED"; fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch --unshallow --no-tags https://github.com/nazeeh111/Silicon-Verdict.git refs/heads/main
+          python3 -B scripts/test_research_release.py -v
+          df -h .
+      - name: Snapshot published heads and recheck every evidence manifest
+        run: python3 -B -u scripts/research_release.py snapshot build/public
+      - name: Prepare the pinned tools for standalone simulations
+        run: |
+          df -h .
+          bash scripts/ci-toolchain.sh
+      - name: Clone the bundle, reconstruct the evidence and exercise every kit
+        run: |
+          df -h .
+          python3 -B -u scripts/research_release.py assemble build/public build/research
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Check the split transport against the full distribution
+        run: |
+          df -h .
+          python3 -B -u scripts/research_release.py stage build/research build/download
+          df -h .
+      - name: Transfer only to the specified empty draft, leaving publication separate
+        if: inputs.draft_id != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B -u scripts/research_release.py attach build/download "$DRAFT"

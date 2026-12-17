@@ -8,6 +8,7 @@ import argparse
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -432,7 +433,19 @@ def checked(path):
     return meta
 
 
-def package(dest, online, portable):
+def copy_snapshot(source, dest, link_bundle=False):
+    """Share an immutable large bundle only on explicit request."""
+    for name in PORTABLE:
+        old, new = source / name, dest / name
+        require(old.is_file() and not old.is_symlink(), "unsafe snapshot")
+        require(not new.exists() and not new.is_symlink(), "existing destination")
+        if link_bundle and name == PORTABLE[0]:
+            os.link(old, new)
+        else:
+            shutil.copyfile(old, new)
+
+
+def package(dest, online, portable, link_bundle=False):
     revision = git("rev-parse", "HEAD").decode().strip()
     require(
         (ROOT / "scripts/distribute.py").read_bytes()
@@ -486,8 +499,7 @@ def package(dest, online, portable):
             == [revision, "refs/heads/main"],
             "bundle head",
         )
-        for name in PORTABLE:
-            shutil.copyfile(portable / name, dest / name)
+        copy_snapshot(portable, dest, link_bundle)
     require(
         git("rev-parse", "HEAD").decode().strip() == revision
         and not git("status", "--porcelain", "--untracked-files=no"),
@@ -523,9 +535,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--portable", type=Path, help="audited public snapshot directory at this commit"
     )
+    parser.add_argument(
+        "--link-bundle", action="store_true",
+        help="hard link a read-only portable bundle on the same volume",
+    )
     args = parser.parse_args()
+    require(not args.link_bundle or (args.out and args.portable), "linking needs --out and --portable")
     if args.check:
         require(not args.fetch and not args.portable, "checking is local only")
         checked(args.check)
     else:
-        package(args.out.resolve(), args.fetch, args.portable)
+        package(args.out.resolve(), args.fetch, args.portable, args.link_bundle)
