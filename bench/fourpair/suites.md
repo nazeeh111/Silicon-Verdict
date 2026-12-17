@@ -49,7 +49,7 @@ Restricting the menu to the probes compatible with the robust winners reveals fo
 | Typical | 9 | −7.916 ps | 57.917 ps |
 | Slow | 9 | −23.972 ps | 73.973 ps |
 
-A uniform 73.973 ps reduction would meet that **model** threshold. Rerouting the monitor could also alter the data paths. Real carrier delays, the control stimulus and pulse uncertainty still require separate qualification. The [next experiment](../../asic/controlpreload/plan.md) tests a change in the monitor's starting state without replacing the layout.
+A uniform 73.973 ps reduction would meet that **model** threshold. Rerouting the monitor could also alter the data paths. Real carrier delays, the control stimulus and pulse uncertainty still require separate qualification. The [next experiment](../../asic/controlpreload/) tests a change in the monitor's starting state without replacing the layout.
 
 ## Replay
 

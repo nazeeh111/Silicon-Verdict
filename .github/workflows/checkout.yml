@@ -45,6 +45,12 @@ jobs:
         run: bash scripts/ci-toolchain.sh
       - name: Check common probe feasibility and minimum sets in two solvers
         run: python3 -B -m bench.fourpair.certificate --solve
+      - name: Verify the monitor stimulus in both solvers and on the original routed gates
+        run: |
+          python3 -B -m asic.controlpreload.verify --solve
+          for layout in four exchange4; do
+            python3 -B -u -m asic.controlpreload.bus "$layout" --run "build/preload-$layout"
+          done
       - name: Verify the checkout and run data-only and Icarus controls
         run: python3 scripts/replay.py --tests
       - name: Account for every test in the single receipt
