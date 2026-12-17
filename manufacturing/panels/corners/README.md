@@ -32,6 +32,22 @@ With both internal margins at 420 nm, the two rectangles together reach 35.0412%
 
 Holding all metal fixed, counting an additional **73.721700 µm²** of empty space exactly exhausts the combined surplus. At whole nanometres that permits a full-length empty strip of 475 nm side by side or 364 nm stacked. On the 5 nm grid the limits are 475 and 360 nm. These figures describe just the two rectangles and that strip. The global chip window, actual positions, routes, fill permissions and 800 µm local density windows must be checked independently. For the 325 nm diagnostic, a facing conductor would need another 95 nm of clearance at a straight edge. No particular neighbor or gap is promised.
 
+## Standalone checks on the three copies
+
+The two assignments reach zero standalone markers at **different** boundary margins. The 420 nm primary still fails. Every comparison below uses KLayout 0.30.14 and the same main, antenna, density and maximal checks. Each original schematic matched the corresponding layout. The same procedure detected the wrong flip-flop and wrong transistor width in all three copies. The table preserves the failed density check. A successful job means this evidence was recorded.
+
+| Copy and run | M2 coverage | Full-deck markers | Bare / filler / drawing capacitor entries | Filler sum minus bare (fF) | Public tree |
+|---|---:|---|---:|---:|---|
+| [Primary 420 nm](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50053723299) | 34.750789% | 1 M2.j | 213,302 / 210,571 / 317,773 | −67.10775 | [four](https://github.com/nazeeh111/Silicon-Verdict/tree/b6241d2123239b13cbb6d21966d06d81450fbd6d/audit/carrier27/corners/reports) |
+| [Exchanged 420 nm](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50053737557) | 35.331599% | 0 | 217,595 / 214,832 / 318,441 | −63.63190 | [exchange4](https://github.com/nazeeh111/Silicon-Verdict/tree/98244020f52338a42d13620ae14974dbe78730cf/audit/carrier27/corners/reports) |
+| [Primary 325 nm](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50053752873) | 35.000536% | 0 | 213,302 / 210,662 / 317,950 | −68.57528 | [rim](https://github.com/nazeeh111/Silicon-Verdict/tree/e53edde95048d7c347c40119be2bfe27e0a561ce/audit/carrier27/corners/reports) |
+
+[Source revision](https://github.com/nazeeh111/Silicon-Verdict/commit/933af7828a1eba59a833b7674207a00e5e905c89) · [Archive run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50059142402) · [Local receipts](validation/) · [Verification code](verify_physical.py)
+
+All nine Magic outputs carry the same six diagnostic lines, including the file descriptor warning, Calma import, decap-cell warnings and CIF rescaling. The two primary runs used the same bare layout. Their intermediate extraction rows differed, with 581,780 and 581,788 capacitor entries. The corresponding final SPICE files are byte-identical. The validator tests both findings. See the [independent extraction study](../../extraction/) for a related distinction.
+
+Counts include zero-valued entries. Sums are over the values as printed across the entire network. They do not identify a load on a particular timing path. The drawing-purpose copy changes the meaning of the filler and serves only as a control. A smaller sum provides no speed or energy guarantee. Evaluating a proposed carrier would require the actual assembly, the accepted edge policy, an approved fill interpretation and timing on the assembled network.
+
 ## Verify and regenerate
 
 Use Python 3.12 or newer with a C++17 compiler for the full search. The first two commands check saved results and negative controls. The third emits three additional GDS streams into a fresh directory. The fourth recompiles the solver, checks the tiny oracle and compares every result with the archive.
@@ -41,6 +57,14 @@ python3 -B -m unittest -v manufacturing.panels.corners.test_geometry
 python3 -B -m manufacturing.panels.corners.audit
 python3 -B -m manufacturing.panels.corners.audit --out build/conditional-copies
 python3 -B -m manufacturing.panels.corners.solve
+~~~
+
+To replay the rule and extraction checks, run the first two commands with the local reports. The last command fetches three pinned public Git commits and recounts 2,234,428 capacitor entries in all nine SPICE exports. Use `--raw` instead of `--fetch` if those commits are present locally. The independent `corners` option of [waveform-replay.yml](../../../.github/workflows/waveform-replay.yml) also rebuilds the placements.
+
+~~~sh
+python3 -B -m unittest -v manufacturing.panels.corners.test_physical
+python3 -B -m manufacturing.panels.corners.verify_physical
+python3 -B -m manufacturing.panels.corners.verify_physical --fetch
 ~~~
 
 The manual `process-corners` stage of [reproduce.yml](../../../.github/workflows/reproduce.yml) accepts panel `four` for the primary at 420 nm, `exchange4` for exchange at 420 nm or `edge-four` for the 325 nm primary. It independently reads the GDS with KLayout, compares the device network and two faults, runs the full standalone rule deck and extracts bare, filler and drawing-purpose copies. These checks never upload a design to a shuttle.
