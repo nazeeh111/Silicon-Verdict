@@ -65,7 +65,13 @@ def chips():
 
 def seeded(program, seed):
     """Require an explicit seed in the parsed input options before expansion."""
-    require("\n.option seed=" not in program, "seed already present")
+    startup(seed)
+    require(
+        not re.search(
+            r"(?im)^\s*(?:\.opt(?:ions?)?\b[^\n]*\bseed\s*=|setseed\b)", program
+        ),
+        "seed already present",
+    )
     title, body = program.split("\n", 1)
     return f"{title}\n.option seedinfo seed={seed}\n{body}"
 

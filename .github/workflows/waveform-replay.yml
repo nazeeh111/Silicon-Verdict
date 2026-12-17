@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, transport, sampling, guard-calibration, perimeter, corners, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link]
+        options: [words, loading, width, transport, sampling, model-draws, guard-calibration, perimeter, corners, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'guard-calibration' && '["calibration"]' || inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || startsWith(inputs.study, 'fpga-') || inputs.study == 'transport' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'corners' && '["corners"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
+        item: ${{ fromJSON(inputs.study == 'model-draws' && '["draws"]' || inputs.study == 'guard-calibration' && '["calibration"]' || inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || startsWith(inputs.study, 'fpga-') || inputs.study == 'transport' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'corners' && '["corners"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
       STUDY: ${{ inputs.study }}
@@ -96,6 +96,10 @@ jobs:
             exit
           fi
           case "$ITEM" in
+            draws)
+              python3 -B -u -m characterization.variation.audit --fetch
+              python3 -B -m unittest -v characterization.variation.test_controls
+              ;;
             calibration)
               python3 -B -m unittest -v characterization.edgecal.test_uncertainty
               python3 -B -u -m characterization.edgecal.collect --fetch
