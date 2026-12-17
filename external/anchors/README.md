@@ -4,6 +4,8 @@
 
 [Plan and code before collection](https://github.com/nazeeh111/Silicon-Verdict/commit/91c8263723a746ac1a8f5cb766e4b0820ca828a9) · [Published choices before evaluation](https://github.com/nazeeh111/Silicon-Verdict/commit/61b51d694d0f79b3f40afbef928bb276e75ed89d) · [Primary results](records/results.json) · [Sensitivity analysis](records/sensitivity.json)
 
+**What if calibration readings change too?** [The post hoc recalculation](gain.md) applies one gain per device and channel to both calibration and target readings. At one feasible 0.1% perturbation, scoring the original choices favors Fit by 409.393 ppm. Reissuing the choices favors Decision by 34.614 ppm. This example uses the same five evaluation devices throughout. It estimates no instrument error.
+
 ## What was measured
 
 Tim Strobel recorded ten 22 nm FDSOI ring oscillators on an Advantest V93000. [The DaRUS V1 archive](https://doi.org/10.18419/DARUS-5866) gives a frequency $f$ and VDD current $I$ at each operating point. At one common supply we prefer the lower score $C=|I|/f^2$. It is proportional to a supply energy-delay product if the readings are comparable steady-state quantities with common scales. Supply voltage cancels between alternatives in one comparison. We give no absolute energy, safe operating setting, background correction or allocation to just the oscillator. Bias-rail energy is absent from this score.
@@ -33,7 +35,7 @@ Loss is $C_{\rm chosen}/\min(C_i,C_j)-1$. Values in parts per million (ppm) mult
 
 Decision minimized empirical choice loss. Fit minimized squared error of the dimensionless spread $(C_i-C_j)/(C_i+C_j)$. Their four-element sets differed at one index. Distance optimized coverage without response data, while Center used only the required anchor. All three of Decision, Distance and Center returned identical choices here. Speed compared frequencies at Decision's nearest anchor. Interpolate used the four Fit anchors with reciprocal squared-distance weights. [The plan](plan.md) specifies ties, masks, integer rounding and the sample exactly. All three training minimizers were unique.
 
-**The fewest wrong choices and the lowest average cost picked different rules.** Speed made 49 more mistakes than Fit and had the lowest average cost of these six. At label $(88,-139,5)$ Fit and Decision both incurred 31.807% loss on one pair. Speed chose correctly there. Deleting this setting cuts Speed's 155.974 ppm mean advantage over Fit to about 0.058 ppm. These deletions were examined after scoring. No observation was removed from the registered result. [Searching again](records/results.json) on the evaluation responses can find four anchors with about 131.09 ppm. That figure is a hindsight comparison only.
+**The fewest wrong choices and the lowest average cost picked different rules.** Speed made 49 more mistakes than Fit and had the lowest average cost of these six. At label $(88,-139,5)$ Fit and Decision both incurred 31.807% loss on one pair. Speed chose correctly there. Deleting this setting cuts Speed's 155.974 ppm mean advantage over Fit to about 0.058 ppm. Also removing $(87,-189,15)$ reverses the contrast, leaving Speed behind by 38.184 ppm. These deletions were examined after scoring. No observation was removed from the registered result. [Searching again](records/results.json) on the evaluation responses can find four anchors with about 131.09 ppm. That figure is a hindsight comparison only.
 
 ## Error and influence
 
@@ -59,7 +61,9 @@ python3 -m external.anchors.experiment issue
 python3 -m external.anchors.experiment evaluate
 python3 -m external.anchors.independent
 python3 -m external.anchors.sensitivity
-python3 -m unittest external.anchors.test_anchors external.anchors.test_sensitivity -v
+python3 -m external.anchors.gain
+python3 -m external.anchors.verify_gain
+python3 -m unittest external.anchors.test_anchors external.anchors.test_sensitivity external.anchors.test_gain -v
 ~~~
 
 The first scorer uses rational arithmetic and outward integer intervals. The independent implementation redraws labels, enumerates calibration sets, recomputes ordered choices and checks the reported bounds at 90-digit precision. The primary [result intervals](records/results.json) use units of $10^{-15}$ in relative loss. The [additional bounds](records/sensitivity.json) use $10^{-9}$. The gain bracket has denominator $10^{12}$.
