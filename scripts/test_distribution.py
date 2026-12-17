@@ -50,10 +50,18 @@ def example():
 
 class Distribution(unittest.TestCase):
     def test_simulation_images_and_dual_reviews(self):
-        self.assertEqual(len([k for k in EXPORTS if k.endswith(".bin")]),16)
+        self.assertEqual(len([k for k in EXPORTS if k.endswith(".bin")]),18)
         self.assertEqual(set(SINGLE), {"four", "exchange4"})
         self.assertEqual(len(TESTS), 16)
         for mode in SINGLE:
+            source = EXPORTS[f"silicon-verdict-stopped-{mode}-linux-x64.bin"]
+            image = ROOT / source
+            book = json.loads((image.parent / "summary.json").read_bytes())
+            self.assertEqual(book["schema"],"sv-stopped-2")
+            self.assertEqual(book["layout"],mode)
+            self.assertEqual(book["controls"],16)
+            self.assertIs(book["device_tested"],False)
+            self.assertEqual(book["files"][image.name],sha256(image.read_bytes()).hexdigest())
             tag = f"fourway-{mode}-review"
             self.assertEqual(TESTS[tag], 100864)
             self.assertEqual(PANELS[f"silicon-verdict-{tag}.zip"], mode)

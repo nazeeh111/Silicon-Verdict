@@ -1,5 +1,7 @@
 # iCEBreaker bench
 
+[Stop the test clock and read all sixteen bytes](stopped/operator.md). This separate-clock prototype has two new Linux bitstreams and requires an external pulse source for any future board test. Its pin and controller simulations cover an edge-counting failure missed by the first design.
+
 [Four-way arithmetic on two build hosts](four-platforms.md) compares all four packed images, exercises the UART without hardware and describes how to preserve a future board log.
 
 Additional functional prototypes cover [paired DSP assignments](matched.md), [programmable multipliers](product.md) and [burst capture with two scans](snapshot.md). Each has its own image, simulation evidence and host checks. No board run has been recorded.
