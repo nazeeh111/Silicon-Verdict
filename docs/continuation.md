@@ -1,0 +1,83 @@
+# From the public benchmark to a device experiment
+
+**Current decision — HOLD.** No Silicon Verdict FPGA or chip has supplied measurements. Nothing in a download, a passing check or a hash grants permission to power a board, reserve space, submit a design or spend money.
+
+[Reproduce the evidence](replicate.md) · [Try the stopped readout](https://nazeeh111.github.io/Silicon-Verdict/burst/) · [Inspect clock resolution](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Offer a public replication](https://github.com/nazeeh111/Silicon-Verdict/issues/1)
+
+## Do this first, without equipment
+
+From a clean checkout on Linux or macOS with Python 3.12 or later, choose a new output directory.
+
+```sh
+git rev-parse HEAD
+python3 -B scripts/rehearse.py --out build/handoff
+cat build/handoff/receipt.json
+git status --porcelain
+```
+
+This [rehearsal](../scripts/rehearse.py) uses the published command line interfaces and standard library. It refuses to replace a run. Report the commit, Python version, receipt digest and any failed stage in the public replication issue. The receipt appears only after all five stages succeed. An interrupted directory is useful for diagnosis.
+
+| Receipt section | What to check | Evidence class |
+|---|---|---|
+| `entry` | All 65,536 input pairs for the competition example. Save the RTL digest and verify the forecast stage. | Functional enumeration |
+| `stopped` | Both assignments return 18 serial replies each. The separate error exercise retains bad bytes at 6 and 7 and a bad selected bit only at 7. | Decoded image simulation and a separately labeled injection |
+| `acquisition` | Recompile and replay 116 events with a synthetic rail and 71 timing-only events against two different plans and terminal digests. | Artificial voltage, timing and device records |
+| `prospective` | Rebuild a model and forecast, compare them with the [exact-clock exercise](../bench/lineage/implementation/fixture/exact-clock/) and replay the sealed score. Keep the absent device in the result. | Software test of the learning procedure |
+| `review` | Reconstruct both 1×1 inspection ZIPs. Each original has four block markers. Each diagnostic copy has zero. Each decision remains HOLD. | Pre-silicon evidence |
+
+The exercise uses a known answer on purpose. A fresh copy of that example cannot be a prospective research trial. Use [the competition](../benchmark/) for new entries and [the full audit](replicate.md#one-command-evidence-replay) for the retained studies.
+
+## Decide what would justify a chip
+
+The proposed first paired test asks whether a winner changes when the same four implementations exchange positions. In [two routed one-tile assignments](../asic/fourway/), the winner changes from Signed to Binary. Three of six pair directions reverse. Static timing includes the entire registered path. A short experiment can observe only the bits it actually excites, through an imperfect clock and readout. The [shared-input screen](../asic/fourway/observability.md) uses 818 shared word and bit combinations. Of those, 192 support a modeled interval for Signed before Direct, and 256 for Binary before Skew. **Zero** clear the stricter control test for measuring both boundaries. The [coupled simulations](../characterization/transport/) also show why a requested pulse cannot substitute for an observed one.
+
+| Decision | Required evidence before proceeding |
+|---|---|
+| Functional FPGA replication | Named board revision, verified I/O rails and constraints, authorized operator, independently qualified low-rate signals, immutable image, test plan and calibration. |
+| Timing feasibility | Measure actual delivered pairs against a surrogate load first. Demonstrate a bounded interval at the relevant observation point, including the carrier path and uncertainty in transfer to the internal clock. Check that this can separate the **specific** registered alternatives. |
+| Fabrication | Select final placements, obtain integrated signoff and a fresh quote, and secure explicit approval for the exact revision, quantities, terms and all-in cost. A new geometry requires new checks. |
+| Physical scoring | Identify each device and the approved protocol, freeze predictions publicly before testing, retain all raw attempts and obtain an independent evidence review. |
+| Learning claim | Reserve new tasks and hardware for blinded evaluation. Freeze the fitted model and future predictions before opening their outcomes. Report the baseline and inconclusive cases. |
+
+### 1. Check instrument feasibility first
+
+The [Virginia Tech inventory and price ledger](../characterization/access-and-cost.md) records candidate facilities and source links. No board, sponsor, reservation, compatible pulse generator or energy rail is confirmed. Use [the GitHub call](https://github.com/nazeeh111/Silicon-Verdict/issues/1) for public offers. Do not post personal details or restricted lab files.
+
+Run `python3 -B -m characterization.sampling.audit`. Under the [specified threshold rule](../characterization/sampling/) the listed 16 GSa/s rate gives a 95.75 ps all-phase tolerance floor, even before bandwidth and jitter. The study asks for 25 ps. Even arbitrary sampling times cannot certify the smaller inverse-versus-fixed comparison on the retained simulated traces at the specified 1% voltage band and 2 ps allowance. A faster digitizer alone does not resolve this. A different observation rule, voltage budget or instrument requires independent calibration, new controls and a separate forecast. If the clock transfer cannot be bounded, restrict that run to functional evidence.
+
+For an eligible iCEBreaker, verify the [pin and clock assumptions](../fpga/stopped/) and the [operator procedure](../fpga/stopped/operator.md). First reproduce the published image and check the deployed hash. Test quiescence, reset, known words, both complete stopped scans, independent edge witnesses, fault isolation and readback before any speed experiment. Use only reviewed laboratory limits. A serial reply does not certify pulse width or jitter. Keep any resulting FPGA record out of ASIC training.
+
+### 2. Resolve the manufacturing holds
+
+The working choice is the two 1×1 assignments on a common die if both can be independently selected and timed. This permits within-die contrasts while retaining two copies per method. A separate allocation cannot answer the same paired question. The [December calculator scenarios](../characterization/access-and-cost.md#one-tile-follow-up) give €1,105 for three shared academic kits if joint billing is allowed, or €2,050 for separate orders. These are planning figures. Verify the customer tier, clock interface, die pairing, run availability, tax and delivered price before any commitment.
+
+1. Obtain the integrator's decision on filler dimensions, spacing to neighbors, permitted layers and combined density windows. The [285 nm diagnostic](../manufacturing/panels/perimeter/) has little area margin and an unresolved boundary. The [passive load study](../manufacturing/panels/perimeter/loads.md) cannot certify timing. Keep every diagnostic GDS separate from the official macro.
+2. Rebuild the selected geometry and carrier using the applicable template and pinned process kit. Recheck RTL and mapped equivalence, retained replicas, negative controls, low-rate readout, extracted RC, setup and hold, clock constraints, pulse widths, exceptions and unconstrained endpoints. Inspect integrated DRC, density, antenna, LVS and the shuttle precheck on those same files. Retain tool versions, logs and geometry hashes. Repeat the observation screen on the final paths.
+3. Present the decision, residual risks, accepted layout hashes, rights, quantities, full quotation and timeline for explicit approval. No booking, checkout or fabrication upload is part of the software.
+
+### 3. Freeze and replay a real observation
+
+Use a fresh directory per attempt. The following commands consume **reviewed external inputs** prepared according to the [one-tile schema](../bench/fourway/). The rehearsal directory contains artificial settings and cannot serve as this input. Generate the basis first, then complete `integration/predictions.json` with both bit and byte choices and all endpoints for each corner.
+
+```sh
+python3 -m bench.fourway basis "$RUN/settings.json" "$RUN/procedure.txt" "$RUN/integration"
+python3 -m bench.fourway bind "$RUN/settings.json" "$RUN/procedure.txt" "$RUN/plan.json" --integrated
+```
+
+Before exposure, publish the plan digest, permitted inputs, assignments, release and procedure hashes, workload weights, enrollment, stopping and missing-data rules. Recover `PIN` from that witnessed commitment. The following command emits passive recipes.
+
+```sh
+python3 -m bench.fourway compile "$RUN/plan.json" "$RUN/procedure.txt" "$PIN"
+```
+
+An authorized operator must supply a calibrated rig adapter to [collect](../bench/fourway/capture.py) the unchanged recipes. Record independent preflight and reference signals, waveform samples, environmental readings, device pseudonyms and full readbacks. Retain failed, partial and censored attempts. Post the terminal digest independently. Recover `END` from this second commitment.
+
+```sh
+python3 -m bench.fourway replay "$RUN/plan.json" "$RUN/procedure.txt" "$PIN" "$RUN/raw" "$END"
+```
+
+Use a slow functional check first. Sweep approved conditions with paired assignments on the same identified device. Block by lot, temperature and supply, balance order, reuse held inputs, include clocked idle and repeat near each transition. Do not replace a measured interval with a setpoint. Separate reference and disagreement-selected inputs. Keep a bit pass distinct from a byte pass. Report uncertain order, failure brackets and paired excess period separately. Only integrate synchronized rail traces with a measured uncertainty budget. Omit an energy claim when the contribution cannot be isolated.
+
+### 4. Fit once and test on new designs
+
+The [two-vehicle protocol](../bench/lineage/) requires new unexposed tasks, approved integrations, calibrated archives and separate enrollment for calibration and evaluation. Its schema differs from the four-way experiment. Keep their records separate. Use the exact `freeze` and `score` commands in that protocol after independent data admission. Publish the correction, predictions, alternatives, denominators and digest before viewing the new traces. Compare against direct and strong conventional synthesis and uncorrected extracted timing. Count missing and overlapping intervals and retain a negative result. No model has learned from a manufactured Silicon Verdict device.

@@ -8,6 +8,8 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 [Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Enter SV Open 01](benchmark/README.md) · [Paper](output/pdf/silicon-verdict.pdf) · [LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
 
+[Step through two FPGA simulations](https://nazeeh111.github.io/Silicon-Verdict/burst/) · [Inspect clock uncertainty](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Rehearse the lab handoff](docs/continuation.md)
+
 **[Extended paper](output/pdf/silicon-verdict-full.pdf)** · [Standalone LaTeX](paper/technical/silicon-verdict-full.tar.gz) · [Reproduction guide](paper/technical/README.md). The extended edition includes the decision proofs, placement diagrams, voltage comparisons, and external data analyses.
 
 **[Choose before placement](https://nazeeh111.github.io/Silicon-Verdict/assignment/)**. On the two recorded one-tile layouts, Signed minimizes the worst extra modeled period across three corners. The first possible tie is with Direct under separate timing errors and with Binary under a shared bias per program. [Recheck all 384 endpoint estimates](benchmark/assignment/). The result applies to the six known contexts.
@@ -68,7 +70,10 @@ Clone this repository and open [docs/index.html](docs/index.html) in a browser f
 
 ```sh
 python3 scripts/replay.py
+python3 -B scripts/rehearse.py --out build/handoff
 ```
+
+The second command works offline in a fresh directory. It checks the example submission, replays serial responses and injected errors, regenerates the measurement and learning exercises and verifies both one-tile manufacturing holds.
 
 The [replication guide](docs/replicate.md) explains how to add the fault tests, inspect individual logs or repeat full tool runs. To check just one area, choose one of these commands.
 

@@ -14,6 +14,10 @@ For R1 retain multiple placement seeds even if a seed makes the prediction look 
 
 Two labs testing the same sample establish repeatability across laboratories. Independent dies and lots address different sources of variation. Report repeated observations as paired data with shared chip identity. A stable discrepancy is a result worth submitting. No independent replication has been claimed here.
 
+### Reproduce the operator handoff
+
+Use `python3 -B scripts/rehearse.py --out build/handoff` with Python 3.12 or later and a new directory. Keep the [five-stage receipt](continuation.md) with the revision, system and command. A second operator can verify all 36 serial replies, distinguish two deliberately corrupted bytes from one wrong selected bit, replay both acquisition logs, reproduce a frozen example score and inspect the original and exchanged one-tile kits. This is R0. A successful rehearsal has zero device observations.
+
 ### Rehearse a matched-die experiment
 
 The [crossover study](../bench/crossover/) gives a prospective laboratory a practical way to check the analysis with no device. Run `python3 -m bench.crossover exercise build/matched-study` in a new directory. Report the revision, three output digests and any discrepancy against the independent answers. This is R0. R4 requires both layouts on the same qualified die, a new procedure, final predictions for that integration and the public roster digest before the first physical trace. Do not substitute two unrelated dies for the within-die comparison.

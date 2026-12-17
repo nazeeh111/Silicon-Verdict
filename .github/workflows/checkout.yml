@@ -60,6 +60,8 @@ jobs:
           assert not result["device_tested"] and not result["approves_fabrication"]
           print(f"::notice::Replayed {len(result['results'])} checks with {result['tests_run']} tests")
           PY
+      - name: Rehearse the offline handoff and both HOLD decisions
+        run: python3 -B scripts/rehearse.py --out build/handoff
       - name: Compare the deterministic grid fixture
         run: |
           python3 -m bench.grid_demo --out build/grid-fixture
