@@ -13,6 +13,10 @@ The tests inject invented voltage histories, bad control transitions, changed ra
 
 The [importer](verify.py) takes the exact public run and archive commit. It checks ancestry, acquisition code, model and simulator identities, the selected solver diagnostics, the original decks, all channels and the per-file hashes. It recomputes both readings from every time series before retaining a compact projection. Repeating the integral using decimal trapezoids on a clipped time grid must match the signed answer within 0.5001 aJ, allowing for integer rounding. The second pass on rounded sample triples flags exact threshold printouts for full waveform review. A static compact replay does not perform the raw voltage checks.
 
+### Scope of the workflow identity check
+
+During the simulation campaign, [933af782](https://github.com/nazeeh111/Silicon-Verdict/commit/933af7828a1eba59a833b7674207a00e5e905c89) added an unrelated GDS corner check to the common dispatcher. The first verifier compared the whole dispatcher byte for byte. The amended check permits only the original file and that one additional digest. It removes the separately gated `process-corners` additions and requires the remaining bytes to match exactly. The acquisition program, models, registered inputs, timeout and all readout and scoring rules are unchanged. Every run retains its actual Git revision.
+
 ## How to interpret a result
 
 - For each primary spacing, reject the entire cut if a guard in that assignment fails or a control in the five observations fails. Unknown arithmetic bits can be local. Any trusted failure disproves the corresponding method's all-pass claim. Missing readings alone cannot refute it. One contradictory set refutes the joint prediction. Exact support requires six out of six.

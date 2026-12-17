@@ -28,6 +28,14 @@ class SecondReader(unittest.TestCase):
             },
         )
 
+    def test_workflow_guard(self):
+        # Git object checks run during raw replay. Compact and exported trees
+        # may have no git history. Check the two allowed wrapper identities.
+        self.assertNotEqual(verify.CORNERS, verify.WORKFLOW)
+        self.assertEqual(len(verify.SOURCES), 25)
+        with self.assertRaisesRegex(ValueError, "registered wrapper"):
+            verify.check_flow(b"substituted", b"substituted")
+
     def test_all_scheduled_images(self):
         jobs = decks.read()["jobs"]
         self.assertEqual(len(verify.batches()), 20)

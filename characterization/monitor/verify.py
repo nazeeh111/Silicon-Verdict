@@ -58,15 +58,50 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=f.HERE.parents[1])
 
 
+WORKFLOW = "f2de42437f933cfd85c76f3902f44ac2143527ca2a4b22eaa4176b991d3fb9cc"
+CORNERS = "5a18e419d9f5b59cccecd38efeb555998beaf2bc37bc42cf39647651e0ce49bd"
+
+
+def check_flow(first, current):
+    """Permit only the separately pinned process-corners addition, never a wildcard."""
+    require(digest(first) == WORKFLOW, "unknown registered wrapper")
+    if first == current:
+        return
+    require(digest(current) == CORNERS, "unreviewed workflow")
+    start = current.index(b"      - name: Verify the one-tile corner placements")
+    stop = current.index(b"      - name: Sweep independent rows", start)
+    extra = current[start:stop]
+    require(
+        extra.splitlines()[1] == b"        if: inputs.stage == 'process-corners'"
+        and b"transient-preload" not in extra,
+        "wrong conditional",
+    )
+    filtered = (
+        (current[:start] + current[stop:])
+        .replace(b"process-corners, ", b"")
+        .replace(
+            b"(inputs.stage == 'process-perimeter' || inputs.stage == 'process-corners')",
+            b"inputs.stage == 'process-perimeter'",
+        )
+        .replace(b" || inputs.stage == 'process-corners'", b"")
+        .replace(b"            build/carrier27/corners/reports\n", b"")
+    )
+    require(filtered == first, "change outside the separate layout job")
+
+
 @lru_cache(maxsize=24)
 def revision(commit):
     """A full Git history is required to check chronology in raw mode."""
     require(re.fullmatch("[a-f0-9]{40}", commit), "invalid acquisition hash")
     git("merge-base", "--is-ancestor", FREEZE, commit)
-    initial = git("ls-tree", "-r", FREEZE, "--", *SOURCES)
+    workflow, *sources = SOURCES
+    check_flow(
+        git("show", FREEZE + ":" + workflow), git("show", commit + ":" + workflow)
+    )
+    initial = git("ls-tree", "-r", FREEZE, "--", *sources)
     require(
-        len(initial.splitlines()) == len(SOURCES)
-        and initial == git("ls-tree", "-r", commit, "--", *SOURCES),
+        len(initial.splitlines()) == len(sources)
+        and initial == git("ls-tree", "-r", commit, "--", *sources),
         "acquisition sources changed after registration",
     )
 
