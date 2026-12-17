@@ -54,7 +54,8 @@ def startup(seed):
     return f"""setcs sourcepath = ( $sourcepath ./models )
 osdi './psp103.osdi'
 osdi './psp103_nqs.osdi'
-option seed={seed}
+setseed {seed}
+echo SV_PREDECK $rndseed
 """
 
 
@@ -119,6 +120,7 @@ def replay(record, program, names, seed):
     require(
         record["diagnostics"] == sim.startup(text)
         and text.count("SV_TRANSIENT_COMPLETE") == 1
+        and re.findall(r"SV_PREDECK\s+([0-9]+)", text) == [str(seed)]
         and re.findall(r"SV_RNG\s+([0-9]+)", text) == [str(seed)],
         "missing seed or diagnostic",
     )

@@ -1,0 +1,5 @@
+# Seed controls
+
+The [first attempt](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50063438791) stopped on the first nominal control. It requested 1013 with `option seed=1013` in the startup file. The simulator reported `SV_RNG 1`. No output from that call was scored. The diagnostic prevented subsequent cases from being mistaken for separate draws.
+
+The [ngspice 46 manual](https://ngspice.sourceforge.io/docs/ngspice-46-manual.pdf#page=541) discusses both the input option and the `setseed` command. The [source used in this build](https://github.com/danchitnis/ngspice-sf-mirror/blob/ebdaf58ec76a06ffaac7e0f138360dd1cf5ee4b6/src/frontend/inp.c#L606-L611) checks circuit options during deck processing. Use the explicit command in each private startup file before circuit input. Require the seed echo there and in the circuit to match, then still require distinct numerical effects and exact repeated draws under the [original conditions](control.md). A printed seed alone is insufficient.
