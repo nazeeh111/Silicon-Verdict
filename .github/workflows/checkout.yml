@@ -43,6 +43,8 @@ jobs:
           python-version: '3.12'
       - name: Prepare Icarus from the pinned toolchain
         run: bash scripts/ci-toolchain.sh
+      - name: Check common probe feasibility and minimum sets in two solvers
+        run: python3 -B -m bench.fourpair.certificate --solve
       - name: Verify the checkout and run data-only and Icarus controls
         run: python3 scripts/replay.py --tests
       - name: Account for every test in the single receipt

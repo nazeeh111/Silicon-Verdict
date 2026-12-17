@@ -4,7 +4,7 @@
 
 These are conditional path estimates from two simulated ASIC layouts. They are a retrospective analysis of already published [queries](../../asic/fourway/observability.md). The costs are the largest period over the two copies of each method on the same selected bit. Static costs use the largest period over every registered data bit on each copy. Neither table supplies an achievable physical boundary. All rows remain in this analysis, even where monitors could hide an endpoint.
 
-[All costs and bounds](estimates/probes.csv) · [Counts and input hashes](estimates/summary.json) · [Next question about combining probes](suite-plan.md)
+[All costs and bounds](estimates/probes.csv) · [Counts and input hashes](estimates/summary.json) · [Combined probes and the control limit](suites.md)
 
 | Corner | Binary on both | Three reversals | Six reversals | Forced winner change under ±25 ps | Separate upper count too high |
 |---|---:|---:|---:|---:|---:|
