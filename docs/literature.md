@@ -163,3 +163,11 @@ A repeat exact-name search for TraceForge and Trace-RTL-1B with Verilog, RTL and
 ### Sampling-rate reference
 
 [Virginia Tech, Equipment and Facilities](https://bricc.ece.vt.edu/equipment_facilities.html) lists an Infiniium EXR-series oscilloscope with 6 GHz analog bandwidth, up to 16 GSa/s and eight synchronized channels. Checked December 17, 2026 UTC. The [reader analysis](../characterization/sampling/) uses that rate as a mathematical example. The listing does not establish access, accuracy under the stated assumptions or qualification of a specific setup.
+
+## Edge calibration and facilities, December 17, 2026
+
+[Hale and Wang (2009)](https://www.nist.gov/publications/calculation-pulse-parameters-and-propagation-uncertainty) carry uncertainty through the analysis of sampled pulses. Their treatment of waveform covariance and state-level estimation gives important context for the [bounded-label reanalysis](../characterization/edgecal/). Our idealized study assumes known voltage normalization, bounded error on each reading and a validated repeatable edge shape. It does not estimate a scope's transfer function, time-base distortion or voltage covariance.
+
+[Virginia Tech MICS](https://www.mics.ece.vt.edu/Facilities/overview.html) lists a 10070A. The [Tektronix documentation](https://download.tek.com/datasheet/PSPL10050A-10060A-10070A-Pulse-Generator-Datasheet-1PW309272.pdf#page=3) distinguishes pulse duration from repetition period. We found no documentation demonstrating a qualified pair of edges at the needed separation on this setup. Access remains unconfirmed. The [Tiny Tapeout calendar](https://tinytapeout.com/chips/) still lists the March 8, 2027 deadline. Its live tile count and the calculator could not be refreshed. Preserve the earlier dated snapshot.
+
+A further exact-name check for TraceForge and Trace-RTL-1B using Verilog and RTL terms across GitHub, Hugging Face and research indexes did not locate a verifiable circuit generator release with weights and license. The model roster remains unchanged.

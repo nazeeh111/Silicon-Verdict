@@ -1,6 +1,6 @@
 # Can the reader distinguish the better clock correction?
 
-[Try the clock explorer](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Frozen question](https://github.com/nazeeh111/Silicon-Verdict/commit/405cc7fd16ca99cc7f1eb58fe4b206a3079455a5) · [All phase decisions](records/study.json) · [Exact crossings](records/separation.csv) · [Certificate](records/separation.json)
+[Try the clock explorer](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Frozen question](https://github.com/nazeeh111/Silicon-Verdict/commit/405cc7fd16ca99cc7f1eb58fe4b206a3079455a5) · [All phase decisions](records/study.json) · [Exact crossings](records/separation.csv) · [Certificate](records/separation.json) · [What changes with a calibrated edge?](../edgecal/)
 
 **A reader can pass a 25 ps interval check and still miss a 7 ps decision.** In [32 coupled simulations](../transport/), the command from the inverse model placed the internal period closer to 1,532 ps than the fixed offset did. Even an arbitrarily chosen set of sample times cannot certify that advantage using the specified threshold brackets on these traces at a 1% voltage band and 2 ps interval allowance. This is a limitation of the observation rule applied to saved simulated voltages. It gives no specification for a physical instrument.
 

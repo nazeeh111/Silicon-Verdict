@@ -45,6 +45,8 @@ The [Virginia Tech inventory and price ledger](../characterization/access-and-co
 
 Run `python3 -B -m characterization.sampling.audit`. Under the [specified threshold rule](../characterization/sampling/) the listed 16 GSa/s rate gives a 95.75 ps all-phase tolerance floor, even before bandwidth and jitter. The study asks for 25 ps. Even arbitrary sampling times cannot certify the smaller inverse-versus-fixed comparison on the retained simulated traces at the specified 1% voltage band and 2 ps allowance. A faster digitizer alone does not resolve this. A different observation rule, voltage budget or instrument requires independent calibration, new controls and a separate forecast. If the clock transfer cannot be bounded, restrict that run to functional evidence.
 
+A separate [edge calibration](../characterization/edgecal/) met the 25 ps goal on all 24 short simulated pad traces at 16 GSa/s. It requires a repeatable calibrated edge shape and independent evidence of no hidden pulse. The tighter bounds still did not certify the inverse-versus-fixed advantage. Qualify a new reader on independent traces before any proposed physical use. Do not substitute it for the current admission rule.
+
 For an eligible iCEBreaker, verify the [pin and clock assumptions](../fpga/stopped/) and the [operator procedure](../fpga/stopped/operator.md). First reproduce the published image and check the deployed hash. Test quiescence, reset, known words, both complete stopped scans, independent edge witnesses, fault isolation and readback before any speed experiment. Use only reviewed laboratory limits. A serial reply does not certify pulse width or jitter. Keep any resulting FPGA record out of ASIC training.
 
 ### 2. Resolve the manufacturing holds
