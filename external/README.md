@@ -1,4 +1,6 @@
-# Four checks with other researchers’ measurements
+# Checks with other researchers’ measurements
+
+**[Choosing four calibration settings](anchors/)** uses separate operating levels and current measurements on the same ten external oscillators as the earlier frequency study. Across 2,040 paired choices, training on decision loss led to higher test cost than training on prediction error. A single pair accounts for every change between those two policies.
 
 A [separate SKY130A study](skygrid/) uses external software reports. It evaluates fixed two-attempt strategy choices on a different design. Those results are excluded from the measurement studies on this page.
 
