@@ -57,7 +57,7 @@ async function main() {
         if (document.documentElement.scrollWidth > innerWidth)
           list.push("root");
         for (const el of document.querySelectorAll(
-          "h1,h2,.measure,.policy,.lane,.edge,#period,.filters,footer,#rates button,.acquisition",
+          "h1,h2,.measure,.policy,.lane,.edge,#period,.filters,footer,#rates button,.acquisition,.range-row,.separation",
         )) {
           if (el.scrollWidth > el.clientWidth + 1)
             list.push(el.tagName + ":" + el.innerText.slice(0, 30));
@@ -88,6 +88,11 @@ async function main() {
     assert.equal(await page.locator(".lane.good").count(), 3);
     assert.equal(await page.locator(".lane.partial").count(), 1);
     assert.match(await page.locator("#verdict").innerText(), /Outside/);
+    assert.equal(await page.locator(".range-row").count(), 3);
+    assert.match(
+      await page.locator("#range-result").innerText(),
+      /overlaps both/,
+    );
     for (const n of [1376, 1024, 823, 768, 620, 412, 390, 375, 320])
       await screen("start-" + n, n, [1376, 390].includes(n));
     await page.setViewportSize({ width: 1170, height: 940 });
@@ -104,6 +109,11 @@ async function main() {
     await page.keyboard.press("End");
     assert.equal(await page.locator("#phase").inputValue(), "999");
     assert.match(await page.locator("#verdict").innerText(), /1,574/);
+    assert.match(
+      await page.locator("#range-result").innerText(),
+      /closer than direct/,
+    );
+    assert.match(await page.locator("#range-condition").innerText(), /160 GSa/);
     const permalink = page.url();
     await screen("samples", 1150);
     await page.reload();
@@ -122,6 +132,9 @@ async function main() {
     assert.equal(report.approved, false);
     assert.equal(report.device, false);
     assert.equal(report.lanes.length, 8);
+    assert.equal(report.policy_comparison.channel, "modeled_terminal");
+    assert.equal(report.policy_comparison.decisions.a.status, "better");
+    assert.equal(report.policy_comparison.decisions.b.status, "overlap");
     await page.selectOption("#level", "d");
     await page.selectOption("#trial", "draw0");
     await page.selectOption("#setting", "base");

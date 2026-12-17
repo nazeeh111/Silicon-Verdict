@@ -24,6 +24,42 @@ assert.equal(hash("sampling/records/study.json"), data.sampling);
 assert.equal(hash("sampling/plan.md"), data.plan);
 assert.equal(summary.transport_inventory, data.transfer);
 assert.equal(Object.keys(data.records).length, 16);
+let decisions = 0;
+for (const [key, pair] of Object.entries(summary.comparisons)) {
+  const [layout, trial, r] = key.split("/");
+  const report = calc.compare(data, { layout, trial, rate: Number(r) });
+  assert.equal(report.channel, "modeled_terminal");
+  for (const other of ["a", "b"]) {
+    const raw = pair[other];
+    assert.equal(report.decisions[other].status, raw.status);
+    assert.equal(
+      report.decisions[other].guaranteed_advantage_ps,
+      calc.numeric(raw.guaranteed_advantage_ps),
+    );
+    assert.deepEqual(
+      report.errors_ps.c,
+      [raw.best_c_ps, raw.worst_c_ps].map(calc.numeric),
+    );
+    assert.deepEqual(
+      report.errors_ps[other],
+      [raw.best_other_ps, raw.worst_other_ps].map(calc.numeric),
+    );
+    decisions++;
+  }
+}
+assert.equal(decisions, 64);
+const scenario = { layout: "four", trial: "original", rate: 160 };
+const broken = structuredClone(data);
+broken.records["four/original/d"].samples.fine.clk.rates["160"].admitted =
+  false;
+assert.equal(calc.compare(broken, scenario), null);
+assert.throws(() => calc.compare(data, { ...scenario, rate: 159 }));
+assert.throws(() => calc.compare(data, { ...scenario, trial: "missing" }));
+console.log(
+  "Reconstructed all",
+  decisions,
+  "independent-phase comparisons and withheld an invalid control.",
+);
 const counts = new Map();
 let checks = 0,
   total = 0,

@@ -287,6 +287,54 @@
     }
     edges();
   }
+  function separation() {
+    const result = calc.compare(data, state);
+    const area = $("range-list");
+    area.replaceChildren();
+    $("range-condition").textContent =
+      "Absolute error at the modeled project pin for this layout and input at " +
+      state.rate +
+      " GSa/s. Each range covers all phases and both solver settings for the 1,532 ps target.";
+    if (!result) {
+      $("range-result").textContent =
+        "Comparison withheld because a command or its wide guard has an invalid phase.";
+      return;
+    }
+    const { errors_ps: range, decisions } = result;
+    const max = Math.max(...Object.values(range).map((pair) => pair[1]));
+    for (const key of ["a", "b", "c"]) {
+      const [low, high] = range[key];
+      const row = document.createElement("div");
+      row.className = "range-row";
+      const title = document.createElement("span"),
+        meter = document.createElement("div"),
+        band = document.createElement("i"),
+        label = document.createElement("span");
+      title.textContent = names[key];
+      meter.className = "universe";
+      meter.setAttribute("aria-hidden", "true");
+      band.style.left = (100 * low) / max + "%";
+      band.style.width = (100 * (high - low)) / max + "%";
+      meter.append(band);
+      label.textContent = pp(low) + " – " + pp(high) + " ps";
+      row.append(title, meter, label);
+      area.append(row);
+    }
+    const direct = decisions.a,
+      fixed = decisions.b;
+    let verdict;
+    if (direct.status === "better" && fixed.status === "overlap") {
+      verdict =
+        "Inverse is closer than direct by at least " +
+        pp(direct.guaranteed_advantage_ps) +
+        " ps. Its range overlaps the fixed offset.";
+    } else if (direct.status === "overlap" && fixed.status === "overlap") {
+      verdict =
+        "The inverse range overlaps both alternatives. These brackets cannot certify a winner.";
+    } else throw Error("Unexpected policy comparison");
+    $("range-result").textContent = verdict;
+  }
+
   function parameters() {
     const args = new URLSearchParams(location.hash.slice(1)),
       s = { ...initial };
@@ -305,6 +353,7 @@
       if (!justPhase) {
         for (const [k, v] of Object.entries(state)) $(k).value = String(v);
         adjust();
+        separation();
       }
       sampling();
       $("live").textContent =
@@ -392,6 +441,7 @@
         scored_target_ps: now.channelData.target,
         lanes: now.byteResults,
         sampled: now.bracket,
+        policy_comparison: calc.compare(data, state),
         all_phase: now.coverage,
         threshold_times_ps: now.channelData.wave,
       };

@@ -76,6 +76,69 @@
       state: pass ? "inside" : "outside",
     };
   }
+  // For a rise let l,r be the instants of entry and exit from the
+  // uncertainty band. The least lower endpoint occurs at alignment
+  // with r1, the greatest upper at l1. All brackets contain the
+  // simulated period, so their union on a trace has no internal gap.
+  function timingRange(item, rate) {
+    if (!item.rates[rate]?.admitted) return null;
+    const { 49: l, 51: r } = item.wave.crossings;
+    const minimum = (grid(l[2], r[0], rate, 0).up - 2) * 1000 - 2 * rate;
+    const maximum = (grid(r[2], l[0], rate, 0).down + 2) * 1000 + 2 * rate;
+    const target = item.target * rate;
+    if (
+      ![minimum, maximum, target].every(Number.isSafeInteger) ||
+      minimum > maximum
+    )
+      throw Error("Invalid clock range");
+    return [
+      Math.max(0, minimum - target, target - maximum),
+      Math.max(maximum - target, target - minimum),
+    ];
+  }
+
+  function compare(data, { layout, trial, rate }) {
+    if (!data.rates.includes(rate)) throw Error("Unsupported rate");
+    const ranges = {};
+    for (const policy of ["a", "b", "c", "d"]) {
+      const rec = data.records[[layout, trial, policy].join("/")];
+      const items = ["base", "fine"].map((k) => rec.samples[k].clk);
+      if (items.some((item) => item.target !== (policy === "d" ? 5000 : 1532)))
+        throw Error("Terminal target mismatch");
+      const v = items.map((item) => timingRange(item, rate));
+      if (v.some((x) => x === null)) return null;
+      if (policy !== "d")
+        ranges[policy] = [
+          Math.min(v[0][0], v[1][0]),
+          Math.max(v[0][1], v[1][1]),
+        ];
+    }
+    const decisions = {};
+    for (const other of ["a", "b"]) {
+      const [best, worst] = ranges[other],
+        [first, last] = ranges.c;
+      decisions[other] = {
+        status: last < best ? "better" : worst < first ? "worse" : "overlap",
+        guaranteed_advantage_ps: (best - last) / rate,
+      };
+    }
+    const errors_ps = Object.fromEntries(
+      Object.entries(ranges).map(([level, v]) => [
+        level,
+        v.map((n) => n / rate),
+      ]),
+    );
+    return {
+      layout,
+      trial,
+      rate,
+      channel: "modeled_terminal",
+      target_ps: 1532,
+      errors_ps,
+      decisions,
+    };
+  }
+
   function inspect(data, state) {
     const { layout, trial, level, setting, channel, rate, phase } = state;
     const record = data.records[[layout, trial, level].join("/")];
@@ -107,5 +170,5 @@
       capture: numeric(width[2]),
     };
   }
-  root.ClockReader = { read, numeric, inspect };
+  root.ClockReader = { read, numeric, inspect, compare };
 })(globalThis);
