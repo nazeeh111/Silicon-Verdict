@@ -1,0 +1,60 @@
+\page{07p \quad Stored words}{The faster low bits lose the word test}
+
+The short pulse already favored Skew on the two low bits. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/c64d9d42f47abdbf6980d776592f44fab259f4b5}{predicted} that Binary would nevertheless return the first pair of complete bytes at typical. For $Q\gets(21A+25Q)\bmod256$ the input $A=205$ and preload $Q_0=2$ give $Q_1=3$ and $Q_2=28$. Lanes 10 and 13 implement Binary. Lanes 11 and 12 implement Skew. We keep the historical receiver, stub 34 and two-tile network fixed within a corner.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrrl@{}}
+\toprule
+Typical input & Separation & 10 & 11 & 12 & 13 & Two correct copies\\
+\midrule
+Earlier short & 1,462.5 & 30 & 4 & 0 & 30 & Neither\\
+New level A & 1,575 & 30 & 12 & 4 & 30 & Neither\\
+New level B & 1,700 & 28 & 12 & 12 & 28 & Binary\\
+New level C & 1,825 & 28 & 28 & 28 & 28 & Both\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Separation is between external rising midpoints in ps. Decimal 12 and 28 share their two low bits. Both Skew copies fail on bit 4 at 1,700 ps. All four target bytes stay correct at the four longer grid points. Other arithmetic lanes can still fail.}
+
+\topic{Which spacing would each choice cost?} For every new spacing require both copies, both late reads and both numerical settings. Preparation, launch, reference and delivery must qualify. The directional witness also requires all four low-bit pairs correct. The seven new spacings per corner produced 42 simulations. A disagreement on bit 30 at the fast 1,305 ps point concerns a different arithmetic bank. All 32 target bits agreed between settings at every level.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Corner & Binary first & Skew first & Grid cost & Difference interval & Residual\\
+\midrule
+Typical & 1,700 & 1,825 & 125 & $[0,250]$ & $-50$\\
+Fast & 1,120 & 1,305 & 185 & $[85,265]$ & $35$\\
+Slow & 2,505 & 2,900 & 395 & $[200,567]$ & $150$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Interpretation.} All 45,260 local pulses in 73 traces passed a supplementary window check. The grid cost in ps is the difference of the first passing levels. Under monotone passage, take each threshold between its last failure $F$ and first pass $U$, including the earlier short probe. The difference Skew minus Binary lies in $[F_S-U_B,U_S-F_B]$. Subtract 50 ps from the lower end for opposing 25 ps perturbations. A grid advantage at typical is compatible with touching threshold intervals. The fast and slow cases vary voltage, temperature and device corner together. They are extensions of one model.
+
+\page{07p.2 \quad Pulse shape}{A narrower bracket at the same receiver}
+
+After seeing the typical grid we \href{https://github.com/nazeeh111/Silicon-Verdict/commit/eaa899379f14789252162f508ad5b9406ec3e897}{registered} two high-time policies. For external spacing $P$, keep both high widths at $\min(P/2,1000)$ ps or set them both to 850 ps. Changing the widths changes the intervening low time. Our primary prediction required both Binary copies correct and both Skew copies wrong at 1,670 and 1,730 ps, with all four low-bit pairs correct. It also required the same at the shared 1,700 ps observation and bracketed, monotone passage of each lane on each arm.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrrl@{}}
+\toprule
+External & Half high & Fixed at pin & Half at pin & Difference & Lanes 10--13\\
+\midrule
+1,575 & 787.5 & 1,521.433 & 1,533.183 & $-11.750$ & 30, 12, 4, 30\\
+1,640 & 820 & 1,596.911 & 1,601.657 & $-4.746$ & 28, 12, 12, 28\\
+1,670 & 835 & 1,631.014 & 1,633.192 & $-2.178$ & 28, 12, 12, 28\\
+1,700 & 850 & \multicolumn{2}{c}{1,664.705 (same run)} & 0 & 28, 12, 12, 28\\
+1,730 & 865 & 1,698.021 & 1,696.072 & $+1.949$ & 28, 12, 12, 28\\
+1,760 & 880 & 1,731.006 & 1,727.519 & $+3.487$ & 28, 12, 12, 28\\
+1,825 & 912.5 & 1,801.532 & 1,795.291 & $+6.241$ & 28, 28, 28, 28\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Times in ps at the original numerical setting. Pin columns are the delivered rising intervals for each policy. The last column applies to both. The 1,700 ps point was already known. Eleven new source conditions at two settings included a separate fixed-width 5 ns guard. Both guards passed.}
+
+\topic{What remained after perturbation?} At each width policy and for each copy the Binary bracket was $[1575,1640]$ and the Skew bracket $[1760,1825]$ ps. The conditional difference lies in $[120,250]$ ps. Allowing opposing errors of 25 ps on the requested separations leaves $(1665,1735)$ ps. That 70 ps interval concerns full-byte passage. The particular wrong bytes and the low-bit result are known only at the sampled points. An error bound per edge would require different arithmetic.
+
+\topic{Read outside the target.} A separate reader reconstructs each of the four 124-bit states from integer records. Of the 21 original new conditions and 11 additional ones, 16 gave four correct target bytes at both settings. Only four returned the entire bank correctly. Those were the longest new level at each corner and the fixed-width guard. This describes coverage on the selected grid. It cannot estimate yield.
+
+\topic{What could explain it?} The change in source width shifted the delivered separation by at most 11.750 ps on the matched grid. The separate limit of 10 ps compares numerical settings at a fixed source. Neither comparison isolates a particular physical cause.

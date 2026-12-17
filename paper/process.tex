@@ -1,0 +1,25 @@
+\page{07z.4 \quad Extraction reproducibility}{What changed between two PDK revisions?}
+
+The project used the upstream IHP revision \texttt{e73adb4}. The public 27a snapshot points to \texttt{04d45a1}. Of 1,136 tracked CMOS5L paths in the latter snapshot, 23 were new or changed. The DRC and LVS subtrees of both CMOS5L and its SG13G2 dependency matched, as did the SPICE and CDL library files. Some support and Magic files differed. We checked the files and link contents under ten selected directories in both worktrees.
+
+\topic{Same geometry.} We supplied the unchanged GDS, the selected filler copy and its drawing-purpose control from Sec.~07z to the fork. For the two original blocks and two filler copies, KLayout 0.30.14 reproduced the four rule reports and four sets of device comparisons. The two originals still have four density markers each. Each filler copy has zero standalone markers under its assumptions. The four deep LVS references matched and all eight injected faults failed. Neither copy has integrated clearance.
+
+\topic{A discrepancy.} All six exported SPICE files matched their earlier counterparts, including 1,494,054 printed capacitor entries. Yet the top-level intermediate capacitor counts changed in all six. A revision comparison on different runners cannot isolate the source of that change.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Geometry & Within A & Within B & Across & Difference & Final entries\\
+\midrule
+Original, bare & 40 & 39 & 35.5 & $-4$ & 213,302\\
+Original, filler & 25 & 25 & 28 & $+3$ & 210,736\\
+Original, drawing & 364 & 350 & 329.5 & $-27.5$ & 318,333\\
+Exchange, bare & 25 & 33 & 28 & $-1$ & 217,595\\
+Exchange, filler & 30 & 32 & 26 & $-5$ & 214,879\\
+Exchange, drawing & 315 & 348 & 325.5 & $-6$ & 319,209\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{A is upstream and B the carrier. Distance counts added and removed intermediate capacitor rows including multiplicity. Across is the mean of four distances between revisions. Difference subtracts the mean of the two within-revision distances. Final entries count capacitor lines in one export for that geometry.}
+
+\topic{A blocked repeat.} In a \href{https://github.com/nazeeh111/Silicon-Verdict/commit/913521a1b232c0cb49a91411d686c818e39e622d}{registered follow-up}, we ran Magic four times per geometry on one runner in order ABBA or BAAB, with fresh processes and the order reversed between assignments. All 12 within-revision comparisons changed intermediate rows. Even summing printed values by unordered endpoints leaves 14 to 280 changed sums per comparison across the full set of 36. All 24 exports reproduced their respective earlier files exactly. The six blocks do not establish PDK interchangeability. An intermediate mismatch alone would have incorrectly predicted a different exported network here. These checks cannot establish physical capacitance.

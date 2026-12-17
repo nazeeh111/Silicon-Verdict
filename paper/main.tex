@@ -42,7 +42,7 @@
 {\rmfamily Silicon Verdict contributors \hfill December 2026}\par
 \noindent{\color{ink}\rule{\linewidth}{0.7pt}}\par
 \head{Abstract}
-Does the preferred implementation of an arithmetic function stay preferable as evidence improves? Silicon Verdict pairs formally equivalent circuits and records the cost of choosing a slower one. Among 103 pairs strictly ordered by both generic logic depth and a routed FPGA model, 39 reverse order. On 32 unseen filter tasks with two mappings per policy, a learned correction changes seven choices relative to an analytic rule. It improves two and worsens five. We then ask whether a test chip could distinguish its competitors. Across eight routed layouts, four static comparisons clear a timing margin. None admits stable side inputs on every limiting path under one common stimulus. With internal launch, three of four paired forecasts retain both predicted signs when scored on the slower copy. None survives all cross-copy comparisons. Finally, a coupled transistor simulation finds two copies with correct low bits and four incorrect bytes on the same trial. These experiments identify selection errors and limits on their observability before fabrication. No Silicon Verdict chip or FPGA board has been measured.
+Which equivalent circuit should an optimizer choose, and can a test chip reveal a mistake? Silicon Verdict freezes choices before later evaluations and reports the excess period of a wrong decision. Of 103 pairs strictly ordered by both generic depth and a routed FPGA estimate, 39 reverse. On 88 held-out coefficient pairs, a fixed two-map shortlist incurs 2.848\% mean loss against 4.960\% for a learned proposal with fallback in a routed ASIC model. On two one-tile layouts the winner by worst-copy static timing changes from Signed to Binary when programs exchange positions. We find 818 input and bit combinations with directed paths on all 16 arithmetic copies. None clears a stricter screen for observing both boundaries. On three selected inputs, direct-drive transistor simulations match all 48 bit forecasts at the registered spacing. Only 15 full bytes are correct. A clock correction reduces modeled error by more than 7 ps against a fixed offset, yet the proposed threshold reader cannot certify that difference on these traces. No Silicon Verdict chip or FPGA board has been measured.
 
 \head{1 \quad What is the decision?}
 Suppose a tool chooses implementation $\hat\imath$ using scores $s_i$, with smaller values preferred. For a fixed function, operating condition and evaluation endpoint, let $T_i>0$ denote the period required by implementation $i$. Two useful losses are
@@ -176,6 +176,8 @@ For \pair{13}{11}, the selector estimated a Skew-to-Direct ratio of 0.949. The m
 \input{extension.tex}
 \input{supplement.tex}
 \input{shortlist.tex}
+\input{split-test.tex}
+\input{representation.tex}
 
 \page{06 \quad Test vehicle}{An independently readable paired macro}
 The target is the digital Tiny Tapeout IHP SG13CMOS5L interface \cite{ihp,tinytapeout}. Each candidate has private launch registers and an eight-bit capture register. A replicated XOR control brackets the logical bank order. An input echo and modulo-256 active-edge counter complete the 16 addresses. An output mux follows the observation registers, keeping the comparator and serial control outside the candidate path.
@@ -220,7 +222,15 @@ The hold inequality is $t_{\rm cq,min}+t_{\rm data,min}\geq s+t_{\rm hold}+U_{\r
 \input{toggle.tex}
 \input{activation.tex}
 \input{coupled.tex}
+\input{word-grid.tex}
 \input{engineering.tex}
+\input{charges.tex}
+\input{fourway.tex}
+\input{carrier27.tex}
+\input{transport.tex}
+\input{process.tex}
+\input{sampling.tex}
+\input{perimeter.tex}
 
 \page{08 \quad Post-silicon protocol}{A failed sweep is an outcome}
 \topic{Precommitment.} Before physical testing, bind the workload, prediction and decision rule to the process revision, final GDS hash, lane map and extracted timing report. Publish these hashes independently. Fix each trial count, stimulus grid, condition, control criterion and instrument calibration. Characterize the delivered waveform at the chip. Board limits can prevent a valid failure even when the device functions. Do not overdrive an interface to complete a curve.
@@ -235,12 +245,14 @@ Cluster uncertainty calculations by physical die and retain the lab, lot and con
 
 \topic{Learning.} A future model predicts $\log T_i=\log T_{i,\rm extracted}+w^\top z_i$. The penalty is squared distance to each measured log interval with ridge regularization. This permits zero residual penalty anywhere within an uncertain bracket. Inputs include stage count, wire fraction, fanout and relative skew. Complete paired banks carry equal weight within a die. Missing boundaries can induce selection bias. Freeze the fitted model before acquiring a later run with new functions, designs and layout. There is no trained silicon model.
 
-\topic{Conclusion.} A design decision can reverse between software stages even when both competitors are correct. A learned correction made a worse choice than direct inference in the first held-out test. The routed comparisons show that control state and measurement overhead can limit the test. The predeclared mapping test retained zero of four comparisons. Whether any ordering survives manufacturing remains open.
+\topic{Implications.} A design decision can reverse between software stages even when both competitors are correct. A learned correction made a worse choice than direct inference in the first held-out test. Control state and measurement overhead can limit the test. Even a corrected clock that passes the interval screen can leave a closer comparison undecidable. Whether any ordering survives manufacturing remains open.
 
+\input{crossover.tex}
 \input{historical.tex}
 
 \input{power.tex}
 \input{bias.tex}
+\input{thermal.tex}
 \input{repro.tex}
 
 \clearpage
@@ -248,7 +260,7 @@ Cluster uncertainty calculations by physical die and retain the lab, lot and con
 \small
 \setlength{\parskip}{0pt}
 \let\svoldbib\thebibliography
-\renewcommand{\thebibliography}[1]{\svoldbib{#1}\setlength{\itemsep}{1.5pt}\setlength{\parsep}{0pt}}
+\renewcommand{\thebibliography}[1]{\svoldbib{#1}\setlength{\itemsep}{3.2pt}\setlength{\parsep}{0pt}}
 \bibliographystyle{plain}
 \bibliography{references}
 \endgroup

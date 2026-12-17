@@ -1,0 +1,24 @@
+\page{07z.7 \quad Fill placement}{How far can the fill retreat from the edge?}
+
+The first one-tile assignment missed 35\% Metal2 coverage when every added island stayed 420 nm from the tile boundary. Its 210 nm trial left little area to spare. We ran a \href{https://github.com/nazeeh111/Silicon-Verdict/commit/c8e274aff29836f167793a9f80fe96da96e940f9}{follow-up search} on the same routed geometry, keeping every conductor and the other fill layers fixed. The 1 to 5 $\mu$m side limits are a conditional interpretation. We still require 420 nm Euclidean clearance to in-tile conductors and other islands. The boundary setback is a different constraint.
+
+\topic{One row at a time.} Choose one row of the 5 nm grid. Remove just the islands that cross it. Replacements must cross the same row. Every pair of replacements therefore needs 420 nm horizontal separation. For each possible left and right edge, keep a legal rectangle of maximal height crossing that row, if one exists. A one-dimensional prefix dynamic program takes either the previous optimum or a rectangle ending here plus the optimum to its left after the required gap. A stack over possible origins of minimum squares supplies the heights. We checked 200 small instances against an independent enumeration covering 44,803 possible rectangles.
+
+\topic{Search scope.} Alternate horizontal and vertical steps at 210 and 420 nm. Clip the first pool at each of 43 setbacks, drop undersized shapes and merge with the second pool. The maximum-weight independent set on the bipartite conflict graph gives the best subset of these two pools. The conditional updates are exact. The sweep can miss globally better arrangements.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Setback (nm) & Islands & Area ($\mu$m$^2$) & Coverage & Margin ($\mu$m$^2$)\\
+\midrule
+210 & 1,202 & 11,005.101225 & 35.139457\% & $+43.675785$\\
+280 & 1,200 & 10,966.224050 & 35.015322\% & $+4.798610$\\
+285 & 1,200 & 10,963.592850 & 35.006921\% & $+2.167410$\\
+290 & 1,200 & 10,960.961850 & 34.998520\% & $-0.463590$\\
+420 & 1,191 & 10,865.027925 & 34.692201\% & $-96.397515$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Selected rows. Area includes the original 5,026.017600 $\mu$m$^2$. Margin is relative to 10,961.425440 $\mu$m$^2$. Sixteen of 43 placements passed the area threshold.}
+
+\topic{Selected copy.} At 285 nm the standalone carrier deck returned zero markers. The device comparison matched the reference and rejected both faults. The extraction had 210,643 printed capacitor rows against 213,302 without fill. A change in count alone predicts neither speed nor energy. A conductor at a neighboring boundary could still approach within 285 nm. The actual carrier spacing, minimum dimensions, shared density windows and post-fill timing require separate review. No original layout was replaced.

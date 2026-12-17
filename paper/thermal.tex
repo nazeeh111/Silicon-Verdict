@@ -1,0 +1,24 @@
+\page{09c \quad External temperature data}{A local reading and a learned correction}
+
+Can a correction learned from other boards replace a temperature measurement? We tested that narrower question on previously published Artix-7 oscillator data from Hesselbarth et al.\ \cite{thermalhost}. The temperature subset used here contains 50 boards in four common configurations. Each board and each configuration has equal weight in the mean. These are other researchers' observations. None measures a Silicon Verdict implementation.
+
+\topic{What the learner sees.} Split the boards into 25 donors and 25 receivers. Take a median count at each measured position from 101 observations. For each receiver start with counts at $25^\circ$C. Scale each count by the median donor ratio of target to baseline count at its position. Within each disjoint quartet, choose between two pairs by maximizing the smaller predicted count in each. At the target temperature report excess period of the selected pair relative to the better pair in parts per million. Keep positions on the measured axis where the placement metadata do not align.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Information available at $55^\circ$C & Wrong & Strict reversals / pairs & Loss, ppm\\
+\midrule
+Always A & 20,334 & 20,334 / 41,180 & 4,840.205\\
+Donor medians only & 14,695 & 14,677 / 41,155 & 2,640.924\\
+Receiver at $25^\circ$C & 839 & 835 / 41,174 & 9.963\\
+Receiver plus donor ratios & 795 & 795 / 41,180 & 8.993\\
+Extra reading at $45^\circ$C & 447 & 443 / 41,166 & 3.050\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{There are 41,200 decisions. A tied prediction can result in a wrong choice without a strict reversal. The extra reading uses more local information.}
+
+\topic{Failures are paired.} The correction changed 514 choices, fixing 276, breaking 232 and moving between equal outcomes six times. At the primary endpoint the mean difference before rounding was $-0.969$ ppm. Seventeen receivers improved and eight worsened. A paired bootstrap over receiver identities gave $[-1.575,-0.372]$ ppm, conditional on these donors and configurations. The four diagnostic differences at 5, 15, 35 and $45^\circ$C were $-0.081,+0.127,+0.372,+0.275$ ppm. The direction does not generalize across this temperature grid.
+
+\topic{Chronology and limits.} The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/c8e53f0dedbffb1005970252c63d4bcd95122c60}{forecast digests} preceded the local assessment of held-out entries. A second reader using integer cross-products recovered all twenty digests. The dataset predates the protocol. This retrospective exercise supplies no prospective physical validation or training data for our ASIC learner.

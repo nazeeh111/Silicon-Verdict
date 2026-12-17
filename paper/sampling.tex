@@ -1,0 +1,50 @@
+\page{07z.5 \quad Observation}{Which clock errors can the reader detect?}
+
+The command that minimizes simulated error might be indistinguishable from a fixed offset on a bench. We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/405cc7fd16ca99cc7f1eb58fe4b206a3079455a5}{specified} a sampling study after the coupled simulation was available. Its eight rates and two decision rules were fixed before scoring. The continuous rate calculation and impossibility result that follow are additional analyses.
+
+\topic{The signal and the reader.} Define the signal by straight lines between consecutive solver outputs. Its period is the spacing of the two rising half-rail crossings. The reader sees only regularly spaced samples, at an unknown phase. Samples in the closed 49--51\% band are ambiguous. Reject two consecutive ambiguous samples at a transition. Require two pulses with stable high and low plateaus and guards, each lasting at least 150 ps after an assumed $u=2$ ps allowance. If $a_i$ is the last certainly low sample and $b_i$ the first certainly high sample on rise $i$, the period bracket is
+\[
+    I=[a_2-b_1-u,\ b_2-a_1+u].
+\]
+The external target is the command. The internal target is 1,532 ps, or 5,000 ps for the guard. This modeled terminal has no confirmed external test point. The first test asks whether $I$ lies within 25 ps of the target. For sampling pitch $h$, test each boundary phase and one phase between consecutive boundaries. They are the residues modulo $h$ of the window endpoints and the 19, 49, 50, 51 and 81\% crossings. Between residues, sample classifications and index differences are constant.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+GSa/s & Pitch (ps) & Pad, any & Pad, all & Pin, any & Pin, all\\
+\midrule
+16 & 62.5 & 0 & 0 & 0 & 0\\
+32 & 31.25 & 0 & 0 & 0 & 0\\
+40 & 25 & 0 & 0 & 0 & 0\\
+64 & 15.625 & 32 & 0 & 24 & 0\\
+80 & 12.5 & 32 & 16 & 24 & 8\\
+100 & 10 & 32 & 32 & 24 & 24\\
+160 & 6.25 & 32 & 32 & 24 & 24\\
+320 & 3.125 & 32 & 32 & 24 & 24\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Counts out of 32 simulations per channel. Any requires at least one phase and all includes exact ties. Each channel has both layouts, two inputs, four commands and two numerical settings. All observations bracketed the actual period. The table tests proximity to the target.}
+
+\topic{A phase can mask a miss.} One rising bracket spans at least $2h$ when a sample lands exactly at half rail. The other spans at least $h$. Thus every phase can pass only if the tolerance is at least $1.5h+u$. At 64 GSa/s this is 25.4375 ps. At the 16 GSa/s listed by BRICC \cite{bricc}, even the single-observation lower bound $h+u$ is 64.5 ps. This calculation assumes ideal bandwidth, uniform timestamps and a hypothetical voltage band.
+
+\page{07z.6 \quad Decision boundary}{A limit that holds between sample rates}
+
+The second test asks whether the intervals establish a preference. The inverse correction beats the uncorrected command for all input and layout pairs only at 160 and 320 GSa/s among the tested rates. Against the fixed offset, it never earns a strict certificate. We can exclude a missed rate using a bound on the whole family of sample schedules.
+
+\topic{Any schedule.} Let $l_i,r_i$ be the entry and exit times of the closed ambiguity band on rising edge $i$. Set $q=r_2-l_1$. Certainty requires $b_2>r_2$ and $a_1<l_1$, so the upper endpoint $U$ of an admitted bracket exceeds $q+u$. This inequality also holds for nonuniform samples. Write $b$ for the fixed offset policy and $c$ for the inverse. The simulated periods satisfy $P_b<t<P_c$ for target $t=1{,}532$ ps. A strict decision requires a positive guaranteed lead $A$. Since each interval contains its period,
+\begin{align*}
+ A &= \min_{x\in I_b}|x-t|-\max_{y\in I_c}|y-t|\\
+   &\le [t-U_b]_+-(U_c-t)\\
+   &< [t-q_b-u]_+-(q_c+u-t),
+ \qquad [z]_+=\max(0,z).
+\end{align*}
+The smallest $q_b$ and $q_c$ across eight records each are 1,527.300793 and 1,534.697719 ps. The most favorable bound at $u=2$ ps is $-1.998512$ ps. The bound must cross zero before a strict decision can be possible. This requires $u<t-(q_b+q_c)/2$, at most 1.000744 ps. Values here are rounded after exact arithmetic. All 64 pairings are included to give the policies every advantage. These pairings share records.
+
+\topic{Every phase, even with zero allowance.} A uniform grid must have pitch $h$ greater than the widest closed transition band $W$ on its trace. Otherwise some phase puts two ambiguous samples on that transition. Aligning a sample with $l_1$ attains the largest upper endpoint
+\[
+ U^*=(\lfloor q/h\rfloor+2)h+u>q+h+u.
+\]
+Indeed, the last certain low lies one pitch before $l_1$ and the next certain high must be strictly after $r_2$. Shifting the grid can only preserve or lower their index difference. For independent phases take this extremum on each grid. Substituting the smallest $W$, 2.618152 ps, for $u$ in the previous bound gives $-3.234815$ ps even at zero allowance. The two pitches can differ.
+
+\topic{Scope.} All 512 fixed decisions agree for exact voltages and voltages rounded to binary64 in mV. The continuous sets differ near equality. Both analyses give the same conclusions above. A different band or a calibrated joint model of the slopes needs a new derivation. These limits apply to the specified interval reader and stored signal model. Neither the simulation nor the proof certifies an instrument.

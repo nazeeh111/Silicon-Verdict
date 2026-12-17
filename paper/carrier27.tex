@@ -1,0 +1,90 @@
+\page{07y \quad Numerical checks}{What the bank draws from an ideal rail}
+
+The direct-drive models contain 124 registers, 19 ports and the extracted interconnect of each retained closure. The original uses 1,789 cells and 14,206 transistor calls. The exchange uses 1,796 and 14,136. We kept the coupling network and approximated loads on the cut boundary. The clock ramp is 250 ps at the project input. No pad or package drives that port.
+
+\topic{Admission.} At typical, 1.20 V and $25^\circ$C, compare maximum integration steps of 8 and 4 ps with relative tolerances $10^{-4}$ and $2\times10^{-5}$. Verify five ordered high and low crossings on the clock input and 124 local clocks. Require the correct preload, first update and all 60 non-arithmetic bits. Read each output at 2,500, 2,750 and 3,000 ps after the second rising edge. Compare both bracketing observations and the linear interpolant. The low window is $[-0.1,0.2]$ of rail and the high window is $[0.8,1.1]$. Two late readings with different bins would withhold that bit. We retain disagreement between numerical settings too.
+
+\topic{Matched subtraction.} For $A=61$, $Q_0=0$ and 5,000 ps spacing, disable all arithmetic pairs, one selected pair or all four pairs. Define $E_m=-V\int I_{\rm source}(t)\,dt$ over the 8.25 ns interval from 250 ps before launch through 3 ns after capture. The sign accounts for the simulator's source convention. Subtract the clocked idle value at the same numerical setting. Count a subtraction only if all expected states in both runs agree.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Original} & \multicolumn{2}{c}{Exchange}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Bank integral (pJ) & 8 ps & 4 ps & 8 ps & 4 ps\\
+\midrule
+Clocked idle & 24.425 & 24.408 & 24.422 & 24.407\\
+Direct less idle & 4.128 & 4.125 & 3.714 & 3.713\\
+Signed less idle & 3.775 & 3.773 & 4.192 & 4.191\\
+Binary less idle & 2.890 & 2.890 & 2.385 & 2.385\\
+Skew less idle & 3.944 & 3.943 & 4.334 & 4.333\\
+All enabled less idle & 14.732 & 14.726 & 14.624 & 14.622\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Limits.} At 8 ps, Direct minus Signed is $+0.353$ pJ on the original and $-0.478$ pJ on exchange. The differences include switching in two copies, clock and active monitors. They omit external drivers and readout beyond the cut. They are conditional estimates on a single input. These 20 additional solves and the 48 full-mask solves contain no device data. They cannot establish a physical energy ranking.
+
+\page{07z \quad One-tile geometry}{Filler, neighbors and extracted loads}
+
+Both original one-tile GDS files have four standalone density markers. Our isolated geometry study changes only the diagnostic copies. Under the stricter island assumptions the upper bounds on metal 2 coverage are 28.735\% and 29.690\%, below the 35\% target. The alternative manual assumptions give 37.947\% and 38.551\%. These are upper bounds. A successful construction requires a separate check.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Layout & Placement rule & M2 coverage & Edge distance & M2 flag\\
+\midrule
+Original & First pass & 33.08516\% & 420 nm & Yes\\
+& Refined & 34.56052\% & 420 nm & Yes\\
+& Paired islands & 34.66664\% & 420 nm & Yes\\
+& Paired islands & 35.03375\% & 210 nm & No\\
+Exchange & First pass & 33.58025\% & 420 nm & Yes\\
+& Refined & 35.10838\% & 420 nm & No\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Edges matter.} The 210 nm setback still requires at least 420 nm between added islands and other geometry within the tile. Treat each selected copy as center and neighbor in eight relative positions with four reflected orientations of the neighbor. None of these 128 pairs has an inter-tile gap below 420 nm involving an added M2 island. A deliberate 415 nm fault is detected. This check omits unrelated designs, top-level routing and integrator obstructions. The two zero-marker copies remain on hold.
+
+\topic{Capacitive changes.} For five extracted copies we recovered a port-preserving correspondence on 7,813 or 7,775 device-connected nodes. This follows 17,234 or 17,156 transistor fingers, respectively. Across both layouts the union of the original probe and later common-input studies covers 710 distinct physical nets. The table concerns the smaller subset of common data wires. Each row compares one diagnostic with its own original under the same passive-load definition as in Sec.~07u.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Variant & Lower & Equal & Higher & Peak $|\Delta|$ (fF)\\
+\midrule
+Original, first & 274 & 9 & 61 & 0.610472\\
+Original, refined & 279 & 10 & 55 & 0.628102\\
+Original, 210 nm & 266 & 8 & 70 & 0.637922\\
+Exchange, first & 257 & 10 & 54 & 0.814527\\
+Exchange, refined & 266 & 7 & 48 & 0.807177\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{All five largest changes are decreases. Exact arithmetic and a separate numerical enclosure agree. A capacitance difference alone supplies no corrected period estimate.}
+
+\page{07z.2 \quad Carrier rehearsal}{Checking selection before physical access}
+
+The public IHP 27a design and its multiplexer \cite{tt27a,mux27a} permit a digital integration rehearsal. Pin the submodule revisions in the carrier source and verify 56 public objects. The configuration specifies SG13CMOS5L and a $16\times24$ grid. Four branch indices are masked. The selector is ten bits wide. The number of active digital decode positions differs from the nominal tile count.
+
+\topic{Compare revisions.} Eight of nine macro PDK files match the carrier revision byte for byte, including three Liberty files and the standard-cell GDS. The technology LEF changes one edge of Metal1 on \texttt{Via1\_DC2L} from $-105$ to $-100$ nm. Reversing that one edit recovers the previous file hash. Reading both DEF and GDS, we matched the master and location of 6,237 first-level vias on the original and 6,208 on exchange. The corresponding cut counts are 6,877 and 6,848. Neither instantiates that two-cut definition. The repeated builds agree. This says nothing about other PDK files or future routing.
+
+\topic{An executable wiring test.} Use the upstream test harness with clock on pad 49. Keep the ROM and factory project, assign the ROM a diagnostic pattern and add the two candidates at hypothetical addresses 2 and 750 on opposite spines. Reverse all name substitutions and recover the exact original source or post-route logic. A local reader and the upstream generators must agree on the instantiated wrappers. Monitor project clock, enable, power-gate request and input isolation.
+
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Scope of the digital check & Source & Routed modules\\
+\midrule
+Addresses visited & 1,024 & 1,024\\
+Decoded positions / inactive addresses & 320 / 704 & 320 / 704\\
+ROM reads / factory loopback values & 256 / 256 & 256 / 256\\
+Command packets per assignment & 1,183 & 1,183\\
+Clock edges per assignment during tests & 23,660 & 23,660\\
+Stopped byte reads across assignments & 605,696 & 605,696\\
+Detected negative controls & 3/3 & 3/3\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{What this checks.} Both streams agree with the firmware oracle. One wrong selector address, one missing pulse and one extra pulse each fail the combined test. The \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49835596937}{rehearsal} uses digital pad models and generic multiplexer primitives. It has no calibrated delay or power-switch behavior. The separate UP5K images pass 52 UART transactions each in source and decoded-bitstream simulations. No board was programmed. The final carrier site, fill, supplies and clock delivery remain unknown.

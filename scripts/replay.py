@@ -223,6 +223,7 @@ AUDITS = (
     ("fourway-decisions", "asic/fourway/independent.py"),
     ("fourway-probes", "-m bench.fourway.catalog"),
     ("fourway-density", "-m manufacturing.panels.check --single"),
+    ("perimeter-fill", "-m manufacturing.panels.perimeter.check"),
     ("fourway-loads", "manufacturing/loading/contrast.py"),
     ("fourway-checks", "-m manufacturing.fourway"),
     ("fourway-voltages", "-m characterization.aliases.verify"),
@@ -245,6 +246,7 @@ AUDITS = (
     ("mixed-serial", "fpga/paired_inputs.py"),
     ("mixed-pins", "fpga/catalog/dual_audit.py"),
     ("selection-explorer", "scripts/trialbook.py"),
+    ("manuscript-tables", "paper/tables.py --checkout"),
 )
 # These tests read the actual cell libraries and original public netlist.
 DECK_TESTS = (
@@ -271,7 +273,7 @@ SUITES = (
     ("shuttle27-controls", "-m unittest characterization.shuttle27.test_carrier characterization.shuttle27.test_process characterization.shuttle27.test_contrast -v"),
     ("clock-boundaries", "-m unittest characterization.transport.test_transport characterization.transport.test_attribution -v"),
     ("sampling-endpoints", "-m unittest characterization.sampling.test_phase characterization.sampling.test_pitch characterization.sampling.test_separation -v"),
-    ("fourway-manufacturing", "-m unittest manufacturing.panels.test_edges manufacturing.test_fourway -v"),
+    ("fourway-manufacturing", "-m unittest manufacturing.panels.test_edges manufacturing.panels.perimeter.test_perimeter manufacturing.test_fourway -v"),
     ("submissions", "-m unittest discover -s benchmark -v"),
     ("technical-archive", "paper/technical/test_edition.py -v"),
     ("sv4-ratio-controls", "benchmark/portability/test_diagnostics.py -v"),

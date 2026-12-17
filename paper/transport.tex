@@ -1,0 +1,29 @@
+\page{07z.3 \quad Clock transfer}{A corrected interval can preserve a wrong byte}
+
+Can a calibration from a two-tile circuit carry over to a different clock load? We \href{https://github.com/nazeeh111/Silicon-Verdict/commit/5d45ae194c3ee86b840b82599fa824bb80ad7242}{froze} three policies and two inputs before connecting the one-tile banks to the historical TT0004 carrier model. This test uses the existing pad and stub 34 at typical, 1.20 V core, 3.3 V I/O and $25^\circ$C. It predicts a project-pin interval, with ideal supplies and no package.
+
+\topic{Three requests.} Aim for $t=1{,}532$ ps. The first command requests $t$ directly. The second adds the absolute timing shortfall observed on the two-tile circuit at 1,700 ps. The third inverts the line through two earlier source and delivered interval pairs. With all times in ps, the inverse before rounding is
+\[
+  1462.5+(1575-1462.5)\frac{1532-1413.926}{1533.183-1413.926}.
+\]
+Round to whole ps. Each high time is half the request, capped at 1,000 ps. Changing the interval can therefore change both pulse widths.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Layout and request & Arrival & Error range & Excess & Bit 3 & Byte\\
+\midrule
+Original, 1,532 & 1,487.656 & 44.344--44.387 & 44.267 & 4/8 & 2/8\\
+Original, 1,567 & 1,524.675 & 7.303--7.325 & 7.248 & 4/8 & 3/8\\
+Original, 1,574 & 1,532.077 & 0.077--0.096 & 0 & 4/8 & 3/8\\
+Exchanged, 1,532 & 1,487.657 & 44.343--44.394 & 44.273 & 4/8 & 3/8\\
+Exchanged, 1,567 & 1,524.675 & 7.302--7.325 & 7.255 & 4/8 & 2/8\\
+Exchanged, 1,574 & 1,532.070 & 0.070--0.098 & 0 & 4/8 & 2/8\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Primary input 205, preload 2. Arrival denotes spacing between project-pin rises. Excess is the absolute error above the best of the three commands at the tighter setting. Ranges span two numerical settings. Units are ps. The final columns count correct results.}
+
+\topic{What transferred.} The inverse won all registered clock comparisons. The smallest gap to the constant correction was 7.204 ps. Opposing perturbations of 3.602 ps each permit a tie. Both corrections reproduced all 16 earlier direct-drive bytes. At the inverse request all 16 bit forecasts held, including eight forecast errors. Only five bytes equalled 28. Relative to the uncorrected request a Signed copy gained a pass at address 7 on the original, while another lost one at address 9 on exchange. All three commands gave five correct bytes in total.
+
+\topic{A return to the preload.} The first unfiltered reference used 88 and 131. All lanes gave 131, but observing only the end would miss a lost pair. The intermediate value was 3. The wide guards passed. Across 32 solves, a supplemental attribution check linked 19,840 local pulses to their source windows. A separate reader recovered the 124 register values from the saved voltage triples. The two numerical settings, input words and layouts are dependent. These calculations cannot establish sub-ps physical accuracy.

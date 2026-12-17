@@ -1,0 +1,90 @@
+\page{07v \quad One-tile methods}{The choice flips when programs move}
+
+A $202.08\times154.98$ $\mu$m macro computes $Q\gets(21A+25Q)\bmod256$. Eight independently stored lanes implement four methods twice each. In physical lane order 6--13, the first assignment is Direct, Signed, Signed, Direct, Binary, Skew, Skew, Binary. Exchange Direct with Signed and Binary with Skew. The second assignment is a separate routed design. Swapping these logical positions does not hold physical cell coordinates or wire lengths fixed.
+
+\topic{Choose before either placement.} The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/8a6fff8776096b2bb221ad307db9731f94cc69a2}{pre-route choice} was Binary for both. Hold the sampling command and take each lane's largest setup requirement across all eight feedback endpoints, then the larger of the two lane maxima. These are period estimates in ps. Each includes 250 ps setup uncertainty. We report the cost of that forecast relative to the smallest maximum in the same row.
+
+\begin{center}\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Corner & Layout & Direct & Signed & Binary & Skew & Binary loss\\
+\midrule
+Fast & Original & 1,964.487 & \textbf{1,833.588} & 2,104.333 & 2,068.479 & 270.745\\
+& Exchange & 1,984.539 & 1,924.050 & \textbf{1,792.053} & 2,125.139 & 0\\
+Typical & Original & 2,846.832 & \textbf{2,663.219} & 3,055.074 & 3,025.390 & 391.855\\
+& Exchange & 2,892.827 & 2,770.927 & \textbf{2,585.118} & 3,111.437 & 0\\
+Slow & Original & 4,374.785 & \textbf{4,026.941} & 4,692.776 & 4,635.775 & 665.835\\
+& Exchange & 4,430.881 & 4,232.860 & \textbf{3,927.310} & 4,757.110 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Pairwise decisions.} Three of six pairs exchange order at every corner, all involving Binary. Against Signed and Direct those changes survive opposing 25 ps shifts on each of the two scores at every corner. Against Skew the change survives at slow only. The static ordering concerns the slowest modeled endpoint. It does not establish which complete byte will be correct on a particular input.
+
+\topic{What if the placement is unknown?} For these six recorded contexts, minimize $\max_c(T_{ic}-\min_j T_{jc})$ over one choice $i$. After both layouts are known, the minimizer is Signed at 305.550 ps, followed by Direct at 503.571, Binary at 665.835 and Skew at 829.800. A \href{https://github.com/nazeeh111/Silicon-Verdict/tree/main/benchmark/assignment}{separate audit} follows all 384 endpoint scores. The first competing tie is Direct at 79.44050 ps of independently variable error. With a shared bias per method it is Binary at 90.07125 ps. The perturbation structure matters. This is a finite robustness calculation with no fitted error distribution.
+
+\topic{Implementation checks.} The one-step relations cover 124 state bits. The source simulation enumerates 65,536 inputs. The delivered logic check includes 100,864 byte reads per layout. Repeated implementations yield 96 reports per run with matching normalized geometry.
+
+\page{07w \quad Common stimulus}{Can one clock test both assignments?}
+
+Disagreement on the maximum is useful only if a stimulus can expose it. Among all 65,536 combinations of held input and initial state, 2,048 launch exactly one changing bit. Requiring a directed path with compatible settled side inputs at all sixteen arithmetic copies leaves 626 input words and 818 word--bit combinations. The unfiltered reference draw is kept separately.
+
+\topic{Two different tests.} For each corner, let $W$ collect the four proposed faster-copy requirements across the assignments, $L$ the four slower ones and $C$ the active control limits. A common separation exists in the screen if
+\[
+  \min L - \max(W\cup C)>50\ {\rm ps}.
+\]
+The 50 ps allows opposing shifts of 25 ps. The stricter test also requires each faster copy to demand more than 50 ps above its own control. That additional requirement asks if the setup boundary itself could be observed while controls still work.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Proposed order & Local wins & Common & Distinct vectors & Strict\\
+\midrule
+Signed before Direct & 216 & 192 & 6 & 0\\
+Direct before Signed & 5 & 0 & 0 & 0\\
+Binary before Skew & 423 & 256 & 8 & 0\\
+Skew before Binary & 0 & 0 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Every row starts with the same 818 combinations. Local wins require agreement on both adjacent pairs on both designs at all corners. The distinct vectors column collapses repeated passing times. Counts across rows overlap.}
+
+\topic{Traceability.} The \href{https://github.com/nazeeh111/Silicon-Verdict/commit/a452b09359d60c5b914a22c88b8fd2549275e50c}{registered commands} produced 1,572 and 1,710 distinct timing requests. A separate reader matched all pins, transitions and nets. The gate exercise included 1,272,816 pin comparisons. Against the SDF-derived intervals, 422 and 334 setup requirements from OpenSTA exceeded the respective upper endpoints. None fell below a lower endpoint. For example, one primary slow-corner requirement was 3,427.900 ps against an upper endpoint of 3,290 ps. Neither timing model provides ground truth.
+
+\topic{A targeted follow-up.} The widest common intersection for both comparisons at typical is 1,654.700--1,908.552 ps. Its midpoint rounds to 1,782 ps. Subtracting the 250 ps allowance gives a 1,532 ps direct-drive test. This subtraction specifies a hypothesis for an ideal clock source. It does not establish the uncertainty of any real clock or the width of a usable measurement interval.
+
+\page{07x \quad One-tile transistor test}{All bit forecasts matched, but 15 bytes passed}
+
+Forty-eight input words share the 16 selected bit-3 paths and their settled side values. After the timing analysis we \href{https://github.com/nazeeh111/Silicon-Verdict/commit/a1d5281d272eb2c2333ef185f251980d56dc9aa1}{fixed three of those words} before solving their one-tile transistor models. The primary prediction at 1,532 ps was a correct bit 3 for both copies of Signed and Binary, and an incorrect bit for both Direct and Skew copies. Predicting an incorrect bit counts as a forecast match.
+
+\begin{center}\small
+\begin{tabular}{@{}rlrrl@{}}
+\toprule
+$A$ & Preload, launch, target & Matched & Bytes correct & Correct Signed lanes\\
+\midrule
+61 & $0\to1\to26$ & 16/16 & 6/16 & Original 7 and 8\\
+205 & $2\to3\to28$ & 16/16 & 5/16 & Original 7\\
+77 & $114\to115\to140$ & 16/16 & 4/16 & None\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Read one counterexample.} The original eight lanes at $A=205$ hold 68, 28, 24, 64, 28, 84, 52 and 28 in order. Adjacent Signed copies return 28 and 24. They agree at bit 3 and disagree at bit 2. Across the three inputs each of those two lanes changes its byte verdict. The observed 15 correct bytes comprise all twelve Binary bytes and three Signed bytes. Exactly 24 of 48 bit values are correct.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Separation, ps & Admitted pairs & Correct bit 3 & Correct bytes & Unresolved bytes\\
+\midrule
+1,250 & 4/6 & 11/32 & 8/32 & 0\\
+1,532 & 6/6 & 24/48 & 15/48 & 0\\
+1,782 & 6/6 & 48/48 & 26/46 & 2\\
+5,000 & 6/6 & 48/48 & 48/48 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{A pair is one layout and one input. Unresolved counts are within admitted pairs. Each complete-byte comparison requires both numerical settings. These related observations cannot supply a binomial confidence interval for independent chips.}
+
+\topic{Exclusions.} Both settings failed control bit 24 on the original layout at 1,250 ps with $A=77,205$. We withheld those 16 lanes. At 1,782 ps the settings disagree on state bit 54 in the original $A=77$ case and 109 in the exchanged $A=205$ case. Withhold those two bytes while retaining their bit-3 readings. A missing or uncertain value is neither a pass nor a binary error.
+
+\topic{Interpretation.} A bit forecast, a whole-byte witness and the static maximum concern different events. Agreement on a path description leaves other switching unconstrained. A change in an unobserved bit could have a different limiting path. These three probes cannot determine its physical cause.
