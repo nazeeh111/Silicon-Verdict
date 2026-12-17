@@ -109,6 +109,7 @@ AUDITS = (
     ("anchor-local", "-m external.anchors.local_errors"),
     ("anchor-independent-costs", "-m external.anchors.verify_local"),
     ("anchor-weighting", "-m external.anchors.weighting"),
+    ("calibration-paper", "paper/anchors/build.py --check"),
     ("external-oscillators", "external/darus/report.py"),
     ("oscillator-display", "external/darus/export.py --check"),
     ("oscillator-decimal", "external/darus/independent.py"),

@@ -1,0 +1,385 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,headheight=14pt,headsep=14pt,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{26,39,54}
+\definecolor{accent}{RGB}{22,77,122}
+\definecolor{muted}{RGB}{64,81,98}
+\definecolor{fit}{RGB}{218,234,247}
+\definecolor{decision}{RGB}{251,220,187}
+\definecolor{tie}{RGB}{228,232,234}
+\hypersetup{colorlinks=true,urlcolor=accent,citecolor=accent,linkcolor=accent,
+pdftitle={When does recalibration reverse a policy ranking?},pdfauthor={}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus .3pt minus .4pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\topic}[1]{\par{\bfseries\color{accent}#1}\enspace}
+\newcommand{\parttitle}[2]{\clearpage{\small\bfseries\color{accent}#1\par}{\Large\bfseries #2\par}\vspace{1pt}}
+\newcommand{\note}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\D}{\mathrm{D}}
+\newcommand{\F}{\mathrm{F}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\input{values}
+\begin{document}
+\color{ink}
+\begin{center}
+{\LARGE\bfseries When does recalibration reverse\\[3pt]a policy ranking?\par}
+\vspace{4pt}
+{\large Exact sensitivity of decisions from four oscillator readings\par}
+\end{center}
+\begin{abstract}
+Scoring fixed choices and recalculating them under calibration error
+can favor different policies. We compare two sets of four settings on
+public 22\,nm ring oscillator data. The rule fitted to reduce decision
+loss incurs 365.859 parts per million more mean relative regret than
+the rule fitted to predict cost differences. Only one device pair
+separates them. For fixed choices, even 0.5\% errors in current and
+frequency preserve the ordering. Recalculating choices changes the
+conclusion. A common error across settings within each device and
+channel can reverse the ordering just above 0.0837966\%. When errors
+vary by setting, protecting two specific comparisons is necessary and
+sufficient for a strict lead at a 0.2\% bound. We give explicit witnesses,
+continuous bounds and an independent replay. These are sensitivity
+results on five evaluation devices. They imply no population advantage.
+\end{abstract}
+\topic{Question.}
+A calibration policy pays for a few reference readings and uses them
+to choose between devices at many operating points. A low prediction
+error need not give a good decision~\cite{spo}. Conversely, fitting
+the decision loss directly can select a fragile set of readings.
+If a channel is miscalibrated, does the error affect the score of a
+choice, the choice itself, or both?
+
+\topic{Setting.}
+We use Strobel's published measurements of ten oscillators in fully
+depleted silicon-on-insulator technology~\cite{data}. At a common supply
+voltage $V$, compare two devices using the measured supply current
+magnitude $|I|$ and frequency $f$. Define cost and relative regret by
+\[
+ C_i=\frac{|I_i|}{f_i^2},\qquad
+ L(a;i,j)=\frac{C_a}{\min(C_i,C_j)}-1,\qquad a\in\{i,j\}.
+\]
+For steady operation the supply energy per period times the period
+is $VC_i$. The common $V$ cancels in this ratio. Bias rails, background
+loads and instrument offsets prevent an interpretation as calibrated
+energy of an isolated oscillator.
+
+\topic{Contribution.}
+Robust decision losses address uncertain objectives~\cite{schutte,yamao}.
+Ring oscillator monitors have also been calibrated against processor
+speed~\cite{kilian}. We isolate the two stages of a finite policy
+comparison and certify the signs for its actual readings. The results
+concern choices between devices with the same function. Transfer to a
+different circuit or technology would require new evidence.
+
+
+\parttitle{1\quad Experimental design}{Which readings should the policy buy?}
+
+\topic{Historical split.}
+We retained an earlier split by device and excluded all 359 setting
+labels from that analysis. Each of devices 01--05 contributed 27
+candidate calibration labels and 204 targets to the development plan.
+All 231 rows of device 03 were flagged and excluded without replacement.
+The four remaining devices supplied 924 readings. On devices 06--10
+the job read 135 calibration responses and published the choices before
+a separate job extracted all 1,020 target responses. The files were
+already public. The separation concerns this analysis of new settings
+on familiar devices.
+
+\topic{Grid and draw.}
+Express supply and the two body biases as integer hundredths of a volt.
+Number the Cartesian product
+\[
+ \{73,80,87\}\times\{-193,-98,-5\}\times\{5,98,193\}
+\]
+lexicographically from zero. Each policy includes the center 13.
+Enumerate the $\binom{26}{3}=2{,}600$ sets with three more readings.
+For each integer supply from 72 to 88, take the twelve lowest SHA-256
+digests of the eligible labels in the registered draw. Exclusions and
+the exact byte encoding are in the linked plan on page~6. This finite
+set carries equal weight per target and unordered device pair.
+
+\topic{Learning.}
+For $i<j$ write $S=(C_i-C_j)/(C_i+C_j)$. Predict $S$ using the nearest
+selected label after dividing the three coordinate differences by
+$(16,199,199)$ and taking Euclidean distance. A distance tie uses the
+smaller index. Choose $i$ for predicted $S\le0$. Decision minimizes
+training regret and selects $\{5,12,13,22\}$. Fit minimizes squared
+prediction error of $S$ and selects $\{5,12,13,24\}$. Round each loss
+term to the nearest $10^{-12}$ before summing, with half ties upward.
+Both training optima were unique.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Rule & Readings & Errors & Regret (ppm) & $10^{19}\bar C$ & $10^{19}\overline{VC}$\\
+\midrule
+\policyrows
+\bottomrule\end{tabular}
+\end{center}
+\note{Table 1. Original predictions over 2,040 comparisons per rule.
+The last two columns are additional descriptive means, using amperes,
+hertz and volts. We processed the full archive. The reading counts are policy budgets.}
+
+Distance minimizes squared geometric distance alone. Center uses only
+13. Speed takes the faster device at Decision's nearest label.
+Interpolate uses the four Fit spreads with inverse squared-distance
+weights. Speed minimizes mean relative regret among these six despite
+49 more errors than Fit. Fit minimizes mean selected $C$. The two
+averages place different weights on each target. Weighting by $V$
+instead changes the ranking again.
+
+
+\parttitle{2\quad Calibration and scoring}{One pair accounts for every difference}
+
+Let $\Delta$ be mean Decision regret minus mean Fit regret. The
+registered hypothesis was $\Delta<0$. Decision helped twice and hurt
+twelve times, giving $\Delta=+365.859$ ppm. All fourteen disagreements
+involve 07 and 09. Omitting either leaves $\Delta=0$. All 173 instances
+where the six policies were not unanimous concern this same pair.
+Treating the 2,040 decisions as independent device draws would obscure
+this dependence.
+
+\topic{Stage model.}
+Common instruments can induce dependence across
+measurements~\cite[Sec.~5.2.4]{gum}. Allow one current multiplier $a_i$
+and one frequency multiplier $b_i$ for each evaluation device within a
+stage. Each is constant across settings and lies in $[1-e,1+e]$,
+$e=0.002$. Calibration and scoring can have different multipliers.
+We keep the trained sets fixed. The cost multiplier is $h_i=a_i/b_i^2$.
+For $i<j$, the relative multiplier $z=h_i/h_j$ satisfies
+\[
+ M(-e)\le z\le M(e),\qquad M(x)=\left(\frac{1+x}{1-x}\right)^3 .
+\]
+Every intermediate value is attainable. Set $(a_i,b_i)=(1+x,1-x)$
+and exchange these values on $j$. Multipliers common to all devices
+within a channel cancel.
+
+\topic{Calibration.}
+At label $k$ the lower ID wins exactly when
+$z\le C_{jk}/C_{ik}$. Of the 50 inequalities for the five distinct
+labels across ten pairs, only three can change in this box. They are
+all on 07/09. Every other pair agrees under both policies at all
+targets. For 07/09 write $z=M(u)$ at calibration and $M(v)$ at
+scoring. As $u$ increases the three ties occur at
+\[
+ 100u_{24}\simeq-0.166351,\quad
+ 100u_{12}\simeq+0.041561,\quad 100u_{22}\simeq+0.083797 .
+\]
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{\quad}rr@{}}\toprule
+Calibration interval & Count & Pick & $v=-0.2\%$ & $v=0$ & $v=+0.2\%$\\
+\midrule
+\stagerows
+\bottomrule\end{tabular}
+\end{center}
+\note{Table 2. For each interval, the count of disagreements, Decision's
+pick within them, and the full mean $\Delta$ in ppm at three scoring
+gains. Equality at a threshold selects 07 and belongs to the interval
+on its left.}
+
+With $u=v=0.1\%$, Decision changes 96 picks and Fit changes 47.
+Recomputing the choices gives $\Delta=-34.614$ ppm. Keeping the
+published choices with the same perturbed scoring data gives
+$+409.393$ ppm. Recomputing with the targets unchanged gives
+$+68.943$ ppm. This comparison of stages is post hoc.
+
+
+\parttitle{3\quad Continuous sensitivity}{Where the ordering reverses}
+
+For every disagreement let $r_j=C_{07,j}/C_{09,j}$ at target $j$.
+Within a row of Table~2 every disagreement has the same orientation,
+$s=+1$ for Decision picking 07 and $s=-1$ for 09. With $z=M(v)$,
+\[
+ 2040\Delta=s\sum_j g(r_j z),\qquad
+ g(t)=\frac{t-1}{\min(1,t)}.
+\]
+The empty row gives zero. Each summand before multiplication by $s$
+is continuous and strictly increasing, so each nonempty row has one
+scoring zero for $z>0$. For fixed target ordering, split the indices
+into $H=\{j:r_j z\ge1\}$ and its complement $L$. Then
+\[
+ z\sum_j g(r_j z)=z^2\sum_{j\in H}r_j
+       +(|L|-|H|)z-\sum_{j\in L}r_j^{-1}.
+\]
+Adjacent polynomials agree at a target tie. Table~3 brackets each root
+between consecutive target ties. Rational evaluation gives opposite
+signs at the endpoints.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrl@{}}\toprule
+Count & $|H|$ & $|L|$ & Bracket for $100v$ at zero\\
+\midrule
+\rootrows
+\bottomrule\end{tabular}
+\end{center}
+
+Only the 35-disagreement root $v_*$ lies in the scoring box. Thus
+\[
+ \Delta<0\quad\Longleftrightarrow\quad u>u_{22}\ \mathrm{and}\ v>v_*,
+ \qquad 100u_{22}\in\gainbound.
+\]
+At $u=u_{22}$, Fit wins. At $v=v_*$ with $u>u_{22}$, losses tie despite
+different choices. For equal gains across stages the reversal is
+possible immediately above $u_{22}$.
+
+\begin{center}
+\setlength{\unitlength}{1pt}
+\begin{picture}(388,163)(-36,-23)
+\put(0,0){\color{fit}\rule{336pt}{132pt}}
+\put(0,0){\color{tie}\rule{\cutLeft pt}{132pt}}
+\put(\cutRight,\cutScore){\color{decision}\rule{\dimexpr336pt-\cutRight pt\relax}{\dimexpr132pt-\cutScore pt\relax}}
+\linethickness{.4pt}
+\put(0,0){\framebox(336,132){}}
+\put(\cutLeft,0){\line(0,1){132}}
+\put(\cutRight,\cutScore){\rule{.4pt}{\dimexpr132pt-\cutScore pt\relax}}
+\put(\cutRight,\cutScore){\rule{\dimexpr336pt-\cutRight pt\relax}{.4pt}}
+\put(0,0){\makebox(28,132){\small Tie}}
+\put(83,51){\makebox(90,30){\small Fit wins}}
+\put(240,88){\makebox(94,44){\small Decision wins}}
+\put(-5,132){\makebox(0,0)[r]{\small $+0.2\%$}}
+\put(-5,\cutScore){\makebox(0,0)[r]{\small $v_*$}}
+\put(-5,66){\makebox(0,0)[r]{\small $0$}}
+\put(-5,0){\makebox(0,0)[r]{\small $-0.2\%$}}
+\put(0,-11){\makebox(0,0){\small $-0.2\%$}}
+\put(\cutLeft,-11){\makebox(0,0){\small $u_{24}$}}
+\put(168,-11){\makebox(0,0){\small $0$}}
+\put(\cutRight,-11){\makebox(0,0){\small $u_{22}$}}
+\put(336,-11){\makebox(0,0){\small $+0.2\%$}}
+\end{picture}
+\end{center}
+\note{Figure 1. Horizontal position gives calibration gain $u$, vertical
+position scoring gain $v$. The left band is agreement through $u_{24}$.
+The switch at $u_{12}$ changes the margin while preserving its sign.
+Colors show the lower mean regret in each open region.}
+
+
+\parttitle{4\quad Errors specific to a setting}{Two comparisons are necessary and sufficient}
+
+Allow current and frequency errors to differ between all readings,
+still bounded by 0.2\% each. The same reading is shared wherever it
+is used. The same 47 inequalities remain fixed. The three remaining
+comparisons can now change independently because each uses a different
+label. List them in the order $24,12,22$. Let a bit be 0 for a
+choice of 07 and 1 for 09. The original pattern is \texttt{100}.
+All eight patterns are attainable at opposing gain endpoints.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Pattern & Pick 07 & Pick 09 & Minimum & Recorded targets & Maximum\\
+\midrule
+\localrows
+\bottomrule\end{tabular}
+\end{center}
+\note{Table 4. Counts of Decision's picks on disagreements with Fit.
+The three right columns give the full mean $\Delta$ in ppm, rounded
+for display. Exact enclosures in the data release use relative units
+of $10^{-12}$.}
+
+\topic{Sharpness.}
+For target $j$ let $s_j$ be the orientation of the disagreement.
+To minimize $s_jg(r_jz_j)$ choose $z_j=M(-s_je)$, and to maximize
+it choose $M(s_je)$. There is at most one active pair per target
+and no target is a calibration label. Thus these extrema are
+simultaneously attainable. In \texttt{010} and \texttt{101} the
+orientations differ across targets. A common scoring gain need not
+attain these extremes.
+
+\topic{A single changed setting.}
+Apply the opposing $+0.1\%$ perturbation to 07 and 09 at label
+22 alone, leaving every other reading unchanged. This gives
+\texttt{101}, so Decision wins by 107.053 ppm. Also applying
+$-0.17\%$ at 24 gives \texttt{001} and a 472.912 ppm win.
+The single-stage change works here because the shared-gain assumption
+of Figure~1 has been removed.
+
+\topic{Minimum controls.}
+A control preserves the original ordering at a specified calibration
+label. Among subsets of such controls, preserving 22 alone prevents
+a strict Decision win since every pattern ending in 0 has a
+nonnegative minimum. Without it, \texttt{101} remains possible. To
+guarantee a strict Fit win one must also preserve 24, since otherwise
+\texttt{000} gives a tie. The remaining two patterns, \texttt{100}
+and \texttt{110}, have positive minima. These are unique minimum
+subsets. The number of repeat measurements needed to protect them is unknown.
+
+For separate symmetric error bounds $e_k\le0.002$ at each label, Fit
+stays strictly ahead for every permitted error if and only if
+$e_{22}\le u_{22}$ and $e_{24}<-u_{24}$. The different endpoint conventions reflect the
+same lower-ID tie rule.
+
+
+\parttitle{5\quad Interpretation and reproducibility}{What one device pair can establish}
+
+\topic{The declared test and the later audit.}
+The registered sensitivity test held the choices fixed. At 0.5\% target
+error its simultaneous bounds for $\Delta$ are $[150.421,586.038]$
+ppm after outward rounding. All fourteen terms have the same
+orientation. Even a common opposing shift can attain the endpoints.
+The 14-disagreement row on page~4 gives the crossing for fixed choices.
+The recalibration models and controls were developed after evaluation.
+The declared choices and data are unchanged.
+
+\topic{Limits.}
+Repeated operating points on the same devices do not establish
+repeatability across dies. We assume multiplicative errors and fixed
+training data. No claim is made for retraining, additive offsets,
+missing observations or other circuit families. The public description
+in~\cite{data} names an Advantest V93000, while the instrument metadata
+say V97000. We use no tester-specific accuracy bound. No new chip was
+fabricated or instrumented in this work.
+
+\topic{Reproduction.}
+The \href{https://github.com/nazeeh111/Silicon-Verdict/blob/91c8263723a746ac1a8f5cb766e4b0820ca828a9/external/anchors/plan.md}{selection plan},
+\href{https://github.com/nazeeh111/Silicon-Verdict/tree/61b51d694d0f79b3f40afbef928bb276e75ed89d/external/anchors/records}{issued choices}
+and \href{https://github.com/nazeeh111/Silicon-Verdict/tree/334871fa32fcec10b12292eace5902d83e7f3417/external/anchors}{results and replay code}
+are archived separately. A second calculation reconstructs the policy
+search and all 12,240 choices. Independent readers check the roots
+by interpolating the transformed regrets, then enumerate all eight
+patterns and all eight subsets of preserved comparisons. The results
+include selected, transformed rows under
+\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
+Generative AI assisted with code, analysis and writing.
+
+\begingroup\small
+\begin{thebibliography}{6}
+\setlength{\itemsep}{2pt}
+\bibitem{spo}
+A.~N. Elmachtoub and P.~Grigas.
+Smart \textquotedblleft Predict, then Optimize\textquotedblright.
+\emph{Management Science} 68(1), 9--26 (2022).
+\doi{10.1287/mnsc.2020.3922}.
+
+\bibitem{data}
+T.~Strobel.
+\emph{Ring Oscillator Characterization under Supply Voltage and Body
+Bias Variation in 22nm FDSOI Technology}. DaRUS, V1 (2026).
+\doi{10.18419/DARUS-5866}.
+
+\bibitem{schutte}
+N.~Schutte, K.~Postek and N.~Yorke-Smith.
+Robust Losses for Decision-Focused Learning.
+In \emph{IJCAI}, 4868--4875 (2024).
+\doi{10.24963/ijcai.2024/538}.
+
+\bibitem{yamao}
+S.~Yamao, K.~Kobayashi, R.~Matsui, S.~Nagai, N.~Nishimura and K.~Nakata.
+Robust Decision-Focused Learning via Worst-Case Regret Minimization.
+In \emph{UAI}, \href{https://proceedings.mlr.press/v337/yamao26a.html}{PMLR 337, 7701--7736} (2026).
+
+\bibitem{kilian}
+T.~Kilian, D.~Tille, M.~Huch, M.~Hanel and U.~Schlichtmann.
+Performance Screening Using Functional Path Ring Oscillators.
+\emph{IEEE Trans. VLSI Syst.} 31(6), 711--724 (2023).
+\doi{10.1109/TVLSI.2023.3252471}.
+
+\bibitem{gum}
+Joint Committee for Guides in Metrology.
+\emph{Evaluation of measurement data --- Guide to the expression of
+uncertainty in measurement}. JCGM 100:2008.
+\doi{10.59161/JCGM100-2008E}.
+\end{thebibliography}
+\endgroup
+\end{document}

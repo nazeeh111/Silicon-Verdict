@@ -60,7 +60,7 @@ The first residual model chose the wrong circuit on one of two withheld function
 
 On [24 new functions](docs/transfer.md) the refitted selector incurred 3.82% mean regret and direct synthesis 4.78%. The 95% paired interval for the difference was −4.49 to +2.77 percentage points. This test establishes no improvement. The [external calibration study](external/README.md) uses previously published recordings from other devices and keeps them outside the Silicon Verdict trial.
 
-[Recalculate the oscillator choices](https://nazeeh111.github.io/Silicon-Verdict/anchors/). On historical external readings, the rule trained to reduce the cost of a wrong choice lost to the rule trained on prediction error by 365.859 ppm. One pair of devices accounts for every disagreement. [The study](external/anchors/) includes the choices published before scoring, the effect of removing a device and an exact sensitivity test for recalibration.
+[Recalculate the oscillator choices](https://nazeeh111.github.io/Silicon-Verdict/anchors/). On historical external readings, the rule trained to reduce the cost of a wrong choice lost to the rule trained on prediction error by 365.859 ppm. One pair of devices accounts for every disagreement. The [calibration paper](output/pdf/calibration-gains.pdf) and [standalone LaTeX](paper/anchors/calibration-gains-source.tar.gz) show which two comparisons protect the ranking under the tested error model. [The study](external/anchors/) includes the choices published before scoring, the effect of removing a device and an exact sensitivity test for recalibration.
 
 ## Reproduce
 

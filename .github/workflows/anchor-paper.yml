@@ -1,0 +1,50 @@
+name: Check the calibration study from the original issue and the LaTeX archive
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'nazeeh111/Silicon-Verdict' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify the two recorded public jobs against their source commits
+        run: |
+          if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
+            git fetch --no-tags --unshallow https://github.com/nazeeh111/Silicon-Verdict.git refs/heads/main
+          fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m external.anchors.timeline --history
+          python3 -m external.anchors.experiment evaluate
+          python3 -m external.anchors.independent
+      - name: Recheck the continuous bounds, control sets and loss weightings
+        run: |
+          for cmd in sensitivity gain verify_gain frontier verify_frontier local_errors verify_local weighting export; do
+            python3 -m external.anchors."$cmd"
+          done
+          python3 -m unittest -v external.anchors.test_anchors external.anchors.test_sensitivity external.anchors.test_gain external.anchors.test_frontier external.anchors.test_local
+          node test/anchors.cjs
+          python3 paper/anchors/build.py --check
+      - name: Install TeX Live and Poppler
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get -o Acquire::Retries=3 install --no-install-recommends -y texlive-latex-base texlive-latex-recommended texlive-fonts-recommended poppler-utils
+      - name: Compile exactly the two files in the archive and check every page
+        run: |
+          python3 paper/anchors/build.py --from-package --texlive --render
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: calibration-gains-${{ github.sha }}
+          path: |
+            build/calibration-paper/*/main.pdf
+            build/calibration-paper/*/page-*.png
+          if-no-files-found: error
+          retention-days: 5
