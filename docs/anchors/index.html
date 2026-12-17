@@ -11,10 +11,10 @@
     />
     <link rel="icon" type="image/svg+xml" href="../mark.svg" />
     <link rel="stylesheet" href="../research.css?v=cb48ccb559d5" />
-    <link rel="stylesheet" href="gain.css?v=46ad839506a8" />
-    <script defer src="data.js?v=fba2b16d0405"></script>
-    <script defer src="model.js?v=235fee5d36e3"></script>
-    <script defer src="view.js?v=ad5cd4786580"></script>
+    <link rel="stylesheet" href="gain.css?v=5e75b91ce3e8" />
+    <script defer src="data.js?v=bc48519ec233"></script>
+    <script defer src="model.js?v=02c7af0a63ec"></script>
+    <script defer src="view.js?v=9b425e2e9306"></script>
   </head>
   <body>
     <a class="skip" href="#experiment">Skip to the controls</a>
@@ -31,7 +31,7 @@
       <nav class="line" aria-label="Study navigation">
         <a href="../oscillators/index.html">← Earlier oscillator study</a>
         <a
-          href="https://github.com/nazeeh111/Silicon-Verdict/blob/14a73c44720e9fb1b812d5e472ba77841a88e213/external/anchors/gain.md"
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/334871fa32fcec10b12292eace5902d83e7f3417/external/anchors/frontier.md"
           >Exact proof and code ↗</a
         >
       </nav>
@@ -49,7 +49,7 @@
           stay fixed. Recalculating them puts Decision ahead by 34.614 ppm.
           Enable JavaScript to inspect each threshold or
           <a
-            href="https://github.com/nazeeh111/Silicon-Verdict/tree/14a73c44720e9fb1b812d5e472ba77841a88e213/external/anchors/records"
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/334871fa32fcec10b12292eace5902d83e7f3417/external/anchors/records"
             >download the tables</a
           >.
         </p>
@@ -71,7 +71,7 @@
               aria-label="Mean excess loss against signed gain. Positive favors Fit. Negative favors Decision."
               aria-describedby="guide"
             ></svg>
-            <p class="axis">Signed gain on pair 07 / 09 (%)</p>
+            <p class="axis" id="haxis">Signed gain on pair 07 / 09 (%)</p>
             <p id="guide" class="note">
               Above zero favors Fit. Below zero favors Decision. A solid dot
               includes the tie. An open dot shows the limit just above it.
@@ -79,7 +79,9 @@
           </div>
           <section class="panel" aria-labelledby="perturb">
             <div class="line">
-              <h2 id="perturb"><label for="gain">Signed gain</label></h2>
+              <h2 id="perturb">
+                <label for="gain" id="xname">Signed gain</label>
+              </h2>
               <output id="indicator" for="gain"></output>
             </div>
             <input
@@ -98,6 +100,36 @@
               <button type="button" data-x="0">Recorded</button>
               <button type="button" data-x="1000">+0.1%</button>
               <button type="button" data-x="-1700">−0.17%</button>
+            </div>
+            <label class="toggle"
+              ><input
+                type="checkbox"
+                id="split"
+                aria-controls="scoreInput"
+              />Set the scoring gain separately</label
+            >
+            <div id="scoreInput" hidden>
+              <div class="line">
+                <label for="score">Scoring gain</label
+                ><output id="scoreValue" for="score"></output>
+              </div>
+              <input
+                type="range"
+                id="score"
+                min="-2000"
+                max="2000"
+                step="1"
+                value="0"
+                aria-describedby="separateGuide"
+              />
+              <div class="scale line">
+                <span>−0.2%</span><span>0</span><span>+0.2%</span>
+              </div>
+              <div class="choices">
+                <button type="button" id="noScore">Zero</button>
+                <button type="button" id="scoreBelow">+0.0665%</button>
+                <button type="button" id="scoreAbove">+0.0666%</button>
+              </div>
             </div>
             <div
               class="outcome"
@@ -142,11 +174,19 @@
               settings can change which device it picks. Compare the value at
               each tie with the limit immediately above it.
             </p>
-            <p class="note">
+            <p class="note" id="linkedGuide">
               A calibration tie selects 07. With all five devices, both rules
               agree through the first tie. Fit leads from just above that point
               through the last tie. Then Decision leads. These hypothetical
               gains give no estimate of actual instrument error.
+            </p>
+            <p id="separateGuide" class="note" hidden>
+              Now the graph varies calibration while the scoring gain stays
+              fixed. With devices 07 and 09 included, Decision wins only above
+              both thresholds. The calibration gain must exceed about
+              +0.0837966% and the scoring gain must exceed about +0.0665621%.
+              Try +0.1% calibration and switch scoring between the two nearby
+              values.
             </p>
             <p id="detail" class="note"></p>
           </div>
@@ -163,6 +203,64 @@
               </tr>
             </thead>
             <tbody id="switches"></tbody>
+          </table>
+        </section>
+        <section class="review controlStudy" aria-labelledby="controls-title">
+          <div>
+            <h2 id="controls-title">What if one setting drifts?</h2>
+            <p class="note">
+              Try a separate test on all five devices. Allow a different error
+              of up to 0.2% in each channel at each setting. A shift at setting
+              22 alone can put Decision ahead, even with the target readings
+              unchanged.
+            </p>
+            <fieldset>
+              <legend>Keep these recorded comparisons fixed</legend>
+              <label
+                ><input type="checkbox" value="22" id="guard22" />22 selects
+                07</label
+              >
+              <label
+                ><input type="checkbox" value="24" id="guard24" />24 selects
+                09</label
+              >
+              <label
+                ><input type="checkbox" value="12" id="guard12" />12 selects
+                07</label
+              >
+            </fieldset>
+            <div class="guardResult" role="status" aria-live="polite">
+              <strong id="certainty"></strong>
+              <p class="note" id="interval"></p>
+            </div>
+            <p class="note">
+              Preserving a comparison means that its preferred device cannot
+              change within the allowed errors. A single repeat reading need not
+              establish that. The test is independent of the sliders.
+            </p>
+          </div>
+          <table id="reachable">
+            <caption>
+              Possible calibration choices
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">At 24 / 12 / 22</th>
+                <th scope="col">Original<br />targets</th>
+                <th scope="col">Lowest</th>
+                <th scope="col">Highest</th>
+              </tr>
+            </thead>
+            <tbody id="outcomes"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4">
+                  Decision minus Fit in ppm. Each row allows a different set of
+                  target errors. The highlighted row uses the original
+                  calibration choices.
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </section>
         <section class="review">
@@ -271,7 +369,7 @@
             href="https://github.com/nazeeh111/Silicon-Verdict/tree/61b51d694d0f79b3f40afbef928bb276e75ed89d/external/anchors/records"
             >Choices before scoring ↗</a
           ><a
-            href="https://github.com/nazeeh111/Silicon-Verdict/tree/14a73c44720e9fb1b812d5e472ba77841a88e213/external/anchors"
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/334871fa32fcec10b12292eace5902d83e7f3417/external/anchors"
             >Reproduce the study ↗</a
           >
         </div>

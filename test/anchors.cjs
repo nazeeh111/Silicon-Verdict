@@ -120,6 +120,92 @@ function main() {
         assert.equal(partial.rows.length, scale ? 204 : 0);
       }
   }
+  const local = json("local-errors.json");
+  assert.deepEqual(db.local, local);
+  const M = (1.002 / 0.998) ** 3;
+  for (const row of local.assignments) {
+    const key = Object.fromEntries(
+      local.anchor_order.map((k, i) => [k, row.choose09[i]]),
+    );
+    const pick = (idx) => key[idx] ?? 0;
+    let lower = 0,
+      original = 0,
+      upper = 0,
+      D7 = 0,
+      D9 = 0;
+    for (const r of selected) {
+      const diff = pick(r.fields[4]) - pick(r.fields[3]);
+      if (!diff) continue;
+      if (diff === 1) D7++;
+      else D9++;
+      const at = (t) => (diff * (r.r * t - 1)) / Math.min(1, r.r * t);
+      lower += Math.min(at(1 / M), at(M));
+      upper += Math.max(at(1 / M), at(M));
+      original += at(1);
+    }
+    assert.equal(row.decision_07, D7);
+    assert.equal(row.decision_09, D9);
+    for (const [n, val] of [
+      ["lower", lower],
+      ["nominal", original],
+      ["upper", upper],
+    ])
+      bracket((val * 1e6) / 2040, row[n]);
+  }
+  for (let mask = 0; mask < 8; mask++) {
+    const locked = [22, 24, 12].filter((k, i) => mask & (1 << i));
+    const { rows, lower } = m.controls(locked);
+    assert.equal(rows.length, 8 / 2 ** locked.length);
+    assert.equal(Math.sign(lower), !(mask & 1) ? -1 : mask & 2 ? 1 : 0);
+  }
+  assert.throws(() => m.controls([99]), RangeError);
+  console.log(
+    "All eight possible local error patterns and all eight control subsets agree.",
+  );
+  const frontier = json("frontier.json");
+  const settings = [-2000, 0, 500, 1000].map((v) => m.tick(v * 1e6));
+  const x22 = m.crossing(22);
+  const q = frontier.decision_strictly_better_in_box.score_threshold;
+  for (let k = -2000; k <= 2000; k++) {
+    const u = k / 1e6;
+    const gain7 = (1 + u) / (1 - u) ** 2,
+      gain9 = (1 - u) / (1 + u) ** 2;
+    for (let j = 0; j < 4; j++) {
+      const c = settings[j],
+        a = m.compare(c, 0, false, m.tick(k * 1e6));
+      const offset = c.x / 1e12,
+        hi = (1 + offset) / (1 - offset) ** 2,
+        lo = (1 - offset) / (1 + offset) ** 2;
+      let cost = 0;
+      for (const row of selected) {
+        const left = gain7 * row.r,
+          right = gain9;
+        cost +=
+          ((hi * row.a <= lo ? left : right) -
+            (hi * row.b <= lo ? left : right)) /
+          Math.min(left, right);
+      }
+      eq(a.fresh, (cost * 1e6) / 2040);
+      assert.equal(a.fresh < 0, c.x > x22.x && k * 1e6 > q[1]);
+      if (k === -2000 || k === 0 || k === 2000)
+        bracket(a.fresh, frontier.cells[j].scores[k / 2000 + 1]);
+    }
+  }
+  for (let t = 0; t < 2; t++) {
+    const z = m.tick(q[t]);
+    const score = m.compare(m.crossing(22, true), 0, false, z);
+    assert.equal(score.fresh < 0, t === 1);
+    assert(m.compare(m.crossing(22), 0, false, z).fresh > 0);
+  }
+  const slices = m.curves(0, m.tick(0));
+  for (const segment of slices.fresh)
+    assert.equal(new Set(segment.map((x) => x[1])).size, 1);
+  const sampleSplit = m.compare(m.tick(1e9), 0, true, m.tick(0));
+  const first = m.csv(sampleSplit).split("\n")[1].split(",");
+  assert.deepEqual(first.slice(2, 5), ["1000000000", "0", "0"]);
+  console.log(
+    "Independent scoring sweep agrees on 16,004 policy contrasts, both sides of the threshold and the two-stage export.",
+  );
   const curve = m.curves(0);
   assert.equal(curve.fresh.length, 4);
   proof.crossings.forEach((item, k) => {

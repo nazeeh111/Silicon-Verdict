@@ -44,7 +44,8 @@
     publishedA: pick(a, nominal),
     publishedB: pick(b, nominal),
   }));
-  function compare(state, omit = 0, detail = false) {
+  function compare(state, omit = 0, detail = false, scoring = null) {
+    const target = scoring ?? state;
     if (!ids.includes(omit)) throw new RangeError("Unknown device");
     const included = omit !== 7 && omit !== 9;
     const denominator = omit ? (data.denominator * 6) / 10 : data.denominator;
@@ -60,7 +61,7 @@
         const { a, b, r, publishedA, publishedB } = row;
         const decision = pick(a, state),
           fit = pick(b, state);
-        const multiplier = (1e6 * decline(r * state.z)) / denominator;
+        const multiplier = (1e6 * decline(r * target.z)) / denominator;
         const initial = ((publishedB - publishedA) * multiplier) / 2;
         const delta = ((fit - decision) * multiplier) / 2;
         fixed += initial;
@@ -76,11 +77,12 @@
             fit,
             initial,
             delta,
-            ratio: r * state.z,
+            ratio: r * target.z,
           });
       }
     return {
       state,
+      scoring,
       omit,
       denominator,
       included,
@@ -96,7 +98,7 @@
 
   // Render each continuous section separately. The endpoint on the left of
   // a jump owns the tie. The open point on the right is its one-sided limit.
-  function curves(omit) {
+  function curves(omit, scoring = null) {
     const breaks = data.breaks;
     const fixed = [],
       fresh = [];
@@ -115,7 +117,7 @@
             : j === samples
               ? last
               : tick(Math.round(first.x + ((last.x - first.x) * j) / samples));
-        const point = compare(s, omit);
+        const point = compare(s, omit, false, scoring);
         if (i === 0 || j > 0) fixed.push([s.x, point.fixed]);
         section.push([s.x, point.fresh]);
       }
@@ -128,7 +130,9 @@
     const header = [
       "omit_device",
       "n_comparisons",
-      "signed_gain_1e12_approx",
+      "calibration_gain_1e12_approx",
+      "scoring_gain_1e12_approx",
+      "same_gain",
       "threshold_anchor",
       "side",
       "vdd_x100",
@@ -157,6 +161,8 @@
           omit || "none",
           denominator,
           x,
+          record.scoring?.x ?? x,
+          record.scoring === null ? 1 : 0,
           key ?? "",
           key === null ? "grid" : after ? "right_limit" : "tie",
           r.v,
@@ -178,7 +184,28 @@
         .join("\n") + "\n"
     );
   }
+  function controls(preserve) {
+    if (
+      !Array.isArray(preserve) ||
+      preserve.some((k) => !data.local.anchor_order.includes(k))
+    )
+      throw new RangeError("Unknown anchor");
+    const retained = data.local.anchor_order.map((k) =>
+      Number(pick(k, nominal) === 9),
+    );
+    const rows = data.local.assignments.filter((row) =>
+      data.local.anchor_order.every(
+        (k, index) =>
+          !preserve.includes(k) || row.choose09[index] === retained[index],
+      ),
+    );
+    const lower = Math.min(...rows.map((r) => r.lower[0]));
+    const upper = Math.max(...rows.map((r) => r.upper[1]));
+    return { rows, lower, upper, nominal: retained };
+  }
+
   root.CalibrationModel = Object.freeze({
+    controls,
     tick,
     crossing,
     compare,

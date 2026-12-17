@@ -64,8 +64,26 @@ const signed = (x) =>
     });
     await page.goto(url);
     const loc = (k) => page.locator("#" + k);
-    async function check(state, omit = 0) {
-      const expected = m.compare(state, omit);
+    async function check(state, omit = 0, scoring = null) {
+      const expected = m.compare(state, omit, false, scoring);
+      assert.equal(await loc("scoreInput").isVisible(), scoring !== null);
+      assert.equal(await loc("separateGuide").isVisible(), scoring !== null);
+      if (scoring) {
+        const flat = await page
+          .locator("#graph .updated")
+          .evaluateAll((paths) =>
+            paths.every(
+              (p) =>
+                new Set(
+                  p
+                    .getAttribute("points")
+                    .split(" ")
+                    .map((x) => x.split(",")[1]),
+                ).size === 1,
+            ),
+          );
+        assert(flat, "a fixed scoring gain must give level segments");
+      }
       assert.equal(await loc("fresh").textContent(), signed(expected.fresh));
       assert.equal(await loc("fixed").textContent(), signed(expected.fixed));
       assert.equal(await loc("download").isDisabled(), !expected.included);
@@ -93,7 +111,7 @@ const signed = (x) =>
         if (document.documentElement.scrollWidth > w)
           result.push("body " + document.documentElement.scrollWidth);
         for (const el of document.querySelectorAll(
-          "#scroll,#cases,#policies,#thresholds,.outcome,#graph,.cohort,#indicator,.pages,#change,.choices button,.outcome strong",
+          "#reachable,#scoreValue,#scroll,#cases,#policies,#thresholds,.outcome,#graph,.cohort,#indicator,.pages,#change,.choices button,.outcome strong",
         )) {
           const b = el.getBoundingClientRect();
           if (
@@ -181,6 +199,46 @@ const signed = (x) =>
       await loc("omit").selectOption(String(omit));
       await check(m.tick(1e9), omit);
     }
+    const outcomes = [
+      "Either rule can win",
+      "Fit can tie but cannot lose",
+      "Fit wins for every allowed error",
+    ];
+    for (let mask = 0; mask < 8; mask++) {
+      const preserved = [22, 24, 12].filter((k, i) => mask & (1 << i));
+      for (const k of [22, 24, 12])
+        await loc("guard" + k).setChecked(preserved.includes(k));
+      assert.equal(
+        await loc("certainty").textContent(),
+        outcomes[!(mask & 1) ? 0 : mask & 2 ? 2 : 1],
+      );
+      assert.equal(
+        await page.locator("#outcomes tr").count(),
+        8 / 2 ** preserved.length,
+      );
+      assert.equal(await page.locator("#outcomes tr.observed").count(), 1);
+    }
+    for (const k of [22, 24, 12]) await loc("guard" + k).uncheck();
+    await loc("split").check();
+    await check(m.tick(1e9), 0, m.tick(0));
+    assert.match(await loc("newWinner").textContent(), /Fit wins/);
+    await loc("scoreBelow").click();
+    await check(m.tick(1e9), 0, m.tick(665e6));
+    assert.match(await loc("newWinner").textContent(), /Fit wins/);
+    await loc("score").focus();
+    await page.keyboard.press("ArrowRight");
+    await check(m.tick(1e9), 0, m.tick(666e6));
+    assert.match(await loc("newWinner").textContent(), /Decision wins/);
+    await download(m.compare(m.tick(1e9), 0, true, m.tick(666e6)));
+    await snapshot("two-stage");
+    await loc("jump-22-at").click();
+    await check(m.crossing(22), 0, m.tick(666e6));
+    assert.match(await loc("newWinner").textContent(), /Fit wins/);
+    await loc("jump-22-above").click();
+    await check(m.crossing(22, true), 0, m.tick(666e6));
+    await loc("noScore").click();
+    await check(m.crossing(22, true), 0, m.tick(0));
+    await loc("split").uncheck();
     await preset(-1700);
     await check(m.tick(-1.7e9));
     assert(await loc("empty").isVisible());
@@ -203,6 +261,11 @@ const signed = (x) =>
       );
       await check(m.crossing(22, true));
       if (width === 390) await snapshot("phone");
+      await loc("split").check();
+      await loc("scoreAbove").click();
+      await check(m.crossing(22, true), 0, m.tick(666e6));
+      if (width === 390) await snapshot("two-stage-phone");
+      await loc("split").uncheck();
     }
     await loc("omit").selectOption("9");
     await check(m.crossing(22, true), 9);

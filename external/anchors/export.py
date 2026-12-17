@@ -6,13 +6,13 @@ import re
 from hashlib import sha256
 from pathlib import Path
 
-from . import gain
+from . import gain, local_errors
 
 HERE = Path(__file__).resolve().parent
 UI = HERE.parents[1] / "docs" / "anchors"
 OUTPUT = UI / "data.js"
 SCRIPTS = ("../research.css", "gain.css", "data.js", "model.js", "view.js")
-VERSION = "14a73c44720e9fb1b812d5e472ba77841a88e213"
+VERSION = "334871fa32fcec10b12292eace5902d83e7f3417"
 
 
 def encode():
@@ -21,6 +21,12 @@ def encode():
         (gain.DIR / "reissue.json").read_bytes()
         == (json.dumps(proof, sort_keys=True, indent=2) + "\n").encode("ascii"),
         "changed exact intervals",
+    )
+    local = local_errors.certificate()
+    gain.check(
+        (gain.DIR / "local-errors.json").read_bytes()
+        == (json.dumps(local, sort_keys=True, indent=2) + "\n").encode("ascii"),
+        "local model",
     )
     levels, targets = gain.data()
     sets = json.loads((gain.DIR / "issue.json").read_bytes())["rules"]
@@ -50,6 +56,7 @@ def encode():
             for k, q in sorted(levels[gain.PAIR].items())
         },
         "breaks": proof["reissue"]["crossings"],
+        "local": local,
         "targets": [
             [*t, a, b, float(r)] for t, (a, b, r, _) in sorted(targets.items())
         ],

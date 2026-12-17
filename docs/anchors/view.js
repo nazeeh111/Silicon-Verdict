@@ -21,7 +21,7 @@
     record;
   let sheet = 0;
   const pageSize = 8;
-  let projection, cursor, traces, lastCohort;
+  let projection, cursor, traces, lastCohort, lastScore;
   const switches = [];
 
   function node(name, attrs = {}, txt) {
@@ -45,8 +45,9 @@
     const w = width(),
       h = Math.floor(svg.getBoundingClientRect().height);
     if (!w || !h) return;
-    if (record.omit !== lastCohort) {
-      traces = model.curves(record.omit);
+    if (record.omit !== lastCohort || record.scoring?.x !== lastScore) {
+      traces = model.curves(record.omit, record.scoring);
+      lastScore = record.scoring?.x;
       lastCohort = record.omit;
     }
     const group = blank();
@@ -57,7 +58,7 @@
       bot = h - 28;
     const x = (v) => l + ((v + model.radius) / (model.radius * 2)) * (r - l);
     const scale = record.omit && record.included ? 1.7 : 1;
-    const y = (v) => bot - ((v / scale + 178) / 818) * (bot - t);
+    const y = (v) => bot - ((v / scale + 184) / 868) * (bot - t);
     const line = (cls, x1, y1, x2, y2) =>
       node("line", { x1, y1, x2, y2, class: cls });
     const dot = (cls, p, r = 4) =>
@@ -202,7 +203,31 @@
 
   function render(axes = false) {
     const omit = Number(id("omit").value);
-    record = model.compare(selected, omit, true);
+    const linked = !id("split").checked;
+    const score = linked ? null : model.tick(Number(id("score").value) * 1e6);
+    id("scoreInput").hidden = linked;
+    id("linkedGuide").hidden = !linked;
+    id("separateGuide").hidden = linked;
+    label("xname", linked ? "Signed gain" : "Calibration gain");
+    label(
+      "haxis",
+      linked
+        ? "Signed gain on pair 07 / 09 (%)"
+        : "Calibration gain on pair 07 / 09 (%)",
+    );
+    if (!linked) {
+      const summary = signed(score.x / 1e10, 4) + "%";
+      label("scoreValue", summary);
+      id("score").setAttribute("aria-valuetext", summary);
+      for (const [control, x] of [
+        ["noScore", 0],
+        ["scoreBelow", 665],
+        ["scoreAbove", 666],
+      ]) {
+        id(control).setAttribute("aria-pressed", score.x === x * 1e6);
+      }
+    }
+    record = model.compare(selected, omit, true, score);
     const { x, key, after } = selected;
     id("gain").value = Math.round(x / 1e6);
     const readout =
@@ -249,6 +274,8 @@
       const ppm = model.compare(
         model.crossing(item.index, item.after),
         omit,
+        false,
+        score,
       ).fresh;
       item.btn.textContent = signed(ppm, 2);
       item.btn.setAttribute(
@@ -310,11 +337,62 @@
         minimumFractionDigits: 1,
       }),
     ]);
+  const guards = Array.from(document.querySelectorAll(".controlStudy input"));
+  function updateControls() {
+    const fixed = guards.filter((b) => b.checked).map((b) => Number(b.value));
+    const { rows, lower, upper, nominal } = model.controls(fixed);
+    const table = blank();
+    const center = (pair) => signed((pair[0] + pair[1]) / 2e6);
+    for (const r of rows) {
+      row(table, [
+        r.choose09.map((b) => (b ? "09" : "07")).join(" / "),
+        center(r.nominal),
+        center(r.lower),
+        center(r.upper),
+      ]);
+      if (nominal.every((v, k) => r.choose09[k] === v))
+        table.lastChild.className = "observed";
+    }
+    id("outcomes").replaceChildren(table);
+    label(
+      "certainty",
+      lower < 0
+        ? "Either rule can win"
+        : lower === 0
+          ? "Fit can tie but cannot lose"
+          : "Fit wins for every allowed error",
+    );
+    label(
+      "interval",
+      rows.length +
+        " possible " +
+        (rows.length === 1 ? "pattern" : "patterns") +
+        ". The full range is " +
+        signed(lower / 1e6) +
+        " to " +
+        signed(upper / 1e6) +
+        " ppm, rounded.",
+    );
+  }
+  for (const input of guards) input.addEventListener("change", updateControls);
+  updateControls();
   id("policies").hidden = false;
   id("gain").addEventListener("input", (e) =>
     choose(model.tick(Number(e.target.value) * 1e6)),
   );
   id("omit").addEventListener("change", () => render(true));
+  id("split").addEventListener("change", () => render(true));
+  id("score").addEventListener("input", () => render(true));
+  for (const [control, x] of [
+    ["noScore", 0],
+    ["scoreBelow", 665],
+    ["scoreAbove", 666],
+  ]) {
+    id(control).addEventListener("click", () => {
+      id("score").value = x;
+      render(true);
+    });
+  }
   id("group").addEventListener("change", () => {
     sheet = 0;
     paging();
