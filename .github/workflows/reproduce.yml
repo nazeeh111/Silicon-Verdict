@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, presentation-map, presentation-base-left, presentation-base-right, presentation-names-left, presentation-names-right, presentation-order-left, presentation-order-right, presentation-both-left, presentation-both-right, cutoff-map, cutoff-base-left, cutoff-base-right, cutoff-names-left, cutoff-names-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-preload, transient-draws, transient-slices, transient-transport, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-path-loads, process-carrier27, process-extraction, process-perimeter, process-corners, carrier-fill, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-layouts, interface-queries, interface-anchors, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, fourway-board, stopped-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, presentation-map, presentation-base-left, presentation-base-right, presentation-names-left, presentation-names-right, presentation-order-left, presentation-order-right, presentation-both-left, presentation-both-right, cutoff-map, cutoff-base-left, cutoff-base-right, cutoff-names-left, cutoff-names-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-preload, transient-draws, transient-slices, transient-transport, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-path-loads, process-carrier27, process-extraction, process-perimeter, process-corners, carrier-fill, process-layout-archive, process-layout-staging, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-layouts, interface-queries, interface-anchors, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, fourway-board, stopped-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -823,6 +823,30 @@ jobs:
           python3 -m venv build/db-reader
           build/db-reader/bin/python -m pip install --only-binary=:all: klayout==0.30.14
           klayout -b -v
+      - name: Read only the named public 27a OAS and placement index
+        if: inputs.stage == 'process-layout-staging'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B -m manufacturing.panels.wrapper.inputs 27a
+      - name: Retrieve the previously released public SG13G2 example
+        if: inputs.stage == 'process-layout-archive'
+        run: python3 -B -m manufacturing.panels.wrapper.inputs 26b
+      - name: Read the nominal die, complete windows and project boxes
+        if: startsWith(inputs.stage, 'process-layout-')
+        env:
+          SOURCE: ${{ inputs.stage }}
+        run: |
+          set -euo pipefail
+          case "$SOURCE" in
+            process-layout-archive) role=26b ;;
+            process-layout-staging) role=27a ;;
+            *) exit 2 ;;
+          esac
+          python3 -m pip install --only-binary=:all: klayout==0.30.14
+          python3 -B -m unittest -v manufacturing.panels.wrapper.test_observe
+          python3 -B -u -m manufacturing.panels.wrapper.observe "$role"
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - name: Run the pinned 27a metal scripts on separate framed copies
         if: inputs.stage == 'carrier-fill'
         env:
@@ -1063,6 +1087,7 @@ jobs:
             build/carrier27/perimeter/reports
             build/carrier27/corners/reports
             build/carrier27/carrier/reports
+            build/wrapper/reports
             build/registered-uart/*/receipt.json
             build/registered-pins/*/result.json
             build/fpga-matched/*/silicon-verdict-matched-*.bin
