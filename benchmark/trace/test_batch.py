@@ -35,6 +35,30 @@ class Schedule(unittest.TestCase):
             },
         )
 
+    def test_frozen(self):
+        from . import seal
+
+        self.assertEqual(batch.FORECAST, seal.LOCK)
+        tasks = issue.read()["tasks"]
+        _, plan = seal.read()
+        count = 0
+        for case, g in tasks.items():
+            if g["population"] == "prior":
+                with self.assertRaisesRegex(ValueError, "phase"):
+                    batch.jobs(g, "evaluate", "asic")
+                continue
+            with self.assertRaisesRegex(ValueError, "reroll"):
+                batch.jobs(g, "evaluate", "fpga")
+            by_side = {"left": {}, "right": {}}
+            for t, stage, side in batch.jobs(g, "evaluate", "asic"):
+                self.assertEqual(stage, "asic")
+                self.assertNotIn(t["method"], by_side[side])
+                by_side[side][t["method"]] = t["sha256"]
+                count += 1
+            for x in by_side.values():
+                self.assertEqual(x, plan["tasks"][case]["sources"])
+        self.assertEqual(count, 522)
+
     def test_invalid(self):
         p = issue.read()
         for k, v in [

@@ -5,8 +5,8 @@ export PYTHONDONTWRITEBYTECODE=1
 stage="$1"
 case "$stage" in
     pilot) test "$#" = 1 ;;
-    prior|new) test "$#" = 2 ;;
-    *) echo 'Use pilot, prior CASE, or new CASE' >&2; exit 2 ;;
+    prior|new|evaluate) test "$#" = 2 ;;
+    *) echo 'Use pilot, prior CASE, new CASE or evaluate CASE' >&2; exit 2 ;;
 esac
 case_id="${2-}"
 invoke() {
@@ -21,7 +21,9 @@ mkdir -p build/trace
 python3 -B benchmark/portability/flow.py libraries
 docker pull "$image"
 error=0
-invoke fpga || error=1
+if test "$stage" != evaluate; then
+    invoke fpga || error=1
+fi
 docker run --rm --network none -u "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
     -v "$PWD:/project:ro" -v "$PWD/build/trace:/project/build/trace:rw" -w /project \
     --entrypoint /bin/sh "$image" -c '
