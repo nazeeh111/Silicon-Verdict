@@ -76,5 +76,12 @@ jobs:
           for mode in mixed swapped; do
             python3 -Bu -m manufacturing.toggles.shared.resolve "$mode" --simulate
           done
+      - name: Reproduce all 43 post hoc intervals and the independent integer bounds
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v manufacturing.toggles.shared.test_variant
+          python3 -Bu -m manufacturing.toggles.shared.traces --simulate
+          python3 -Bu -m manufacturing.toggles.shared.refine
+          python3 -Bu manufacturing/toggles/shared/verify.py
           git diff --exit-code
           test -z "$(git status --porcelain)"

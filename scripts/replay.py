@@ -292,6 +292,7 @@ AUDITS = (
     ("signed-boxes", "manufacturing/toggles/shared/check.py"),
     ("shared-mixed", "-m manufacturing.toggles.shared.resolve mixed"),
     ("shared-swapped", "-m manufacturing.toggles.shared.resolve swapped"),
+    ("shared-overlap", "manufacturing/toggles/shared/verify.py"),
     ("cut-issue", "-m benchmark.cutmap.issue"),
     ("cut-rounding", "-m benchmark.cutmap.contract"),
     ("cut-transfer", "-m benchmark.cutmap.verdict"),
