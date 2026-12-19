@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, transport, sampling, model-draws, guard-calibration, perimeter, corners, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link, fpga-probes]
+        options: [words, loading, width, transport, sampling, private-monitor, model-draws, guard-calibration, perimeter, corners, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link, fpga-probes]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'model-draws' && '["draws"]' || inputs.study == 'guard-calibration' && '["calibration"]' || inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || startsWith(inputs.study, 'fpga-') || inputs.study == 'transport' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'corners' && '["corners"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
+        item: ${{ fromJSON(inputs.study == 'model-draws' && '["draws"]' || inputs.study == 'guard-calibration' && '["calibration"]' || inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || startsWith(inputs.study, 'fpga-') || inputs.study == 'transport' || inputs.study == 'private-monitor' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'corners' && '["corners"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
       STUDY: ${{ inputs.study }}
@@ -124,6 +124,25 @@ jobs:
                 python3 -B -u -m characterization.sampling.audit --layout "$ITEM" --fetch
                 python3 -B -u -m characterization.sampling.display --layout "$ITEM"
                 python3 -B -u -m characterization.sampling.book
+              elif [ "$STUDY" = private-monitor ]; then
+                python3 -B -m unittest -v characterization.monitor.test_readout characterization.monitor.test_independent characterization.monitor.test_decisions characterization.monitor.test_recount
+                python3 -B -u - <<'PY'
+          import os
+          from characterization.monitor import verify as v
+          from manufacturing.records import formatted, require
+          selected = os.environ["ITEM"]
+          reports = v.locked()
+          total = 0
+          for keys in v.batches():
+              if keys[0] == selected:
+                  data = v.batch(*keys, raw=True, fetch=True)
+                  require(formatted(data) == formatted(reports["/".join(keys)]), "different archived readings")
+                  total += data["traces"]
+          require(total == 50, "missing waveform")
+          print("::notice title=Monitor raw replay::", selected, total, "traces")
+          PY
+                python3 -B -u -m characterization.monitor.analysis
+                python3 -B characterization/monitor/recount.py
               elif [ "$STUDY" = transport ]; then
                 python3 -B -m unittest characterization.transport.test_transport characterization.transport.test_attribution -v
                 python3 -B -u -m characterization.transport.verify --layout "$ITEM" --fetch

@@ -18,7 +18,7 @@ from . import independent, readout, run
 
 BASE = f.HERE / "records"
 INDEX = BASE / "index.json"
-PIN = None
+PIN = "4a650c2fdccfe5cc2c4eb7bcda527272692b8c290b1f16b0e95f3d468c2f6c05"
 FREEZE = "13a2979749a63b0a5030a97af8c45654d4c1ef9d"
 SOURCES = (
     ".github/workflows/reproduce.yml",
