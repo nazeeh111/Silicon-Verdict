@@ -61,7 +61,7 @@ def pairs(x, y):
 def historical(group, obs):
     """Primary cin-32 claim. Test the neural proposal against all method names."""
     names = group["decisions"]
-    actual = {m: measure(t) for m, t in obs["results"].items()}
+    actual = {m: measure(obs["results"][m]) for m in sorted(obs["results"])}
     nn = names["neural"]["alias"]
     qualified = all(t["clean"] for t in actual.values())
     evidence = {}
@@ -118,7 +118,9 @@ def task(proposal, group, source, late):
             and prior[k]["source"] == proposal["sources"][k] == sample["source"],
             "changed pre-route design",
         )
-    actual = {m: measure(t) for m, t in tested.items()}
+    # Set-valued diagnostics have canonical spellings even when the reports
+    # arrive in another order. All choices come from the frozen proposal.
+    actual = {m: measure(tested[m]) for m in sorted(tested)}
     c = {m: t["cost"] for m, t in actual.items()}
     low = min(c.values())
     off = [m for m, t in actual.items() if not t["clean"]]

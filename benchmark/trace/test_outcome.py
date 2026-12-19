@@ -42,6 +42,33 @@ class After(unittest.TestCase):
             {"tie_both": 1, "tie_last": 2, "tie_first": 1, "opposite": 2, "same": 0},
         )
 
+    def test_evidence_order(self):
+        board = issue.read()
+        inputs = fixture(board)
+        plan = selector.freeze(board, inputs)
+        key = "cin-53"
+        original = inputs[key]
+        proposal = plan["tasks"][key]
+        group = board["tasks"][key]
+        trial = deepcopy(original)
+        cell = {
+            "area_nm2": 10,
+            "timing": {
+                "tt": {"period_fs": 10, "hold_fs": 2, "limits": 0, "constrained": True}
+            },
+            "clean": False,
+            "router_markers": 0,
+            "antenna": 1,
+        }
+        for t in trial["results"].values():
+            t["layouts"] = {"left": cell, "right": cell}
+        expected = outcome.task(proposal, group, original, trial)
+        self.assertEqual(expected["flagged"], sorted(trial["results"]))
+        self.assertEqual(expected["oracle"], sorted(trial["results"]))
+        trial["results"] = dict(reversed(list(trial["results"].items())))
+        self.assertEqual(outcome.task(proposal, group, original, trial), expected)
+        self.assertEqual(expected["decisions"]["fitted"]["program"], "default")
+
     def test_all_decisions(self):
         board = issue.read()
         inputs = fixture(board)
