@@ -6,7 +6,7 @@ on:
         required: true
         type: choice
         description: DSP footprint, compiler assignment or programmable product macro
-        options: [one, two, base, exchange, mask, maskwide, mixed, swapped, four, exchange4, fourwide, exchange4wide]
+        options: [one, two, base, exchange, mask, maskwide, mixed, swapped, four, exchange4, fourwide, exchange4wide, offset, offsetswap, offsetwide, offsetswapwide]
 permissions:
   contents: read
 concurrency:
@@ -33,6 +33,10 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            offset|offsetswap|offsetwide|offsetswapwide)
+              python3 -B -m asic.offset.stage --stage "$DESIGN"
+              root="build/offset/$DESIGN"
+              cp "$root/test/Makefile" test/Makefile ;;
             four|exchange4|fourwide|exchange4wide)
               python3 -m asic.fourway.stage --stage "$DESIGN"
               root="build/fourway/$DESIGN" ;;
@@ -53,6 +57,31 @@ jobs:
           pdk: ihp-sg13cmos5l
           tools-ref: a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd
           librelane-version: 3.1.0rc1
+      - name: Report a retained-data-path census or the first hardening error
+        if: always() && startsWith(inputs.mode, 'offset')
+        run: |
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("tt_submission/tt_um_silicon_verdict.v")
+          if path.is_file():
+              text = path.read_text()
+              delay = len(re.findall(r"\bsg13cmos5l_dlygate4sd3_1\s+", text))
+              flops = len(re.findall(r"\bsg13cmos5l_\w*df\w*_\d+\s+", text))
+              print("::notice title=Offset cell census::", delay, "delay cells and", flops, "flip-flops")
+          else:
+              notes = []
+              for p in sorted(Path("runs/wokwi").glob("*/*.log"),reverse=True):
+                  if p.stat().st_size > 32_000_000:
+                      continue
+                  for line in p.read_text(errors="replace").splitlines():
+                      if re.search(r"(?i)error|exceed|infeasible|no room",line):
+                          notes.append((p.parent.name+" "+line)[:280].replace("%","%25"))
+                  if len(notes) >= 6:
+                      break
+              for msg in notes[:6]:
+                  print("::notice title=Offset diagnostic::"+msg)
+          PY
       - name: Fingerprint deliverables
         run: |
           find tt_submission -type f -print0 | sort -z | xargs -0 sha256sum
@@ -84,6 +113,10 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            offset|offsetswap|offsetwide|offsetswapwide)
+              python3 -B -m asic.offset.stage --stage "$DESIGN"
+              root="build/offset/$DESIGN"
+              cp "$root/test/Makefile" test/Makefile ;;
             four|exchange4|fourwide|exchange4wide)
               python3 -m asic.fourway.stage --stage "$DESIGN"
               root="build/fourway/$DESIGN" ;;
