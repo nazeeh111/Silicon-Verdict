@@ -1,4 +1,4 @@
-name: Check the calibration study from the original issue and the LaTeX archive
+name: Rebuild calibration, cut transfer and floating fill papers from the LaTeX archives
 on: workflow_dispatch
 permissions:
   contents: read
@@ -38,6 +38,13 @@ jobs:
       - name: Compile exactly the two files in the archive and check every page
         run: |
           python3 paper/anchors/build.py --from-package --texlive --render
+      - name: Compile the mapping and fill studies and verify both inventories
+        run: |
+          set -euo pipefail
+          for study in cutmap toggles; do
+            python3 -B paper/paired_build.py "$study" --check
+            python3 -B paper/paired_build.py "$study" --from-package --texlive --render
+          done
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@v7
@@ -46,5 +53,9 @@ jobs:
           path: |
             build/calibration-paper/*/main.pdf
             build/calibration-paper/*/page-*.png
+            build/paper-cutmap/*/main.pdf
+            build/paper-cutmap/*/page-*.png
+            build/paper-toggles/*/main.pdf
+            build/paper-toggles/*/page-*.png
           if-no-files-found: error
           retention-days: 5

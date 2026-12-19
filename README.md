@@ -52,6 +52,8 @@ The [registered Trace CPU experiment](benchmark/cutmap/) gave **seven wins and n
 
 The [fill explorer](https://nazeeh111.github.io/Silicon-Verdict/toggles/) lets you move through all 65,536 byte pairs. [One held-out word](https://nazeeh111.github.io/Silicon-Verdict/toggles/?pair=exchange&mode=reversal&word=56865&rule=6) defeats an interpolation fitted on training inputs. The [two translated layout pairs](manufacturing/toggles/shift/) test whether a bound can certify a choice on previously unscored geometry. These studies use extracted models.
 
+In the [shared-error test](manufacturing/toggles/shared/), matching edges in two layouts have the same fractional error. At one percent the first bound left 43 cases open. [Replaying the voltages](manufacturing/toggles/shared/refined.md) certified 20 stable orders and found 23 reversals. [Read the proof](output/pdf/signed-fill.pdf) or [rebuild the nine-page note](paper/toggles/).
+
 ## Does the FPGA choice carry over to ASIC routing?
 
 On [twelve new filters](benchmark/portability/), the FPGA rule picked eight ASIC-model winners. The pre-placement ASIC rule and its learned correction made identical choices and picked ten. Both averaged 0.081% excess period. [Follow the rankings](https://nazeeh111.github.io/Silicon-Verdict/portability/) across two pin configurations and three cell libraries. These are diagnostic timing estimates.

@@ -1,0 +1,503 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=28pt,headheight=14pt,headsep=14pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{23,39,54}
+\definecolor{accent}{RGB}{9,91,94}
+\definecolor{muted}{RGB}{64,82,101}
+\definecolor{warm}{RGB}{165,70,32}
+\hypersetup{colorlinks=true,urlcolor=accent,citecolor=accent,linkcolor=accent,pdfauthor={}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.2pt plus .4pt minus .8pt}
+\setlength{\emergencystretch}{1.3em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\lead}[1]{\par\textbf{\color{accent}#1}\enspace}
+\newcommand{\pagepart}[2]{\clearpage{\small\bfseries\color{accent}#1\par}{\Large\bfseries #2\par}\vspace{2pt}}
+\newcommand{\aside}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\newcommand{\RR}{\mathbb R}
+\input{values}
+
+\hypersetup{pdftitle={When does a ranking survive a change in floating metal?}}
+\newcommand{\tens}[1]{\times 10^{#1}}
+\newcommand{\ff}{\,\mathrm{fF}}
+\begin{document}
+\color{ink}
+\begin{center}
+{\LARGE\bfseries When does a ranking survive\\[3pt] a change in floating metal?\par}
+\vspace{5pt}
+{\large Comparing extracted networks under shared errors\par}
+\end{center}
+
+\begin{abstract}
+We study a layout decision that can change even when the logic and
+routed metal stay fixed. For a specified distribution of simultaneous
+logic transitions, which floating fill minimizes a quadratic score on an
+extracted capacitor network?
+A fitted interpolation missed one held-out decision that the midpoint
+got right. Four rounds of a paired interval calculation subsequently
+certified all 131,072 nominal decisions on new translations of two known
+layouts. Credibility of a nominal order depends on how errors are coupled.
+At 1,000 parts per million no input retained a guaranteed winner under
+layout-specific errors. Sharing the error of each matched edge preserved
+\ThousandCount{} orders. At one percent the first shared bound left
+\ChangedCases{} inputs open. A follow-up using a common displacement of
+the free voltages proved \NewStable{} stable and gave \NewFlips{} strict
+reversals. An independent integer calculation reproduced those classifications.
+These are conditional statements on printed network models. No device
+was measured.
+\end{abstract}
+
+\lead{The decision unit.}
+Choose a single fill before manufacture. A workload can consist of one
+repeated transition. A uniform distribution instead requires one choice
+that minimizes the sum across all words. Even if an input can reverse,
+it need not reverse the workload decision.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Question & Mixed & Swapped & Evidence \\
+\midrule
+Inputs nominally favoring West & 63,774 & 63,482 & Full reduction \\
+Stable at 1,000 ppm, either winner & 65,471 & 65,445 & Shared errors \\
+Uniform workload at one percent & West & West & One error per edge \\
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Each column has 65,536 inputs. The last row is a single separate
+decision per column. No distribution over extraction errors is assumed.}
+
+\lead{Contribution.}
+We evaluate a way to prove a difference directly. It exploits shared
+connectivity in the nominal comparison and shared perturbations in a
+second comparison. We compare it to an exact small-component solve.
+The counts concern four related assignments and nine detailed layouts.
+They cannot support a population claim about chips or optimizers.
+
+\pagepart{01 \quad Terminal changes}{What a capacitance score can answer}
+
+\lead{Starting point.}
+Opposite transitions on coupled wires can cost more than common
+transitions \cite{shin}. Floating fill affects extraction and can be
+modeled with field solvers, reductions or compact capacitance models
+\cite{kuro,yu,kim}. Work on timing-aware fill also optimizes geometry
+subject to rules and density \cite{bai}. We start after extraction.
+Our test asks whether a choice from a finite set changes under a
+specified transition, simplification or uncertainty set.
+
+\lead{Boundary conditions.}
+Take each capacitor exactly as printed. Sum parallel edges. Assign
+$+1,-1,0$ to rising, falling and unchanged selected terminals after a
+settled launch. A signal shared between cones enters once. Clamp all
+remaining device-connected nodes to zero change. Nodes connected only
+to capacitors are free. For terminal changes $x$ and free changes $y$,
+write $v=(x,y)$ and include a fixed reference. Define
+\[
+ E_c(x,y)=\sum_{e=\{i,j\}}c_e(v_i-v_j)^2,\qquad
+ S_c(x)=\min_y E_c(x,y),\qquad c_e\ge 0 .
+\]
+A component without fixed connections has minimum zero. Remove it.
+At the remaining free nodes the first-order equations impose zero
+incremental net charge. The reduced form is a Schur complement
+\cite{kron}. On one edge, equal unit changes contribute zero,
+one change contributes $c_e$ and opposite changes contribute $4c_e$.
+A diagonal-only calculation gives $2c_e$ in the first and last cases.
+
+\lead{Arithmetic and logic.}
+Use every word $w=A+256B$ with $A,B$ unsigned bytes. In the Primary and
+Exchange placements, eight lanes implement the transition
+$B\mapsto(21A+25B)\bmod 256$. Two copies of each of four implementations
+share the launch command. On Mixed and Swapped, the same inputs drive a multiplication and a
+filter simultaneously. Their new words are
+\[
+ w\longmapsto (A B)\mathbin{\mathrm{xor}}53257,\qquad
+ B\longmapsto(37A+45B)\bmod 256 .
+\]
+The multiplier and filter inputs are correlated by construction. A
+routed gate simulator and packed Boolean evaluation agreed on \PinBits{}
+monitored states. The benches checked \Readbacks{} bus reads across
+the four assignments. These are zero-delay, settled observations.
+
+\lead{Units and omissions.}
+Report $S$ in femtofarads (fF) for normalized voltage changes. This
+convention does not give supplied charge or measured energy. It omits
+the order of arrival, glitches, nonlinear devices, driver dissipation,
+wire resistance, clock activity, supply noise and temperature.
+
+\pagepart{02 \quad Held-out words}{How often does a cheap score choose badly?}
+
+In each one-tile assignment we compared all eligible diagnostic fills
+with unchanged bare wires. Primary has three alternatives labeled
+210, 285 and 325 by edge setback in nm. Exchange has two, prior and
+revised. Eligibility uses different conditional edge policies.
+The 420 nm Primary copy failed the isolated density check.
+For a rule selecting $a$ on a word, regret is
+$S_a(x)-\min_k S_k(x)$. Selecting any tied minimum costs zero.
+
+\lead{An interpolation test.}
+Delete free-to-free edges. The remaining independent stars yield a
+lower bound $L$. Restore the edges at those trial voltages to obtain an
+upper bound $U$. For each assignment fit $L+t(U-L)$ on the grid
+$t=j/16$, $j=0,\ldots,16$. Training used the 16,568 words whose
+registered hash starts with two zero bits. Minimize the total regret,
+breaking ties toward smaller $j$. All 17 tied on Primary. The best
+Exchange values were 7 through 10. We froze 0 and $7/16$ respectively
+before evaluating the other 48,968 inputs per assignment.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Held-out words} & \multicolumn{2}{c}{New translations} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Wrong choices & Primary & Exchange & Mixed & Swapped\\
+\midrule
+\SelectionRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Denominators are 48,968 in each of the first two columns and
+65,536 in each of the last two. Each first-stage test includes 190
+zero-change controls. The grid rule on both translations uses $7/16$.
+The $0/16$ rule is the lower-bound row. The midpoint uses $8/16$.}
+
+\lead{One wrong sign.}
+On Exchange word 56,865, $A=33$, $B=222$ and the new byte is 99.
+For prior minus revised, the fitted rule gives $+1.1991\tens{-6}\ff$.
+The midpoint gives $-2.7369\tens{-6}\ff$. A separate load sequence and
+a rational solution on the unreduced network give
+$-\FitError\tens{-6}\ff$. The fitted choice loses. Its only error
+has a limiting independent perturbation radius of roughly \Fragile{}
+parts per billion.
+
+\lead{Do reversals matter?}
+Even on the 2,048 words with one changed launch bit, the effective diagonal
+and the full form give a strict pair reversal on 96 Primary words and
+188 Exchange words. Across all Primary words, 1,780 have a reversal
+but only 241 change the chosen minimum. Two nonwinning candidates
+can switch. The test held out words on known circuits.
+
+\pagepart{03 \quad Paired corrections}{A direct interval for the difference}
+
+\lead{Why compare residuals?}
+If one candidate's upper bound is below all other lower bounds, it wins.
+The registered prediction that this would settle a majority of changing
+words failed on Exchange. Only 27,897 of 65,280 qualified. We developed
+the following comparison after that failure. No training labels enter
+the bound.
+
+On each free component let $D$ be diagonal terminal weight, $K$ the
+mutual Laplacian, $P$ the matrix of weights to active sources and
+$A_0=D+K$. Require every $D_{ii}>0$. For a matched pair require the same
+terminal order, free labels and $K$. Define
+\[
+ H=D^{-1}P,\qquad F=KH,\qquad W=A_0^{-1}F.
+\]
+The star minimizer is $Hx$. Since $A_0 H=P+F$, the full minimizer is
+$(H-W)x$. Completing the square gives the correction to the upper bound,
+summed over components,
+\[
+ U-S=x^\top F^\top W x .
+\]
+All terms for identical components cancel. To compare two others write
+$f_i=F_i x$, $z_i=W_i x$ and $\Delta$ for first minus second. Symmetry
+of $A_{0,i}$ and the shared mutual graph give
+\[
+ f_1^\top z_1-f_2^\top z_2
+  =(f_1-f_2)^\top(z_1+z_2)-z_1^\top(D_1-D_2)z_2 .
+\]
+Indeed the cross terms in the product are
+$z_1^\top(A_{0,1}-A_{0,2})z_2$. Small differences in the forcing and
+anchors can yield a narrow interval even if the individual corrections
+are uncertain.
+
+\lead{Bounding columns without an inverse.}
+For $A_0 v=f$, the row where $v$ is largest has $(Kv)_i\ge0$.
+Thus every entry lies between the extremes of $D^{-1}f$ on its
+component. Apply this both to $W$ and to $H-W=A_0^{-1}DH$ and
+intersect. With nonnegative mutual weights $k_{ij}$, simultaneously
+substitute
+\[
+ v_i\ \leftarrow\
+ \frac{f_i+\sum_j k_{ij}v_j}{D_{ii}+\sum_j k_{ij}}
+\]
+and intersect each new interval with the old one. Every true entry
+survives. Enclose coefficients, combine symmetric cross terms and
+intersect the paired and separate bounds. Reverse interval endpoints
+when multiplying by a negative monomial. Equality or overlap means
+abstention. Exact solves used to audit this screen never choose its sign.
+
+\pagepart{04 \quad Geometric transfer}{A test on equal-area translations}
+
+\lead{Changes made after the rule was fixed.}
+On each of the two larger routed assignments we moved every added
+Metal2 rectangle by 5 nm west or east. All devices and other geometry
+stayed fixed. Removing the added records recovered the original streams.
+Mixed had 1,642 moved shapes, Swapped 1,531. Each pair had equal area.
+The four new streams passed the specified isolated layout checks. All
+four matched their device references and all eight deliberate faults
+failed. The extracted SPICE files contained 1,138,812 capacitor rows
+in total. These were unseen translations of known assignments.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Unique winners proved & Primary & Exchange & Mixed & Swapped\\
+\midrule
+\ProofRows
+\midrule
+Changing words & 65,280 & 65,280 & 65,536 & 65,536\\
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Each stage counts unique winning decisions. The
+first two columns are follow-ups on disclosed results. On the last two,
+the paired bound had a registered target of at least 95\% coverage with
+zero incorrect certificates. Both passed. Three updates were untested.}
+
+\lead{How much simplification was possible?}
+Of 265 and 294 coupled groups, 219 and 238 respectively cancelled.
+The two exact differences required 4,640 and 4,968 quadratic terms,
+against more than 29,000 in each individual full score. Direct solution
+of the changed groups is a strong alternative for repeated evaluation.
+These structural counts establish no runtime gain.
+
+\lead{Choosing with an estimate.}
+The midpoint missed Mixed words 4,113 and 17,946. Its largest excess
+was about $\MixedCost\tens{-6}\ff$. It missed none on Swapped. The
+$7/16$ mixture added a miss at Swapped word 19,029. The registered
+midpoint target of at most one error per thousand held on both
+assignments. A diagonal reversal also occurred on each, as predicted.
+
+\lead{Choosing a fixed layout.}
+Both mean and maximum regret over the word population favor 285 on
+Primary, revised on Exchange and West on both translations. West wins
+more often than East, but counting wins alone would not establish its
+mean or worst cost. Neither a model preference nor a marker-free
+isolated diagnostic gives permission to integrate the layout.
+
+\pagepart{05 \quad Shared errors}{How matching changes robustness}
+
+\lead{Two different error sets.}
+Let $s<t$ be the smallest two nominal scores. Multiplying every
+weight by a factor in $[1-r,1+r]$ bounds every trial energy and its
+minimum by the same factors. Under independent errors by layout,
+opposite uniform scalings attain both extremes. Thus a strict winner
+persists exactly for $r<(t-s)/(t+s)$. For uniform-workload totals the
+four limiting radii in order are \OldRadius, \SwapRadius, \MixedRadius{}
+and \SwappedRadius{} ppm.
+
+Now match each unordered pair of projected endpoints, including each
+aggregate shunt to the clamped set. An absent weight is zero.
+Multiply both weights by $1+u_e$, $|u_e|\le r<1$, independently by key.
+Identical islands cancel for every such perturbation. A single common
+scale over the whole network would preserve every strict order.
+
+\lead{Enclosure.}
+Let $z$ denote nominal edge drops at the optimum, $C$ the diagonal
+weight matrix, $J$ the map from free-node changes to edge drops,
+$V=\mathrm{diag}(u)$ and $g_e=c_e z_e^2$. Completing the square yields
+\[
+ S'=S+u^\top g-b^\top[J^\top C(I+V)J]^{-1}b,\qquad
+ b=J^\top C V z .
+\]
+Write $T$ for the energy on free-node edges in uncancelled islands.
+Cauchy--Schwarz gives $|b^\top y|\le r\sqrt{T}\,\|Jy\|_C$. The
+nonnegative correction is therefore at most $r^2T/(1-r)$.
+For nominal loser $l$, winner $w$, margin $m=S_l-S_w$ and
+$D_g=\sum_e|g_{l,e}-g_{w,e}|$, choose $u_e$ against the sign of the
+gradient difference for the upper estimate. Then
+\[
+ m-rD_g-\frac{r^2T_l}{1-r}\le
+ \min_{|u_e|\le r}(S'_l-S'_w)
+ \le m-rD_g+\frac{r^2T_w}{1-r}.
+\]
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Mixed}&\multicolumn{4}{c}{Swapped}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+ppm & Indep. & Stable & Flip & Open & Indep. & Stable & Flip & Open\\
+\midrule
+\RiskRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Indep. counts guaranteed winners with independent errors. The
+next three columns partition the shared-error decisions. Flip means an
+opposite strict order exists. Open means neither sign is certified.}
+
+\pagepart{06 \quad Trial displacement}{Resolving the last one-percent comparisons}
+
+\lead{A follow-up.}
+We inspected all \ChangedCases{} open margins before specifying the
+refinement below. We then took every open input. The previous table
+retains the original answers. Here $z_l,z_w$ are nominal optimal
+drops on matched edges. Write
+\[
+ q_e=c_{l,e}-c_{w,e},\quad
+ \alpha_e=c_{l,e}z_{l,e}-c_{w,e}z_{w,e},\quad
+ g_e=c_{l,e}z_{l,e}^2-c_{w,e}z_{w,e}^2 .
+\]
+For arbitrary allowed $u$, let $y$ be the change in the loser's
+minimizing potential. Apply that same displacement to the winner as
+a trial. The labels match, so this is feasible. The winner's minimum
+is at most its trial score. With $d=Jy$, stationarity at the two
+nominal solutions gives $\sum_e \alpha_e d_e=0$. Subtraction yields
+\[
+ S'_l-S'_w \ \ge\
+ m+\sum_e\big[u_e(g_e+2\alpha_e d_e)+(1+u_e)q_e d_e^2\big] .
+\]
+This expression retains the small difference of the weights even on
+a branch with uncertain drop. A branch missing in one layout still
+has well-defined endpoint potentials in both.
+
+\lead{A rigorous drop interval.}
+For each free vertex $i$ let $a_i>0$ be its nominal anchor weight and
+$F_i=r\sum_{e\ni i} c_{l,e}|z_{l,e}|$. At a vertex of largest absolute
+displacement the mutual terms have the same weak sign as the displacement.
+The perturbed charge equations imply a common cap
+$M=\max_i F_i/[(1-r)a_i]$ per island. Initialize $M_i=M$. Three times,
+simultaneously replace each cap by the smaller of its old value and
+\[
+ \frac{F_i+(1+r)\sum_{j\ {\rm free}} c_{l,ij} M_j}
+      {(1-r)\sum_j c_{l,ij}} .
+\]
+Fixed vertices have cap zero. Enclose $|d_{ij}|$ by $M_i+M_j$.
+Relaxing the edge drops independently lowers the bound. The expression
+is affine in $u_e$, so for each edge try both endpoints. At each endpoint
+minimize the quadratic over the drop interval, checking any interior
+minimum. Intersect with the earlier bound on each island.
+
+\lead{Constructing a reversal.}
+Solve the two anchored networks at $u_e=-r\,\mathrm{sign}(g_e)$, with
+zero on a tie. A negative margin proves that the original winner can
+lose. A positive sample alone does not prove stability. We needed
+neither a second expansion point nor subdivision of the box.
+
+\pagepart{07 \quad Integer verification}{A second route to the decision}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Follow-up} & \multicolumn{2}{c}{All 65,536 words}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Assignment & Open before & Stable & Flip & Stable & Flip\\
+\midrule
+\ResolutionRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{What was checked.}
+A separate byte-loading bench reproduced \ExtraTests{} monitored gate
+bits with \ExtraReads{} bus checks for these cases. The rational solver
+checked the nominal difference, gradient support and floating terms
+against the earlier intervals. It exported outward endpoints in units
+of $10^{-13}\ff$ and a feasible sign on each retained branch. Mixed
+word 60,018 has lower margin at least $1.8174\tens{-5}\ff$.
+On Swapped word 38,058 the trial margin is below
+$-3.2768\tens{-5}\ff$.
+
+\lead{Accounting for an unfinished solve.}
+An independent reader recovered the affected vertices by reachability
+from changed edges. It used integer voltages in units of $10^{-18}$
+with up to 100 successive substitutions. Let $h$ be the free-node
+charge residual of a trial with score $E$. The free matrix dominates
+the diagonal matrix of anchor weights, so
+\[
+ E-\sum_i h_i^2/a_i\ \le\ S\ \le\ E .
+\]
+Use the actual perturbed anchors for each feasible witness. At nominal
+weights, replace $F_i$ by $F_i+|h_{l,i}|$ in the displacement cap
+and perform eight outward row updates. Nominal stationarity is now
+inexact. Starting from the two trial scores subtract
+$2\sum_i |h_{l,i}-h_{w,i}|M_i$. Also subtract, for each edge with
+drop cap $D_e$ and trial drops in place of exact ones,
+\[
+ r|g_e|+2r|\alpha_e|D_e+
+ (1+r)\max(0,-q_e)D_e^2 .
+\]
+This looser calculation reproduced all \ChangedCases{} decisions.
+We checked a small coupled pair with two unmatched shunts at 243
+discrete perturbations, including the full corner set. No sampled grid
+is used to certify the continuous box.
+
+\lead{One fixed layout.}
+The shared test retains \SharedCount{} nominal orders at one percent.
+Each reversal may have its own error pattern. For one fixed layout
+and the uniform workload, sum each gradient over inputs \emph{before}
+taking absolute values. Under shared errors the proved West advantage
+in total score exceeds \MixedTotal{} and \SwappedTotal{} fF respectively.
+Both independent limiting radii are below 100 ppm.
+
+\pagepart{08 \quad Interpretation}{Where the numerical finding stops}
+
+\lead{Implication for search.}
+An inexpensive model with no observed test errors can still select the
+wrong fill on a new geometry. One can keep both candidates whenever a
+certified interval overlaps zero and then solve the affected groups.
+For these graphs the four-update screen resolved every nominal changing
+input. A different topology, anchor failure or mismatched terminal
+identity requires another comparison. Screening cost and time to
+solution have not been benchmarked.
+
+\lead{Evidence boundary.}
+The diagnostic layouts use the open IHP process files \cite{ihp}.
+The isolated translated checks assume a $1\,\mu\mathrm m$ minimum
+Metal2 fill size and no actual neighbors. They include KLayout
+device comparisons and Magic extraction. The retained reports include
+unit rescaling, decap import and file descriptor warnings. Integrated
+fill permission, post-fill timing and physical agreement are open.
+Useful next evidence would compare independent extractions of the
+same matched pairs and measured transitions on identified dies at
+matched temperature, voltage, drive and delivered clock. No empirical
+basis presently favors either error box.
+
+\lead{Reproduction.}
+The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/a38a5ba5ae13331a1ce85d23cb2abefe6f2bb137/manufacturing/toggles}{fixed record}
+contains the training split, sign tables, raw archive identifiers and
+independent readers. Its successive protocols distinguish the initial
+test, the paired method, new translations, shared errors and the
+follow-up. Each reported vote uses the same selected terminals within
+its comparison. Generative AI assisted implementation and writing.
+The reruns share inputs. No laboratory replication is claimed.
+
+\begingroup
+\small
+\setlength{\parskip}{1pt}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\bibitem{shin} Y. Shin and T. Sakurai.
+\href{https://www.cs.york.ac.uk/rts/docs/SIGDA-Compendium-1994-2004/papers/2001/dac01/pdffiles/44_3.pdf}{Coupling-driven bus design for low-power application-specific systems}.
+\emph{DAC}, 750--753, 2001.
+\bibitem{kuro} A. Kurokawa, T. Kanamoto, A. Kasebe, Y. Inoue and H. Masuda.
+A practical approach for efficiently extracting interconnect capacitances with floating dummy fills.
+\emph{IEICE Trans. Fundamentals} E88-A(11), 3180--3187, 2005. \doi{10.1093/ietfec/e88-a.11.3180}.
+\bibitem{yu} W. Yu, M. Zhang and Z. Wang.
+Efficient 3-D extraction of interconnect capacitance considering floating metal fills with boundary element method.
+\emph{IEEE TCAD} 25(1), 12--18, 2006. \doi{10.1109/TCAD.2005.853690}.
+\bibitem{kim} Y. Kim, D. Petranovic and D. Sylvester.
+Simple and accurate models for capacitance considering floating metal fill insertion.
+\emph{IEEE Trans. VLSI Syst.} 17(8), 1166--1170, 2009. \doi{10.1109/TVLSI.2009.2020392}.
+\bibitem{bai} X. Bai et al.
+Timing-aware fill insertions with design-rule and density constraints.
+\emph{IEEE TCAD} 41(10), 3529--3542, 2022. \doi{10.1109/TCAD.2021.3133854}.
+\bibitem{kron} F. D\"orfler and F. Bullo.
+Kron reduction of graphs with applications to electrical networks.
+\emph{IEEE Trans. Circuits Syst. I} 60(1), 150--163, 2013. \doi{10.1109/TCSI.2012.2215780}.
+\bibitem{ihp} IHP GmbH.
+\href{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open PDK}.
+Technology files and documentation, revision e73adb4, 2026.
+\end{thebibliography}
+\endgroup
+\end{document}
