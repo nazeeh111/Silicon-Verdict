@@ -11,6 +11,7 @@ from zipfile import ZipFile
 from asic.fourway import chains
 from asic.recurrence import paths
 from bench.panels.wires import LIBRARY
+from characterization import library
 from manufacturing.devices.sources import PNL
 from manufacturing.panels import vault
 from manufacturing.records import digest, formatted, require
@@ -42,7 +43,26 @@ def inputs(mode):
     return net, placed, {k: files["models/" + k] for k in LIBRARY}
 
 
+def verify_logic(fetch=False):
+    """Check the exact Liberty functions used by the bit-parallel evaluator."""
+    path = library.LIB["tt"].relative_to(library.PDK).as_posix()
+    alt = path.replace("sg13g2", "sg13cmos5l")
+    for spec, root, name in (
+        (library.SPEC, library.PDK, path),
+        (library.FIVE, library.CMOS, alt),
+    ):
+        subset = {**spec, "files": {name: spec["files"][name]}}
+        library.check_files(subset, fetch, root)
+    require(
+        (library.CMOS / alt).read_bytes().replace(b"sg13cmos5l", b"sg13g2")
+        == library.LIB["tt"].read_bytes(),
+        "different Liberty models",
+    )
+    return library.FIVE["files"][alt]
+
+
 def terminal_data(mode, net):
+    verify_logic()
     graph = paths.Network(net)
     signals = {}
     drivers = {}
@@ -198,5 +218,12 @@ if __name__ == "__main__":
     cli.add_argument("assignment", choices=COUNTS)
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--pilot", action="store_true")
+    cli.add_argument(
+        "--fetch",
+        action="store_true",
+        help="fetch only the two pinned typical Liberty views if missing",
+    )
     a = cli.parse_args()
+    if a.fetch:
+        verify_logic(fetch=True)
     simulated(a.assignment, a.out, 33 if a.pilot else N)
