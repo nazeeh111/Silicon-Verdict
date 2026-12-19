@@ -14,7 +14,7 @@ from . import functional, issue
 from .experts import p
 from .fixed import check, sha
 
-sys.path.insert(0, str(f.HERE.parent / "unmapped"))
+sys.path[:0] = [str(f.HERE.parent / d) for d in ("mirror", "unmapped")]
 import engine
 import net_check
 import signals
@@ -29,7 +29,10 @@ STAGES = ("prepare", "left", "right")
 def context(data, simulations=None, root=f.WORK, out=OUT):
     """Restrict all patches to this experiment inside one interpreter."""
     check(
-        __debug__ and engine.p is p and signals.r.project is p,
+        __debug__
+        and engine.p is p
+        and signals.r.project is p
+        and net_check.binding.sha(b"fixture") == sha(b"fixture"),
         "wrong fixture or disabled checks",
     )
     tasks = {

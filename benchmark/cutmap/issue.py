@@ -158,12 +158,16 @@ def reissue(data, folder, check_front):
             "identical": actual == r["covers"],
             "source": sha(path.read_bytes()),
         }
+        if not fields["identical"]:
+            fields["new_covers"] = actual
         if check_front:
             raw = infer.frontend(folder / t, r["x"], r["y"])
             fields.update(
                 regenerated=sha(raw.encode()),
                 graph_equal=raw.split("\nc\n", 1)[0] == r["aag"].split("\nc\n", 1)[0],
             )
+        if check_front and not fields["graph_equal"]:
+            fields["new_front"] = raw
         print(t, fields["identical"], fields.get("graph_equal"), flush=True)
         logs.append(fields)
     state = {
@@ -179,8 +183,17 @@ def reissue(data, folder, check_front):
         "ledger": f.ISSUED,
     }
     (folder / "reissue.json").write_bytes(f.clean(state))
+    changed = [r["task"] for r in logs if not r["identical"]]
+    diff = [r["task"] for r in logs if not r.get("graph_equal", True)]
+    print(
+        "::notice::Reissue differences in covers",
+        changed,
+        "input graphs",
+        diff,
+        flush=True,
+    )
     check(
-        all(r["identical"] and r.get("graph_equal", True) for r in logs),
+        not changed and not diff,
         "generation differs, retain both",
     )
 

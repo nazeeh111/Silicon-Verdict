@@ -69,6 +69,10 @@ class CutTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "circular"):
             truth.equations(1, -1, text)
 
+    def test_specific_def_checker(self):
+        self.assertEqual(hardware.net_check.binding.sha(b"hello"), f.sha(b"hello"))
+        self.assertEqual(hardware.net_check.binding.ROOT, f.ROOT)
+
     def test_context_restoration(self):
         original = hardware.p.flow.wrapper
         with hardware.context(self.data) as p:
