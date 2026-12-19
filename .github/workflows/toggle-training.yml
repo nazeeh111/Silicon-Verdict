@@ -41,6 +41,14 @@ jobs:
             python3 -Bu -m manufacturing.toggles.workload "$layout" test --out build/toggles/census
             python3 -Bu -m manufacturing.toggles.evaluate "$layout" --out build/toggles/census
           done
+      - name: Compare all four pairs using only the changed components and audit perturbations
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v manufacturing.toggles.paired.test_bounds manufacturing.toggles.paired.test_limits
+          python3 -Bu -m manufacturing.toggles.paired.limits
+          for layout in four exchange4; do
+            python3 -Bu -m manufacturing.toggles.paired.run "$layout" --out build/toggles/paired
+          done
       - name: Install pinned Icarus and replay decisive inputs on the routed gates
         run: |
           bash scripts/ci-toolchain.sh
