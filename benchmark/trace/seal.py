@@ -12,8 +12,8 @@ from . import evidence, issue, recount, selector
 HERE = issue.HERE
 PREP = HERE / "inputs.json.z"
 FORECAST = HERE / "predictions.json"
-BASIS = None
-LOCK = None
+BASIS = "57de171f36b0000bbcaca9ce5aedbee982b7b4628905a84954c90cecdb5e926b"
+LOCK = "de6b6fe4767a60c4037536956075e2250ba77784140b7f9361f137ec60a1292c"
 
 RECIPE = (
     "blocks.py",
