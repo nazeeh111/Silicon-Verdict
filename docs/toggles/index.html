@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Which fill wins? · Silicon Verdict</title>
+    <meta
+      name="description"
+      content="Inspect 65,536 input words per layout pair. Compare predicted metal fill choices and test when a decision survives uncertainty."
+    />
+    <link rel="icon" href="../mark.svg" />
+    <link rel="stylesheet" href="view.css" />
+    <script defer src="atlas.js"></script>
+    <script defer src="view.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the map</a>
+    <header>
+      <nav class="wrap">
+        <a class="brand" href="../index.html"
+          ><img src="../mark.svg" width="28" height="28" alt="" />Silicon
+          Verdict</a
+        ><span class="crumb">/</span
+        ><a href="../probes/index.html">Circuit studies</a
+        ><span class="scope">Extracted model</span>
+      </nav>
+    </header>
+    <main class="wrap" id="main">
+      <div class="intro">
+        <div>
+          <h1>Which fill wins?</h1>
+          <p>
+            Two metal patterns, 65,536 inputs. Find where a simpler capacitance
+            model picks the wrong pattern.
+          </p>
+        </div>
+        <label class="pair-label" for="pair"
+          >Layout pair
+          <select id="pair">
+            <option value="exchange">Exchanged · Prior vs revised</option>
+            <option value="mixed">Mixed · West vs east</option>
+            <option value="swapped">Swapped · West vs east</option>
+            <option value="primary-a">Primary · 210 vs 285</option>
+            <option value="primary-b">Primary · 210 vs 325</option>
+            <option value="primary-c">Primary · 285 vs 325</option>
+          </select></label
+        >
+      </div>
+      <p id="load" role="status">Reading the recorded bounds…</p>
+      <noscript
+        >To explore the map, enable JavaScript. You can always
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/manufacturing/toggles"
+          >inspect the data and methods on GitHub</a
+        >.</noscript
+      >
+      <section id="tool" aria-label="Interactive comparison" hidden>
+        <div class="toolbar">
+          <div class="switch" role="group" aria-label="Color the map by">
+            <button data-mode="winner">Winner</button
+            ><button data-mode="reversal">Reversals</button>
+            <button data-mode="proof">Proof</button
+            ><button data-mode="stress">Stress</button>
+          </div>
+          <div class="options">
+            <label id="rule-line"
+              >Compare
+              <select id="rule"></select
+            ></label>
+            <label id="step-line" hidden
+              >Bounds
+              <select id="step"></select
+            ></label>
+            <label id="limit-line" hidden
+              >Variation
+              <select id="limit"></select
+            ></label>
+            <span id="winner-line" hidden>Lower full score wins</span>
+          </div>
+        </div>
+        <div class="dashboard">
+          <section class="map" aria-labelledby="map-head">
+            <div class="counter">
+              <h2 id="map-head"></h2>
+              <span id="fraction"></span>
+            </div>
+            <div class="frame">
+              <div class="vertical" aria-hidden="true">
+                <span>255</span><span>192</span><strong>B</strong><span>64</span
+                ><span>0</span>
+              </div>
+              <div class="plot" id="plot">
+                <canvas
+                  id="pixels"
+                  width="256"
+                  height="256"
+                  tabindex="0"
+                  aria-label="Word map. Use arrow keys to change A and B. The input boxes below also move the cursor."
+                ></canvas>
+                <div class="cross" id="cursor" aria-hidden="true"><i></i></div>
+              </div>
+              <div class="horizontal" aria-hidden="true">
+                <span>0</span><span>64</span><strong>A</strong><span>192</span
+                ><span>255</span>
+              </div>
+            </div>
+            <ul id="legend" aria-label="Map key"></ul>
+            <p id="description"></p>
+          </section>
+          <section class="inspect" aria-labelledby="inspect-head">
+            <div class="inspector-header">
+              <h2 id="inspect-head">Word <span id="word"></span></h2>
+              <span id="phase"></span>
+            </div>
+            <div class="controls">
+              <label
+                >A<input
+                  type="number"
+                  min="0"
+                  max="255"
+                  inputmode="numeric"
+                  step="1"
+                  id="a"
+              /></label>
+              <label
+                >B<input
+                  type="number"
+                  min="0"
+                  max="255"
+                  inputmode="numeric"
+                  step="1"
+                  id="b"
+              /></label>
+              <button id="next" type="button">
+                Next reversal <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <div class="comparison" aria-live="polite" aria-atomic="true">
+              <div>
+                <small id="chosen-rule"></small><strong id="proxy"></strong>
+              </div>
+              <span class="arrow" aria-hidden="true">→</span>
+              <div><small>Full model</small><strong id="winner"></strong></div>
+              <span id="verdict"></span>
+            </div>
+            <div class="deltas">
+              <div class="scale">
+                <span>Score difference</span><span id="polarity"></span
+                ><span>fF</span>
+              </div>
+              <div id="bars"></div>
+              <p>
+                Bars use a symmetric log scale. Values are rounded for display.
+              </p>
+            </div>
+            <div class="metrics">
+              <div><small>Paired proof</small><strong id="proof"></strong></div>
+              <div>
+                <small>Variation limit</small><strong id="threshold"></strong>
+              </div>
+            </div>
+            <p id="context"></p>
+            <div class="actions">
+              <button id="weak">Smallest margin</button
+              ><button id="example">Reset example</button
+              ><a id="link" href="#main">Link to word</a>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section class="reading">
+        <div>
+          <h2>How to read the result</h2>
+          <p>
+            Each pixel represents one possible register update. The layout is
+            fixed during use. These comparisons ask which fill to choose
+            <em>before</em> manufacturing for a workload that concentrates on a
+            given input.
+          </p>
+          <p id="equation"></p>
+        </div>
+        <div>
+          <details open>
+            <summary>What does the score mean?</summary>
+            <p>
+              The score sums capacitances times squared voltage changes across
+              both terminals for a unit transition. The full model solves for
+              floating metal potentials. Lower is better under this model.
+              Neither switching energy nor chip speed was measured.
+            </p>
+          </details>
+          <details>
+            <summary>Why do the shortcuts disagree?</summary>
+            <p>
+              Incident counts capacitance at each switching node. Diagonal
+              accounts for floating metal at each node but leaves out joint
+              switching. Clamped holds floating metal quiet. Lower and upper use
+              relaxed and feasible potentials. The midpoint and 7/16 blend give
+              different weights to those bounds.
+            </p>
+          </details>
+          <details>
+            <summary>What does a proof cover?</summary>
+            <p>
+              The comparison is certified only when an interval for the signed
+              difference excludes zero. Paired bounds cancel identical terms and
+              refine the remainder. The steps shown are the tested settings.
+              Gray pixels include abstentions, never evidence of equality.
+            </p>
+          </details>
+          <details>
+            <summary>How much variation can a choice take?</summary>
+            <p>
+              For two positive scores <var>s</var> &lt; <var>t</var>, a strict
+              winner survives independent relative changes below (<var>t</var> −
+              <var>s</var>) / (<var>t</var> + <var>s</var>). The stress map uses
+              integer bounds before rounding. This hypothetical variation range
+              has no fitted process distribution.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Pre-silicon study · Fabrication on hold</span>
+        <a
+          id="source"
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/manufacturing/toggles"
+          >Source records</a
+        >
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/manufacturing/toggles/paired"
+          >Method and checks</a
+        >
+        <a href="../index.html">Results home</a>
+      </div>
+    </footer>
+  </body>
+</html>
