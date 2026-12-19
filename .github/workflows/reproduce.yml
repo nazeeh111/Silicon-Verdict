@@ -6,7 +6,7 @@ on:
         description: Rebuild from the requested commit
         required: true
         type: choice
-        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, presentation-map, presentation-base-left, presentation-base-right, presentation-names-left, presentation-names-right, presentation-order-left, presentation-order-right, presentation-both-left, presentation-both-right, cutoff-map, cutoff-base-left, cutoff-base-right, cutoff-names-left, cutoff-names-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-preload, transient-draws, transient-slices, transient-transport, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-path-loads, process-carrier27, process-extraction, process-perimeter, process-corners, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-layouts, interface-queries, interface-anchors, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, fourway-board, stopped-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
+        options: [pilot, transfer-prepare, transfer-evaluate, recoding-prepare, recoding-evaluate, port-pilot, port-train, port-prepare, port-evaluate, products-screen, products-route, products-cross, rewrite-prepare, rewrite-left, rewrite-right, budget-amber-prepare, budget-amber-left, budget-amber-right, budget-blue-prepare, budget-blue-left, budget-blue-right, budget-blue-repair, budget-north-prepare, budget-north-left, budget-north-right, budget-south-prepare, budget-south-left, budget-south-right, gain-prepare, gain-left, gain-right, presentation-map, presentation-base-left, presentation-base-right, presentation-names-left, presentation-names-right, presentation-order-left, presentation-order-right, presentation-both-left, presentation-both-right, cutoff-map, cutoff-base-left, cutoff-base-right, cutoff-names-left, cutoff-names-right, feedback-screen, feedback-evaluate, feedback-extend, feedback-replay, transient-pilot, transient-aperture, transient-prime, transient-stored, transient-spacing, transient-headroom, transient-refine, outline-rcx, outline-lef, feedback-resistance, feedback-ordercheck, feedback-pinbuilds, transient-trial, transient-panel, transient-sweep, transient-settle, transient-load, transient-capture, transient-pad, transient-route, transient-delivery, transient-cascade, transient-joint, transient-aliases, transient-preload, transient-draws, transient-slices, transient-transport, transient-words, transient-width, carrier-outline, carrier-metal, carrier-wire, dsp-extract, feedback-monitor, feedback-base, feedback-exchange, feedback-shared, feedback-census, feedback-orders, feedback-mixed, feedback-swapped, whole-mixed, whole-swapped, fourway-logic, feedback-compact, feedback-permuted, feedback-set-primary, feedback-set-exchange, feedback-mask, feedback-vectors, process-path-loads, process-carrier27, process-extraction, process-perimeter, process-corners, carrier-fill, process-fit, process-test, physical-study, interface, interface-register, interface-live, interface-layouts, interface-queries, interface-anchors, interface-lab, interface-pulses, interface-choices, accumulator-board, snapshot-board, matched-board, paired-board, fourway-board, stopped-board, paired-sweep, product-board, fpga-scope, registered-uart, path-check, charging, practice-layout, variations]
       corner:
         description: Transistor capture sweep view
         type: choice
@@ -823,6 +823,23 @@ jobs:
           python3 -m venv build/db-reader
           build/db-reader/bin/python -m pip install --only-binary=:all: klayout==0.30.14
           klayout -b -v
+      - name: Run the pinned 27a metal scripts on separate framed copies
+        if: inputs.stage == 'carrier-fill'
+        env:
+          PANEL: ${{ inputs.panel }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          case "$PANEL" in four|exchange4) ;; *) exit 2 ;; esac
+          python3 -m pip install --only-binary=:all: klayout==0.30.14 PyYAML==6.0.2
+          curl -fsSL --retry 3 --max-time 240 https://www.klayout.org/downloads/Ubuntu-24/klayout_0.30.14-1_amd64.deb -o "$RUNNER_TEMP/klayout.deb"
+          echo "7a9ce3a5001894dc6a4bd61057b7cf8f95e76152e0e754d2c4cf7fa8bcc4ddf0  $RUNNER_TEMP/klayout.deb" | sha256sum -c
+          sudo apt-get -q -o Acquire::Retries=3 update
+          sudo apt-get install --no-install-recommends -y "$RUNNER_TEMP/klayout.deb"
+          python3 -B -m unittest -v manufacturing.panels.carrier.test_coupon
+          python3 -B -u -m manufacturing.panels.carrier.coupon "$PANEL" --fetch
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - name: Verify the one-tile corner placements and test one additional GDS copy
         if: inputs.stage == 'process-corners'
         env:
@@ -1045,6 +1062,7 @@ jobs:
             build/carrier27/contrast/reports
             build/carrier27/perimeter/reports
             build/carrier27/corners/reports
+            build/carrier27/carrier/reports
             build/registered-uart/*/receipt.json
             build/registered-pins/*/result.json
             build/fpga-matched/*/silicon-verdict-matched-*.bin
