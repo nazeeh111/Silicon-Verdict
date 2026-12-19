@@ -221,6 +221,43 @@ def difference(rows):
         return result
 
 
+def verify_equal(case, chosen, traces, run):
+    """Resolve the only overlapping positive maxima by exact arithmetic."""
+    raw = (a.DATA / "extreme.json").read_bytes()
+    a.ensure(
+        a.hashbytes(raw)
+        == "73e55995d8f7d5d4405170b78601f90554534bfe4d80e296ed596f6041052186",
+        "changed extremum controls",
+    )
+    extra = json.loads(raw)
+    a.ensure(traces["28494"] == extra["28494"], "different reference read")
+    if run:
+        a.ensure(simulate(case, [28494, 61262]) == extra, "changed extremum replay")
+    change = []
+    for w in ("28494", "61262"):
+        before, after = extra[w]
+        change.append([int(t) - int(s) for s, t in zip(before, after, strict=True)])
+    a.ensure(
+        sum(i != j for i, j in zip(*change, strict=True)) == 19,
+        "missing distinct activity",
+    )
+    costs = []
+    for x in change:
+        full = {name: values(g, system, x)[-1] for name, (g, system) in chosen.items()}
+        a.ensure(
+            full["325"] < min(full["210"], full["285"]), "changed winner at maximum"
+        )
+        costs.append(full["285"] - full["325"])
+    a.ensure(
+        costs[0] == costs[1] and 92060199343905 <= costs[0] * 500000 <= 92060199345165,
+        "no exact tie",
+    )
+    print(
+        "Primary tied maxima 28494 and 61262, different terminal changes, equal positive regret",
+        flush=True,
+    )
+
+
 def check(k, run, record):
     case, _, doc, lines = a.records(k)
     words = selected(doc)
@@ -240,6 +277,8 @@ def check(k, run, record):
         system = terms(g)
         a.ensure(system[0] == sorted(case["drivers"]), "terminal order")
         chosen[name] = (g, system)
+    if k == "four":
+        verify_equal(case, chosen, traces, run)
     width = len(case["drivers"])
     counterexample = None
     for w in words:
@@ -286,6 +325,14 @@ def check(k, run, record):
         "prior_minus_revised_fF_at_56865": counterexample,
     }
     raw = (json.dumps(summary, sort_keys=True, indent=2) + "\n").encode()
+    a.ensure(
+        a.hashbytes(raw)
+        == {
+            "four": "a72c932b724ad36693696d061e2db92cbe883e67a7868fb26c21450724d4fab5",
+            "exchange4": "5e9b26bccb626e27a4b38bc5c61d696e04554eb6ad1ceddc747d6b52324c745a",
+        }[k],
+        "unrecognized sparse trace",
+    )
     if record:
         a.ensure(run, "recording requires the simulator")
         with out.open("xb") as f:

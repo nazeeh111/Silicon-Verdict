@@ -38,14 +38,14 @@ On exchanged word **56,865**, A = 33, B = 222 and C = 99. Six launch bits change
 
 ## Reproduce independently
 
-The first two commands require Python 3.12 or newer with only its standard library. The checker verifies the report pins, reconstructs each binary score file from CSV, checks the split, training choices, strict pair signs, tie counts, estimates, worst cases and both forecasts. It errors on inconclusive arithmetic. No ambiguous interval required an exact fallback in this dataset. Add --history to the first command in a clone containing both registration and training commits.
+The first two commands require Python 3.12 or newer with only its standard library. The checker verifies the report pins, reconstructs each binary score file from CSV, checks the split, all 17 training losses, optimal grid and fixed choices, the prescribed tie-break, strict pair signs, tie counts, estimates, worst cases and both forecasts. It errors on inconclusive arithmetic. No ambiguous interval required an exact fallback in this dataset. Add --history to the first command in a clone containing both registration and training commits.
 
 ~~~sh
 python3 -Bu manufacturing/toggles/audit.py
 python3 -Bu -m manufacturing.toggles.direct
 ~~~
 
-The second command reads a second set of gate snapshots. It uses dense rational inverses per floating component, checks each charge equation and sums the individual edge and shunt terms. The selection includes all first worst-regret witnesses, reported reversal examples and controls. Repeat with --simulate and Icarus Verilog to regenerate these sparse traces using a separate bench. Circuit models are read from the repository.
+The second command reads gate snapshots from a separate test bench. It uses dense rational inverses per floating component, checks each charge equation and sums the individual edge and shunt terms. The original 53 snapshots include all first maximal lower endpoints, reported reversal examples and controls. The only overlap between positive worst-case intervals occurs for primary words 28,494 and 61,262 at candidate 285, also used by the printed and fixed rules. [Two additional captures](records/extreme.json) include a repeat of 28,494. Their signed changes differ on 19 terminals, but exact rational subtraction gives **the same regret**. The first reported example really does attain the maximum. Repeat with --simulate and Icarus Verilog to regenerate these sparse traces using a separate bench. Circuit models are read from the repository.
 
 To reconstruct all scores, first follow [the original training instructions](training.md#recover-the-selection) and verify the training digest. Use Python, a C++17 compiler and Icarus. The [clean workflow](../../.github/workflows/toggle-training.yml) also fetches each pinned SPICE export, matches every device connection and checks the five projections before scoring.
 

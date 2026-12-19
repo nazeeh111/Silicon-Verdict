@@ -52,6 +52,38 @@ class Choices(unittest.TestCase):
         fake["lower"] = [(4, 3), (2, 2)]
         self.assertRaises(ValueError, audit.vote, fake, selection, 0)
 
+    def test_tied_policy_and_price(self):
+        grid = [dict(audit.tally(), numerator=i, ties=0) for i in range(17)]
+        fixed = [audit.tally(), audit.tally()]
+        q = [(7, 7), (4, 4)]
+        for i, entry in enumerate(fixed):
+            audit.accumulate(entry, i, (1,), q)
+        for i, entry in enumerate(grid):
+            audit.accumulate(entry, int(i >= 4), (1,), q)
+
+        def export(entries):
+            return [{**v, "choices": v["choices"].hexdigest()} for v in entries]
+
+        t = {
+            "training_words": 16568,
+            "full_ties": 12,
+            "best_numerators": list(range(4, 17)),
+            "best_fixed": ["b"],
+            "grid": export(grid),
+            "fixed": export(fixed),
+            "choice": {"fixed": "b", "denominator": 16, "numerator": 4},
+        }
+        args = (t, ["a", "b"], grid, fixed, 16568, 12)
+        audit.verify_training(*args)
+        t["choice"]["numerator"] = 8
+        self.assertRaisesRegex(ValueError, "tiebreak", audit.verify_training, *args)
+        t["choice"]["numerator"] = 4
+        t["grid"][5]["total"] = [1, 2]
+        self.assertRaisesRegex(ValueError, "losses", audit.verify_training, *args)
+        t["grid"][5]["total"] = [0, 0]
+        t["best_fixed"] = ["a"]
+        self.assertRaisesRegex(ValueError, "optimum", audit.verify_training, *args)
+
     def test_examples(self):
         self.assertEqual(audit.control(33, 222), (56865, "test", 6))
         self.assertEqual(audit.control(0, 0), (0, "train", 0))

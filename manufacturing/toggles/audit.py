@@ -219,6 +219,46 @@ def debit(q, chosen, best):
     return l - b, h - a
 
 
+def tally():
+    return {"total": [0, 0], "wrong": 0, "choices": hashlib.sha256()}
+
+
+def accumulate(counter, choice, truth, scores):
+    counter["choices"].update(bytes([choice]))
+    counter["wrong"] += choice not in truth
+    if choice not in truth:
+        lo, hi = debit(scores, choice, truth)
+        counter["total"][0] += lo
+        counter["total"][1] += hi
+
+
+def verify_training(train, labels, grid, fixed, count, ties):
+    """Independently select the first minimum against training data only."""
+
+    def result(entries):
+        return [{**e, "choices": e["choices"].hexdigest()} for e in entries]
+
+    ensure(
+        train["training_words"] == count == 16568 and train["full_ties"] == ties,
+        "training population",
+    )
+    ensure(
+        result(grid) == train["grid"] and result(fixed) == train["fixed"],
+        "training votes or losses",
+    )
+    weights = list(winners([m["total"] for m in grid]))
+    constants = [labels[k] for k in winners([v["total"] for v in fixed])]
+    ensure(
+        weights == train["best_numerators"] and constants == train["best_fixed"],
+        "unreproduced optimum",
+    )
+    ensure(
+        train["choice"]
+        == {"denominator": 16, "fixed": constants[0], "numerator": weights[0]},
+        "incorrect training tiebreak",
+    )
+
+
 def verify(k):
     case, train, report, lines = records(k)
     labels = CANDIDATES[k]
@@ -233,7 +273,10 @@ def verify(k):
     )
     groups = report["slices"]
     blocks = {part: [hashlib.sha256() for _ in labels] for part in ("train", "test")}
-    grid = [hashlib.sha256() for _ in range(17)]
+    grid = [dict(tally(), numerator=m, ties=0) for m in range(17)]
+    fixed = [tally() for _ in labels]
+    train_count = train_ties = 0
+    competing = {}
     pairs = list(itertools.combinations(range(len(labels)), 2))
     bins = {s: {r: [0, 0, 0, 0, 0, 0, None] for r in [*RULES, *labels]} for s in groups}
     original = {s: dict(m["winners"]) for s, m in groups.items()}
@@ -276,8 +319,14 @@ def verify(k):
             "misstated election",
         )
         if phase == "train":
-            for m, h in enumerate(grid):
-                h.update(bytes([winners(blend(cols["lower"], cols["upper"], m))[0]]))
+            train_count += 1
+            train_ties += len(truth) > 1
+            for m, entry in enumerate(grid):
+                vote_set = winners(blend(cols["lower"], cols["upper"], m))
+                entry["ties"] += len(vote_set) > 1
+                accumulate(entry, vote_set[0], truth, q)
+            for i, entry in enumerate(fixed):
+                accumulate(entry, i, truth, q)
         comparisons = []
         for i, j in pairs:
             d = sign(cols["diagonal"][i], cols["diagonal"][j])
@@ -325,6 +374,8 @@ def verify(k):
             hits[s] += int(n > 0 and votes["diagonal"][0] in truth)
             for name, wrong, tied, l, h in values:
                 entry = bins[s][name]
+                if h > 0 and h >= t["scores"][name]["worst"][0]:
+                    competing.setdefault(s + "/" + name, []).append(word)
                 entry[0] += wrong
                 entry[1] += tied
                 entry[2] += l
@@ -333,12 +384,12 @@ def verify(k):
                     entry[4] = l
                     entry[6] = word
                 entry[5] = max(entry[5], h)
-    ensure(
-        all(
-            v["choices"] == h.hexdigest()
-            for v, h in zip(train["grid"], grid, strict=True)
-        ),
-        "training path drift",
+    verify_training(train, labels, grid, fixed, train_count, train_ties)
+    print(
+        k,
+        "positive worst-regret intervals with multiple candidates",
+        {n: v for n, v in competing.items() if len(v) > 1},
+        flush=True,
     )
     for phase, hs in blocks.items():
         m = report["metadata"][phase]
