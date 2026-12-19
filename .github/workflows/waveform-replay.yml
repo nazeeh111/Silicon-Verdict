@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, transport, sampling, private-monitor, path-draws, model-draws, guard-calibration, perimeter, corners, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link, fpga-probes]
+        options: [words, loading, width, transport, sampling, private-monitor, path-draws, model-draws, guard-calibration, perimeter, corners, carrier-fill, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link, fpga-probes]
 permissions:
   contents: read
 jobs:
@@ -46,6 +46,17 @@ jobs:
       - name: Reconstruct the registered inputs and replay all retained samples
         run: |
           set -euo pipefail
+          if [ "$STUDY" = carrier-fill ]; then
+            python3 -m pip install --only-binary=:all: PyYAML==6.0.2
+            python3 -B -m manufacturing.panels.carrier.inputs --fetch
+            python3 -B -m unittest -v manufacturing.panels.carrier.test_coupon manufacturing.panels.carrier.test_cap manufacturing.panels.carrier.test_checks
+            python3 -B -u -m manufacturing.panels.carrier.cap
+            python3 -B -u -m manufacturing.panels.carrier.independent
+            python3 -B -u -m manufacturing.panels.carrier.check --raw --fetch
+            git diff --exit-code
+            test -z "$(git status --porcelain)"
+            exit
+          fi
           if [ "$STUDY" = corners ]; then
             python3 -B -m unittest -v manufacturing.panels.corners.test_geometry manufacturing.panels.corners.test_physical
             python3 -B -u -m manufacturing.panels.corners.audit
