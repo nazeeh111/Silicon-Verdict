@@ -25,3 +25,11 @@ The carry-in input itself was flagged on 19 of 20 affected cin-64 orientations. 
 The [locked forecast](forecast.md) and [targets](targets.json) remain unchanged. After the first measurement reports were available, repeat the antenna diagnostic on every reported violation across the later tasks. This covers 18 orientations on add-17, sub-67, cin-53 and cin-69. Charge all changed area and timing. If repair fails retain the failure. A timing failure on another layout (the right-hand addsub-71 ripple path) is outside this diagnostic.
 
 Apply repaired costs only in a separate sensitivity table with the same submitted decisions and the same original model. An ex-post repair may change an achievable cost, but it cannot validate the choices prospectively under a different implementation recipe. The procedure preserves identical parent DEF and Verilog, diagnostic reports, and all post-repair timing views.
+
+## Results of the later diagnostics
+
+The [matched records](followup.json) show that all 18 held-out antenna-flagged layouts cleared the same checks with 34 added diodes in total. Worst-view period changes range from −31.595 ps to +9.675 ps. Eight estimates decreased, five increased and five were unchanged. The four affected tasks retained their original minimum-cost sets.
+
+A [separate setup check](margin.md) reran both orientations of the one timing-flagged implementation. Across these two engineering checks, 20 orientations were rerun, including one unflagged matched control. Replacing just these results removes the 19 flags in this retrospective calculation and leaves all five minimum-cost sets unchanged.
+
+This check neither relabels the primary study nor measures yield. Use `python3 -B -m benchmark.trace.followup` for the published summary. Add `--fetch` to independently reconstruct each changed result from its original and follow-up archives.

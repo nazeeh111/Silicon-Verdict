@@ -12,7 +12,7 @@ TASK = "addsub-71"
 METHOD = "ripple"
 ROOT = eda.OUT / "setup-parents"
 SOURCE = ("50531523229", "31bc57d3941069ca82d6796906728ea2934aa9c2")
-LOCK = None
+LOCK = "eaf6acab15cdaf0ce2193240a74eb2f65fa282fbfd25a38f1832ad0e7f802605"
 
 
 def program():
