@@ -4,6 +4,25 @@
 
 A review package contains programs, predicted and modeled quantities, reports and **zero Silicon Verdict device measurements**. A filename, passing test or release tag cannot authorize a board run, purchase or fabrication. The original hardening outputs are distinct from the diagnostic geometry.
 
+## Recover the first replication package
+
+The [v1.1.0-rc.1 prerelease](https://github.com/nazeeh111/Silicon-Verdict/releases/tag/v1.1.0-rc.1) is pinned to `e74186f3bc77d7c0ae327cb2b3c9b1f5395fa1ac`. Its [build record](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50550444183) covers 8,331,844,146 bytes in 63 attachments including ten numbered parts. The older stable tag is a different snapshot. Experiments added to main after the tagged commit are outside this package.
+
+From a recent checkout containing [the recovery tool](../scripts/public_replay.py), use Python 3.12+, curl, Git and a local filesystem with hard links. To get only the small kit without signing in, run
+
+```sh
+python3 -B scripts/public_replay.py --fetch --starter build/downloads
+```
+
+To recover everything, reserve at least 35 GiB of working space for the attachments, the joined bundle, a new checkout and the rebuilt kits. Install the [toolchain](../README.md#reproduce) first. These commands reuse completed files only after hashing them. They refuse to replace changed files. The second command needs a new output directory and works without network access.
+
+```sh
+python3 -B scripts/public_replay.py --fetch build/downloads
+python3 -B scripts/public_replay.py build/downloads --rebuild build/public-recovery
+```
+
+The tool checks all file bytes against a pinned inventory, reconstructs the bundle from the ten pieces, verifies the Git graph, rechecks the 722 evidence branches, runs the operator rehearsal, replays the project and compares the regenerated files with the release. The [16 kits](replicate.md#build-the-review-packages) include 507,352 standalone byte checks. Individual checks share components and stimuli. The total counts test assertions rather than independent experiments.
+
 ## Choose the smallest useful download
 
 | Goal | Files |

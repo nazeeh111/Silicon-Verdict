@@ -84,6 +84,10 @@ On [24 new functions](docs/transfer.md) the refitted selector incurred 3.82% mea
 
 ## Reproduce
 
+[Download the verified prerelease](https://github.com/nazeeh111/Silicon-Verdict/releases/tag/v1.1.0-rc.1) · [2.24 MB offline carry kit](output/replication/silicon-verdict-carry.zip) · [Restore the 63-file package](docs/downloads.md)
+
+The prerelease pins the pre-silicon evidence at `e74186f3`. Later studies on main are separate. Neither review files nor test images authorize physical use.
+
 Clone this repository and open [docs/index.html](docs/index.html) in a browser for an offline explorer. Run the offline evidence audit with Python 3.12+ and checked-in data.
 
 ```sh
