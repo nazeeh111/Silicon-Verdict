@@ -14,8 +14,8 @@ HERE = issue.HERE
 TARGET = HERE / "routed.json.z"
 SCORES = HERE / "scores.json"
 SUMMARY = HERE / "targets.json"
-ROUTES = None
-REPORT = None
+ROUTES = "48c11656131a3499ddd1dd702b18fe5825d308cdccc33d449f0d991eaa80e44a"
+REPORT = "a128bef4a21d2047bcf4e7478d8d9949524a2470d143edfa68408dce36aa706d"
 PUBLISHED_AT = "2026-12-19T19:41:04Z"
 CONFIRMATION = {
     "conclusion": "success",

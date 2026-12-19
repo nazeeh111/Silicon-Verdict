@@ -1,5 +1,9 @@
 # Trace-RTL carry graphs in Silicon Verdict
 
+[Read the results](results.md) · [Check the frozen choices](forecast.md) · [See all 24 target runs](targets.json) · [Rebuild from the raw reports](preflight.py)
+
+The fitted rule tied the baseline on all 12 reference decisions. The 32-bit neural proposal lost its earlier unique area lead in the new flow. All observations are computational.
+
 The public [Trace-RTL-1B release](https://github.com/nazeeh111/Trace-RTL-1B/tree/4b6f5437986e57ada72abc386c2e08776866a7ef) includes an arithmetic pilot. Its [model card](https://github.com/nazeeh111/Trace-RTL-1B/blob/4b6f5437986e57ada72abc386c2e08776866a7ef/MODEL.md) describes five small networks, each with 17 features, 24 hidden units and two outputs. The network weights and biases total **2,410 parameters**. There are 36 additional ridge coefficients. No billion-parameter model or language tokenizer participates in this calculation.
 
 [Original MIT notice](upstream/LICENSE) · [Source and weight hashes](upstream/inputs.json) · [Portable evaluator](model.py) · [Replay result](receipt.json)
