@@ -24,6 +24,8 @@ The [crossover study](../bench/crossover/) gives a prospective laboratory a prac
 
 ### Reproduce the held-out carry comparison
 
+The [2.24 MB carry kit](../output/replication/silicon-verdict-carry.zip) works offline with Python 3.12 or newer. Its SHA-256 is `93f88776e4f675fea6b98fb365fb6f27ad620691fd43c9b6d183a6690918b796`. Check the digest before opening the archive. Follow [the included guide](../benchmark/trace/bitproof.md) to check 10,072 output bits, reproduce 261 fault witnesses and inspect the explorer without a toolchain. A full checkout can recreate and run the kit with `python3 -B scripts/carry_package.py --check --exercise`. Use `--icarus` in place of `--exercise` to include Verilog simulation.
+
 The [interactive comparison](https://nazeeh111.github.io/Silicon-Verdict/carry/) has 24 tasks and 19 policies. Try the 23-bit controlled adder first. The frozen product picks Skip 8 and the lowest observed product in this model belongs to Stagger. A [standalone checker](../benchmark/trace/crosscheck.py) verifies every program choice, every matched pair count, the regret tables and an independent sampling distribution with the Python standard library.
 
 ```sh

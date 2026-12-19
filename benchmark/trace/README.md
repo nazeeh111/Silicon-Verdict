@@ -8,6 +8,10 @@ The public [Trace-RTL-1B release](https://github.com/nazeeh111/Trace-RTL-1B/tree
 
 [Original MIT notice](upstream/LICENSE) · [Source and weight hashes](upstream/inputs.json) · [Portable evaluator](model.py) · [Replay result](receipt.json)
 
+## Check the Verilog and score offline
+
+[Download the small kit](../../output/replication/silicon-verdict-carry.zip) or use this checkout. The [verification guide](bitproof.md) explains the independent decision diagram check, the 2,048 small-width examples and all 261 fault witnesses. The text of each program comes from the explorer download and is checked against the forecasts. The optional Icarus test checks the original and changed program on every witness. This covers the two-state combinational sources. The mapped and routed SAT checks are separate.
+
 ## Reconstruct the model choices
 
 From the repository root, run these commands with Python 3.12 or newer. NumPy and network access are unnecessary for this replay.
