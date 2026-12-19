@@ -1,7 +1,6 @@
 """Run only the archived 27a metal steps on isolated, framed macro copies."""
 
 import argparse
-import os
 import subprocess
 import sys
 
@@ -107,8 +106,14 @@ def construct(mode, fetch, sites):
 
 def klayout(tag, cmd):
     dst = i.REPORTS / (tag + ".log")
+    # The pinned Ubuntu binary embeds the system Python. Do not give it
+    # actions/setup-python's libpython or the pip database reader.
     env = {
-        **os.environ,
+        "HOME": str(HOME),
+        "LANG": "C.UTF-8",
+        "PATH": "/usr/bin:/bin",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "KLAYOUT_PYTHONPATH": "/usr/lib/python3.12:/usr/lib/python3.12/lib-dynload:/usr/lib/python3/dist-packages",
         "PDK_ROOT": str(i.SRC / "pdk"),
         "PDK": i.TECH,
         "KLAYOUT_HOME": str(HOME / "prefs"),
@@ -176,6 +181,11 @@ def run(mode, fetch):
         version,
         flush=True,
     )
+    (HOME / "interpreter.py").write_text(
+        "import math, pathlib, pya, sys\n"
+        "print(sys.version, math.isqrt(176399), getattr(math, '__file__','built-in'), flush=True)\n"
+    )
+    klayout("interpreter", ["-r", "interpreter.py"])
     klayout(
         "standard",
         [
