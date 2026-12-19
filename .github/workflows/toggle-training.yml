@@ -1,4 +1,4 @@
-name: Rebuild the five coupling projections and training choices
+name: Rebuild five capacitor graphs and replay sealed and held-out choices
 on: workflow_dispatch
 permissions:
   contents: read
@@ -11,13 +11,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 32
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
+      - name: Replay policy history and all decision tables independently
+        run: |
+          if ! git cat-file -e 0af86a13708027e919effa87b535522858944bf0^{commit} 2>/dev/null; then
+            git fetch --unshallow --no-tags https://github.com/nazeeh111/Silicon-Verdict.git refs/heads/main
+          fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -Bu manufacturing/toggles/audit.py --history
       - name: Check arithmetic controls, all matching graphs and stored projections
         run: |
           set -euo pipefail
-          python3 -B -m unittest -v manufacturing.toggles.test_forms manufacturing.toggles.test_workload
+          python3 -B -m unittest -v manufacturing.toggles.test_forms manufacturing.toggles.test_workload manufacturing.toggles.test_evaluate
           for layout in four exchange4; do
             python3 -Bu -m manufacturing.toggles.sources "$layout" --fetch --out "build/toggles/$layout.json.gz"
             cmp <(gzip -dc "manufacturing/toggles/records/$layout.json.gz") <(gzip -dc "build/toggles/$layout.json.gz")
@@ -26,5 +34,18 @@ jobs:
       - name: Recover the original selection from the two training sets
         run: |
           python3 -Bu -m manufacturing.toggles.fitting --out build/toggles/census
+      - name: Rebuild and check the complete test populations
+        run: |
+          set -euo pipefail
+          for layout in four exchange4; do
+            python3 -Bu -m manufacturing.toggles.workload "$layout" test --out build/toggles/census
+            python3 -Bu -m manufacturing.toggles.evaluate "$layout" --out build/toggles/census
+          done
+      - name: Install pinned Icarus and replay decisive inputs on the routed gates
+        run: |
+          bash scripts/ci-toolchain.sh
+      - name: Compare every witness against rational solves on unreduced graphs
+        run: |
+          python3 -Bu -m manufacturing.toggles.direct --simulate
           git diff --exit-code
           test -z "$(git status --porcelain)"
