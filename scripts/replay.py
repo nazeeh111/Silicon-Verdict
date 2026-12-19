@@ -358,7 +358,7 @@ SUITES = (
     ("shape-reader", "-m unittest -v characterization.edgecal.test_uncertainty"),
     ("signed-controls", "-m unittest manufacturing.toggles.test_gates manufacturing.toggles.test_forms manufacturing.toggles.test_evaluate -v"),
     ("signed-bounds", "-m unittest manufacturing.toggles.paired.test_bounds manufacturing.toggles.paired.test_limits manufacturing.toggles.shift.test_recount -v"),
-    ("cut-tests", "-m unittest benchmark.cutmap.test_cutmap benchmark.cutmap.test_verdict -v"),
+    ("cut-tests", "-m unittest benchmark.cutmap.test_cutmap benchmark.cutmap.test_verdict benchmark.cutmap.test_independent -v"),
     ("corner-manufacturing", "-m unittest manufacturing.panels.corners.test_geometry manufacturing.panels.corners.test_physical -v"),
     ("fourway-manufacturing", "-m unittest manufacturing.panels.test_edges manufacturing.panels.perimeter.test_perimeter manufacturing.panels.perimeter.test_choice manufacturing.test_fourway -v"),
     ("submissions", "-m unittest discover -s benchmark -v"),
@@ -484,7 +484,11 @@ def execute(name, task, out):
         )
     if result.returncode:
         print(f"::error title=Offline reproduction::Failed check {name}", flush=True)
-        print(path.read_text(errors="replace")[-1500:], file=sys.stderr)
+        failure = path.read_text(errors="replace")
+        # Keep the names of failing controls visible even when a CI log expires.
+        for test in re.findall(r"^(?:FAIL|ERROR): ([\w.]+) \(([\w.]+)\)$", failure, re.M)[:8]:
+            print(f"::error title=Failed unit test::{test[1]}", flush=True)
+        print(failure[-1500:], file=sys.stderr)
         raise RuntimeError(f"{name} failed, see {path.relative_to(ROOT)}")
     record = {
         "check": name,

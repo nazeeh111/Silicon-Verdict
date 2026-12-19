@@ -25,6 +25,8 @@ FROZEN = "b16c73fbbdb013dac4973454ecaf37be1c1a13ee"
 BEFORE = "569e57bf4a5fdc3877f1367b9a5baddd78df6393"
 REGISTERED = "9178311d2f2054710aae9ed9b7802131a7d85973"
 RELEASE = "467367bb045a2377dea0e55d6bba2041d537ecdc"
+METHOD = "757712a6169021528ea64facbdace5809dd0e216"
+METHOD_HASH = "f202cc234ef5abd5ed96c2886443bedc31014f4fa98f26f52a36725777ffc4bb"
 ORDERS = "1e5f08099314b318c1577b42ced162e91d3ebc7ec88894bbf95d95a32306e0b6"
 ISSUE = "ba70d7ffe2e6017f9ffd89ebbd646703078ee60bb419b8a10e291124ec3b659b"
 TRACES = {
@@ -63,11 +65,17 @@ def git(*args):
 
 
 def history():
-    for a, b in ((REGISTERED, RELEASE), (RELEASE, BEFORE), (BEFORE, FROZEN)):
+    for a, b in (
+        (REGISTERED, RELEASE),
+        (RELEASE, BEFORE),
+        (BEFORE, METHOD),
+        (METHOD, FROZEN),
+    ):
         git("merge-base", "--is-ancestor", a, b)
     for commit, filename in (
         (REGISTERED, "plan.md"),
         (RELEASE, "issue.json.gz"),
+        (METHOD, "method.md"),
         (FROZEN, "predictions.json"),
     ):
         path = "benchmark/cutmap/" + filename
@@ -79,6 +87,10 @@ def history():
             git("ls-tree", commit + "^", "--", path) == b"",
             "overwrote a pre-existing seal",
         )
+    require(
+        sha(git("show", FROZEN + ":benchmark/cutmap/method.md")) == METHOD_HASH,
+        "post-registration method",
+    )
     for s in SIDE:
         require(
             not git("ls-tree", FROZEN, "--", "benchmark/cutmap/records/" + s + ".json"),
@@ -232,6 +244,17 @@ def read_job(blob, phase, t, m, item):
         if prefix:
             log = data[prefix + "route.log"].splitlines()
             require(
+                any(
+                    "DRT-0349" in s and "LEF58_ENCLOSURE with no CUTCLASS" in s
+                    for s in log
+                )
+                and any(
+                    "RCX-0514" in s and "ext_model_file option is deprecated" in s
+                    for s in log
+                ),
+                "different deck limitations",
+            )
+            require(
                 all(
                     log.count("PORT_CENSUS " + k + " 0") == 1
                     for k in ("antenna", "drc")
@@ -360,8 +383,10 @@ def recount(index, forecast, verdict):
     for group, tasks in forecast["draw"].items():
         summary = verdict["summary"][group]
         require(
-            summary["n"] == len(tasks)
-            and summary["eligible_method_tasks"] == len(tasks) * 7,
+            summary["n"] == summary["eligible_tasks"] == len(tasks)
+            and summary["labels"] == summary["eligible_method_tasks"] == len(tasks) * 7
+            and summary["placements"] == len(tasks) * 14
+            and not summary["flags_by_route"],
             "retained eligibility",
         )
         forecasts = []
@@ -369,6 +394,15 @@ def recount(index, forecast, verdict):
             picks = forecast["orders"][t]
             for m in METHODS:
                 src = ice[t, m]
+                card = verdict["tasks"][t][m]
+                require(
+                    card["ideal_fs"] == index[t, m]["ideal"]
+                    and card["qualified"] is True
+                    and card["mapped"] == index[t, m]["mapped"]
+                    and card["errors"] == {"left": [], "right": []}
+                    and all(card[k] == a for k, a in picks["values"][m].items()),
+                    "displayed per-method result",
+                )
                 require(
                     int(src["route_ps"])
                     == sorted(int(src[f"seed_{s}_ps"]) for s in (11, 29, 47))[1],
@@ -396,6 +430,8 @@ def recount(index, forecast, verdict):
         for view in ("tt", "ff", "ss", "left", "right"):
             counts = [0, 0, 0]
             flips = 0
+            stable = [0, 0, 0]
+            min_flips = max_flips = 0
             raw = []
             low = []
             high = []
@@ -427,16 +463,30 @@ def recount(index, forecast, verdict):
                 for signs in corners:
                     adj = [k + j for k, j in zip(values, signs, strict=True)]
                     box.append(Q(adj[6] - adj[4], min(adj)))
+                stable[0 if max(box) < 0 else 2 if min(box) > 0 else 1] += 1
+                before = index[t, "quantized"]["ideal"] - index[t, "zero"]["ideal"]
+                min_flips += int(max(q * before for q in box) < 0)
+                max_flips += int(min(q * before for q in box) < 0)
                 low.append(min(box))
                 high.append(max(box))
             expected = summary["int8_minus_zero"][view]
-            require(expected["wins_ties_losses"] == counts, "wrong vote")
+            require(
+                expected["wins_ties_losses"] == counts
+                and expected["stable_wins_ambiguous_losses"] == stable
+                and expected["n"] == len(tasks),
+                "wrong vote",
+            )
 
             def mean(values):
                 return sum(values) / len(values)
 
             def q(record):
-                return Q(record["num"], record["den"])
+                value = Q(record["num"], record["den"])
+                require(
+                    round(100 * float(value), 9) == record["percent"],
+                    "different displayed percentage",
+                )
+                return value
 
             jack = [mean(raw[:i] + raw[i + 1 :]) for i in range(len(raw))]
             require(
@@ -459,7 +509,15 @@ def recount(index, forecast, verdict):
                     summary["order_changes"]["ideal_fs_to_tt"]["flips"] == flips,
                     "reversal count",
                 )
-                print(group, counts, round(100 * float(mean(raw)), 7), flips)
+                print(
+                    group,
+                    counts,
+                    round(100 * float(mean(raw)), 7),
+                    flips,
+                    "possible reversal range",
+                    min_flips,
+                    max_flips,
+                )
                 if group == "sample":
                     require(
                         (mean(raw) < 0)
@@ -471,6 +529,10 @@ def recount(index, forecast, verdict):
 
 
 def verify(raw=False, fetch=False):
+    require(
+        sha((DIR / "method.md").read_bytes()) == METHOD_HASH,
+        "different score definition",
+    )
     book = source()
     order = (DIR / "predictions.json").read_bytes()
     require(sha(order) == ORDERS, "prediction seal")

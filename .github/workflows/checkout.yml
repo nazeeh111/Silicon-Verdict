@@ -66,6 +66,10 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
+      - name: Install and test the pinned layout reader used by the manufacturing controls
+        run: |
+          python3 -m pip install --require-hashes --only-binary=:all: --no-deps -r scripts/requirements-tests.txt
+          python3 -B -m unittest -v manufacturing.panels.wrapper.test_observe
       - name: Prepare Icarus from the pinned toolchain
         run: bash scripts/ci-toolchain.sh
       - name: Check common probe feasibility and minimum sets in two solvers

@@ -28,11 +28,20 @@ From a clean checkout, use Python 3.12 or later with assertions enabled. The bas
 
 ```sh
 python3 scripts/replay.py
-python3 scripts/replay.py --tests
 git diff --exit-code
 ```
 
-The second command adds POSIX virtual serial tests, negative controls for evidence and benchmark entry handling, the exhaustive small cover controls and manufacturing tests. Install Icarus Verilog for the HDL-backed tests. Read the skipped count. The [clean-run workflow](../.github/workflows/checkout.yml) requires zero skips. The gate replay uses bit-parallel Boolean evaluation of the checked-in pre-placement graph. Compare the separate [HDL and library replays](../characterization/physical.md). A paper check matches source files in the compressed submission and checks cited keys against the BBL. It does not compile TeX. [Build the manuscript](../paper/build.py) separately for a visual check.
+The optional full suite adds POSIX serial tests, negative controls for evidence and benchmark entries, small cover checks and layout controls. Install Icarus Verilog, a C++17 compiler and the KLayout Python module first. The following example uses an isolated CPython 3.12 environment on Linux x86-64 or macOS arm64 or x86-64. For disconnected replay, download the matching [verified wheel](https://pypi.org/project/klayout/0.30.14/#files) before disconnecting and pass `--no-index --find-links WHEEL_DIRECTORY` to the install command. The KLayout desktop binary alone cannot import `klayout.db`.
+
+```sh
+python3.12 -m venv build/geometry-tests
+. build/geometry-tests/bin/activate
+python3 -m pip install --require-hashes --only-binary=:all: --no-deps -r scripts/requirements-tests.txt
+python3 -B -m unittest -v manufacturing.panels.wrapper.test_observe
+python3 scripts/replay.py --tests
+```
+
+Read the skipped count. The [clean-run workflow](../.github/workflows/checkout.yml) requires zero skips. The gate replay uses bit-parallel Boolean evaluation of the checked-in pre-placement graph. Compare the separate [HDL and library replays](../characterization/physical.md). A paper check matches source files in the compressed submission and checks cited keys against the BBL. It does not compile TeX. [Build the manuscript](../paper/build.py) separately for a visual check.
 
 Four additional tests inspect the original mapped multiplier with the three Liberty views, rebuild the simulator inputs and verify startup against the complete circuit. These require separately distributed library files and the original two-tile netlist. Fetch them in a networked checkout first. The second command includes the multiplier controls and all 18 solver configurations. The separate library job in GitHub Actions runs these same four tests and checks that none were skipped.
 
