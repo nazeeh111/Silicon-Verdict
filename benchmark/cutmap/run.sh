@@ -42,7 +42,7 @@ case "$stage" in
     python3 -m venv "$base/reissue-python"
     py="$base/reissue-python/bin/python"
     "$py" -m pip install --only-binary=:all: --no-deps --require-hashes -r benchmark/cutmap/requirements-linux.txt
-    trial regeneration "$py" -Bu -m benchmark.cutmap.issue --reissue "$base/reissue" --front
+    trial regeneration "$py" -Bu -m benchmark.cutmap.issue --reissue "$base/reissue" --front --both
     trial logic python3 -Bu -m benchmark.cutmap.hardware fpga
     cp "$base/reissue/reissue.json" "$base/records/"
     ;;

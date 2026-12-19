@@ -141,13 +141,23 @@ def read(path=f.ISSUE, full=False):
     return data
 
 
-def reissue(data, folder, check_front):
+def reissue(data, folder, check_front, both=False):
     # Separate from scoring. An architecture-dependent frontend comment is
     # logged and ignored only after matching the graph and ordered symbols.
     from . import infer
 
     folder.mkdir(exist_ok=False, parents=True)
-    weights, module = infer.setup(folder / "runtime")
+    mode = "fused" if both else "native"
+    weights, module = infer.setup(folder / "runtime", mode)
+    if both:
+        from . import contract
+
+        linux = contract.failure(data)
+        _, control = infer.setup(folder / "separate", "separate")
+        check(
+            contract.witness(data) == json.loads(contract.WITNESS.read_bytes()),
+            "changed binary64 probe",
+        )
     logs = []
     for t, r in data["screen"].items():
         path = folder / (t + ".aag")
@@ -158,6 +168,12 @@ def reissue(data, folder, check_front):
             "identical": actual == r["covers"],
             "source": sha(path.read_bytes()),
         }
+        if both:
+            second = infer.build(control, weights, path)
+            fields["separate_identical"] = second == linux[t]
+            fields["separate_digest"] = sha(f.clean(second))
+            if second != linux[t]:
+                fields["new_separate"] = second
         if not fields["identical"]:
             fields["new_covers"] = actual
         if check_front:
@@ -172,6 +188,10 @@ def reissue(data, folder, check_front):
         logs.append(fields)
     state = {
         "rows": logs,
+        "flags": {
+            k: infer.options(k)
+            for k in (("fused", "separate") if both else ("native",))
+        },
         "python": platform.python_version(),
         "platform": platform.machine(),
         "numpy": module.np.__version__,
@@ -183,7 +203,11 @@ def reissue(data, folder, check_front):
         "ledger": f.ISSUED,
     }
     (folder / "reissue.json").write_bytes(f.clean(state))
-    changed = [r["task"] for r in logs if not r["identical"]]
+    changed = [
+        r["task"]
+        for r in logs
+        if not r["identical"] or not r.get("separate_identical", True)
+    ]
     diff = [r["task"] for r in logs if not r.get("graph_equal", True)]
     print(
         "::notice::Reissue differences in covers",
@@ -205,14 +229,21 @@ def main():
     mode.add_argument("--reissue", type=Path)
     parser.add_argument("--file", type=Path, default=f.ISSUE)
     parser.add_argument("--front", action="store_true")
+    parser.add_argument(
+        "--both",
+        action="store_true",
+        help="verify fused and separate compilation against the two locked controls",
+    )
     args = parser.parse_args()
-    check(not args.front or args.reissue, "--front requires --reissue")
+    check(
+        not (args.front or args.both) or args.reissue, "replay flags require --reissue"
+    )
     if args.screen:
         freeze(args.screen, args.file)
         return
     data = read(args.file, True)
     if args.reissue:
-        reissue(data, args.reissue, args.front)
+        reissue(data, args.reissue, args.front, args.both)
     print(
         "Verified 98 AIGs and 294 covers on all inputs. Recompiled 26 x 4 conventional and assistant controls."
     )

@@ -1,6 +1,7 @@
 """Bind the established register fixture to the issued CPU covers."""
 
 import argparse
+import copy
 import itertools
 import json
 import subprocess
@@ -9,8 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 from unittest.mock import patch
 
+from . import contract, functional, issue
 from . import fixed as f
-from . import functional, issue
 from .experts import p
 from .fixed import check, sha
 
@@ -195,6 +196,59 @@ def physical(stage, data):
     print("COMPLETE", stage, len(panel), sha(raw), flush=True)
 
 
+def diagnostic(data):
+    """One additional compiler intervention, never a primary selector option."""
+    t = contract.DIFF
+    alt = contract.failure(data)[t]["zero"]
+    source = copy.deepcopy(data["issued"][t])
+    z = source["sources"]["zero"]
+    check(z["source_sha256"] != alt["source_sha256"], "no distinct compiler diagnostic")
+    z.update(rtl=alt["rtl"], source_sha256=alt["source_sha256"])
+    return {**data, "issued": {**data["issued"], t: source}}
+
+
+def supplementary(data, stage):
+    t = contract.DIFF
+    job = t, "zero"
+    root = f.WORK / "separate"
+    out = OUT / "separate"
+    out.mkdir(exist_ok=True)
+    other = diagnostic(data)
+    sim = None
+    if stage == "fpga":
+        sim = {"cases": {t: functional.simulate(root / "sim", t, other["issued"][t])}}
+    with context(other, sim, root=root, out=out):
+        if stage == "fpga":
+            r = engine.execute(job)
+            check(r["success"] is True, "alternate FPGA route")
+            v = signals.inspect(p, *job, r, signals.pack(p, *job).read_bytes())
+            check(v["network"]["table"] == data["truth"][t], "alternate FPGA mismatch")
+            item = {"simulation": sim["cases"][t], "trial": r, "logic": v}
+        else:
+            if stage != "prepare":
+                prior = json.loads((RECORDS / "separate/prepare.json").read_bytes())
+                engine.prior = {job: prior["item"]}
+            check(engine.operate(job, stage), "alternate ASIC evaluation")
+            item = row((out / (t + "_zero.json")).read_bytes(), t, "zero", stage)
+            if stage != "prepare":
+                check(
+                    {k: v for k, v in item.items() if k != stage} == engine.prior[job],
+                    "changed alternate",
+                )
+        record = {
+            "stage": stage,
+            "primary": False,
+            "device_tested": False,
+            "approval": False,
+            "native_control": contract.DIGEST,
+            "task": t,
+            "method": "zero",
+            "item": item,
+        }
+        (out / (stage + ".json")).write_bytes(f.clean(record))
+        print("Compiler diagnostic", t, stage, flush=True)
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("stage", choices=("fpga", "verify", *STAGES))
@@ -202,10 +256,12 @@ def main():
     data = issue.read()
     if stage == "fpga":
         fpga(data)
+        supplementary(data, "fpga")
     elif stage == "verify":
         verify_plan(data)
     else:
         physical(stage, data)
+        supplementary(data, stage)
 
 
 if __name__ == "__main__":

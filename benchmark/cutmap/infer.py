@@ -9,6 +9,7 @@ import argparse
 import importlib.util
 import json
 import os
+import platform
 import re
 import subprocess
 import tempfile
@@ -21,7 +22,24 @@ LIB = "8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1"
 URL = "https://raw.githubusercontent.com/The-OpenROAD-Project/OpenROAD-flow-scripts/fc0dd4c957424d16dc6dfe28e8f4ab47b42ee611/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib"
 
 
-def setup(where):
+def options(mode):
+    if mode == "native":
+        return []
+    if mode == "separate":
+        return ["-ffp-contract=off"]
+    check(mode == "fused", "unknown arithmetic mode")
+    flags = ["-ffp-contract=fast"]
+    if platform.machine().lower() in ("x86_64", "amd64"):
+        cpu = Path("/proc/cpuinfo")
+        check(
+            cpu.exists() and "fma" in cpu.read_text().split(),
+            "x86 runner with FMA is needed for fused replay",
+        )
+        flags.append("-mfma")
+    return flags
+
+
+def setup(where, mode="native"):
     path = Path(os.environ["LIB"]).resolve()
     check(sha(path.read_bytes()) == LIB, "provide the pinned library")
     os.environ["LIB"] = str(path)
@@ -31,7 +49,17 @@ def setup(where):
     py = where / "graph.py"
     py.write_bytes((f.SOURCE / "graph.py").read_bytes())
     subprocess.run(
-        ["c++", "-O3", "-std=c++17", "-shared", "-fPIC", cpp, "-o", where / "core.so"],
+        [
+            "c++",
+            "-O3",
+            "-std=c++17",
+            *options(mode),
+            "-shared",
+            "-fPIC",
+            cpp,
+            "-o",
+            where / "core.so",
+        ],
         check=True,
         timeout=300,
     )

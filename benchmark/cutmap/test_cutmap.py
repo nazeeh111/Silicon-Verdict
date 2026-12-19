@@ -69,6 +69,44 @@ class CutTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "circular"):
             truth.equations(1, -1, text)
 
+    def test_rounding(self):
+        import json
+
+        from . import contract as c
+
+        w = json.loads(c.WITNESS.read_bytes())
+        c.validate(w)
+        rows = w["calculation"]
+        self.assertEqual(w["changed_initial_picks"], [68])
+        a, b = (rows[k]["values"] for k in ("separate", "fused"))
+        self.assertEqual(b["259"]["sum"], b["263"]["sum"])
+        self.assertLess(float.fromhex(a["263"]["sum"]), float.fromhex(a["259"]["sum"]))
+        rows["separate"]["pick"] = 259
+        with self.assertRaisesRegex(ValueError, "wrong choice"):
+            c.validate(w)
+
+    def test_alternate_stays_out_of_population(self):
+        alt = hardware.diagnostic(self.data)
+        t = "k89x105"
+        self.assertEqual(len(alt["issued"]), 26)
+        self.assertEqual(alt["draw"], self.data["draw"])
+        self.assertIsNot(alt["issued"][t], self.data["issued"][t])
+        self.assertEqual(
+            [
+                m
+                for m in f.LABELS
+                if alt["issued"][t]["sources"][m]
+                != self.data["issued"][t]["sources"][m]
+            ],
+            ["zero"],
+        )
+        self.assertEqual(
+            self.data["issued"][t]["sources"]["zero"]["source_sha256"][:8], "35f41df8"
+        )
+        self.assertEqual(
+            alt["issued"][t]["sources"]["zero"]["source_sha256"][:8], "eca5be40"
+        )
+
     def test_specific_def_checker(self):
         self.assertEqual(hardware.net_check.binding.sha(b"hello"), f.sha(b"hello"))
         self.assertEqual(hardware.net_check.binding.ROOT, f.ROOT)
