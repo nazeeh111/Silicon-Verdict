@@ -77,10 +77,25 @@ class Trace(unittest.TestCase):
                 )
                 self.assertEqual(row["n"] in model.TRAIN, dataset == "train")
 
+    def test_port_order(self):
+        for n, op in ((68, "addsub"), (32, "cin"), (20, "fir3")):
+            for registered in (True, False):
+                oracle = blocks.oracle(n, op, registered)
+                control = blocks.spec(n, op)
+                ports = (["clk", "rstn"] if registered else []) + ["a", "b"]
+                if control:
+                    ports.append(control)
+                expected = ",".join(f".{k}({k})" for k in ports + ["y"])
+                self.assertIn(f"candidate({expected});", oracle)
+
     def test_changes_rejected(self):
         good = "SAT proof finished - no model found: SUCCESS!"
         bad = "SAT proof finished - model found: FAIL!"
         inspect_run.controls(good + "\n" + bad)
+        with self.assertRaisesRegex(ValueError, "port size"):
+            inspect_run.controls(
+                "Warning: Resizing cell port check.candidate.b\n" + good + "\n" + bad
+            )
         for example in (good, bad, bad + "\n" + good, good + "\n" + bad + "\n" + bad):
             with self.assertRaisesRegex(ValueError, "proof"):
                 inspect_run.controls(example)

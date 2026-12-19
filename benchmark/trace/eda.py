@@ -150,6 +150,7 @@ def synth(n, op, job):
     (job / "map.ys").write_text(f"""read_verilog dut.v
 synth -top top -flatten -noabc
 ltp -noff
+write_json generic.json
 read_liberty -lib -ignore_miss_func {lib}
 abc -liberty {lib}
 clean
@@ -295,5 +296,16 @@ def execute(task, stage, side=None):
         raise
     finally:
         raw, saved = pack(job, meta, label)
-    notice("notice", f"{label} {raw} raw, {saved} encoded. " + str(values)[:395])
+    physical = values.get("physical_estimate", {})
+    short = {
+        k: physical[k] for k in ("clean", "router_markers", "antenna") if k in physical
+    }
+    if physical:
+        short["views"] = {
+            k: [v["constrained"], v["hold_fs"], v["limits"], v["period_fs"]]
+            for k, v in physical["timing"].items()
+        }
+    notice(
+        "notice", f"{label} {raw} raw, {saved} encoded. " + str(short or values)[:395]
+    )
     return meta

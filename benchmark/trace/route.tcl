@@ -59,7 +59,8 @@ detailed_placement
 repair_clock_inverters
 clock_tree_synthesis -root_buf sg13cmos5l_buf_16 \
     -buf_list {sg13cmos5l_buf_8 sg13cmos5l_buf_4 sg13cmos5l_buf_2} \
-    -sink_clustering_enable -sink_clustering_max_diameter 45
+    -sink_clustering_enable -sink_clustering_size 6 -sink_clustering_max_diameter 45 \
+    -distance_between_buffers 38 -branching_point_buffers_distance 1 -dont_use_dummy_load
 repair_clock_nets
 detailed_placement
 set_propagated_clock [all_clocks]

@@ -9,7 +9,7 @@ from functools import lru_cache
 
 from manufacturing.records import digest, formatted, require
 
-from . import blocks, eda, model
+from . import blocks, eda, model, ticks
 
 
 def one(pattern, text):
@@ -23,6 +23,7 @@ def fs(s):
 
 
 def controls(log):
+    require("Resizing cell port" not in log, "port size disagreement")
     require(
         [l.strip() for l in log.splitlines() if "SAT proof finished" in l]
         == [
@@ -248,6 +249,8 @@ def read_asic(t, files, side):
         ),
         "ideal": {view: timing(files, n, ctrl, view, "") for view in eda.CORNERS},
     }
+    info["simulation"] = ticks.simulate(files["generic.json"], n, op)
+    require(info["depth"] == info["simulation"]["depth"], "logic depth mismatch")
     if not side:
         return info
     root = side + "/"

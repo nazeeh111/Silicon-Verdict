@@ -87,14 +87,14 @@ def mathematical(n, op, a, b, c):
 def oracle(n, op, registered=False):
     extra = spec(n, op)
     decl = ",input " + extra if extra else ""
-    param = "," + extra if extra else ""
+    param = f",.{extra}({extra})" if extra else ""
     mod = "wrapper" if registered else "top"
-    clk = "clk,rstn," if registered else ""
+    clk = ".clk(clk),.rstn(rstn)," if registered else ""
     top = "input clk,rstn," if registered else ""
     return f"""module compare({top}input [{n - 1}:0] a,b{decl}, output wrong,mutation);
 localparam N={n};
 wire [N-1:0] y;
-{mod} candidate({clk}a,b{param},y);
+{mod} candidate({clk}.a(a),.b(b){param},.y(y));
 wire [N-1:0] expected = {reference(op)};
 {("reg [N-1:0] one,two; always @(posedge clk) begin one<=expected; two<=one; end" if registered else "")}
 wire [N-1:0] delta=y ^ {"two" if registered else "expected"};
