@@ -1,0 +1,375 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=28pt,headheight=14pt,headsep=14pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{23,39,54}
+\definecolor{accent}{RGB}{9,91,94}
+\definecolor{muted}{RGB}{64,82,101}
+\definecolor{warm}{RGB}{165,70,32}
+\hypersetup{colorlinks=true,urlcolor=accent,citecolor=accent,linkcolor=accent,pdfauthor={}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.2pt plus .4pt minus .8pt}
+\setlength{\emergencystretch}{1.3em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\lead}[1]{\par\textbf{\color{accent}#1}\enspace}
+\newcommand{\pagepart}[2]{\clearpage{\small\bfseries\color{accent}#1\par}{\Large\bfseries #2\par}\vspace{2pt}}
+\newcommand{\aside}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\newcommand{\RR}{\mathbb R}
+\input{values}
+
+\hypersetup{pdftitle={Does a learned mapping cost survive resynthesis?}}
+\begin{document}
+\color{ink}
+\begin{center}
+{\LARGE\bfseries Does a learned mapping cost\\[3pt] survive resynthesis?\par}
+\vspace{5pt}
+{\large A paired transfer test on byte arithmetic\par}
+\end{center}
+\begin{abstract}
+We tested whether the Boolean equations selected by a learned cut mapper
+preserve a timing advantage after a change of technology and tool flow.
+The comparison holds the mapper fixed and replaces its trained coefficients
+with zeros. We froze a sample of 16 filters, eight disagreement cases, two
+arithmetic controls and seven alternatives per task. On the sample, the
+quantized policy won seven times and lost nine after routing. Its mean
+regret against the fastest alternative was \MainGap{} percentage points
+higher. Four pairwise rankings reversed between ideal and extracted timing.
+None remained a necessary reversal under the declared timing perturbations.
+A compiler-dependent cost tie changed one baseline cover but disappeared
+in resynthesis. The experiment provides a finite test of design selection
+using modeled register periods. No physical device was measured.
+\end{abstract}
+
+\lead{Question.} A designer can use a model to propose equations, keep the
+same model through technology mapping, or decide which of several programs
+to retain. Those operations test different hypotheses. Here the proposal
+must pass through a common downstream synthesis flow. Its original cell
+binding does not survive by construction. The quantity of interest is the
+cost of choosing its equations over the alternatives available at the
+decision point.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Evidence stage & Wins & Ties & Losses & Observation\\
+\midrule
+Unit-delay simulation &14&2&0&Settling ticks\\
+FPGA routing estimate &7&3&6&Median of three seeds\\
+Ideal ASIC timing &7&1&8&Register period\\
+Extracted ASIC timing &7&0&9&Worse of two orientations\\
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Table 1. Quantized policy against zero weights on the same 16 tasks.
+The first two rows use different primitives and units. Counts compare
+orders within rows.}
+
+\lead{Decision.} The prediction of lower average regret failed. The
+prediction of at least one strict ordering reversal held in the specified
+model. The evidence supports preserving competitive arithmetic alternatives
+until the technology and objective are fixed. It cannot determine whether
+these rankings survive fabrication.
+
+\pagepart{1\quad Experimental design}{Selecting inputs without seeing a route}
+
+\lead{Function family.} Let $a,b$ be unsigned bytes. For odd coefficients
+$65\le x<y\le127$ use
+\[
+        F_{x,y}(a,b)=(xa+yb)\bmod 256 .
+\]
+There are $\binom{32}{2}=496$ tasks in this frame. We sorted them by the
+SHA-256 digest of \texttt{SV-cut-v1|x|y}, substituting unpadded decimal
+coefficients, with numeric tie breaks. The first 16 were the primary
+sample. The draw uses no outcome. Its fixed seed and coefficient range
+limit generalization. Two previously familiar controls compute addition
+and subtraction modulo 256.
+
+\lead{Stress selection.} From the next 80 tasks we chose eight using the
+proposals alone. Let $u$ be library cost in units of 0.266 and $h$ the
+longest selected cell chain. With $Q$ the quantized policy and $Z$ the
+ablation, rank first those tasks with
+\[
+             (u_Q-u_Z)(h_Q-h_Z)<0.
+\]
+Then order by decreasing absolute cost gap, decreasing absolute depth
+gap and original position. Nine tasks qualified strictly. The eight
+selected tasks contribute no sample votes. All screened graphs and all
+294 proposed covers remain available, including discarded cases.
+
+\lead{The mapper.} We used the released CPU policy at seed 42
+\cite{release}. A common Yosys and ABC front end produces an AND-inverter
+graph. Four-input cuts are matched by truth table and phase. The
+cost rule has ten input features, twelve rectified hidden units and a
+linear scalar output, with 132 parameters. For literal $j$ with fanout
+term $f_j$ and features $v_j$, its cost multiplier is
+\[
+       s_j=\frac{\exp\!\bigl(\mathrm{clip}
+           (w^\top\max(0,Wv_j),-2.5,2.5)\bigr)}{f_j}.
+\]
+The initialization sums the cell cost and scaled child costs. Six passes
+refine the cover under the same local rule. All weights zero gives
+$s_j=1/f_j$. The precision control uses the released floating coefficients.
+For the quantized branch, signed byte values are multiplied by the
+released scale before solving. This tests the effect of coefficient
+rounding, with no claim about integer inference throughput.
+
+\lead{Transfer.} The upstream Nangate45 library determines the proposed
+logic. We emit its Boolean equations as Verilog and remap them with all
+other candidates. This cross-library reuse is outside the original
+guarded replacement procedure. A negative result here cannot reject that
+procedure on its own objective.
+
+\pagepart{2\quad Estimand}{One paired comparison per filter}
+
+\lead{Alternatives.} The menu begins with the behavioral expression,
+balanced signed-digit expansion, and a joint search. The last enumerates
+$2\cdot2\cdot5\cdot127=2{,}540$ choices of operand order, sign, shift and
+coefficient of a shared sum. It minimizes word additions and subtractions,
+depth, active positions and then the generating tuple. The fourth
+alternative is a coding-assistant proposal motivated by the high bit,
+\[
+ F_{x,y}(a,b)\equiv
+ 128(a_0\mathbin{\mathrm{xor}} b_0)-(128-x)a-(128-y)b\pmod{256}.
+\]
+The low bits determine the parity of $a+b$. The remaining terms use signed
+digits. The last three methods are zero weights, floating weights and
+quantized weights. This order resolves predictor ties. Source or netlist
+duplicates keep their labels and receive no additional task weight.
+
+\lead{Timing target.} For task $t$, label $m$, orientation $o$ and
+capture bit $i$, denote the modeled setup slack by $s_{tmoi}$.
+Use the typical corner and retain the slower orientation,
+\[
+ d_{tmo}=20\,\mathrm{ns}-\min_{0\le i<8}s_{tmoi},\qquad
+ d_{tm}=\max_{o\in\{L,R\}}d_{tmo},\qquad b_t=\min_m d_{tm}.
+\]
+The unit of arithmetic is one femtosecond after conversion from the report.
+Our loss is $L_{tm}=d_{tm}/b_t-1$. Thus the first forecast is
+\[
+ \overline\Delta=\frac{1}{16}\sum_{t=1}^{16}
+                 \frac{d_{tQ}-d_{tZ}}{b_t}<0.
+\]
+The second requires opposite strict signs for the ideal and extracted
+period gaps on at least one task. A tie on either side is not a reversal.
+Incomplete primary data would have blocked the comparison.
+
+\lead{Sensitivity without a process prior.} Perturb each of the seven final
+periods independently by up to 25 ps. Holding the others fixed, the signed
+loss difference increases weakly in $d_Q$ and decreases weakly in $d_Z$.
+This remains true if either period supplies the denominator, by direct
+division. At their maximizing endpoints set the other periods low for a
+positive numerator and high for a negative numerator. Reverse the choices
+to minimize. The second reader checks all $2^7$ corners. We also drop
+one whole task at a time. Neither calculation treats multiple pins,
+tool runs or orientations as independent chip observations.
+
+\pagepart{3\quad Results}{The choice of comparison changes the answer}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Sample ($n=16$)}&\multicolumn{2}{c}{Stress ($n=8$)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Implementation or rule & Best & Mean & Worst & Best & Mean\\
+\midrule
+\PolicyRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Table 2. Regret in percent. Best counts include ties. Each of the
+last four rows selects one of the same seven implementations per task.
+The ideal selector sees synthesis and timing results before placement.}
+
+\lead{Main sample.} The quantized mapper won seven direct comparisons
+with its ablation but did not supply a fastest label on any filter. Mean
+regret was 22.133\% versus 21.836\%. The learned policy had a slightly
+smaller worst loss. That observation does not rescue the registered
+average-loss prediction. In hindsight, signed digits had the lowest mean
+among the four high-level alternatives. The parity proposal followed by
+less than 0.002 percentage points. We would not choose between them on
+that difference alone.
+
+\lead{A separate selector.} Choosing the lowest ideal-wire period found
+13 of 16 fastest alternatives. Its mean loss was 0.129\%. Choosing by the
+median FPGA estimate found 12 and lost 1.690\% on average. Those rules
+require evaluating a menu. Comparing their regret with the regret of a
+single program does not account for that computation.
+
+\lead{Directed sample.} In the stress group the quantized mapper won
+three and lost five, yet its mean regret difference was $\StressGap$
+percentage points. The mean changes sign on removing the $(121,127)$
+filter. The stress group was selected to enrich conflicts. Combining its
+eight observations with the primary sixteen would alter the estimand.
+
+\lead{Development controls.} Both learned covers reached the best period
+on addition and subtraction. Their quantized-minus-zero mean difference
+was $\ControlGap$ percentage points. A demonstration limited to these two
+familiar functions would have suggested the opposite outcome from the
+registered primary test.
+
+\pagepart{4\quad Sensitivity}{Where the rankings fail to transfer}
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Coefficients $x,y$ & Ideal gap (ps) & Extracted gap (ps)\\
+\midrule
+\FlipRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Table 3. All four strict sample reversals. Gaps are quantized
+minus zero. The first ideal difference is eight femtoseconds.}
+
+Eleven additional tasks retained a strict ordering. One began tied. The
+ideal ordering changes in 24 of 336 within-task label comparisons, with
+17 comparisons tied on at least one side. These comparisons overlap. The
+two orientations give opposing signs for four quantized-versus-zero
+pairs. The fast and slow extracted maxima preserve all 16 typical signs
+for this contrast, despite different loss magnitudes.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcrrr@{}}
+\toprule
+& & Mean &\multicolumn{2}{c}{Perturbation range}\\
+\cmidrule(l){4-5}
+Timing view & Win / Tie / Loss & gap & Low & High\\
+\midrule
+\SensitivityRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Table 4. Sample loss differences and attainable bounds in
+percentage points. Each row recomputes the per-task minimum for the
+specified view. The prescribed typical maximum remains the primary view.}
+
+\lead{What is robust?} On the typical maximum, a 25 ps change per
+candidate permits a 50 ps change to a pairwise gap. Three wins and five
+losses remain strict, while eight comparisons become ambiguous. Every
+observed reversal has an extracted gap below 50 ps in magnitude.
+A subsequent enumeration holding ideal signs fixed permits zero through
+seven reversals. The nominal second prediction therefore describes a
+precise model output with limited resolution.
+
+\lead{Task influence.} Leaving out one task gives mean differences from
+$-0.0318$ to $+0.6728$ percentage points. Omitting either $(77,87)$ or
+$(109,125)$ reverses the sign. We report these cases explicitly because
+the finite group is small and related by construction. Neither the
+leave-one-out range nor the error box is a confidence interval.
+
+\pagepart{5\quad Reproducibility}{A one-step cost difference with no routed effect}
+
+The first preparation attempt failed before retaining data. The cause is
+unknown. An instrumented second attempt regenerated all 98 input graphs
+and 293 of the 294 covers. The sole exception was the zero-weight control
+on $(89,105)$. The two covers agree on every input. Both have 133 gates,
+539 area units and 23 levels. Matching those aggregates would have missed
+a change in the equations.
+
+\lead{Exact witness.} In this control each child cost contributes a
+product with a binary64 reciprocal fanout. Let $\mathrm{fl}$ denote rounding
+to binary64. The updates
+\[
+    \mathrm{fl}\big(c+\mathrm{fl}(uv)\big)
+      \quad\hbox{and}\quad \mathrm{fl}(c+uv)
+\]
+can differ under contraction \cite{compiler}. We reconstructed each
+product and sum as a rational and rounded at the specified points.
+Only literal 68 changed its initial choice. The table gives the resulting
+binary64 values in hexadecimal, with a common exponent of $+4$.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Option & Fused significand & Separate significand\\
+\midrule
+259 (NOR3)&\texttt{0x1.14bda12f684be}&\texttt{0x1.14bda12f684be}\\
+263 (AOI211)&\texttt{0x1.14bda12f684be}&\texttt{0x1.14bda12f684bd}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Table 5. The first option wins a tie. With separate rounding the
+second is cheaper by $2^{-48}$ in these cost units.}
+
+The two choices differ in how they factor a local AND expression. Six
+local passes preserve the difference. Controlling contraction on the same
+machine reproduces the two source hashes. A fresh x86 Linux run then
+reconstructed the complete panel in each arithmetic mode. Neither of the
+learned policies changed. This is a diagnostic of the ablation itself.
+
+\lead{Matched check.} We froze the additional comparison before successful
+preparation. The extra candidate has no vote in Table 2. Both variants
+give the same mapped ASIC netlist bytes, ideal period of 2,169,609 fs and
+median FPGA estimate of 18,831 ps. In both placements the routed Verilog
+bytes and periods match. This example explains why a benchmark should
+retain the source identity and the realized implementation separately.
+It provides no general guarantee of numerical reproducibility.
+
+\pagepart{6\quad Interpretation}{How far the evidence reaches}
+
+\lead{Tool chain.} We used Yosys and ABC \cite{yosys,abc}, three nextpnr
+iCE40 seeds (11, 29, 47), and OpenROAD with the pinned IHP CMOS5L data
+\cite{road,pdk}. The $115.2\times113.4\,\mu\mathrm{m}$ fixture mirrors
+the I/O locations, with 16 launch and eight capture registers. Clocks,
+placement, detailed routes and extracted parasitics enter the comparison.
+Setup and hold uncertainties are 100 and 30 ps. Corners are typical
+(1.20 V, $25^\circ$C), fast (1.32 V, $-40^\circ$C) and slow
+(1.08 V, $125^\circ$C).
+
+\lead{Checks.} The 182 primary labels account for 161 distinct source
+strings, 160 mapped byte strings within tasks, 11,927,552 direct RTL
+comparisons, 546 FPGA routes and 364 ASIC-block routes. Clocked miters
+include a failing bit mutation. The physical readers checked 64,303 signal
+nets and 190,846 terminals. All 210 pre-placement electrical flags on
+78 candidates cleared under the registered post-route tests. The router
+skipped enclosure rules lacking a cut class (DRT-0349) and extraction
+used a deprecated option (RCX-0514). These are model checks only.
+Independent foundry verification and physical testing remain open.
+
+\lead{Context.} OpenABC-D supplies synthesis labels \cite{openabc}.
+Cross-technology estimation \cite{cross} and four-run adaptive synthesis
+\cite{adaptive} study related decision problems. Our evidence concerns
+the survival of fixed, learned equations under resynthesis and two
+boundary placements. The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/1b190fc0cc79d0bd5e15cb8db649881f7e3c7002/benchmark/cutmap}{archived experiment} gives the
+frozen inputs, preparation, scripts and results. The group size, common
+library and small functions preclude claims about other processes or
+physical speed.
+
+\begingroup\footnotesize
+\setlength{\parskip}{1pt}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{release} Trace RTL pilot contributors.
+\href{https://github.com/nazeeh111/Trace-RTL-1B/tree/4b6f5437986e57ada72abc386c2e08776866a7ef/cover}{Frozen CPU cut mapper},
+revision \texttt{4b6f543}, 2026.
+\bibitem{openabc} A. Basak Chowdhury, B. Tan, R. Karri and S. Garg.
+OpenABC-D. \arxiv{2110.11292}, 2021.
+\bibitem{cross} C. Yu and W. Zhou. Performance estimation of synthesis
+flows cross technologies using LSTMs and transfer learning. \arxiv{1811.06017}, 2018.
+\bibitem{adaptive} Z. Jia and C. Zhang. Can area and delay feedback
+improve four-run logic synthesis? \arxiv{2612.11467}, 2026.
+\bibitem{yosys} C. Wolf and J. Glaser.
+\href{https://research.jku.at/en/publications/yosys-a-free-verilog-synthesis-suite/}{Yosys---a free Verilog synthesis suite}.
+Austrochip, 47--52, 2013.
+\bibitem{abc} R. Brayton and A. Mishchenko.
+\href{https://people.eecs.berkeley.edu/~alanmi/publications/2010/cav10_abc.pdf}{ABC: An academic industrial-strength verification tool}.
+CAV, 2010.
+\bibitem{road} T. Ajayi et al.
+\href{https://austinrovin.ski/pubs/ajayi2019openroad.pdf}{OpenROAD: Toward a self-driving, open-source digital layout
+implementation tool chain}. 2019.
+\bibitem{compiler} GNU Compiler Collection.
+\href{https://gcc.gnu.org/onlinedocs/gcc-14.2.0/gcc/Optimize-Options.html}{Optimize options},
+entry for \texttt{-ffp-contract}.
+\bibitem{pdk} IHP.
+\href{https://github.com/IHP-GmbH/IHP-Open-PDK}{Open process design kit}.
+The experiment pins its library and extraction inputs.
+\end{thebibliography}
+\endgroup
+\end{document}

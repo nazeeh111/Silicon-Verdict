@@ -44,7 +44,7 @@ The [two-vehicle rehearsal](bench/lineage/) asks if one run could train a correc
 
 ## Did a learned cut cost help?
 
-The [registered Trace CPU experiment](benchmark/cutmap/) gave **seven wins and nine losses** against the same mapper with zero weights. The predicted reduction in mean regret failed. Four ideal-wire rankings reversed after routing, all within the declared timing sensitivity. The [downloadable rankings](benchmark/cutmap/verdict.json) include both orientations, ties and stress cases.
+The [registered Trace CPU experiment](benchmark/cutmap/) gave **seven wins and nine losses** against the same mapper with zero weights. The predicted reduction in mean regret failed. Four ideal-wire rankings reversed after routing, all within the declared timing sensitivity. The [downloadable rankings](benchmark/cutmap/verdict.json) include both orientations, ties and stress cases. Read the [seven-page analysis](output/pdf/cut-transfer.pdf) or [rebuild the standalone source](paper/cutmap/).
 
 The [fill explorer](https://nazeeh111.github.io/Silicon-Verdict/toggles/) lets you move through all 65,536 byte pairs. [One held-out word](https://nazeeh111.github.io/Silicon-Verdict/toggles/?pair=exchange&mode=reversal&word=56865&rule=6) defeats an interpolation fitted on training inputs. The [two translated layout pairs](manufacturing/toggles/shift/) test whether a bound can certify a choice on previously unscored geometry. These studies use extracted models.
 

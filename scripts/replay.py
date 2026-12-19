@@ -285,6 +285,7 @@ AUDITS = (
     ("cut-rounding", "-m benchmark.cutmap.contract"),
     ("cut-transfer", "-m benchmark.cutmap.verdict"),
     ("cut-independent", "benchmark/cutmap/independent.py"),
+    ("cut-paper", "paper/paired_build.py cutmap --check"),
     ("fourway-checks", "-m manufacturing.fourway"),
     ("fourway-voltages", "-m characterization.aliases.verify"),
     ("fourway-integrals", "-m characterization.aliases.analysis"),
