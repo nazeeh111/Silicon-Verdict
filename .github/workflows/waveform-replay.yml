@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, transport, sampling, private-monitor, path-draws, model-draws, guard-calibration, perimeter, corners, carrier-fill, wrapper, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link, fpga-probes]
+        options: [words, loading, width, transport, sampling, private-monitor, path-draws, model-draws, guard-calibration, perimeter, corners, carrier-fill, wrapper, trace-screen, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link, fpga-probes]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'model-draws' && '["draws"]' || inputs.study == 'guard-calibration' && '["calibration"]' || inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || startsWith(inputs.study, 'fpga-') || inputs.study == 'transport' || inputs.study == 'private-monitor' || inputs.study == 'path-draws' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'corners' && '["corners"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
+        item: ${{ fromJSON(inputs.study == 'trace-screen' && '["carry"]' || inputs.study == 'model-draws' && '["draws"]' || inputs.study == 'guard-calibration' && '["calibration"]' || inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || startsWith(inputs.study, 'fpga-') || inputs.study == 'transport' || inputs.study == 'private-monitor' || inputs.study == 'path-draws' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'corners' && '["corners"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
       STUDY: ${{ inputs.study }}
@@ -46,6 +46,15 @@ jobs:
       - name: Reconstruct the registered inputs and replay all retained samples
         run: |
           set -euo pipefail
+          if [ "$STUDY" = trace-screen ]; then
+            python3 -B -m unittest -v benchmark.trace.test_model benchmark.trace.test_batch benchmark.trace.test_selector benchmark.trace.test_recount
+            python3 -B -u -m benchmark.trace.issue --generate
+            python3 -B -u -m benchmark.trace.evidence --pilot --fetch
+            python3 -B -u -m benchmark.trace.preflight --fetch
+            git diff --exit-code
+            test -z "$(git status --porcelain)"
+            exit 0
+          fi
           if [ "$STUDY" = wrapper ]; then
             python3 -B -m unittest -v manufacturing.panels.wrapper.test_window
             python3 -B -u -m manufacturing.panels.wrapper.recount --fetch
