@@ -250,6 +250,8 @@ AUDITS = (
     ("path-draw-forecast", "-m characterization.variation.slices --data-only"),
     ("monitor-original", "-m asic.controlpreload.bus four"),
     ("monitor-exchanged", "-m asic.controlpreload.bus exchange4"),
+    ("probe-pins-original", "-m asic.controlpreload.fpga four"),
+    ("probe-pins-exchanged", "-m asic.controlpreload.fpga exchange4"),
     ("preload-forecast", "-m characterization.monitor.decks --forecast-only"),
     ("fourway-probes", "-m bench.fourway.catalog"),
     ("fourway-density", "-m manufacturing.panels.check --single"),

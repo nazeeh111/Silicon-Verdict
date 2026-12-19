@@ -48,6 +48,21 @@ We traced **all** structural Q predecessors of each D input in each routed netli
 
 The bound supposes a settled, known starting state, first capture as specified, no pulse anomaly and quiescent outputs of registers that retain their value. It does not address glitches caused by clock feedthrough, crosstalk, coupling, package effects, supply disturbance, aging, electrical clock limits or a different captured state. A wrongly stored bit may also happen to agree with a predicted value later. A change in the selected bit alone cannot certify a byte. Even the [calibrated clock study](../../characterization/sampling/) used modeled waveforms. The actual lab observation problem remains open.
 
+## The same probes at the FPGA pins
+
+The [stopped-clock prototype](../../fpga/stopped/) has two independent clocks. The serial interface remains active while arithmetic state is held. The [pin test](fpga.py) unpacks each recorded iCE40 image, requires an identical repacked bitstream and decodes the logic from the original pin constraints. Each layout passed 5,638 controller stages and 16 fault controls. These cover 626 distinct arithmetic words under both monitor policies and a reference transaction.
+
+The five probes then ran through the UART in the RTL and in each recovered bitstream. Each version returned 90 replies per assignment. The host checked packet ordering, state, checksums and monitor bytes. The tests also cover idle time and a deliberately overlong 17-edge burst. See the [original](records/fpga-four.json) and [exchanged](records/fpga-exchange4.json) image digests and frame pairs. All outcomes are pin-level simulations. No FPGA was programmed or timed.
+
+```sh
+for layout in four exchange4; do
+  python3 -B -m asic.controlpreload.fpga "$layout"
+  python3 -B -u -m asic.controlpreload.fpga "$layout" --run "build/probe-$layout"
+done
+```
+
+The first command checks the committed responses offline. The second recreates the simulations with the pinned [OSS CAD Suite](../../scripts/ci-toolchain.sh) in fresh directories. Select `fpga-probes` in the [manual replay workflow](../../.github/workflows/waveform-replay.yml) for a clean Linux run.
+
 ## Through the public 27a digital carrier
 
 The [digital carrier rehearsal](carrier.py) assigns the two project names to hypothetical locations on the [pinned test fixture](../../characterization/shuttle27/). No shuttle locations have been obtained. It enumerates 1,024 selector states, including 320 project positions and 704 inactive states. For each layout it runs all five probes in each of three ways. A broadcast alone and a matched write of the same value must agree everywhere. Writing one instead must change only byte 3 at every scan.
