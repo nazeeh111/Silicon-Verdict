@@ -247,6 +247,7 @@
   function connections(early, late) {
     const svg = $("lines"),
       height = early.order.length * 10;
+    svg.style.setProperty("--count", String(early.order.length));
     svg.replaceChildren();
     svg.setAttribute("viewBox", "0 0 100 " + height);
     function path(css, d) {
