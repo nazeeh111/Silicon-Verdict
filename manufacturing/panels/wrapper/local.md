@@ -1,0 +1,17 @@
+# Direct recount and a local Metal2 substitution
+
+This diagnostic follows the [first sweep](continuous.md) and [separate enclosure](enclosure.md). We have inspected all extrema, the earlier public project boxes, the area of our layouts and the available surrounding space. The coarse budget already appears sufficient. This is an explanatory check using existing designs. It does not predict a future placement, establish pin compatibility or change the stored public layouts.
+
+## Challenge the extrema directly
+
+Read the original OAS files again on a clean runner. Retrieve the 790, 810 and both 800 µm square witnesses for both assemblies. Check the originally retained rectangular areas by clipping the original polygons directly. Record the sloped polygons intersecting each query. Bound their collective contribution by the sum of their uncut areas. Use the smallest known 800 µm rectangular sum in 27a to ask a separate question. Is there an arbitrary edit of support at most three footprint areas that would force the material below 25%? The earlier calculation assigned every omitted polygon to each window. This test allows a tighter upper bound on a specific witness. Neither edit models a routable project.
+
+## Which fills and sites enter?
+
+In the 27a example use all 37 matching top-level one-tile footprints except the two fixed modules at addresses 0 and 1. These **35 occupied regions** are a convenience sample. There are 1,190 ordered choices of distinct positions. Their smallest gap is 15.36 µm, so two 5 µm observation collars do not overlap. Compare the original wire shapes on both [one-tile designs](../../../asic/fourway/), the two [420 nm diagnostic fills](../corners/) and the additional original at 325 nm. The primary comparison uses the two bare layouts. Keep every alternative.
+
+This is a Boolean calculation on one layer. No OAS edits or submission files leave the reader. Inside each collar, separate the original project's drawing from other wiring using hierarchy selection and require exact reconstruction. Keep the other wiring fixed. Remove complete 10/22 fill shapes touching the site enlarged by 420 nm and require them all to lie in the collar. Test slits and internal filler. Insert only the chosen Metal2 shapes, transformed by the original placement. Compare the original and hypothetical unions. Retain the symmetric difference, its part outside the footprint, wire overlaps and a conservative square-corner proximity screen. A proximity flag requires investigation. A clean screen cannot establish connection, timing, power integrity or rule clearance on other layers.
+
+For a conservative change budget, charge the old metal inside the slot in full, charge the inserted drawing and filler in full, and charge every square nanometre in the observation collar outside the slot. In the old slot, use the rectilinear subset and add each intersecting nonrectangular shape at its full area. Compare the resulting sufficient upper bound with the previously certified limit. Compute the sum over both assignments at distinct positions. Compare also with the actual single-layer symmetric difference as a numerical check. Unmodeled changes to power, interconnect, keepouts or fill elsewhere void this locality assumption.
+
+Report precondition failures. A corrected measurement must retain the cause and original scope. These independent probes never imply that the named positions are available. No project has been selected, modified on the server, reserved or submitted.
