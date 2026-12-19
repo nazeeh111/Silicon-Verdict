@@ -1,0 +1,30 @@
+name: Rebuild the five coupling projections and training choices
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  regenerate:
+    if: github.event.repository.private == false && github.repository == 'nazeeh111/Silicon-Verdict' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check arithmetic controls, all matching graphs and stored projections
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v manufacturing.toggles.test_forms manufacturing.toggles.test_workload
+          for layout in four exchange4; do
+            python3 -Bu -m manufacturing.toggles.sources "$layout" --fetch --out "build/toggles/$layout.json.gz"
+            cmp <(gzip -dc "manufacturing/toggles/records/$layout.json.gz") <(gzip -dc "build/toggles/$layout.json.gz")
+            python3 -Bu -m manufacturing.toggles.workload "$layout" train --out build/toggles/census
+          done
+      - name: Recover the original selection from the two training sets
+        run: |
+          python3 -Bu -m manufacturing.toggles.fitting --out build/toggles/census
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
