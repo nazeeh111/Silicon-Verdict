@@ -42,6 +42,12 @@ The [two-vehicle rehearsal](bench/lineage/) asks if one run could train a correc
 
 [Move the clock across two timing builds](https://nazeeh111.github.io/Silicon-Verdict/headroom/). Both builds accept four of six fixed periods. At the fast corner, two replicas require incompatible spacings for one subtraction. [Check the paths](bench/lineage/outline/response/history/builds.md) or [test a proposed sampling rate](bench/lineage/sampling/). In a separate [transistor comparison](bench/lineage/headroom/), predicting more stored bits did not translate to choosing a successful pulse in every case.
 
+## Did a learned cut cost help?
+
+The [registered Trace CPU experiment](benchmark/cutmap/) gave **seven wins and nine losses** against the same mapper with zero weights. The predicted reduction in mean regret failed. Four ideal-wire rankings reversed after routing, all within the declared timing sensitivity. The [downloadable rankings](benchmark/cutmap/verdict.json) include both orientations, ties and stress cases.
+
+The [fill explorer](https://nazeeh111.github.io/Silicon-Verdict/toggles/) lets you move through all 65,536 byte pairs. [One held-out word](https://nazeeh111.github.io/Silicon-Verdict/toggles/?pair=exchange&mode=reversal&word=56865&rule=6) defeats an interpolation fitted on training inputs. The [two translated layout pairs](manufacturing/toggles/shift/) test whether a bound can certify a choice on previously unscored geometry. These studies use extracted models.
+
 ## Does the FPGA choice carry over to ASIC routing?
 
 On [twelve new filters](benchmark/portability/), the FPGA rule picked eight ASIC-model winners. The pre-placement ASIC rule and its learned correction made identical choices and picked ten. Both averaged 0.081% excess period. [Follow the rankings](https://nazeeh111.github.io/Silicon-Verdict/portability/) across two pin configurations and three cell libraries. These are diagnostic timing estimates.

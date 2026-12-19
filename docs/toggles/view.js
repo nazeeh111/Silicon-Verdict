@@ -156,11 +156,9 @@
       note =
         "No driven signal in the test changes. Neither pattern has a unique advantage.";
     else if (state.mode === "proof")
-      note =
-        lib.stages[state.step] +
-        (v.proof[state.step]
-          ? " certifies the same winner as the full solve."
-          : " leaves the two scores unresolved.");
+      note = v.proof[state.step]
+        ? "The selected bound certifies the same winner as the full solve."
+        : "The selected bound leaves the two scores unresolved.";
     else if (state.mode === "stress")
       note =
         {

@@ -3,6 +3,31 @@ on: workflow_dispatch
 permissions:
   contents: read
 jobs:
+  cut-records:
+    if: github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 64
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Independently verify the chronology and 26352 raw timing endpoints
+        run: |
+          if ! git cat-file -e 9178311d2f2054710aae9ed9b7802131a7d85973^ 2>/dev/null; then
+            git fetch --no-tags --unshallow https://github.com/nazeeh111/Silicon-Verdict.git refs/heads/main
+          fi
+          python3 -Bu -m benchmark.cutmap.contract --fetch
+          python3 -Bu benchmark/cutmap/independent.py --fetch --history
+      - name: Recover primitive behavior, timing paths, SPEF coverage and labels
+        run: |
+          python3 -Bu -m benchmark.cutmap.verdict --raw
+          node test/toggles.cjs
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
   libraries:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
