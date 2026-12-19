@@ -1,4 +1,4 @@
-name: Cross-check settled net changes in both routed assignments
+name: Cross-check settled net changes on two arithmetic and two mixed layouts
 on: workflow_dispatch
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        circuit: [four, exchange4]
+        circuit: [four, exchange4, mixed, swapped]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -26,7 +26,21 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B -m unittest -v manufacturing.toggles.test_gates
-          python3 -Bu -m manufacturing.toggles.gates "$CIRCUIT" --fetch --out "build/toggles/$CIRCUIT"
+          if [[ "$CIRCUIT" = mixed || "$CIRCUIT" = swapped ]]; then
+            module=manufacturing.toggles.shift.activity
+          else
+            module=manufacturing.toggles.gates
+          fi
+          mkdir -p build/toggles
+          python3 -Bu -m "$module" "$CIRCUIT" --fetch --out "build/toggles/$CIRCUIT" |tee build/toggles/report.txt
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import json
+          records = [json.loads(line.split(" ",1)[1]) for line in Path("build/toggles/report.txt").read_text().splitlines() if line.startswith(("ACTIVITY ","GATES "))]
+          record, = records
+          assert record["captures"]==65536 and record["physical"] is False
+          print("::notice title=Settled arithmetic::"+json.dumps(record,sort_keys=True,separators=(",",":")))
+          PY
           sha256sum "build/toggles/$CIRCUIT/rows.bin"
           git diff --exit-code
           test -z "$(git status --porcelain)"
