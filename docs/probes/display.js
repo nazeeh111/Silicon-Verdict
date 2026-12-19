@@ -419,15 +419,21 @@
     html(
       "outcomes",
       '<div><p class="kicker">Selected model and probe</p><h2>' +
-        lost +
-        " of " +
-        n +
-        (n === 1 ? " case" : " cases") +
-        " with a definite loss</h2><p>" +
-        safe +
-        " zero-cost and " +
-        (n - lost - safe) +
-        " unresolved. Each draw pairs the two placements by seed. The two placements do not represent the same physical device.</p></div>" +
+        (n === 1
+          ? lost
+            ? "The nominal choice costs time"
+            : safe
+              ? "The nominal choice is optimal"
+              : "The nominal result is unresolved"
+          : lost + " of " + n + " draws with a definite loss") +
+        "</h2><p>" +
+        (n === 1
+          ? "The nominal run provides one comparison without device variation."
+          : safe +
+            " draws have zero excess delay and " +
+            (n - lost - safe) +
+            " remain unresolved.") +
+        " The placements share a seed for comparison. No physical devices were paired.</p></div>" +
         '<div class="tablearea"><table><caption>Time of Binary minus time of Skew for this draw</caption><thead><tr><th>Placement</th><th>Earlier method</th><th>Lead (ps)</th></tr></thead><tbody>' +
         v.both
           .map(

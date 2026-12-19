@@ -14,6 +14,12 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **[Choose before placement](https://nazeeh111.github.io/Silicon-Verdict/assignment/)**. On the two recorded one-tile layouts, Signed minimizes the worst extra modeled period across three corners. The first possible tie is with Direct under separate timing errors and with Binary under a shared bias per program. [Recheck all 384 endpoint estimates](benchmark/assignment/). The result applies to the six known contexts.
 
+## What does a win tell us?
+
+**[Inspect the stored bytes](https://nazeeh111.github.io/Silicon-Verdict/probes/#capture).** In [100 frozen transistor simulations](characterization/monitor/), 50 of 229 correct target bits occurred in wrong bytes. On four held-out words, a fitted rule reduced bit errors from 11 to 4 out of 192. It saved no bit-level choices and cost four extra failures when scored on whole bytes. These were new inputs on known gates.
+
+**[Compare all four designs](https://nazeeh111.github.io/Silicon-Verdict/probes/#path).** The [path study](characterization/variation/results.md) used 612 simulations. The predicted Skew–Binary reversal held across all 49 primary comparisons. On the exchanged placement Binary always beat Skew and always lost to a third design. Restricting selection to that pair cost at least 194.999 ps summed across the two placements in each comparison. This follow-up measures modeled propagation to D, before capture.
+
 ## Can the chip test the prediction?
 
 The [eight-layout comparison](manufacturing/comparison/README.md) found four held-command period contrasts at an assumed 25 ps error radius. **None passes the added requirement that every limiting path can be exercised** in both copies at all three corners. Two solvers checked all possible ordered operand pairs. The result applies to the specified pin changes and stable side inputs. A different path could still determine the first physical failure.

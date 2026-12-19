@@ -59,6 +59,8 @@ The working choice is the two 1×1 assignments on a common die if both can be in
 
 ### 3. Freeze and replay a real observation
 
+Freeze the target bit, full byte, both placement choices and tie handling. The [simulated stored bytes](../characterization/monitor/) give 50 counterexamples to treating one good bit as a good byte. Rehearse both [five-probe pin sequences](../asic/controlpreload/) and the [independent stopped-clock witness](../bench/witness/) before selecting inputs for a physical run. Keep every candidate in the decision set even when testing a pair. In the [path study](../characterization/variation/results.md) both members of the featured pair were slower than another candidate on every exchanged draw of the primary probe.
+
 Use a fresh directory per attempt. The following commands consume **reviewed external inputs** prepared according to the [one-tile schema](../bench/fourway/). The rehearsal directory contains artificial settings and cannot serve as this input. Generate the basis first, then complete `integration/predictions.json` with both bit and byte choices and all endpoints for each corner.
 
 ```sh
