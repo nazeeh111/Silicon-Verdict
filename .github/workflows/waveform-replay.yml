@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Raw input collection to verify
-        options: [words, loading, width, transport, sampling, private-monitor, model-draws, guard-calibration, perimeter, corners, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link, fpga-probes]
+        options: [words, loading, width, transport, sampling, private-monitor, path-draws, model-draws, guard-calibration, perimeter, corners, carrier-check, alias-control, alias-primary, aliases, path-loads, tile-kits, fpga-images, fpga-link, fpga-probes]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: ${{ fromJSON(inputs.study == 'model-draws' && '["draws"]' || inputs.study == 'guard-calibration' && '["calibration"]' || inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || startsWith(inputs.study, 'fpga-') || inputs.study == 'transport' || inputs.study == 'private-monitor' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'corners' && '["corners"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
+        item: ${{ fromJSON(inputs.study == 'model-draws' && '["draws"]' || inputs.study == 'guard-calibration' && '["calibration"]' || inputs.study == 'words' && '["tt","ff","ss"]' || (startsWith(inputs.study, 'alias') || inputs.study == 'tile-kits' || startsWith(inputs.study, 'fpga-') || inputs.study == 'transport' || inputs.study == 'private-monitor' || inputs.study == 'path-draws' || inputs.study == 'sampling') && '["four","exchange4"]' || inputs.study == 'path-loads' && '["edge-four","fine-four","fine-exchange4","four","exchange4"]' || inputs.study == 'loading' && '["mixed","swapped"]' || inputs.study == 'corners' && '["corners"]' || inputs.study == 'perimeter' && '["perimeter"]' || inputs.study == 'carrier-check' && '["carrier"]' || '["width"]') }}
     env:
       ITEM: ${{ matrix.item }}
       STUDY: ${{ inputs.study }}
@@ -124,6 +124,11 @@ jobs:
                 python3 -B -u -m characterization.sampling.audit --layout "$ITEM" --fetch
                 python3 -B -u -m characterization.sampling.display --layout "$ITEM"
                 python3 -B -u -m characterization.sampling.book
+              elif [ "$STUDY" = path-draws ]; then
+                python3 -B -m unittest -v characterization.variation.test_comparison characterization.variation.test_slices
+                python3 -B -u -m characterization.variation.verify --layout "$ITEM" --fetch
+                python3 -B -u -m characterization.variation.comparison
+                python3 -B characterization/variation/corners.py
               elif [ "$STUDY" = private-monitor ]; then
                 python3 -B -m unittest -v characterization.monitor.test_readout characterization.monitor.test_independent characterization.monitor.test_decisions characterization.monitor.test_recount
                 python3 -B -u - <<'PY'

@@ -1,5 +1,9 @@
 # Separating process and mismatch controls
 
+[Read the follow-up on extracted paths](results.md) · [Inspect the 612-call plan](paths.md)
+
+The control experiment below establishes reproducible draws. The follow-up tests a frozen rank reversal on three word and bit pairs.
+
 **An echoed seed was insufficient to reproduce a draw.** With the final input option, two clean executions produced identical numerical waveforms for all 16 trials. The default mismatch card with the unmodified inverter cell produced no detectable spread. Explicitly enabling mismatch on each low-voltage device yielded differences within a bank of four identical chains. These are checks on the pinned simulator and model cards, with no measured device data.
 
 [Original control conditions](https://github.com/nazeeh111/Silicon-Verdict/blob/9d46048b3a445ae35e04671cdafbbd7512cd9ffa/characterization/variation/control.md) · [All receipts and delays](records/generator.json) · [Startup failures](startup.md) · [Input program](twins.py) · [Replay](audit.py)
