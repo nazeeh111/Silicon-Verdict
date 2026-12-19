@@ -6,7 +6,7 @@ jobs:
   regenerate:
     if: github.event.repository.private == false && github.repository == 'nazeeh111/Silicon-Verdict' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    timeout-minutes: 125
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -55,5 +55,16 @@ jobs:
       - name: Compare every witness against rational solves on unreduced graphs
         run: |
           python3 -Bu -m manufacturing.toggles.direct --simulate
+      - name: Verify all four gate traces and rebuild the translated layouts from the raw netlists
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v manufacturing.toggles.shift.test_geometry manufacturing.toggles.shift.test_study manufacturing.toggles.shift.test_recount
+          python3 -Bu -m manufacturing.toggles.shift.gateproof --fetch
+          for mode in mixed swapped; do
+            python3 -Bu -m manufacturing.toggles.shift.receipt "$mode" --fetch --build "build/toggles/$mode-rebuilt.json.gz"
+            python3 -Bu -m manufacturing.toggles.shift.study "$mode" --out build/toggles/shift-study
+            python3 -Bu -m manufacturing.toggles.shift.recount --mode "$mode" --folder build/toggles/shift-study
+            python3 -Bu -m manufacturing.toggles.shift.witness "$mode" --simulate
+          done
           git diff --exit-code
           test -z "$(git status --porcelain)"
