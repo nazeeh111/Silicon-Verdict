@@ -16,6 +16,10 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 ## What does a win tell us?
 
+**[Follow a carry decision](https://nazeeh111.github.io/Silicon-Verdict/carry/).** We reproduced a [released Trace-RTL carry pilot](benchmark/trace/), tested 420 programs and [froze predictions](benchmark/trace/forecast.md) before the 522 held-out IHP layouts. The fitted selector and uncorrected product made the same 12 reference choices. Both won 11 times with 0.809% mean regret. Mapped period alone won nine times with 0.463%. The expensive miss was a 23-bit add/subtract circuit. [See every decision and qualification flag](benchmark/trace/results.md).
+
+**[Check the cost of a repair](benchmark/trace/diode.md).** Of the 522 later orientations, 18 had antenna flags and one missed setup. Separate reroutes cleared the flags under the same checks. They changed none of the five affected minimum-cost sets. Keep the [original test results](benchmark/trace/layouts.csv) separate from these retrospective estimates. No evaluated block is qualified for a shuttle by this comparison.
+
 **[Inspect the stored bytes](https://nazeeh111.github.io/Silicon-Verdict/probes/#capture).** In [100 frozen transistor simulations](characterization/monitor/), 50 of 229 correct target bits occurred in wrong bytes. On four held-out words, a fitted rule reduced bit errors from 11 to 4 out of 192. It saved no bit-level choices and cost four extra failures when scored on whole bytes. These were new inputs on known gates.
 
 **[Compare all four designs](https://nazeeh111.github.io/Silicon-Verdict/probes/#path).** The [path study](characterization/variation/results.md) used 612 simulations. The predicted Skew–Binary reversal held across all 49 primary comparisons. On the exchanged placement Binary always beat Skew and always lost to a third design. Restricting selection to that pair cost at least 194.999 ps summed across the two placements in each comparison. This follow-up measures modeled propagation to D, before capture.

@@ -73,6 +73,12 @@ No variation percentages, supply limits or guardbands transfer automatically acr
 
 A particularly informative negative result is that the high-disagreement sample reverses often while prospective regret barely changes. That outcome could justify a simpler selection policy. It would also expose the bias of reporting only the most dramatic pair.
 
+## The carry transfer and assembly examples
+
+The arithmetic study [recovered the released pilot's program choices](../benchmark/trace/receipt.json) and kept that source's evaluation separate from [the prospective IHP comparison](../benchmark/trace/results.md). The [CPU cut study](../benchmark/cutmap/) evaluates a different generator. Both share project ownership with the upstream release. The apparent model size in the repository name is not the size of either experimental checkpoint.
+
+For waveform estimation, [Hale and Wang, 2009](https://www.nist.gov/publications/calculation-pulse-parameters-and-propagation-uncertainty) propagate uncertainty through pulse parameter estimation. Our [guard-based bounded reader](../characterization/edgecal/) instead checks feasible intervals under stated voltage and shape assumptions. We use the [26b TT2609 release](https://github.com/TinyTapeout/tinytapeout-ihp-26b-foundry-submission/tree/7051f47c67e9f31c6e9412aa0c93537aace6b71d/release/v.1.0.0) and the [December 18 partial 27a build](https://github.com/TinyTapeout/tinytapeout-ihp-27a/actions/runs/50244284152) as geometries for [the Metal2 audit](../manufacturing/panels/wrapper/). Neither supplies a fabricated Silicon Verdict observation.
+
 ## TraceForge and Trace-RTL-1B
 
 **December 19 update.** A public [Trace-RTL-1B repository](https://github.com/nazeeh111/Trace-RTL-1B/tree/4b6f5437986e57ada72abc386c2e08776866a7ef) appeared on December 19. The [model card](https://github.com/nazeeh111/Trace-RTL-1B/blob/4b6f5437986e57ada72abc386c2e08776866a7ef/MODEL.md) identifies small trained models. The [carry-graph reproduction](../benchmark/trace/) recovered all 154 frozen primary and 84 auxiliary choices using the five-network, 2,410-parameter arithmetic predictor and its controls. The [CPU cut experiment](../benchmark/cutmap/plan.md) is a separate study. There is no verified billion-parameter release. No earlier candidate is relabeled. The [TraceForge schematic and PCB service](https://traceforge.space/) does not establish an available RTL optimization model.

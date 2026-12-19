@@ -22,6 +22,28 @@ Use `python3 -B scripts/rehearse.py --out build/handoff` with Python 3.12 or lat
 
 The [crossover study](../bench/crossover/) gives a prospective laboratory a practical way to check the analysis with no device. Run `python3 -m bench.crossover exercise build/matched-study` in a new directory. Report the revision, three output digests and any discrepancy against the independent answers. This is R0. R4 requires both layouts on the same qualified die, a new procedure, final predictions for that integration and the public roster digest before the first physical trace. Do not substitute two unrelated dies for the within-die comparison.
 
+### Reproduce the held-out carry comparison
+
+The [interactive comparison](https://nazeeh111.github.io/Silicon-Verdict/carry/) has 24 tasks and 19 policies. Try the 23-bit controlled adder first. The frozen product picks Skip 8 and the lowest observed product in this model belongs to Stagger. A [standalone checker](../benchmark/trace/crosscheck.py) verifies every program choice, every matched pair count, the regret tables and an independent sampling distribution with the Python standard library.
+
+```sh
+python3 -B benchmark/trace/crosscheck.py
+python3 -B -m benchmark.trace.seal
+python3 -B -m benchmark.trace.assess
+python3 -B -m benchmark.trace.followup
+```
+
+For a separate reconstruction use a full main history with access to the public evidence objects. These commands check 999 input records and 522 held-out layout records, plus the excluded attempts and separate repairs. In a complete portable clone replace `--fetch` with `--raw` except on `preflight`, where it should simply be omitted.
+
+```sh
+python3 -B -m benchmark.trace.preflight --fetch
+python3 -B -m benchmark.trace.assess --fetch
+python3 -B -m benchmark.trace.repair_read --fetch
+python3 -B -m benchmark.trace.followup --fetch
+```
+
+The [report and file index](../benchmark/trace/results.md) records the original flags and the difference found during independent reconstruction. Include your commit, Python version, the two CSV digests and any disagreement in the [public replication issue](https://github.com/nazeeh111/Silicon-Verdict/issues/1). An independent negative result is useful. Label all model evidence as computational.
+
 ## One-command evidence replay
 
 From a clean checkout, use Python 3.12 or later with assertions enabled. The basic replay needs only the standard library and the versioned files. It writes separate logs and a JSON receipt to a new directory under `build/replays/`. It never fetches artifacts, connects to equipment or replaces frozen data.
