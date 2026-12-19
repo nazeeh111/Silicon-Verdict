@@ -259,6 +259,7 @@ AUDITS = (
     ("preload-voltages", "-m characterization.monitor.verify"),
     ("preload-outcomes", "-m characterization.monitor.analysis"),
     ("preload-recount", "characterization/monitor/recount.py"),
+    ("probe-reader", "scripts/probebook.py"),
     ("fourway-probes", "-m bench.fourway.catalog"),
     ("fourway-density", "-m manufacturing.panels.check --single"),
     ("perimeter-fill", "-m manufacturing.panels.perimeter.check"),

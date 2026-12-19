@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Inspect simulated register words, timing forecasts and the cost of picking a circuit across two placements."
+    />
+    <title>Inside the verdict · Silicon Verdict</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="view.css" />
+    <script defer src="data.js"></script>
+    <script defer src="compute.js"></script>
+    <script defer src="display.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#controls">Skip to the inputs</a>
+    <header>
+      <div class="wrap mast">
+        <a class="brand" href="../index.html"
+          ><img src="../mark.svg" alt="" width="32" height="32" />Silicon
+          Verdict</a
+        >
+        <a class="back" href="../index.html#chip">Test chip</a>
+        <span class="scope">Transistor simulation</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div class="head">
+          <p class="kicker">Two IHP placements</p>
+          <h1 id="title">When one bit passes</h1>
+          <p class="lead" id="lead">
+            In 50 of 229 cases with a correct target bit, the full answer was
+            wrong. Select a row to check what each register stored.
+          </p>
+        </div>
+        <nav aria-label="Simulation study">
+          <a id="captureLink" href="#capture" aria-current="page"
+            >Stored bytes</a
+          >
+          <a id="pathLink" href="#path">Path delays</a>
+        </nav>
+      </div>
+      <p id="loading" role="status">Checking the saved simulations…</p>
+      <noscript
+        >Enable JavaScript for the plots. Source files and standalone readers
+        are linked below.</noscript
+      >
+      <div id="lab" hidden>
+        <div id="controls" tabindex="-1">
+          <div class="filters" id="inputs">
+            <label
+              >Placement<select id="layout">
+                <option value="four">Original</option>
+                <option value="exchange4">Exchanged</option>
+              </select></label
+            >
+            <label>Starting values<select id="probe"></select></label>
+            <label>Capture spacing<select id="trial"></select></label>
+            <label
+              >Forecast rule<select id="rule">
+                <option value="nominal">Nominal</option>
+                <option value="fitted">Fitted</option>
+                <option value="conservative">Unadjusted</option>
+              </select></label
+            >
+          </div>
+          <div class="filters" id="pathFilters" hidden>
+            <label>Probe selection<select id="arm"></select></label>
+            <label
+              >Device model<select id="card">
+                <option value="nominal">Nominal</option>
+                <option value="global">Global variation</option>
+                <option value="local">Local mismatch</option>
+              </select></label
+            >
+            <label>Model draw<select id="draw"></select></label>
+            <label
+              >Selection rule<select id="policy">
+                <option value="pair_only">Pair winner</option>
+                <option value="setup_period_fs">Static setup</option>
+                <option value="propagation_fs">Static propagation</option>
+                <optgroup label="Same on both layouts">
+                  <option value="direct">Direct</option>
+                  <option value="signed">Signed</option>
+                  <option value="binary">Binary</option>
+                  <option value="skew">Skew</option>
+                </optgroup>
+              </select></label
+            >
+          </div>
+        </div>
+        <section class="workbench" aria-label="Selected observation">
+          <div class="plot">
+            <div class="plotHead">
+              <h2 id="plotTitle"></h2>
+              <span id="tag"></span>
+            </div>
+            <div id="screen"></div>
+            <div class="legend" id="legend"></div>
+          </div>
+          <div
+            class="reader"
+            id="details"
+            aria-live="polite"
+            aria-atomic="true"
+          ></div>
+        </section>
+        <div class="under">
+          <p id="guide"></p>
+          <div class="actions">
+            <a id="share" href="#capture">Link to this case</a
+            ><button id="save" type="button">
+              Save JSON <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+        </div>
+        <div class="lower" id="outcomes"></div>
+        <details class="records" id="sources">
+          <summary>Inspect the source records</summary>
+          <div id="receipts"></div>
+        </details>
+      </div>
+      <footer>
+        <p>
+          These simulations use known layouts. They supply no FPGA readings or
+          physical chip measurements.
+        </p>
+        <div>
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/26af71e5436603cbb69345a44b0ee85ffe7d16be/characterization/monitor"
+            >Register study ↗</a
+          >
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/130ea95085783a70346695868f318089bb50787d/characterization/variation/results.md"
+            >Path study ↗</a
+          >
+          <a href="../edge/index.html">Clock uncertainty →</a>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>
