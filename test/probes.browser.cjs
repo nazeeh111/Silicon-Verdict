@@ -60,7 +60,9 @@ async function check() {
         if (!rect.width || !rect.height) continue;
         if (node.scrollWidth > node.clientWidth + 1 && node.clientWidth)
           errors.push([
-            node.id || node.className || node.localName,
+            node.id ||
+              node.className ||
+              node.localName + " " + node.textContent.slice(0, 28),
             node.scrollWidth - node.clientWidth,
           ]);
       }
