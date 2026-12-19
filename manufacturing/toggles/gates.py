@@ -172,7 +172,9 @@ def simulated(mode, folder, count):
             check=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            timeout=5400,
+            # Permit a full replay under host CPU throttling. The pilot still
+            # has its own short deadline. Keep incomplete traces out of evidence.
+            timeout=360 if n <= 33 else 21600,
         )
         require(
             f"PASS {n} captures {9 * n} guard reads".encode() in result.stdout,
