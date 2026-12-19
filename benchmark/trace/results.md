@@ -26,7 +26,7 @@ This was a transfer of the released carry proposal into new widths and a differe
 
 Only two choices changed in the full prospective set, both from Skip 8 to KS. On the stress task sub-51, Skip 8 attained the minimum and KS cost 0.07585% more. On the remainder task addsub-39, KS attained the minimum and Skip 8 cost 10.01769% more. Neither result can change the preassigned reference estimate.
 
-There are six ways to take two of four widths within one operation. We evaluated all 46,656 combinations across six operations, keeping the trained weights and costs fixed. In 23,328 panels the fitted choice cost less, in 11,664 it cost more, and in 11,664 it tied. The observed panel is a tie. The range of mean changes runs from −0.835 to +0.0063 percentage points, rounded outwards. This distribution describes selection within these 24 tasks. Neither the reference sample nor the alternate panels represent a population of manufactured dies.
+There are six ways to take two of four widths within one operation. We evaluated all 46,656 combinations across six operations, keeping the trained weights and costs fixed. In 23,328 panels the fitted choice cost less, in 11,664 it cost more, and in 11,664 it tied. The observed panel is a tie. The range of mean changes runs from −0.83481 to +0.00633 percentage points, rounded outwards. This distribution describes selection within these 24 tasks. Neither the reference sample nor the alternate panels represent a population of manufactured dies.
 
 ## Pair reversals
 
@@ -42,7 +42,7 @@ Each pair of distinct programs within one task contributes exactly once. Opposit
 | Fitted product and cost | 31 | 574 | 8 |
 | Left and right layout products | 37 | 568 | 8 |
 
-The fitted rule removes one strictly reversed pair in the aggregate while changing the number of ties. It did not change the selected reference programs. This is why the benchmark reports both endpoints.
+The fitted rule has one fewer strictly reversed pair in the aggregate and a different number of ties. It did not change the selected reference programs. This is why the benchmark reports both endpoints.
 
 ## Engineering checks
 
