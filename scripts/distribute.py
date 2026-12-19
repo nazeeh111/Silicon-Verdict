@@ -29,6 +29,11 @@ FIXED = (
     "paper/queries/layout-queries-source.tar.gz",
     "output/pdf/calibration-gains.pdf",
     "paper/anchors/calibration-gains-source.tar.gz",
+    "output/pdf/cut-transfer.pdf",
+    "paper/cutmap/cut-transfer-source.tar.gz",
+    "output/pdf/signed-fill.pdf",
+    "paper/toggles/signed-fill-source.tar.gz",
+    "output/replication/silicon-verdict-carry.zip",
     "fpga/evidence/silicon-verdict.bin",
     "fpga/probe-evidence/silicon-verdict-probe.bin",
     "fpga/accumulator-evidence/silicon-verdict-accumulator.bin",
@@ -460,6 +465,10 @@ def package(dest, online, portable, link_bundle=False):
     require(
         not git("status", "--porcelain", "--untracked-files=no"),
         "tracked inputs changed",
+    )
+    subprocess.run(
+        [sys.executable, "-B", "scripts/carry_package.py", "--check", "--icarus"],
+        cwd=ROOT, check=True, timeout=2400,
     )
     dest.mkdir(parents=True, exist_ok=False)
     work = ROOT / "build/distribution-tests" / revision

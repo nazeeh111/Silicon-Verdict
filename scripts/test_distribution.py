@@ -85,6 +85,20 @@ class Distribution(unittest.TestCase):
                 self.assertIn("/"+host+"/"+mode+"/",source)
                 self.assertTrue((ROOT/source).is_file())
 
+    def test_manuscripts_and_replication(self):
+        papers = {p.name for p in (ROOT / "output/pdf").glob("*.pdf")}
+        self.assertTrue({"cut-transfer.pdf", "signed-fill.pdf"} <= papers)
+        self.assertEqual({k for k in EXPORTS if k.endswith(".pdf")}, papers)
+        for k in papers:
+            basename = k.removesuffix(".pdf")
+            self.assertTrue(any(
+                key in EXPORTS for key in (basename + "-source.tar.gz", basename + ".tar.gz")
+            ), k)
+        from carry_package import TARGET, archive, compare, projection
+
+        self.assertEqual(ROOT / EXPORTS[TARGET.name], TARGET)
+        compare(TARGET, archive(projection()))
+
     def test_example(self):
         parts = example()
         self.assertEqual(validate(parts), sha256(b".gds").hexdigest())

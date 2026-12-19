@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import time
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -63,6 +64,22 @@ def snapshot(out):
     print(
         "SNAPSHOT", revision, len(meta["branches"]), meta["files_checked"], flush=True
     )
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(
+            "::notice title=Verified public snapshot::"
+            + json.dumps(
+                {
+                    "commit": revision,
+                    "branches": len(meta["branches"]),
+                    "conclusions": meta["branches_by_conclusion"],
+                    "files": meta["files_checked"],
+                    "index_sha256": digest(out / portable.INDEX),
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ),
+            flush=True,
+        )
 
 
 def assemble(public, out):
@@ -213,7 +230,57 @@ def stage(distribution, out):
     publish_manifest(rev, validate(out, rev))
 
 
+def witness(revision, entries):
+    """Bind every filename, byte length and digest to one checked build."""
+    require(re.fullmatch("[a-f0-9]{40}", revision), "invalid commit")
+    expected = receipt({k: v for k, v in entries.items() if k != DOWNLOADS})
+    require(
+        entries.get(DOWNLOADS) == (len(expected), sha256(expected).hexdigest()),
+        "different hosted download receipt",
+    )
+    encoding = json.dumps(entries, sort_keys=True, separators=(",", ":")).encode(
+        "ascii"
+    )
+    return {
+        "schema": "sv-hosted-review-1",
+        "commit": revision,
+        "files": len(entries),
+        "bytes": sum(size for size, _ in entries.values()),
+        "inventory_sha256": sha256(encoding).hexdigest(),
+        "downloads_sha256": entries[DOWNLOADS][1],
+    }
+
+
+def hosted(record, pin, revision, number, tag, draft):
+    """Read only. The caller must obtain the witness independently of the release."""
+    require(
+        type(number) is int
+        and number > 0
+        and record["id"] == number
+        and record["draft"] is draft
+        and type(draft) is bool
+        and record["prerelease"] is True
+        and record["target_commitish"] == revision
+        and record["tag_name"] == tag
+        and re.fullmatch(TAG, tag),
+        "different hosted prerelease",
+    )
+    files = uploaded_files(record["assets"])
+    require(
+        type(pin.get("files")) is int
+        and type(pin.get("bytes")) is int
+        and pin == witness(revision, files),
+        "different hosted inventory",
+    )
+    return pin
+
+
 def publish_manifest(revision, entries):
+    pin = json.dumps(witness(revision, entries), sort_keys=True, separators=(",", ":"))
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print("::notice title=Verified download inventory::" + pin, flush=True)
+    else:
+        print("INVENTORY", pin, flush=True)
     print("SOURCE_COMMIT", revision, flush=True)
     for name, (size, s) in sorted(entries.items()):
         print("ASSET", s, size, name, flush=True)
@@ -240,18 +307,26 @@ def remote(record, revision, number):
     return record["tag_name"]
 
 
-def compare(uploaded, expected):
+def uploaded_files(uploaded):
+    require(type(uploaded) is list and len(uploaded) <= 1000, "hosted asset list")
     actual = {}
     for row in uploaded:
         key = row["name"]
         require(
             row["state"] == "uploaded"
+            and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", key)
+            and type(row["size"]) is int
+            and 0 < row["size"] < parts.LIMIT
             and key not in actual
             and re.fullmatch("sha256:[a-f0-9]{64}", row.get("digest") or ""),
             "unverified or duplicate remote file",
         )
         actual[key] = (row["size"], row["digest"].split(":")[1])
-    require(actual == expected, "hosted bytes differ")
+    return actual
+
+
+def compare(uploaded, expected):
+    require(uploaded_files(uploaded) == expected, "hosted bytes differ")
 
 
 def staged(rows, expected):
@@ -382,7 +457,7 @@ def attach(folder, number):
     transfer(folder, validate(folder, rev), get, number, rev)
 
 
-if __name__ == "__main__":
+def main():
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="action", required=True)
     commands.add_parser("snapshot").add_argument("out", type=Path)
@@ -391,9 +466,18 @@ if __name__ == "__main__":
         child.add_argument("source", type=Path)
         child.add_argument("out", type=Path)
     commands.add_parser("check").add_argument("source", type=Path)
-    upload = commands.add_parser("attach")
-    upload.add_argument("source", type=Path)
-    upload.add_argument("number", type=int)
+    inspect = commands.add_parser(
+        "hosted",
+        help="compare GitHub release metadata with an independent workflow notice",
+    )
+    inspect.add_argument("record", type=Path)
+    inspect.add_argument("pin", type=Path)
+    inspect.add_argument("tag")
+    inspect.add_argument("number", type=int)
+    inspect.add_argument("--draft", action="store_true")
+    delivery = commands.add_parser("attach")
+    delivery.add_argument("source", type=Path)
+    delivery.add_argument("number", type=int)
     args = cli.parse_args()
     if args.action == "snapshot":
         snapshot(args.out)
@@ -404,5 +488,19 @@ if __name__ == "__main__":
     elif args.action == "check":
         version = inputs()
         publish_manifest(version, validate(args.source, version))
+    elif args.action == "hosted":
+        checked = hosted(
+            json.loads(args.record.read_bytes()),
+            json.loads(args.pin.read_bytes()),
+            inputs(),
+            args.number,
+            args.tag,
+            args.draft,
+        )
+        print("HOSTED_METADATA", json.dumps(checked, sort_keys=True))
     else:
         attach(args.source, args.number)
+
+
+if __name__ == "__main__":
+    main()

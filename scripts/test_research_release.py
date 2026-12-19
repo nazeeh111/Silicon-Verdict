@@ -76,6 +76,158 @@ class Local(unittest.TestCase):
     def resign(self):
         (self.dst / rr.DOWNLOADS).write_text(sums(self.dst, (rr.DOWNLOADS,)))
 
+    def test_command_line_attach_and_receipt(self):
+        """Exercise the real parser and driver with entirely local HTTP and Git fakes."""
+        import contextlib
+        import io
+        import runpy
+        import sys
+
+        rows = rr.validate(self.dst, revision)
+        pin = rr.witness(revision, rows)
+        record = {
+            "id": 33,
+            "tag_name": "v1.1.0-rc.1",
+            "target_commitish": revision,
+            "draft": True,
+            "prerelease": True,
+            "assets": [],
+        }
+        program = Path(rr.__file__)
+        values = {
+            "GITHUB_REPOSITORY": rr.REPO,
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_SHA": revision,
+            "GH_TOKEN": "fixture",
+            "GITHUB_ACTIONS": "true",
+        }
+
+        def git(*args):
+            return {
+                ("rev-parse", "HEAD"): (revision + "\n").encode(),
+                ("status", "--porcelain", "--untracked-files=no"): b"",
+                (
+                    "show",
+                    revision + ":scripts/research_release.py",
+                ): program.read_bytes(),
+            }[args]
+
+        def get(args):
+            self.assertEqual(args, ["gh", "api", f"repos/{rr.REPO}/releases/33"])
+            return json.dumps(record).encode()
+
+        def command(*args):
+            log = io.StringIO()
+            with (
+                patch.object(sys, "argv", [str(program), *map(str, args)]),
+                contextlib.redirect_stdout(log),
+            ):
+                runpy.run_path(str(program), run_name="__main__")
+            return log.getvalue()
+
+        with (
+            patch.dict(os.environ, values),
+            patch.object(rr.portable, "git", git),
+            patch.object(rr.subprocess, "check_output", get),
+            patch.object(rr.http.client, "HTTPSConnection") as connection,
+        ):
+            server = connection.return_value
+            response = server.getresponse.return_value
+            response.status = 201
+
+            def upload(method, endpoint, *, body, headers):
+                self.assertEqual(method, "POST")
+                start = f"/repos/{rr.REPO}/releases/33/assets?name="
+                self.assertTrue(endpoint.startswith(start))
+                payload = body.read()
+                name = endpoint[len(start) :]
+                self.assertEqual(len(payload), int(headers["Content-Length"]))
+                row = {
+                    "name": name,
+                    "size": len(payload),
+                    "digest": "sha256:" + sha256(payload).hexdigest(),
+                    "state": "uploaded",
+                }
+                record["assets"].append(row)
+                response.read.return_value = json.dumps(row).encode()
+
+            server.request.side_effect = upload
+            output = command("check", self.dst)
+            lines = [
+                line.split("::")[-1]
+                for line in output.splitlines()
+                if line.startswith("::notice title=Verified download inventory::")
+            ]
+            self.assertEqual([json.loads(line) for line in lines], [pin])
+            self.assertIn("DRAFT_CHECKED", command("attach", self.dst, 33))
+            self.assertEqual(record["assets"][-1]["name"], rr.DOWNLOADS)
+            self.assertIn("DRAFT_CHECKED", command("attach", self.dst, 33))
+            self.assertEqual(server.request.call_count, len(rows))
+            self.assertEqual(record["draft"], True)
+            metadata = self.base / "release-api.json"
+            proof = self.base / "check.json"
+            write_json(metadata, record)
+            write_json(proof, pin)
+            self.assertIn(
+                "HOSTED_METADATA",
+                command("hosted", metadata, proof, record["tag_name"], 33, "--draft"),
+            )
+            with self.assertRaisesRegex(ValueError, "different hosted prerelease"):
+                command("hosted", metadata, proof, record["tag_name"], 33)
+            record["draft"] = False
+            write_json(metadata, record)
+            self.assertIn(
+                "HOSTED_METADATA",
+                command("hosted", metadata, proof, record["tag_name"], 33),
+            )
+
+    def test_receipt_detects_sizes_names_and_pins(self):
+        rows = rr.validate(self.dst, revision)
+        pin = rr.witness(revision, rows)
+        tag = "v1.1.0-rc.1"
+        assets = [
+            {"name": k, "size": s, "digest": "sha256:" + h, "state": "uploaded"}
+            for k, (s, h) in sorted(rows.items())
+        ]
+        record = {
+            "id": 27,
+            "tag_name": tag,
+            "target_commitish": revision,
+            "draft": False,
+            "prerelease": True,
+            "assets": assets,
+        }
+
+        def verify(change, lock=pin):
+            return rr.hosted({**record, **change}, lock, revision, 27, tag, False)
+
+        self.assertEqual(verify({"assets": list(reversed(assets))}), pin)
+        for altered in (
+            {"target_commitish": "main"},
+            {"prerelease": False},
+            {"draft": True},
+            {"id": 26},
+            {"tag_name": "v1.1.0-rc.2"},
+            {"assets": assets[:-1]},
+            {"assets": assets + [assets[0]]},
+        ):
+            with self.assertRaises(ValueError):
+                verify(altered)
+        for change in (
+            {"name": "bad/path"},
+            {"name": "z.bin"},
+            {"size": True},
+            {"size": assets[0]["size"] + 1},
+            {"state": "starter"},
+            {"digest": "sha256:" + "0" * 64},
+        ):
+            with self.assertRaises(ValueError):
+                verify({"assets": [{**assets[0], **change}, *assets[1:]]})
+        for field in pin:
+            with self.assertRaises(ValueError):
+                verify({}, {**pin, field: None})
+
     def test_all_downloads(self):
         rows = rr.validate(self.dst, revision)
         self.assertEqual(len(rows), len(list(self.dst.iterdir())))

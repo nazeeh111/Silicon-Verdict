@@ -78,6 +78,8 @@ The 33 directed exchanges are a prefix of the 387-pair run. Four supplement tria
 
 ## Portable public evidence
 
+For a packaged release, [choose files and check the build receipt](downloads.md). To build a new snapshot yourself, use the commands below.
+
 To carry the research to a disconnected machine, keep the archive, its index and checksums together. A standard source ZIP includes the software and derived evidence at one revision. The Git bundle additionally preserves the entire public main history and the original data-only workflow branches. No unpublished working files, local tags, other remotes, private observations or tool installations are packaged.
 
 With Git and Python 3.12+, build from the current published revision in a fresh output directory. This reads public GitHub data without issuing a write to GitHub. The download and verification can take hours. The command checks that local HEAD matches public main at the initial query. It then keeps those exact object IDs through any retries. A newer public revision does not change an in-progress snapshot.

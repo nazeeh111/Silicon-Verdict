@@ -1,0 +1,75 @@
+# Verify a GitHub review package
+
+[All GitHub releases](https://github.com/nazeeh111/Silicon-Verdict/releases) · [Replication protocol](replicate.md) · [Device hold and next steps](continuation.md)
+
+A review package contains programs, predicted and modeled quantities, reports and **zero Silicon Verdict device measurements**. A filename, passing test or release tag cannot authorize a board run, purchase or fabrication. The original hardening outputs are distinct from the diagnostic geometry.
+
+## Choose the smallest useful download
+
+| Goal | Files |
+|---|---|
+| Try the benchmark offline | [`silicon-verdict-carry.zip`](../output/replication/silicon-verdict-carry.zip) and its [guide](../benchmark/trace/bitproof.md). Python 3.12+ is sufficient. |
+| Read the main result | [`silicon-verdict.pdf`](../output/pdf/silicon-verdict.pdf) or [its LaTeX source](../paper/silicon-verdict-source.tar.gz). The [paper index](../paper/README.md) also covers the longer technical report and four focused studies. |
+| Review one manufacturing candidate | One `silicon-verdict-…-review.zip`, or a practice archive. Review both `fourway-four` and `fourway-exchange4` to examine the position exchange. Start with the included checks. The hold must stay in force. |
+| Inspect software and hardware sources | `Silicon-Verdict.zip`. This is the single-commit source archive. It includes the [firmware](../firmware/), the benchmark and the explorers. |
+| Reproduce the raw history offline | Every numbered `Silicon-Verdict.bundle.0001` and subsequent part, `Silicon-Verdict.bundle.json`, `public-history.json` and `SHA256SUMS`. Keep room for the joined bundle and another Git object store. The [offline guide](replicate.md#portable-public-evidence) specifies the software prerequisites. |
+
+The separate `.bin` files are linked to **specific** FPGA variants, assignments and build hosts in [the distributor](../scripts/distribute.py). A successful simulation does not certify pin compatibility or access. Check the [operator requirements](continuation.md#1-check-instrument-feasibility-first) first.
+
+## Verify one download
+
+Choose the exact prerelease tag and its linked build. Find the `Verified download inventory` notice in the [manual build](https://github.com/nazeeh111/Silicon-Verdict/actions/workflows/research-release.yml). The notice binds the source SHA, every filename, size and SHA-256 digest. Use the `downloads_sha256` field to check `DOWNLOADS.sha256`. Get this value from the checked build, independently of the downloaded checksum file. Download into a new directory. For example, with `TAG` and `INDEX_SHA` set to those values, run
+
+```sh
+set -eu
+repo=nazeeh111/Silicon-Verdict
+mkdir review
+cd review
+gh release download "$TAG" --repo "$repo" --pattern DOWNLOADS.sha256 --pattern silicon-verdict-carry.zip
+printf '%s  DOWNLOADS.sha256\n' "$INDEX_SHA" | shasum -a 256 -c -
+grep '  silicon-verdict-carry\.zip$' DOWNLOADS.sha256 | shasum -a 256 -c -
+```
+
+On Linux `sha256sum -c -` can replace `shasum -a 256 -c -`. The transport receipt covers each individual file as hosted, including the numbered pieces. `SHA256SUMS` covers the research distribution after joining the pieces. The source ZIP and tarball that GitHub adds automatically are outside these receipts.
+
+## Verify the complete publication
+
+Use a clean checkout at the tag, with Git, GitHub CLI and Python 3.12 or later. Set `RUN` to the numeric ID of the specific successful build linked in the release, and `TAG` to the published prerelease. Work from the repository root.
+
+```sh
+set -eu
+repo=nazeeh111/Silicon-Verdict
+out=build/release-audit
+mkdir -p build
+mkdir "$out"
+gh api "repos/$repo/actions/runs/$RUN" > "$out/run.json"
+python3 -B - "$out/run.json" "$RUN" <<'PY'
+import json, subprocess, sys
+r = json.load(open(sys.argv[1], encoding="utf8"))
+assert str(r["id"]) == sys.argv[2] and r["conclusion"] == "success"
+assert r["head_sha"] == subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip()
+assert r["repository"]["full_name"] == "nazeeh111/Silicon-Verdict"
+assert r["event"] == "workflow_dispatch" and r["head_branch"] == "main"
+assert r["path"] == ".github/workflows/research-release.yml"
+PY
+job=$(gh api "repos/$repo/actions/runs/$RUN/jobs" --jq '.jobs[]|select(.name=="package" and .conclusion=="success")|.id')
+gh api "repos/$repo/check-runs/$job/annotations?per_page=100" --jq '.[]|select(.title=="Verified download inventory")|.message' > "$out/pin.json"
+gh api "repos/$repo/releases/tags/$TAG" > "$out/record.json"
+number=$(python3 -B -c 'import json,sys;print(json.load(open(sys.argv[1]))["id"])' "$out/record.json")
+python3 -B scripts/research_release.py hosted "$out/record.json" "$out/pin.json" "$TAG" "$number"
+```
+
+The `hosted` command authenticates the inventory against the separate build record using sizes and digests **reported by GitHub**. It does not download the payloads. It provides no independent service signature or assurance that the research is correct. To read all bytes, download all attached assets into an absent directory. Check them before joining any bundle pieces.
+
+```sh
+gh release download "$TAG" --repo "$repo" --dir "$out/downloads"
+python3 -B scripts/research_release.py check "$out/downloads"
+python3 -B scripts/parts.py join "$out/downloads"
+git bundle verify "$out/downloads/Silicon-Verdict.bundle"
+git clone -b main "$out/downloads/Silicon-Verdict.bundle" "$out/replica"
+(cd "$out/replica" && python3 -B scripts/portable.py --check ../downloads/public-history.json)
+```
+
+Compare the `INVENTORY` line with the notice before joining. To repeat the build, follow [the kit instructions](replicate.md#build-the-review-packages) in the replica. Each raw evidence reference must be reachable there. Failed runs and duplicate workflow exports remain in the history. They do not increase the number of independent observations.
+
+The [build driver](../scripts/research_release.py) supports a dry run and a transfer into an exact-revision, pre-existing GitHub prerelease draft. It never creates a release or tag, publishes a draft, replaces a hosted file or sends anything to a fabricator. A failed transfer may leave a partially populated draft. Compare the existing inventory first. A retry can add missing files only when every prior byte matches.
