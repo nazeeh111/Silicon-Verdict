@@ -29,6 +29,18 @@ def script():
 
 
 def references(case):
+    if case not in PRIOR:
+        from . import assess
+
+        records = json.loads(assess.SUMMARY.read_bytes())
+        require(
+            case in records
+            and records[case]["phase"] == "evaluate"
+            and issue.read()["tasks"][case]["population"] != "prior",
+            "wrong phase",
+        )
+        basis = records[case]["basis"]
+        return basis["run"], basis["git"], "evaluate"
     require(
         case in PRIOR and issue.read()["tasks"][case]["population"] == "prior",
         "unregistered engineering case",
