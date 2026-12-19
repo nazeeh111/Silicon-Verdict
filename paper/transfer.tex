@@ -1,0 +1,49 @@
+\page{07z.18 \quad Transfer outcomes}{More wins, higher average regret}
+
+The fitted and uncorrected product rules made the same decision on every reference task. This equality was evident in the public prediction file. Testing reveals how costly those choices were. The table gives mean fractional regret in percent against the lowest area--period product among the distinct programs on each task. The rightmost column counts tasks attaining a minimum out of the twelve reference cases.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Policy & Reference & Stress & Remainder & Minima\\
+\midrule
+Direct synthesis & 41.5551 & 74.5783 & 50.7020 & 4\\
+Neural proposal & 40.0471 & 64.7611 & 47.9613 & 0\\
+Fixed Skip 8 & 3.4358 & 4.3870 & 6.4165 & 5\\
+Unit-delay settling & 9.0597 & 5.2746 & 4.6781 & 4\\
+Mapped period & 0.4626 & 0.0126 & 0.4793 & 9\\
+Mapped product & 0.8090 & 0.0000 & 1.6696 & 11\\
+Fitted product & 0.8090 & 0.0126 & 0.0000 & 11\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{One mistake drives the mean.} On 23-bit controlled addition and subtraction, both product rules chose Skip 8, paying 9.708\% more than the minimum attained by the sparse comparator. The period-only choice was the neural proposal at 0.255\% excess. Although it missed the optimum on three reference tasks, the period-only rule had the smaller mean loss. Across the 613 reference pairs, fitting changed the count of strict reversals against cost from 32 to 31 and ties from 11 to eight. A better pair count need not change a single choice.
+
+\topic{Two decisions changed outside the reference set.} Both switches were from Skip 8 to KS. On 51-bit subtraction in the stress arm this cost 0.07585\% relative to the minimum. On 39-bit controlled addition and subtraction in the remainder it removed 10.01769\% excess. Neither change enters the reference estimate.
+
+\topic{Sampling sensitivity.} Conditional on the simulated costs and fixed model, each group of four widths permits six ways to choose two. In $6^6=46{,}656$ possible panels, fitting cost less on 23,328, more on 11,664 and tied on 11,664. Direct enumeration and convolution agree. The observed tie is one of these outcomes. The distribution applies only to this finite panel. All entries above include numerically complete routes with engineering flags.
+
+\page{07z.19 \quad Engineering response}{What the excluded layouts tell us}
+
+The acquisition record covers all 318 calibration and 522 held-out orientations. Each candidate is an isolated block. Annotation, pin locations, required times, electrical limits, antenna checks and detailed routing markers are verified for each layout. The router warns that it skips some via enclosure constructs. These checks cannot certify a foundry submission.
+
+\topic{What failed.} Twenty-six prior layouts had antenna flags. Among held-out layouts 503 passed every registered check, 18 had antenna flags and one failed setup. A task requires every program and both orientations to pass. This leaves ten reference, four stress and five remaining tasks. We withhold a claim of full engineering qualification. The table gives mean regret in percent on the qualifying subsets. The calibration fit still uses all numerical observations.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Subset & Tasks & Period & Product & Fitted\\
+\midrule
+Reference & 10 & 0.5552 & 0.9708 & 0.9708\\
+Stress & 4 & 0.0190 & 0.0000 & 0.0190\\
+Remainder & 5 & 0.0000 & 2.0035 & 0.0000\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{What can be repaired?} After observing the initial flags, reproduce each affected prior DEF and Verilog output byte for byte. Insert protection and reroute, then repeat the logic, extraction and timing checks. All 26 prior orientations cleared the checks after adding 45 diodes. Period changes ranged from $-5.118$ to $+14.771$ ps. The minimum-cost sets were unchanged on all five affected tasks. The same procedure cleared the 18 later orientations with 34 added diodes. Their period changes ranged from $-31.595$ to $+9.675$ ps. None of the four affected tasks changed its set of minima. These comparisons include rerouting and cannot isolate diode capacitance.
+
+\topic{The slowest path.} The right-hand 71-bit controlled ripple design missed the 20 ns reference by 151.656 ps. Its critical path ran from the operation select register to result bit 70. With an extra 8 ns margin in nominal placement optimization before hold repair, the slow-view estimate became 19.773204 ns for an additional $3.6288\,\mu\mathrm{m}^2$. The opposite orientation stayed at 18.761023 ns. We chose this intervention after seeing the failure. The original outcomes remain in the score.
+
+\note{The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/52192e48b9ec0dc05940f85d252ae0ecc3c8b9f0/benchmark/trace}{archived comparison} includes every layout and policy decision. Both clean replay runs returned identical observations. Canonically sorting two lists of flagged names resolved a difference in serialized score bytes.}

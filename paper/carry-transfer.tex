@@ -1,0 +1,38 @@
+\page{07z.16 \quad A learned proposal}{Does the earlier area winner transfer?}
+
+A released arithmetic pilot allows a stronger test than comparing a single assisted design with direct synthesis. Trace-RTL-1B supplies five small regressors, each with 17 features, 24 hidden units and two outputs~\cite{tracecarry}. Together they have 2,410 learned parameters, plus a separate 36-coefficient ridge baseline. This experiment uses the released carry search. No billion-parameter inference is involved.
+
+\topic{Reproduction.} We reproduced the carry choices for 154 original decisions and 84 controls. The program generator matched the stored RTL digests for 161 training, 145 test and 30 auxiliary programs. We retained the pilot's labels for its constructions, including its KS and Brent recipes. We test raw proposals in a different flow. We make no change to the upstream admission rule, which belongs to its own library and constraints. Both repositories have the same owner.
+
+\topic{Prior selection.} The earlier Nangate45 results identify a 32-bit adder with carry-in where the neural proposal had the smallest area among the original policies. We selected this case before the IHP comparisons. To transfer, it must save area against direct inference and strictly beat the non-neural alternatives in both pin directions. We also added a fixed sparse construction that takes an aligned power-of-two step capped at sixteen and the available index. The following rows are from the 11 distinct programs on this task.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Program & Cell area ($\mu$m$^2$) & Left (ns) & Right (ns)\\
+\midrule
+Direct & 8,242.8192 & 7.113583 & 7.579576\\
+Neural & 8,237.3760 & 7.705553 & 8.124998\\
+Linear & 8,182.9440 & 8.003356 & 8.426261\\
+Depth rule & 8,197.4592 & 8.264801 & 8.859027\\
+Skip 2 & 8,197.4592 & 8.264801 & 8.859027\\
+Skip 8 & 8,540.3808 & 4.273987 & 4.429623\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Result.} All 22 layouts passed the registered checks. Areas were identical across pin directions for each of these programs. Periods are the worst of three library views on each layout. The neural saving against Direct was 0.06604\%, yet three distinct programs used less area. The unique lead did not transfer. For the later area--period objective the neural proposal incurred 76.92\% excess relative to Skip 8. These are modeled costs of one previously selected case.
+
+\page{07z.17 \quad Prospective test}{How the correction was frozen}
+
+\topic{Programs.} The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/12a360dac5e161e38cf47ea1480df62314453fd6/benchmark/trace}{registered population} has 14 prior tasks and 24 tasks at widths absent from the source training and evaluation. Addition, subtraction, carry-in addition, controlled add/subtract and two fixed filters each have four new widths. The filters return $A+3B$ or $A+5B$ modulo $2^n$. For generated carry graphs we form the shifted partial sum first. Direct synthesis can optimize all three terms together. Twelve rules make 456 proposals, yielding 420 distinct RTL programs.
+
+\topic{Screen.} Each source needs a two-state arithmetic proof and rejection of an inverted low bit. We applied 55,023 vector words in parallel and serial simulations. We also stepped the generic logic with a uniform one-tick delay until it agreed with a separate integer oracle. Compare maximum observed settling time, topological depth, mapped worst period and inverse median frequency of a three-seed iCE40 implementation. Among pairs of distinct sources, 233 of 613 had strict preferences in both directions in the reference arm. The counts were 147 of 364 in the stress arm and 103 of 321 in the remainder. We drew two reference tasks per operation by hash. Among the other two we assigned the larger count of opposing pairs to stress, breaking ties by hash.
+
+\topic{Cost.} Add matched launch and capture registers and mirror data pins. Check the mapped and routed logic. Use a 20 ns reference with 100 ps setup and 30 ps hold allowances, three cell views and one extracted RC model. If $A_{is}$ is the area of all placed cells and $T_{is}$ the worst required setup period, charge $C_i=\max_s A_{is}T_{is}$. The product always uses a single layout. Let $P_i$ be the pre-route product and $d$ direct synthesis. Regress
+\[
+C_i/C_d-P_i/P_d
+\]
+on relative changes from $d$ in mapped area, mapped period, depth and inverse FPGA frequency. Round inputs and target to millionths with ties to even. Fit ridge without an intercept, weighting each task equally and dividing its weight among unique programs. Exact elimination and determinant expansion agree.
+
+\topic{Separation.} Leave all tasks of one width out together to choose the penalty by mean decision regret. The selected penalty was $1/4096$. The retrained scores add the estimated discrepancy to $P_i/P_d$. The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/430f1699b764e878e717960e24d2eb1eefe2d31c/benchmark/trace}{public record} fixes 261 new scores and 19 policy choices per task before any of the 522 held-out layouts.

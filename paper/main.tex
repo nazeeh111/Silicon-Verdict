@@ -42,7 +42,7 @@
 {\rmfamily Silicon Verdict contributors \hfill December 2026}\par
 \noindent{\color{ink}\rule{\linewidth}{0.7pt}}\par
 \head{Abstract}
-Which equivalent circuit should an optimizer choose, and can a test chip reveal a mistake? Silicon Verdict freezes choices before later evaluations and reports the excess period of a wrong decision. Of 103 pairs strictly ordered by both generic depth and a routed FPGA estimate, 39 reverse. On 88 held-out coefficient pairs, a fixed two-map shortlist incurs 2.848\% mean loss against 4.960\% for a learned proposal with fallback in a routed ASIC model. On two one-tile layouts the winner by worst-copy static timing changes from Signed to Binary when programs exchange positions. We find 818 input and bit combinations with directed paths on all 16 arithmetic copies. None clears a stricter screen for observing both boundaries. On three selected inputs, direct-drive transistor simulations match all 48 bit forecasts at the registered spacing. Only 15 full bytes are correct. A clock correction reduces modeled error by more than 7 ps against a fixed offset, yet the proposed threshold reader cannot certify that difference on these traces. No Silicon Verdict chip or FPGA board has been measured.
+Which equivalent circuit should an optimizer choose, and what can a test chip reveal about a mistake? Silicon Verdict freezes choices before later evaluations and reports the cost of a wrong decision. Of 103 pairs strictly ordered by generic depth and a routed FPGA estimate, 39 reverse. A learned 32-bit carry proposal saves 0.066\% area over direct synthesis in an IHP model, yet three programs are smaller. A fitted area--period rule and its baseline make identical choices on twelve new reference tasks. A period-only rule wins less often but incurs less mean regret. On two one-tile layouts the winner by worst-copy static timing changes from Signed to Binary when programs exchange positions. A particular pair reverses in 49 of 49 matched isolated-path simulations, yet following that pair costs at least 194.999 ps across the two decisions. On three inputs transistor simulations match 48 bit forecasts. Only 15 full bytes are correct. A larger study finds 50 wrong bytes among 229 correct monitor bits. We bound what the clock reader can resolve and distinguish standalone metal coverage from whole-die density. No Silicon Verdict chip or FPGA board has been measured.
 
 \head{1 \quad What is the decision?}
 Suppose a tool chooses implementation $\hat\imath$ using scores $s_i$, with smaller values preferred. For a fixed function, operating condition and evaluation endpoint, let $T_i>0$ denote the period required by implementation $i$. Two useful losses are
@@ -54,7 +54,7 @@ We report the first as excess period and the second only over strict comparisons
 
 \topic{Study design.} We retain a reference draw and a separate search for disagreements. The draw protects the denominator from an adversarial selection rule. The search puts difficult decisions into a small test-chip area. A prospective split tests the selector without access to the held-out router outputs. The physical design adds two locations per recipe and independent checks on the delivered transition.
 
-\topic{Scope.} This is an instrument and benchmark report. The candidate library includes model proposals and transcriptions of textbook designs from one model-assisted development session. It does not estimate a causal effect of using AI. We specify in advance what observation would contradict a silicon ranking.
+\topic{Scope.} This is an instrument and benchmark report. The library includes synthesized arithmetic, model proposals and textbook constructions. It does not estimate a causal effect of using AI. We specify in advance what observation would contradict a silicon ranking.
 
 \page{02 \quad Research context}{What earlier experiments already establish}
 \topic{Generation and search.} PrefixRL searches legal arithmetic structures with implementation feedback \cite{prefixrl}. RTLScout and RTL-OPT address rewriting and optimization of RTL \cite{rtlscout,rtlopt}. VerilogEval measures code generation against functional tasks \cite{verilogeval}. EPFL, OpenABC-D and TicTacBench cover complementary stages \cite{epfl,openabc,tictacbench}. Ouyang et al. study joint RTL and synthesis optimization \cite{ouyang2026}.
@@ -233,6 +233,10 @@ The hold inequality is $t_{\rm cq,min}+t_{\rm data,min}\geq s+t_{\rm hold}+U_{\r
 \input{perimeter.tex}
 \input{fill-cost.tex}
 \input{stopped.tex}
+\input{probes.tex}
+\input{carrier-bounds.tex}
+\input{carry-transfer.tex}
+\input{transfer.tex}
 
 \page{08 \quad Post-silicon protocol}{A failed sweep is an outcome}
 \topic{Precommitment.} Before physical testing, bind the workload, prediction and decision rule to the process revision, final GDS hash, lane map and extracted timing report. Publish these hashes independently. Fix each trial count, stimulus grid, condition, control criterion and instrument calibration. Characterize the delivered waveform at the chip. Board limits can prevent a valid failure even when the device functions. Do not overdrive an interface to complete a curve.

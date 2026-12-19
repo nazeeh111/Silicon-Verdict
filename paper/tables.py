@@ -546,6 +546,338 @@ class Tables:
         self.phrase("stopped", f"{total} combined replies")
         self.phrase("stopped", "124 core and 20 observer registers")
 
+    def probes(self):
+        records = "asic/controlpreload/records/"
+        proof = data(records + "proof.json")["results"]
+        for tag, group in [("Winners", "leaders"), ("Full order", "order")]:
+            levels = proof["private/" + group]["levels"]
+            for label, key in [("positive", "nominal"), ("over 50 ps", "robust")]:
+                row = levels[key]
+                self.row(
+                    "probes",
+                    tag + ", " + label,
+                    len(row["minimum"]),
+                    ps(row["lead_fs"]),
+                    ps(row["control_margin_fs"]),
+                )
+        for mode in ("four", "exchange4"):
+            fpga = data(records + "fpga-" + mode + ".json")
+            check(
+                fpga["device_tested"] is False
+                and len(fpga["commands"]) == 5
+                and all(values[-1] == 128 for values in fpga["monitor_bytes"].values()),
+                "five probes",
+            )
+            self.phrase(
+                "probes",
+                f"{fpga['controller_stages']:,} controller stages and {fpga['controller_checks']} fault controls",
+            )
+            self.phrase("probes", f"{fpga['replies_per_version']} replies per version")
+        edge = data("characterization/edgecal/records/summary.json")
+        check(
+            not edge["physical"]
+            and all(
+                d["status"] == "not_certified"
+                for d in edge["inverse_vs_fixed"].values()
+            ),
+            "guard assumptions",
+        )
+        for speed in ("16", "32", "64"):
+            fields = []
+            for side in ("pad", "clk"):
+                val = edge["groups"][side + "/" + speed]
+                fields.extend(
+                    [f"{val['met']}/{val['planned']}", ps(val["largest_error_fs"])]
+                )
+            self.row("probes", speed, *fields)
+        r = data("characterization/monitor/records/recount.json")
+        self.phrase("probes", f"{r['rows']:,} time rows")
+        self.phrase(
+            "probes", f"{r['bit']['lanes']['True']} had the correct selected bit"
+        )
+        self.phrase(
+            "probes",
+            f"{r['target_pass_but_byte_fails']} had a definitively incorrect byte",
+        )
+
+        def band(values):
+            a, b = values
+            return str(a) if a == b else f"{a}--{b}"
+
+        for name, key in [
+            ("No adjustment", "conservative"),
+            ("Nominal", "nominal"),
+            ("Fitted", "fitted"),
+        ]:
+            self.row(
+                "probes",
+                name,
+                *(
+                    band(r[scope][target][key])
+                    for target in ("lane_errors", "excess_cells")
+                    for scope in ("bit", "byte")
+                ),
+            )
+        root = "characterization/variation/records/paths/"
+        sim = data(root + "results.json")
+        corners = data(root + "corners.json")
+        screen = data("characterization/variation/schedule.json")["selection"]
+        self.phrase("probes", f"{screen['frame']} word and bit pairs")
+        self.phrase(
+            "probes", f"{screen['opposite_at_every_corner']} give a consistent reversal"
+        )
+        for tag, title in (("a", "Reference"), ("b", "Largest"), ("c", "Closest")):
+            q = sim["levels"][tag]
+            selection = screen["profiles"][tag]
+            signed = selection["binary_minus_skew_fs"]
+            setup = min(abs(v) for rows in signed.values() for v in rows)
+            check(
+                selection["name"] == q["probe"]
+                and setup == selection["minimum_flip_fs"]
+                and min(signed["four"]) > 0 > max(signed["exchange4"]),
+                "setup contrast",
+            )
+            profiles = q["profiles"].values()
+            first = min(
+                item["assignments"]["four"]["gap_range_fs"][0] for item in profiles
+            )
+            second = -max(
+                item["assignments"]["exchange4"]["gap_range_fs"][1] for item in profiles
+            )
+            check(
+                sum(item["joint"]["supported"] for item in profiles) == 49,
+                "device reversal",
+            )
+            self.row("probes", title, q["probe"][1:6], ps(setup), ps(first), ps(second))
+        worst = min(
+            v["costs"]["pair_only"]["range_fs"][0]
+            for key, v in corners["profiles"].items()
+            if key.startswith("b/")
+        )
+        self.phrase("probes", f"{ps(worst)} ps in summed excess")
+        self.phrase(
+            "probes",
+            f"{corners['endpoint_vectors']:,} combinations of interval endpoints",
+        )
+
+    def assembly(self):
+        base = "manufacturing/panels/"
+        result = data(base + "carrier/bounds.json")
+        for step in ("20", "10"):
+            for label, layout in (("Original", "four"), ("Exchanged", "exchange4")):
+                item = result["bounds"][layout][step]
+                check(
+                    item["total_upper_nm2"] + item["shortfall_lower_nm2"]
+                    == result["goal_nm2"],
+                    "unsupported shortfall",
+                )
+                self.row(
+                    "carrier-bounds",
+                    f"{label} & {step}",
+                    *(
+                        f"{item[k] / 1e6:,.6f}"
+                        for k in ("total_upper_nm2", "shortfall_lower_nm2")
+                    ),
+                )
+        totals = data(base + "wrapper/records/totals.json")
+        for marker, name in (("26b", "26b, SG13G2"), ("27a", "27a, CMOS5L")):
+            r = totals["records"][marker]
+            w = r["windows"]
+            macros = r["macros"]
+            self.row(
+                "carrier-bounds",
+                name,
+                percent(100 * r["totals_nm2"][-1] / r["nominal_nm2"]),
+                w["count"],
+                percent(100 * w["min_nm2"] / w["area_nm2"]),
+                f"{macros['below_35']}/{macros['count']}",
+            )
+        sample = data(base + "wrapper/records/local.json")
+        charge = 2 * result["area_nm2"]
+        included = sample["current"]["interior"]["lower_nm2"]
+        excluded = sample["current"]["exterior"]["lower_nm2"]
+        extra = Fraction(data(base + "wrapper/records/27a/enclosure.json")["area2"], 2)
+        for name, num in [
+            ("D", extra),
+            ("L", included),
+            ("H", excluded),
+            ("B", charge),
+        ]:
+            value = f"{float(num) / 1e6:,.6f}".replace(",", "{,}")
+            self.phrase("carrier-bounds", name + "=" + value)
+        lower = 100000 * (included - charge) // 640000000000
+        upper = -((-100000 * (excluded + extra + charge)) // 640000000000)
+        self.phrase(
+            "carrier-bounds", f"{lower / 1000:.3f}\\% and {float(upper) / 1000:.3f}\\%"
+        )
+        choices = sample["substitutions"]["options"].values()
+        self.phrase(
+            "carrier-bounds", f"{sum(d['pairs'] for d in choices):,} hypothetical"
+        )
+        check(
+            max(t["max_change_nm2"] for t in choices) == 30458465000, "support budget"
+        )
+
+    def carry(self):
+        import zlib
+
+        base = "benchmark/trace/"
+        src = data(base + "receipt.json")
+        for metric, label in (
+            ("neural_parameters", "learned parameters"),
+            ("test_decisions", "original decisions"),
+            ("auxiliary_decisions", "controls"),
+        ):
+            self.phrase("carry-transfer", f"{src[metric]:,} {label}")
+        doc = data(base + "predictions.json")
+        rows = json.loads(zlib.decompress((ROOT / base / "inputs.json.z").read_bytes()))
+        cases = rows["cin-32"]["results"]
+
+        def cost(m):
+            r = cases[m]["layouts"].values()
+            return max(
+                t["area_nm2"] * v["period_fs"] for t in r for v in t["timing"].values()
+            )
+
+        for label, key in (
+            ("Direct", "default"),
+            ("Neural", "neural"),
+            ("Linear", "linear"),
+            ("Depth rule", "depth"),
+            ("Skip 2", "skip2"),
+            ("Skip 8", "skip8"),
+        ):
+            cells = cases[key]["layouts"]
+            area = cells["left"]["area_nm2"]
+            check(
+                area == cells["right"]["area_nm2"]
+                and all(t["clean"] for t in cells.values()),
+                "mirrored comparison",
+            )
+            self.row(
+                "carry-transfer",
+                label,
+                f"{area / 1e6:,.4f}",
+                *(
+                    f"{max(v['period_fs'] for v in cells[s]['timing'].values()) / 1e6:.6f}"
+                    for s in ("left", "right")
+                ),
+            )
+        extra = cost("neural") / min(map(cost, cases)) - 1
+        self.phrase("carry-transfer", f"{extra * 100:.2f}\\% excess")
+        groups = doc["tasks"]
+        self.phrase(
+            "carry-transfer",
+            f"{sum(t['fpga']['simulated'] for item in rows.values() for t in item['results'].values()):,} vector words",
+        )
+        for arm in ("reference", "stress", "remainder"):
+            stats = [q["disagreements"] for q in groups.values() if q["arm"] == arm]
+            self.phrase(
+                "carry-transfer",
+                f"{sum(v['count'] for v in stats)} of {sum(v['total'] for v in stats)}",
+            )
+        self.phrase(
+            "carry-transfer", f"{doc['independent_check']['predicted']} new scores"
+        )
+
+    def transfer(self):
+        record = data("benchmark/trace/scores.json")
+        arms = record["arms"]
+        groups = ("reference", "stress", "remainder")
+
+        def ppm(rate):
+            return f"{float(Fraction(rate)) * 100:.4f}"
+
+        for label, k in (
+            ("Direct synthesis", "default"),
+            ("Neural proposal", "neural"),
+            ("Fixed Skip 8", "skip8"),
+            ("Unit-delay settling", "ticks"),
+            ("Mapped period", "period"),
+            ("Mapped product", "product"),
+            ("Fitted product", "fitted"),
+        ):
+            rows = [arms[a]["all"]["policy"][k] for a in groups]
+            self.row(
+                "transfer", label, *(ppm(x["mean"]) for x in rows), rows[0]["optimal"]
+            )
+        for arm in groups:
+            full = arms[arm]["eligible"]
+            self.row(
+                "transfer",
+                arm.title(),
+                full["size"],
+                *(
+                    ppm(full["policy"][m]["mean"])
+                    for m in ("period", "product", "fitted")
+                ),
+            )
+        ref = arms["reference"]["all"]
+        check(
+            ref["same_choice"] == 12 and Fraction(ref["mean_change"]) == 0,
+            "reference choices",
+        )
+        for item, policy, place in (
+            ("addsub-23", "product", 3),
+            ("addsub-23", "period", 3),
+            ("sub-51", "fitted", 5),
+            ("addsub-39", "product", 5),
+        ):
+            selected = record["cases"][item]["decisions"][policy]
+            self.phrase(
+                "transfer", f"{float(Fraction(selected['regret'])) * 100:.{place}f}\\%"
+            )
+        u = record["uncertainty"]
+        self.phrase(
+            "transfer",
+            f"cost less on {u['better']:,}, more on {u['worse']:,} and tied on {u['same']:,}",
+        )
+        self.phrase(
+            "transfer",
+            f"{sum(x['ok'] for x in record['engineering'].values())} passed every registered check",
+        )
+        dio = data("benchmark/trace/antenna.json")
+        c = dio["initial_violations"]
+        self.phrase(
+            "transfer",
+            f"All {c['clean']} prior orientations cleared the checks after adding {c['diodes']} diodes",
+        )
+        repair = data("benchmark/trace/followup.json")
+        later = repair["antennas"]
+        check(
+            repair["retrospective"]
+            and not repair["flags_after"]
+            and not later["revised_winner_sets"]
+            and not dio["revised_winner_sets"],
+            "repair labels",
+        )
+        check(
+            all(
+                s["original_minima"] == s["repaired_minima"]
+                for s in repair["tasks"].values()
+            ),
+            "changed winner",
+        )
+        changed = later["initial_violations"]
+        self.phrase(
+            "transfer",
+            f"{changed['clean']} later orientations with {changed['diodes']} added diodes",
+        )
+        for item in (dio, later):
+            lo, hi = item["period_change_fs"]
+            self.phrase("transfer", f"${lo / 1000:.3f}$ to ${hi / 1000:+.3f}$ ps")
+        times = data("benchmark/trace/margin.json")["pairs"]
+        for key, d in times.items():
+            x, y = d["initial"], d["reroute"]
+            check(y["clean"], "follow-up status")
+            self.phrase("transfer", f"{y['timing']['ss']['period_fs'] / 1e6:.6f} ns")
+            if key == "right":
+                self.phrase(
+                    "transfer",
+                    f"{(x['timing']['ss']['period_fs'] - 20000000) / 1000:.3f} ps",
+                )
+                self.phrase("transfer", f"{(y['area_nm2'] - x['area_nm2']) / 1e6:.4f}")
+
     def audit(self):
         self.selection()
         self.one()
@@ -555,6 +887,10 @@ class Tables:
         self.perimeter()
         self.fill_cost()
         self.stopped()
+        self.probes()
+        self.assembly()
+        self.carry()
+        self.transfer()
         print(
             dict(self.count),
             sum(self.count.values()),

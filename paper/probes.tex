@@ -1,0 +1,94 @@
+\page{07z.10 \quad Capture protocol}{A counter can move the timing limit}
+
+A slow serial interface can test a faster circuit if it can set the initial state and read back the result after a burst. That is only useful when the fastest failure in the control logic leaves room to observe the arithmetic. Here we can change the experiment without changing the layout.
+
+\topic{One extra write.} Both assignments of the four-way bank implement $Q\gets21A+25Q\bmod 256$. A monitor rotates its byte to the right and feeds the complemented low bit back to the high bit. Broadcast preload sets this byte to $Q$. Instead, write 1 at address 3 after the preload and before arming. On zero through three edges the monitor now reads 1, 0, 128 and 192. Only its low bit changes on the first capture. The arithmetic initial state is preserved.
+
+\topic{What can be separated?} Take the largest conditional period over both copies and all probes in a set, separately for each method, assignment and library corner. For each individual copy also require its largest period to exceed the worst active control period by more than 50 ps. One probe set must work in all six contexts. The original broadcast menu fails this requirement. With the extra write the minimum sets in the conditional digital model are as follows.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Required order & Probes & Smallest lead (ps) & Control gap (ps)\\
+\midrule
+Winners, positive & 4 & 8.056 & 55.834\\
+Winners, over 50 ps & 4 & 68.113 & 55.834\\
+Full order, positive & 4 & 33.955 & 55.834\\
+Full order, over 50 ps & 5 & 50.157 & 55.834\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Checking the five probes.} We tested the original and exchanged versions at the logic level and again after unpacking their iCE40 images and decoding the routed circuits. Each assignment passed 5,638 controller stages and 16 fault controls. The five probes gave 90 replies per version. Checks included an idle interval and the seventeen-edge fault. The independent monitor read after two edges was 128 for each probe.
+
+\topic{Residual margin.} The best worst-case lead for the complete ordering is only 0.157 ps above the requested separation. The probe set establishes a digital feasibility result. It supplies no usable electrical margin for a laboratory sweep.
+
+\page{07z.11 \quad Uncertainty}{When the samples carry voltage information}
+
+An edge can be localized more closely than the sampling pitch if the reader knows something about its shape. Pulse extraction must propagate uncertainty through the choice of levels and the estimator~\cite{halewang}. We reconsider the earlier simulated edge traces under a new, explicit shape assumption. The question is whether the resulting interval can distinguish the clock corrections already on record.
+
+\topic{Construction.} Use only eight slow guard traces to calibrate a separate envelope at each of the driven pad and the internal terminal. For a reported bin $[j,j+1)$ in percentage points of rail, allow the true level to be anywhere from $j-1$ to $j+2$. On a monotone rise, enclose the offsets from the 50\% crossing over this voltage band. Round outwards and widen each end by 2 ps. If the result is $[a,b]$, a reading at time $s$ bounds the crossing by $[s-b,s-a]$. Intersect all such constraints on each rise, subtract the first crossing interval from the second and widen the spacing by another 2 ps on each side.
+
+\topic{Coverage.} The remaining 24 traces span two assignments, two input words, three commands and two numerical settings. Enumerate sample phases at integer-percent crossings modulo the sample pitch and between consecutive boundaries. The reported bin choices are constant between these boundaries. A common phase shift cancels in the difference of the two crossing times. A separate check verifies the continuous edge against the calibration. At the terminal the largest extra margin required beyond the rounded guard envelope is 0.088 ps.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Driven pad} & \multicolumn{2}{c}{Internal terminal}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+GSa/s & Within 25 ps & Bound (ps) & Within 25 ps & Bound (ps)\\
+\midrule
+16 & 24/24 & 14.500 & 16/24 & 60.041\\
+32 & 24/24 & 14.000 & 16/24 & 57.853\\
+64 & 24/24 & 12.625 & 16/24 & 57.051\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Which correction wins?} Even at 64 GSa/s the fixed correction's error interval includes zero. None of the paired enclosures certifies that the inverse correction is closer. Reusing known waveforms tests a reader under prescribed ramps. A real probe, loading, time base and channel response would need their own calibration.
+
+\page{07z.12 \quad Readout}{A correct monitor bit can hide a wrong word}
+
+The previous screen uses a particular bit to expose a path. A user of the arithmetic unit receives a byte. We therefore score both endpoints on the same simulations. The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/13a2979749a63b0a5030a97af8c45654d4c1ef9d/characterization/monitor}{frozen test} uses five input words, two assignments, three short spacings per assignment, a slow guard and a matched control. The archive contains 100 transient traces and 472,803 time rows. Two numerical settings give one consensus decision per lane.
+
+\topic{A failed forecast.} To pass at a spacing a method had to pass every selected bit on all five words and both copies. All ten slow guards passed. At each of the six short-spacing comparisons the simulation admitted at least one more method than forecast. None of the six exact sets survived. The earliest passing set contained two methods on each assignment. Among the 240 short-spacing lane decisions, 229 had the correct selected bit. Of these, 50 had a definitively incorrect byte.
+
+\topic{Calibration versus choice.} Fit the offset using 44 earlier bit observations per method. Exclude the calibration word and score four other words on the same layouts. There are 192 lane decisions. For choice cost, a word and spacing fails if either copy fails. Subtract the best fixed method's failure count on each layout, then sum over the two layouts. The 24 decisions here are distinct from the lane-level predictions.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Lane errors} & \multicolumn{2}{c}{Excess failed choices}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Rule & Bit & Byte & Bit & Byte\\
+\midrule
+No adjustment & 54 & 54--55 & 0 & 0\\
+Nominal & 11 & 35--36 & 0 & 0\\
+Fitted & 4 & 40--41 & 0 & 4\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{The missing value.} The two settings disagree on bit 6 in one scored byte. Either completion gives the same paired difference. A subsequent check shows that bit 3 is wrong under both settings. This proves failure without resolving the byte. Fitting prevented seven bit prediction errors but added five byte errors. The extra four failed choices arose from selecting Signed instead of Binary on the exchanged layout.
+
+\page{07z.13 \quad Device models}{A consistent reversal can miss the winner}
+
+For the same state transition, 818 word and bit pairs have a sensitized path on all sixteen lanes. Of these, 248 give a consistent reversal of Binary and Skew across three static corners. We \href{https://github.com/nazeeh111/Silicon-Verdict/tree/4a1737dfc15efa4273e4877fd9e874e9150fe6e0/characterization/variation}{fixed three probes} before simulating the isolated paths. Use the first hash draw from the 818, then the largest and closest positive margins among eligible remaining reversals. The largest-margin case is primary. All three happen to use bit 4. The extremes deliberately oversample contrasts.
+
+\topic{Boundary of the model.} Ideal sources drive Q with ramps set from the reported slews. Retain extracted wiring and observe D at half supply at 1.20 V and $25\,^{\circ}$C. Use one nominal setting, 24 global model draws and 24 local mismatch draws separately. Repeat the first seed of each varying group. With six circuits and two numerical settings, this gives 612 transient simulations and 819,978 time rows. These fixed simulations do not estimate a production distribution.
+
+\topic{Minimum forced lead.} Compare the later of the two copies of each method. The last two columns give the smallest lead across all matched model settings, conservatively using crossing intervals. Skew is earlier on the original assignment and Binary on the exchanged one. A static setup margin includes terms absent from a driven Q-to-D propagation experiment.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Probe & Word & Static (ps) & Original (ps) & Exchanged (ps)\\
+\midrule
+Reference & 47102 & 63.931 & 320.000 & 157.658\\
+Largest & 12610 & 86.140 & 534.784 & 193.750\\
+Closest & 57794 & 0.183 & 439.784 & 45.000\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Expanding the choice set.} On the primary probe all 49 comparisons support the reversal. Skew wins against all four on the original layout. On the exchanged layout Direct is uniquely fastest in 13 cases and Signed in 11. In the remaining 25 their intervals overlap. Binary is excluded in all 49. Restricting selection to the two reversed candidates costs at least 194.999 ps in summed excess over the two layout decisions on each draw. An independent enumeration checked 37,632 combinations of interval endpoints. No path traverses both layouts.

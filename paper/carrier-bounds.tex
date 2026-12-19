@@ -1,0 +1,56 @@
+\page{07z.14 \quad Density}{A bound for the carrier's two square sizes}
+
+Consider the fixed Metal2 wiring of each four-way tile. Could any placement of additional carrier squares reach 35\% inside its footprint? The 27a example uses squares of side 1 and 3.5 $\mu$m~\cite{tt27example}. Four orientations of each tile gave 19.216--19.759\% coverage in the separate carrier trials. A low value from a placement heuristic alone cannot show that the target is impossible.
+
+\topic{Packing argument.} Allow arbitrary real origins and let squares cross tile edges. Assume 420 nm Euclidean clearance from the wire interiors and between added squares. Ignore external conductors. Clip each square of side $s$ to the footprint and enlarge the surviving rectangle by the diamond $|x|+|y|\le210$ nm. These enlarged regions have disjoint interiors because each diamond lies inside a disk of radius 210 nm. For clipped sides $u,v>0$ the enlarged area is $uv+420(u+v)+88{,}200$ in nm$^2$. The ratio of covered to enlarged area increases with each side, so it is bounded by
+\[
+w(s)=s^2/(s^2+840s+88{,}200).
+\]
+
+\topic{Covering continuous origins.} Partition the origin domain into cells of side $h$ including a full square length outside the tile. For an axis interval $[a,b]$ of a conductor and origins $[p,p+h]$ the maximum gap is $\max(0,a-p-s,p+h-b)$. Discard a cell only if a single conductor excludes every origin under a strict distance test. Cover each surviving set of squares with its joint bounding box extended 210 nm and clipped to the enlarged footprint. Write $U$ for both covers together and $L$ for the large-square cover. The added area cannot exceed
+\[
+w(1000)|U\setminus L|+w(3500)|L|.
+\]
+The cover may include many mutually incompatible placements. This only increases the bound. Add the original wire union and round upwards.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Assignment & $h$ (nm) & Upper area ($\mu$m$^2$) & Shortfall ($\mu$m$^2$)\\
+\midrule
+Original & 20 & 10,818.149740 & 143.275700\\
+Exchanged & 20 & 10,928.319811 & 33.105629\\
+Original & 10 & 10,783.180001 & 178.245439\\
+Exchanged & 10 & 10,894.420697 & 67.004743\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\note{Two implementations agree on 1,573,425,000 binary support cells. The standalone shortfall is specific to the fixed wires, sizes, clearance and reference fraction.}
+
+\page{07z.15 \quad Integration}{How much metal can change in a window?}
+
+The 26b release and a partial 27a assembly supply external geometries at different occupancies and process generations~\cite{tt26release,tt27example}. Neither includes our project. Whole-die fractions, one-tile boxes and complete $800\,\mu$m windows answer different questions.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Input & Die & Windows & Sample minimum & Boxes below 35\%\\
+\midrule
+26b, SG13G2 & 42.615\% & 88 & 25.343\% & 50/84\\
+27a, CMOS5L & 44.542\% & 130 & 38.826\% & 6/37\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\topic{Why the sampled minimum is insufficient.} Directly clipping a 26b window starting at $(700,3140)\,\mu$m gives 22.446\%. A common continuous-position diagnostic can differ from the historical release's own density check. On 27a our first continuous calculation failed its predeclared conditions. Eight raster areas disagreed with polygon clipping after rounding, and 77 partitions met diagonal geometry. We withheld that result.
+
+\topic{A replacement with explicit omissions.} In a \href{https://github.com/nazeeh111/Silicon-Verdict/blob/eeebefb043b93f1c0d95df84ac37d8161ce4af26/manufacturing/panels/wrapper/enclosure.md}{separate calculation}, omit all 361 polygons with diagonals before taking unions. Charge their entire area $D=68{,}699.111850\,\mu\mathrm{m}^2$ to every upper bound. As the window origin varies within one $10\,\mu$m cell, every window contains a fixed $790\,\mu$m square and lies in a fixed $810\,\mu$m square. Independent sums over 179,830 closed origin cells agree. The smallest retained interior area is $L=224{,}871.051300$ and the largest exterior area is $H=314{,}739.893925$ in $\mu\mathrm{m}^2$.
+
+If a mask changes on a set of area at most $B$, its intersection with any window changes in area by at most $B$. Taking $B=62{,}636.716800\,\mu\mathrm{m}^2$, twice the tile area, gives
+\[
+L-B\ \le A\le\ H+D+B.
+\]
+Dividing by $640{,}000\,\mu\mathrm{m}^2$ bounds every complete window between 25.349\% and 69.700\%, rounded outwards.
+
+\topic{Scope.} Removing owners at pairs of occupied sites and holding background wires fixed gave 7,140 hypothetical Metal2 replacements. The largest symmetric difference was $30{,}458.465\,\mu\mathrm{m}^2$. This one-layer calculation grants no site, checks no other layer and confers no fabrication clearance.
