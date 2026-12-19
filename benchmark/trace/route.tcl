@@ -65,7 +65,7 @@ repair_clock_nets
 detailed_placement
 set_propagated_clock [all_clocks]
 estimate_parasitics -placement
-repair_timing -hold
+repair_timing -hold -max_buffer_percent 100
 detailed_placement
 global_connect
 check_placement -verbose
