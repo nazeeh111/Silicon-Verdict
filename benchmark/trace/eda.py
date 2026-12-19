@@ -45,7 +45,31 @@ def tool(args):
 
 
 def run(folder, args, name, **extra):
-    return sv4.run(folder, args, name, script=BASE, **extra)
+    if args[0] != "openroad":
+        return sv4.run(folder, args, name, script=BASE, **extra)
+    # Same command, environment, cwd and log as the shared SV4 helper.
+    # Scope the larger timeout to this study and this executable.
+    env = dict(
+        os.environ, SV4_SCRIPT=str(BASE), SV4_PDK=str(sv4.PDK), SV4_RCX=str(sv4.RULES)
+    )
+    env.update({"SV4_" + k.upper(): str(v) for k, v in extra.items()})
+    path = folder / name
+    with path.open("wb") as stream:
+        result = subprocess.run(
+            args,
+            cwd=folder,
+            env=env,
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+            timeout=2700,
+            check=False,
+        )
+    report = path.read_text(errors="replace")
+    if result.returncode:
+        raise RuntimeError(
+            f"{folder.name}/{name}: {result.returncode}\n" + report[-2500:]
+        )
+    return report
 
 
 def timing(net, folder, mode, view):
