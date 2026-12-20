@@ -1,9 +1,13 @@
 """Small exact networks, adverse corners and damaged traces."""
 
 import copy
+import gzip
 import itertools
+import json
 import unittest
 from fractions import Fraction as Q
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from . import component as core
 from . import inspect_faces as read
@@ -111,6 +115,40 @@ class Verification(unittest.TestCase):
         blank = copy.deepcopy(SYSTEM)
         blank["gram"] = [[0, 0], [0, 0]]
         self.assertEqual(core.Component(blank).minimize(100, 1, 44, 0)[:2], (0, 0))
+
+    def test_omitted_case_with_new_digests(self):
+        mode = "mixed"
+        parent, _ = read.prior(mode, read.HERE)
+        basis, _ = read.load(read.HERE / "mixed-moments.json")
+        receipt, _ = read.load(read.HERE / "mixed-turnover.json")
+        trace, _ = read.load(read.HERE / "mixed-faces.json.gz", True)
+        self.assertEqual(parent["conditions"][2]["open_integers"], 237)
+        parent["conditions"][2]["open_integers"] = 0
+        removed = receipt["correction"].pop(1)
+        self.assertEqual(
+            (removed["common_ppm"], removed["differential_ppm"]), (10000, 0)
+        )
+        del trace[2:4]
+
+        def encode(doc):
+            return (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode()
+
+        receipt["original"] = basis["parent"] = read.sha(encode(parent))
+        receipt["moments"] = read.sha(encode(basis))
+        receipt["certificate"] = read.sha(encode(trace))
+        with TemporaryDirectory(ignore_cleanup_errors=True) as root:
+            tmp = Path(root)
+            for suffix, doc in [
+                ("", parent),
+                ("-moments", basis),
+                ("-turnover", receipt),
+            ]:
+                (tmp / ("mixed" + suffix + ".json")).write_bytes(encode(doc))
+            (tmp / "mixed-faces.json.gz").write_bytes(
+                gzip.compress(encode(trace), mtime=0)
+            )
+            with self.assertRaisesRegex(ValueError, "different parent workload"):
+                read.audit(mode, tmp)
 
     def test_actual_corruptions(self):
         mode = "swapped"

@@ -390,12 +390,43 @@ def verify_budget(
     )
 
 
+PARENTS = {
+    "mixed": "adcd052165afd2d01977b56a0c36e588b4be7ec5a25165223948d0a124cc6cf0",
+    "swapped": "306bb3230ae42eff9eb89df93f91462fb64924fed3911c77d5fdcdd5480f6fd9",
+}
+
+
+def prior(mode, folder):
+    """Check the signed workload population before deriving its open cases."""
+    report, digest = load(folder / (mode + ".json"))
+    verify(digest == PARENTS[mode], "different parent workload")
+    selected = [
+        (v["common_ppm"], v["differential_ppm"])
+        for v in report["conditions"]
+        if v["open_integers"]
+    ]
+    expected = [
+        (r, d)
+        for d in (0, 25, 50)
+        for r in (1000, 10000)
+        if not (mode == "swapped" and d == 50 and r == 10000)
+    ]
+    verify(
+        len(report["conditions"]) == 15
+        and selected == expected
+        and sum(v["open_integers"] for v in report["conditions"])
+        == (364 if mode == "mixed" else 295),
+        "missing parent case",
+    )
+    return report, digest
+
+
 def audit(mode, folder=HERE):
+    before, hash_prior = prior(mode, folder)
     original, _, uniform, population = inputs(mode, HERE)
     proof, psha = load(folder / (mode + "-faces.json.gz"), True)
     record, _ = load(folder / (mode + "-turnover.json"))
     basis, bsha = load(folder / (mode + "-moments.json"))
-    before, hash_prior = load(HERE / (mode + ".json"))
     table, registered = load(HERE / (mode + "-edges.json.gz"), True)
     verify(
         registered == original["endpoints_sha256"]

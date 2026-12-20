@@ -304,6 +304,8 @@ AUDITS = (
     ("shared-overlap", "manufacturing/toggles/shared/verify.py"),
     ("mixture-budgets", "manufacturing/toggles/mixture/reader.py"),
     ("mixture-table", "-m manufacturing.toggles.mixture.table"),
+    ("mixture-mixed", "-m manufacturing.toggles.mixture.inspect_faces mixed"),
+    ("mixture-swapped", "-m manufacturing.toggles.mixture.inspect_faces swapped"),
     ("cut-issue", "-m benchmark.cutmap.issue"),
     ("cut-rounding", "-m benchmark.cutmap.contract"),
     ("cut-transfer", "-m benchmark.cutmap.verdict"),
@@ -420,6 +422,8 @@ SUITES = (
     ("compiler-tests", "-m unittest discover -s benchmark/unmapped -v"),
     ("sv5-transient", "-m unittest characterization.transient.test_capture characterization.transient.test_preparation characterization.transient.test_sampling -v"),
     ("mixture-controls", "-m unittest -v manufacturing.toggles.mixture.test_mixture"),
+    ("mixture-face-controls", "-m unittest -v manufacturing.toggles.mixture.test_faces"),
+    ("runner-errors", "-m unittest -v scripts.test_replay_exit"),
     ("one-tile-tests", "-m unittest asic.accumulator.test_accumulator -v"),
     ("offset-controls", "-m unittest asic.offset.test_offset -v"),
     ("offset-switching", "-m unittest asic.offset.test_excite asic.offset.test_support -v"),
@@ -515,8 +519,13 @@ def execute(name, task, out):
             command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False
         )
     if result.returncode:
-        print(f"::error title=Offline reproduction::Failed check {name}", flush=True)
         failure = path.read_text(errors="replace")
+        code = result.returncode
+        why = f"signal {-code}" if code < 0 else f"exit {code}"
+        detail = why if failure.strip() else f"{why}, no process output"
+        with path.open("a", encoding="utf-8") as log:
+            log.write(f"\n{name} stopped ({detail})\n")
+        print(f"::error title=Offline reproduction::Failed check {name} ({detail})", flush=True)
         # Keep the names of failing controls visible even when a CI log expires.
         for test in re.findall(r"^(?:FAIL|ERROR): ([\w.]+) \(([\w.]+)\)$", failure, re.M)[:8]:
             print(f"::error title=Failed unit test::{test[1]}", flush=True)
