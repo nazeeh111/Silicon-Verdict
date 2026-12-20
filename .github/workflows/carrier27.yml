@@ -1,16 +1,68 @@
-name: Check both macros on the pinned IHP 27a digital carrier
+name: Check the carrier selection and separate FPGA serial interface
 on:
   workflow_dispatch:
     inputs:
       plan:
         type: choice
         required: true
-        description: Run all packets, two per layout, or the separate 14-address test
-        options: [complete, quick, identity]
+        description: Run the carrier, address challenge or FPGA pin simulations
+        options: [complete, quick, identity, uart]
         default: complete
 permissions:
   contents: read
 jobs:
+  uart:
+    if: inputs.plan == 'uart' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 195
+    strategy:
+      fail-fast: false
+      matrix:
+        controller: [four, exchange4]
+    env:
+      CONTROLLER: ${{ matrix.controller }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check published bitstreams, serial controls and challenge reader
+        run: |
+          set -euo pipefail
+          python3 -B -m fpga.stopped.audit
+          python3 -B -m unittest -v fpga.stopped.challenge.test_reader
+          bash scripts/ci-toolchain.sh
+      - name: Replay both sources and the actual packed image through the serial pins
+        run: |
+          set -euo pipefail
+          iverilog -V
+          for kind in source crossed decoded; do
+            name="$CONTROLLER-$kind"
+            folder="build/uart-pins/$name"
+            python3 -B -u -m fpga.stopped.challenge.run "$name" "$folder" --attest
+            python3 -B -u -m fpga.stopped.challenge.evidence --one "$name" "$folder"
+          done
+          cmp "build/uart-pins/$CONTROLLER-source/uart.bin" "build/uart-pins/$CONTROLLER-decoded/uart.bin"
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Report a failed digital check
+        if: failure()
+        run: |
+          for file in build/uart-pins/*/*.log; do
+            if test -s "$file"; then tail -c 480 "$file"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pin-challenge-${{ matrix.controller }}-${{ github.sha }}
+          path: |
+            build/uart-pins/*/uart.bin
+            build/uart-pins/*/run.json
+            build/uart-pins/*/pin.log
+            build/uart-pins/*/pins.txt
+          if-no-files-found: error
+          retention-days: 30
   identity:
     if: inputs.plan == 'identity' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -55,7 +107,7 @@ jobs:
             build/selector/*/fault-*.log
             build/selector/*/trial.json
   shuttle:
-    if: inputs.plan != 'identity' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    if: (inputs.plan == 'complete' || inputs.plan == 'quick') && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
