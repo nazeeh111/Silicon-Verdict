@@ -59,19 +59,20 @@ def recover(raw, data, info):
 
 
 def protocol(mode):
-    return bounds.DELAYED_PLAN if mode in bounds.DELAYED else PLAN
+    return bounds.drawing_plan(mode) if mode in bounds.DELAYED else PLAN
 
 
 def independent(mode, doc):
-    table = json.loads(bounds.LINE_DATA.read_bytes())
-    require(set(table) == set(bounds.DELAYED), "missing delayed-data layout")
+    table = json.loads(bounds.drawing_file(mode).read_bytes())
+    require(
+        set(table) == ({mode} if mode in bounds.REPEATED else set(bounds.PREVIOUS)),
+        "missing delayed-data layout",
+    )
     line = table[mode]
     raw = doc["original"]
     w, h = bounds.size(mode)
     require(
-        digest((bounds.BASE / "delayed.md").read_bytes())
-        == bounds.DELAYED_PLAN
-        == doc["protocol"]
+        bounds.drawing_plan(mode) == doc["protocol"]
         and mode == doc["mode"] == line["design"]
         and doc["gds"] == line["gds"]
         and line["geometry"] == raw["geometry_sha256"]

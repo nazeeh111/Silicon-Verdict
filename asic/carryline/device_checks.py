@@ -27,7 +27,7 @@ FILES = ("deep.json", "drc.json", "inventory.json", "manifest.json")
 MARKERS = {k: {TOP: 1} for k in ("M2.j", "M3.j", "M4.j", "TM1.c")}
 
 
-def fetch_set():
+def fetch_set(pins=PINS):
     subprocess.run(
         [
             "git",
@@ -35,23 +35,23 @@ def fetch_set():
             "--no-write-fetch-head",
             "--no-tags",
             REPOSITORY + ".git",
-            *(h for _, h in PINS.values()),
+            *(h for _, h in pins.values()),
         ],
         check=True,
     )
 
 
-def bind(mode, files):
+def bind(mode, files, pins=PINS, revision=REVISION):
     manifest = json.loads(files["manifest.json"])
-    run, h = PINS[mode]
+    run, h = pins[mode]
     require(
         manifest["run_attempt"] == 1
         and manifest["conclusion"] == "success"
         and manifest["path"] == ".github/workflows/accumulator-devices.yml"
-        and manifest["head_sha"] == REVISION
+        and manifest["head_sha"] == revision
         and manifest["html_url"] == REPOSITORY + "/actions/runs/" + run
         and [x["name"] for x in manifest["artifacts"]]
-        == ["audit-accumulator-devices-" + REVISION]
+        == ["audit-accumulator-devices-" + revision]
         and manifest["files"] == {"audit/" + k: digest(files[k]) for k in FILES[:3]},
         "device evidence identity",
     )
@@ -78,18 +78,22 @@ def bind(mode, files):
 
 
 def check(capture=False, raw=False, fetch=False):
-    if fetch:
-        fetch_set()
     require(set(MODES) == set(PINS), "different design count")
+    return reports(PINS, REVISION, "index.json", capture, raw, fetch)
+
+
+def reports(pins, revision, index, capture=False, raw=False, fetch=False):
+    if fetch:
+        fetch_set(pins)
     out = {}
-    for mode, (_, h) in PINS.items():
+    for mode, (_, h) in pins.items():
         where = RECORDS / mode
         if raw or capture or fetch:
             body = tree(h)
             files = {
                 k: body[("audit/" if k != "manifest.json" else "") + k] for k in FILES
             }
-            out[mode] = bind(mode, files)
+            out[mode] = bind(mode, files, pins, revision)
             if capture:
                 where.mkdir(exist_ok=True)
                 for k, blob in files.items():
@@ -104,15 +108,17 @@ def check(capture=False, raw=False, fetch=False):
                 "different raw report",
             )
         else:
-            out[mode] = bind(mode, {k: (where / k).read_bytes() for k in FILES})
+            out[mode] = bind(
+                mode, {k: (where / k).read_bytes() for k in FILES}, pins, revision
+            )
         audit(mode)
-    target = RECORDS / "index.json"
+    target = RECORDS / index
     if capture and not target.exists():
         with target.open("xb") as file:
             file.write(formatted(out))
     require(target.read_bytes() == formatted(out), "different device freeze")
     print(
-        "11 hierarchical device matches, 22 rejected controls, 44 full-deck density markers. HOLD."
+        f"{len(out)} hierarchical device matches, {2 * len(out)} rejected controls, {sum(v['markers'] for v in out.values())} full-deck density markers. HOLD."
     )
 
 

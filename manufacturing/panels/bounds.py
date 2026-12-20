@@ -15,7 +15,7 @@ MATCHED = ("mixed", "swapped")
 ALL_MODES = MODES + MATCHED
 SINGLE = ("four", "exchange4")
 GEOMETRIES = ALL_MODES + SINGLE
-DELAYED = (
+PREVIOUS = (
     "carryspan",
     "carryflipspan",
     "carryspace",
@@ -28,6 +28,8 @@ DELAYED = (
     "offsetwide",
     "offsetswapwide",
 )
+REPEATED = ("carryjoint", "carryflipjoint", "carryjoint60", "carryflipjoint60")
+DELAYED = PREVIOUS + REPEATED
 DELAYED_PLAN = "824e65a2449a8edf3d2e68e591dec09702df96e410683b82bf0be4c7956b9d93"
 LINE_DATA = BASE / "delayed.json"
 SIZE = (202080, 313740)
@@ -36,7 +38,7 @@ AREAS = BASE / "bounds.json"
 
 def size(mode):
     if mode in DELAYED:
-        from asic.carryline.devices import MODES as records
+        from asic.carryline.devices import LAYOUTS as records
 
         return {"1x1": (202080, 154980), "1x2": SIZE, "2x2": (419520, 313740)}[
             records[mode][2]
@@ -54,7 +56,7 @@ def table(mode):
 
 def locations(mode):
     if mode in DELAYED:
-        from asic.carryline.devices import MODES as records
+        from asic.carryline.devices import LAYOUTS as records
         from asic.carryline.devices import RECORDS as device
 
         return device, compute.ROOT / "asic" / records[mode][0]
@@ -152,12 +154,31 @@ def evaluate(mode, work, fetch=False):
     }
 
 
-def drawing(mode, fetch=False):
-    """An independent stream sweep with no placement or KLayout input."""
+def drawing_plan(mode):
     require(
         mode in DELAYED and digest((BASE / "delayed.md").read_bytes()) == DELAYED_PLAN,
         "study scope",
     )
+    if mode in REPEATED:
+        from asic.carryjoint import stage
+
+        require(
+            digest((stage.HERE / "plan.md").read_bytes()) == stage.PLAN,
+            "repeated study protocol",
+        )
+        return digest(formatted([DELAYED_PLAN, stage.PLAN]))
+    return DELAYED_PLAN
+
+
+def drawing_file(mode):
+    if mode in REPEATED:
+        return BASE / (mode + "-drawing.json")
+    return LINE_DATA
+
+
+def drawing(mode, fetch=False):
+    """An independent stream sweep with no placement or KLayout input."""
+    drawing_plan(mode)
     raw = package(mode, fetch)[0][GDS]
     metal = sorted(stream.boxes(raw))
     pieces = list(strips.strips(metal))
@@ -183,8 +204,19 @@ def drawing(mode, fetch=False):
     }
 
 
+def check_repeated(mode, fetch=False, record=False):
+    require(mode in REPEATED, "unknown repeated layout")
+    table = {mode: drawing(mode, fetch)}
+    path = drawing_file(mode)
+    if record and not path.exists():
+        with path.open("xb") as f:
+            f.write(formatted(table))
+    require(formatted(table) == path.read_bytes(), "different repeated drawing")
+    return table[mode]
+
+
 def check_lines(fetch=False, record=False):
-    table = {m: drawing(m, fetch) for m in DELAYED}
+    table = {m: drawing(m, fetch) for m in PREVIOUS}
     if record:
         with LINE_DATA.open("xb") as stream:
             stream.write(formatted(table))
