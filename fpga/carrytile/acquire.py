@@ -22,8 +22,17 @@ REQUEST = 20
 REPLY = 39
 
 
-def forecast(mode, board):
-    from . import check
+def verifier(standalone):
+    if standalone:
+        from . import published as check
+    else:
+        from . import check
+
+    return check
+
+
+def forecast(mode, board, *, standalone=False):
+    check = verifier(standalone)
 
     require(
         type(board) is str and re.fullmatch(r"[A-Za-z0-9_-]{1,32}", board),
@@ -54,7 +63,7 @@ def forecast(mode, board):
     }
 
 
-def open_plan(path, stamp):
+def open_plan(path, stamp, *, standalone=False):
     doc = path.read_bytes()
     require(
         re.fullmatch("[a-f0-9]{64}", stamp) and digest(doc) == stamp,
@@ -62,7 +71,8 @@ def open_plan(path, stamp):
     )
     plan = json.loads(doc)
     require(
-        doc == formatted(forecast(plan["mode"], plan["board"])), "changed prediction"
+        doc == formatted(forecast(plan["mode"], plan["board"], standalone=standalone)),
+        "changed prediction",
     )
     return plan
 
@@ -203,8 +213,8 @@ def review(rows, plan, stamp, kind):
     }
 
 
-def demo(mode):
-    from . import check
+def demo(mode, *, standalone=False):
+    check = verifier(standalone)
 
     files = check.material(mode)
     header = check.audit(mode, files)
@@ -222,7 +232,7 @@ def demo(mode):
     }
 
 
-def main():
+def main(*, standalone=False):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("plan", "capture", "replay", "demo"):
@@ -242,9 +252,9 @@ def main():
             p.add_argument("--loopback", action="store_true")
     arg = parser.parse_args()
     if arg.command == "demo":
-        result = demo(arg.layout)
+        result = demo(arg.layout, standalone=standalone)
     elif arg.command == "plan":
-        plan = forecast(arg.layout, arg.board)
+        plan = forecast(arg.layout, arg.board, standalone=standalone)
         data = formatted(plan)
         with arg.plan.open("xb") as f:
             f.write(data)
@@ -254,7 +264,7 @@ def main():
             "hardware_verified": False,
         }
     else:
-        plan = open_plan(arg.plan, arg.sha256)
+        plan = open_plan(arg.plan, arg.sha256, standalone=standalone)
         if arg.command == "capture":
             with arg.raw.open("xb") as stream, port(arg.port) as fd:
                 capture_fd(fd, stream, plan, arg.sha256, HARDWARE)

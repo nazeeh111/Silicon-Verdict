@@ -13,36 +13,11 @@ from fpga import serial_image as flow
 from manufacturing.records import digest, formatted, require
 
 from . import build
+from .published import PINS
 
 ROOT = build.HERE / "records"
 PREFIX = "audit/offset-reports/"
 JOB = "tile-board"
-PINS = {
-    "carrytile": {
-        "run": "50684775064",
-        "commit": "d0836e2190d58ed6d1ac3ee642b051b23ca5e378",
-        "source": "eb45f984fe9fb418554125aece76f423502a76b0",
-        "manifest_sha256": "7486b384f478b588c91c4b59a74e5ffab5936e4402c5e8a45f586478e3be674b",
-        "count": 8,
-        "size": 69971,
-    },
-    "carryrace": {
-        "run": "50684781700",
-        "commit": "f0fcab49aa468cec0bab8542a5fc4e5f5a9baa34",
-        "source": "eb45f984fe9fb418554125aece76f423502a76b0",
-        "manifest_sha256": "4760a3a300e4cfc89776941f667e99c59d0c712449646b41612b92163d654687",
-        "count": 8,
-        "size": 75328,
-    },
-    "carrybase": {
-        "run": "50684787010",
-        "commit": "d47c0a56d58fc23059c746d0814d2ebd38961c10",
-        "source": "e283b672f5c604c65c13ab01ef42de33814439ca",
-        "manifest_sha256": "663d2f521b31401e2283c845902046ea45a2ec27114c00a0f9ef2d301262a492",
-        "count": 8,
-        "size": 75330,
-    },
-}
 
 
 def prepare(pair, *, capture=False, fetch=False, raw=False):

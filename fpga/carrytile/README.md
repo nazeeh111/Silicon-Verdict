@@ -17,6 +17,12 @@ python3 -B -m unittest -v fpga.carrytile.test_link fpga.carrytile.test_acquire
 
 The last command uses POSIX pseudoterminals and sockets. It replays every request with a split reply and exercises stale input, timeouts, extra bytes, a broken checksum, a wrong echo and a modified bank with a correct checksum. No device file needs to be selected. For comparison against the three original public archives, run `python3 -B -m fpga.carrytile.check --fetch`.
 
+## Independent offline reader
+
+The `fpga.carrytile.published` entry point accepts the same commands as `fpga.carrytile.acquire`. It reads the six published Linux builds without importing synthesis or layout modules. It verifies pinned manifests, image and route bytes, UART replies and two earlier sets of routed ASIC simulation banks. The full repository checker also regenerates the build inputs. Test both paths with `python3 -B -m unittest -v fpga.carrytile.test_published`. The tests require identical serialized predictions and decoded examples for every image.
+
+The controller holds C1 for four rising edges. Its expected extra count is two. The separate [stopped-clock study](../../bench/carrytile/) uses two edges for a complete capture, reads all 27 addresses in both directions and requires an extra count of zero. Never use a four-edge transcript as evidence for that protocol.
+
 ## What was exercised
 
 | Image and build | Lanes 0 and 1 | Sessions | Matched to routed ASIC simulation | Bus cycles | Estimated MHz |
