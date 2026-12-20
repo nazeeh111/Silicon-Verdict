@@ -107,9 +107,11 @@ if __name__ == "__main__":
     cli.add_argument("--out", type=Path, default=REPORTS)
     cli.add_argument("--fetch", action="store_true")
     cli.add_argument("--route", action="store_true")
+    cli.add_argument("--density", choices=("64", "60"), default="64")
     args = cli.parse_args()
     verify(args.fetch)
-    for which in [args.mode] if args.mode else stage.MODES[:2]:
+    pair = stage.MODES[:2] if args.density == "64" else stage.MODES[2:]
+    for which in [args.mode] if args.mode else pair:
         try:
             raw = None
             if args.route:

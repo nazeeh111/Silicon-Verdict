@@ -24,6 +24,8 @@ MODES = {
     "carryflipspan": ("carryspan/records", "50573083177", "1x2"),
 }
 JOINT = {
+    "carryjoint60": ("carryjoint/records", "50633816792", "2x2"),
+    "carryflipjoint60": ("carryjoint/records", "50633827537", "2x2"),
     "carryjoint": ("carryjoint/records", "50631351008", "2x2"),
     "carryflipjoint": ("carryjoint/records", "50631355039", "2x2"),
 }

@@ -194,7 +194,7 @@ def audit(mode, folder=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=[*STRATEGY, "two", "base", "exchange", "mask", "maskwide", "mixed", "swapped", "four", "exchange4", "fourwide", "exchange4wide", "carryspan", "carryflipspan", "carryjoint", "carryflipjoint", "carryspace", "carryflipspace", "carrysquare", "carryflipsquare", "carryseven", "carryflipseven", "offset", "offsetwide", "offsetswapwide"])
+    p.add_argument("mode", choices=[*STRATEGY, "two", "base", "exchange", "mask", "maskwide", "mixed", "swapped", "four", "exchange4", "fourwide", "exchange4wide", "carryspan", "carryflipspan", "carryjoint", "carryflipjoint", "carryjoint60", "carryflipjoint60", "carryspace", "carryflipspace", "carrysquare", "carryflipsquare", "carryseven", "carryflipseven", "offset", "offsetwide", "offsetswapwide"])
     group = p.add_mutually_exclusive_group()
     group.add_argument("--pin", action="store_true")
     group.add_argument("--pdk", type=Path)

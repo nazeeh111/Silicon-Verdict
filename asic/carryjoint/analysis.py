@@ -12,11 +12,11 @@ from manufacturing.records import require
 from . import delivery
 
 
-def run(sta, fetch):
+def run(sta, fetch, density):
     verify(fetch)
     timing.REPORTS.mkdir(parents=True, exist_ok=False)
     errors = []
-    for mode in delivery.RUNS:
+    for mode in delivery.pair(density):
         bundle = delivery.read(mode, fetch)
         for corner in CORNERS:
             try:
@@ -40,5 +40,6 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--fetch", action="store_true")
     cli.add_argument("--sta", type=Path, required=True)
+    cli.add_argument("--density", choices=("64", "60"), default="64")
     args = cli.parse_args()
-    run(args.sta.resolve(), args.fetch)
+    run(args.sta.resolve(), args.fetch, args.density)
