@@ -25,9 +25,12 @@ SHIFT = 128
 
 
 class Network(prior.Network):
-    def __init__(self, text):
+    def __init__(self, text, *, width=128):
+        require(width in (64, 128), "register bank width")
+        self.width = width
         self.registers = {}
-        expected = {i + (SHIFT if i >= 128 else 0): i for i in range(COUNT)}
+        count = width + 78
+        expected = {i + (256 - width if i >= width else 0): i for i in range(count)}
         wire_names = {
             f"{name}[{j}]": i + j
             for name, (i, size) in prior.WORDS.items()
@@ -48,7 +51,7 @@ class Network(prior.Network):
         self.other = prior.aliases(text)
         require(
             not expected
-            and set(self.bybit) == set(range(COUNT))
+            and set(self.bybit) == set(range(count))
             and set(self.registers)
             == {n for n, (_, out, _) in self.cells.items() if out == "Q"}
             and not set(self.other) & set(self.drivers),
@@ -56,12 +59,12 @@ class Network(prior.Network):
         )
 
     def structure(self):
-        return isolated_topology(self, 128)
+        return isolated_topology(self, self.width)
 
 
 def isolated_topology(bank, width):
     """Identify both separate cones, the common delay prefix and all 16 taps."""
-    require(width in (128, 256), "unsupported lane count")
+    require(width in (64, 128, 256), "unsupported lane count")
     source = width + 32
     first_tap = width + 42
     order = [f"delay_{i:03d}" for i in range(1, 141)]
@@ -142,6 +145,9 @@ def isolated_topology(bank, width):
 
 
 def slots(swapped):
+    if isinstance(swapped, tuple):
+        require(sorted(swapped) == [0, 1, 4, 5], "bad permutation")
+        return swapped
     return [5, 4, 1, 0] if swapped else [0, 1, 4, 5]
 
 

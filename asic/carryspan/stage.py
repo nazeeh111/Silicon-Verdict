@@ -31,10 +31,18 @@ def stimuli():
 
 
 def rtl(mode):
+    return render(methods(mode))
+
+
+def render(order):
+    """Render the same branch and storage fabric for a specified lane assignment."""
+    require(
+        len(order) in (2, 3, 4) and all(i in range(4) for i in order), "lane identity"
+    )
     text = (HERE / "core.v.in").read_text()
     blocks_v = []
     readout = []
-    for j, k in enumerate(methods(mode)):
+    for j, k in enumerate(order):
         writes = []
         for b in range(4):
             a = 4 * j + b
