@@ -79,9 +79,21 @@ class Simulation:
         hi = (x[3] & ~y[2]) | (y[3] & ~x[2])
         return (x[0] ^ y[0], x[1] ^ y[1], lo, hi)
 
-    def solve(self, graph, width, sign, view):
+    def solve(self, graph, width, sign, view, *, bank=None):
         carry = sidecheck.SIGNS[sign]
         copy = view == "bypass"
+        if bank is None:
+            stored = self.inputs[1] * (width // 32)
+        else:
+            require(
+                len(bank) == len(self.pairs)
+                and all(len(words) * 32 == width for words in bank),
+                "private lane assignment",
+            )
+            stored = [
+                self.pack((words[j // 32] >> (j % 32)) & 1 for words in bank)
+                for j in range(width)
+            ]
 
         @lru_cache(None)
         def wire(w):
@@ -99,7 +111,7 @@ class Simulation:
                 if j == 288:
                     return (self.full * carry, self.full * (1 - carry), 0, self.full)
                 if 0 <= j < width:
-                    return (self.inputs[1][j % 32],) * 4
+                    return (stored[j],) * 4
                 if 256 <= j < 288:
                     return (self.inputs[0][j - 256],) * 4
                 if 290 <= j < 298:
@@ -122,15 +134,22 @@ class Simulation:
         for j in range(width):
             pin = graph.cells[graph.state[j]][2]["D"]
             bit = j % 32
-            if bit not in expected:
-                expected[bit] = tuple(
+            key = bit if bank is None else j
+            if key not in expected:
+                expected[key] = tuple(
                     self.pack(
-                        level if copy else ((a + q + level) >> bit) & 1
-                        for a, q in self.pairs
+                        level
+                        if copy
+                        else (
+                            (a + (q if bank is None else bank[i][j // 32]) + level)
+                            >> bit
+                        )
+                        & 1
+                        for i, (a, q) in enumerate(self.pairs)
                     )
                     for level in (carry, 1 - carry)
                 )
-            require(wire(pin)[:2] == expected[bit], "incorrect settled output")
+            require(wire(pin)[:2] == expected[key], "incorrect settled output")
         return wire
 
 
