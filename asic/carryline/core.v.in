@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: Apache-2.0
+// Ordinary clock, delayed carry data. Review only.
+`default_nettype none
+module tt_um_silicon_verdict(
+    input wire [7:0] ui_in,
+    output reg [7:0] uo_out,
+    input wire [7:0] uio_in,
+    output wire [7:0] uio_out,
+    output wire [7:0] uio_oe,
+    input wire ena, clk, rst_n
+);
+    assign uio_oe=0;
+    assign uio_out=0;
+    wire [7:0] op=uio_in;
+    wire fire=op==8'hc1;
+    wire arm=op==8'hc0;
+    wire read_cmd=op<=8'h2a;
+    wire load=op>=8'h80 && op<=8'ha8;
+    reg armed,pending,done,invalid;
+    reg [7:0] setting,extra,token;
+    reg [31:0] operand;
+    reg carry,previous;
+    reg [15:0] captured;
+    wire start=ena && fire && armed;
+    wire capture=ena && fire && pending;
+    wire write=ena && !pending && load;
+    wire [125:0] tap;
+    wire branch;
+    assign tap[0]=carry;
+`ifdef SV_CARRY_LOGIC
+    assign tap[125:1]={125{carry}};
+    assign branch=carry;
+`else
+// STAGES
+    (* keep = 1, dont_touch = 1 *) sg13cmos5l_buf_16 carry_branch(.A(tap[112]),.X(branch));
+`endif
+    always @(posedge clk) begin
+        if(!rst_n) begin
+            armed<=0;
+            pending<=0;
+            done<=0;
+            invalid<=0;
+            setting<=0;
+            extra<=0;
+        end else if(pending) begin
+            pending<=0;
+            done<=capture;
+            invalid<=!capture;
+        end else if(ena && arm) begin
+            armed<=1;
+            done<=0;
+            invalid<=0;
+            setting<=ui_in;
+            extra<=0;
+        end else if(start) begin
+            armed<=0;
+            pending<=1;
+        end else if(write) begin
+            armed<=0;
+            done<=0;
+            invalid<=0;
+        end else if(ena && fire && done) begin
+            if(!(&extra)) extra<=extra+8'd1;
+        end else if((!ena && armed) || (ena && !read_cmd)) begin
+            armed<=0;
+            done<=0;
+            invalid<=1;
+        end
+    end
+    always @(posedge clk) begin
+        if(!rst_n) begin
+            operand<=0;
+            carry<=0;
+            previous<=0;
+            token<=0;
+            captured<=0;
+        end else begin
+            if(write && op==8'ha4) operand[7:0]<=ui_in;
+            if(write && op==8'ha5) operand[15:8]<=ui_in;
+            if(write && op==8'ha6) operand[23:16]<=ui_in;
+            if(write && op==8'ha7) operand[31:24]<=ui_in;
+            if(write && op==8'ha8) carry<=ui_in[0];
+            if(start) begin
+                previous<=carry;
+                carry<=carry ^ ~setting[6];
+            end
+            if(capture) begin
+                captured<=tap[125:110];
+                token<=ui_in;
+            end
+        end
+    end
+// CELLS
+    always @* begin
+        uo_out=0;
+        if(ena) begin
+            case(op)
+// READOUT
+                8'h20: uo_out=operand[7:0];
+                8'h21: uo_out=operand[15:8];
+                8'h22: uo_out=operand[23:16];
+                8'h23: uo_out=operand[31:24];
+                8'h24: uo_out={6'b101001,previous,carry};
+                8'h25: uo_out=setting;
+                8'h26: uo_out=captured[7:0];
+                8'h27: uo_out=captured[15:8];
+                8'h28: uo_out=token;
+                8'h29: uo_out=extra;
+                8'h2a: uo_out={4'hd,invalid,done,pending,armed};
+                default: uo_out=0;
+            endcase
+        end
+    end
+endmodule
+// PROGRAMS
+`default_nettype wire
