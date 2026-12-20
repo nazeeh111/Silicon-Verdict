@@ -20,6 +20,10 @@ Choosing the typical-corner winner of the first row for the exchanged layout cos
 
 An [exploratory fit](position-model.md) allows an arbitrary offset per layout and one common offset per lane. Even the best fit needs a maximum per-score residual of 116.859 ps at the fast corner, 175.429 ps at typical and 294.069 ps at slow. Independent enumeration of the feasible vertices checks the [closed form](minimax.py). The three cell corners share the same layouts and do not form independent samples of manufacturing variation.
 
+## Could the two programs see identical inputs?
+
+The [common-input audit](common-results.md) found a simultaneous witness for all four maxima in five of nine comparisons. At the typical corner, Direct and Neural require opposite initial values at the most significant bit. With a common falling carry and complementary operands, the closest matched comparison still reverses, from a 571.063 ps advantage for Direct to a 247.511 ps deficit. This conclusion concerns only the paths included in the timing reports.
+
 ## Did shorter tests still exercise every selected path?
 
 The [test plan](packet-plan.md) and all [1,010 bus transactions](records/packets/selection.json) were public before computing their internal pin responses. The analysis counts a full reload, a separate arithmetic and bypass trial for every operand pair and a read of all 19 meaningful addresses. A second implementation derives the bus contents from the actual byte writes and predicts all transitions using integer addition.
@@ -43,6 +47,7 @@ Run these from the repository root. The first command works with an isolated Pyt
 
 ~~~sh
 python3 -IB asic/carrytile/read_pins.py
+python3 -IB asic/carrytile/check_common.py
 python3 -B -m asic.carrytile.packets
 python3 -B -m asic.carrytile.pin_archive
 python3 -B -m asic.carrytile.judge
