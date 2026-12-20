@@ -1,4 +1,4 @@
-"""Read the four portable post-fill network certificates from Git.
+"""Read the portable post-fill network certificates from Git.
 
 The portable graph never enters the default working tree. Receipts are
 small, and each network can be recomputed without retaining a second copy.
@@ -12,6 +12,40 @@ from manufacturing.records import digest, formatted, require
 
 from . import carry, check_carry
 
+STRICT = {
+    "strict-carryjoint": [
+        "aad594578b0c99f1fe226468d36e65792886debc",
+        "50655744759",
+        "856f1f97419a0abd9f50b1ec913b96df061abd43",
+        "435181d3278a6deae1db5928ce7d66801d46f118487810043be0b4a0fcc5a13d",
+        8437032,
+        "f4c3ff80cb48bfc6ace6e899f036d0eb34c09c28d66bd799e57fec681ff2e1fc",
+    ],
+    "strict-carryflipjoint": [
+        "aad594578b0c99f1fe226468d36e65792886debc",
+        "50655758687",
+        "299f92cc8191f3f5f0eea459d5111cfde8d0f485",
+        "2b41d04516964ad98a5d7039d40a2c33e03800a1e176dd2787b49072cc53b7ff",
+        8385465,
+        "160675d3df44fde179d427c0ade40442fc85d6e3592ee196bd2d4af108dbfb21",
+    ],
+    "strict-carryjoint60": [
+        "aad594578b0c99f1fe226468d36e65792886debc",
+        "50655782904",
+        "96468e843b722062c19acabb6978d6ac99b51f21",
+        "33c813c9635ff559b4448a98c9d874a3cb067f52b8a3a44613b68a800a16e6a9",
+        8470230,
+        "80a86a16556401138f51ab20238be5029f40159d2cf552a651f5e9e85a43747d",
+    ],
+    "strict-carryflipjoint60": [
+        "aad594578b0c99f1fe226468d36e65792886debc",
+        "50655794847",
+        "74786af4dec7b21e2680ee5e354c8b05986ddb33",
+        "01526fa5452f926904e97f24193077f635faf55fde9474360c299df8fe91ba50",
+        8449326,
+        "0fda44d04609c9eb5926c57fd8dc2a0456257ae6641bd99c0d1180c9f63a622a",
+    ],
+}
 JOINT = {
     "carryjoint60": [
         "db1906b7ed4b16b9286f1d324b7958268342d687",
@@ -81,7 +115,9 @@ SOURCE = "f258209854d0a9efe06f3cd65ca3c5e47e762b87"
 
 
 def load(mode, record=False, raw=False, fetch=False):
-    if mode in JOINT:
+    if mode in STRICT:
+        revision, run, sha, manifest, size, h = STRICT[mode]
+    elif mode in JOINT:
         revision, run, sha, manifest, size, h = JOINT[mode]
     else:
         revision = SOURCE
@@ -141,9 +177,10 @@ def check(mode, record=False, raw=False, fetch=False, solve=False):
     return summary
 
 
-def main(record=False, raw=False, fetch=False, solve=False, joint=False):
+def main(record=False, raw=False, fetch=False, solve=False, joint=False, strict=False):
+    require(not (joint and strict), "pick one cohort")
     counts = {"higher": 0, "lower": 0, "equal": 0}
-    for mode in JOINT if joint else PINS:
+    for mode in STRICT if strict else JOINT if joint else PINS:
         result = check(mode, record, raw, fetch, solve)
         for k, value in result["populations"]["data"]["directions"].items():
             counts[k] += value
@@ -152,7 +189,13 @@ def main(record=False, raw=False, fetch=False, solve=False, joint=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument(
+    cohort = cli.add_mutually_exclusive_group()
+    cohort.add_argument(
+        "--strict",
+        action="store_true",
+        help="check the repeated layouts with strict fill",
+    )
+    cohort.add_argument(
         "--joint", action="store_true", help="check the repeated isolated layouts"
     )
     cli.add_argument("--record", action="store_true", help=argparse.SUPPRESS)
