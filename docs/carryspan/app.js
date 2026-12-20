@@ -414,8 +414,12 @@
       " of " +
       chip.commands[sign].length +
       " input pairs hit the signed cofactor target. " +
-      pop(strict) +
-      " also meet the stable-side rule. The reference and routed models returned identical bytes.";
+      (pop(strict) === 1
+        ? "One also meets"
+        : pop(strict) === 0
+          ? "None meet"
+          : pop(strict) + " also meet") +
+      " the stable-side rule. The reference and routed models returned identical bytes.";
     $("raw").innerHTML = pair
       .map(
         ([i, cmd, reply], pos) =>

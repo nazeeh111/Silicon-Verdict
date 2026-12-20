@@ -2,7 +2,7 @@
 
 **Neural beat Direct in the primary assignment and lost the comparison after exchange at all three corners. The conventional Skip 8 design beat both throughout.** These are static timing results on routed IHP designs. The first exchange failed fanout. The predeclared placement retry replicated the reversal with both layouts electrically admissible in the block flow. Neither pair has fabricated samples.
 
-[Original forecasts](plan.md) · [RTL and test protocol](interface.md) · [64% records](records/64/assessment.json) · [60% records](records/60/assessment.json) · [Independent reader](independent.py)
+[Interactive placement lab](https://nazeeh111.github.io/Silicon-Verdict/carryspan/) · [Original forecasts](plan.md) · [RTL and test protocol](interface.md) · [64% records](records/64/assessment.json) · [60% records](records/60/assessment.json) · [Independent reader](independent.py)
 
 ## The comparison that changed
 
@@ -86,7 +86,7 @@ The [recorded calculator observations](../../characterization/ihp-prices.json) u
 | One repeated 60% macro | 4 | €1,265 | Two instances per method in one assignment |
 | Both repeated 60% macros | 8 | €1,585 | Same-block pairs and assignment exchange |
 
-If the budget allows only four tiles and the question is rank transfer, prefer the two smaller macros. One repeated block cannot reveal the assignment reversal on its own. Both repeated layouts merit consideration for joint replication and placement sensitivity once the full integration steps pass. Neither option supplies multiple dies by design.
+The [December 20 floorplan check](../../characterization/shuttle27/space/) places all 14 openings in one row. None accommodates the 1×2 or 2×2 footprints under that fixed drawing. These estimates require a later run, a confirmed change in available sites or a different vehicle. If four suitable tiles become available and the question is rank transfer, prefer the two smaller macros. One repeated block cannot reveal the assignment reversal on its own. Both repeated layouts merit consideration for joint replication and placement sensitivity once the full integration steps pass. Neither option supplies multiple dies by design.
 
 **HOLD.** The complete device deck flags four density rules on each original. Device-level LVS matched the transistor networks and rejected the width and register-input mutations. Detached diagnostic fills remain distinct from the original ZIPs. Do not apply the old SPEF to a modified stream. Carrier-level geometry, final extraction, clock access, test-equipment limits and separate approval still govern fabrication.
 

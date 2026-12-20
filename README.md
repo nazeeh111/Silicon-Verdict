@@ -30,6 +30,8 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 ## Can the chip test the prediction?
 
+**[Explore a ranking reversal](https://nazeeh111.github.io/Silicon-Verdict/carryspan/).** After a lane exchange, the small Trace-RTL pilot's Neural adder went from a 503 ps lead over Direct to a 634 ps deficit at the typical corner of the placement retry. The conventional Skip 8 design ranked first in both. The [four layouts](asic/carryjoint/) include one disqualifying fanout failure. The explorer traces 6,144 arithmetic and bypass pairs through the timing model and the exact command sequences. [Verify the data offline](asic/carryjoint/independent.py).
+
 A [new single-clock panel](asic/offset/) delays a common data transition and samples all eight lanes on the next edge. In static timing, the worst arithmetic requirement moved into the planned 20–100 ns window. Direct beat the predicted winner, Skew, in both matched layouts. Taking separate maxima before subtracting the bypass reverses five of 36 bit-7 signs on those two layouts. The [wiring and timing reports](asic/offset/records/) also show why a later tap can have an earlier capture threshold. The one-tile exchange failed placement. No measurement has been made.
 
 The [eight-layout comparison](manufacturing/comparison/README.md) found four held-command period contrasts at an assumed 25 ps error radius. **None passes the added requirement that every limiting path can be exercised** in both copies at all three corners. Two solvers checked all possible ordered operand pairs. The result applies to the specified pin changes and stable side inputs. A different path could still determine the first physical failure.

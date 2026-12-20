@@ -6,6 +6,8 @@
 
 ## Do this first, without equipment
 
+For the [placement lab](https://nazeeh111.github.io/Silicon-Verdict/carryspan/), run `python3 -IB asic/carryjoint/independent.py` and `python3 -IB asic/carryjoint/certify.py 60`. Expect four ranking reversals on the retry with three robust to the specified perturbation. The registered schedule solver stopped on one budget. The separate enumeration in [the diagnostic](../asic/carryjoint/after-stop.md) does not change that result. Use the [dated shuttle drawing](../characterization/shuttle27/space/) before assuming any rectangular footprint can fit.
+
 From a clean checkout on Linux or macOS with Python 3.12 or later, choose a new output directory.
 
 ```sh
