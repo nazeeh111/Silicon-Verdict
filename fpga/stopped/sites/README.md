@@ -17,7 +17,7 @@ Each image has two copies of each of four methods for computing `(21 A + 25 Q) m
 
 These are predictions from logical histories. The new program also ran against each image. The other tests have different objectives and the edge counts exclude transport. The reference test begins at power-on, compares 40 request and reply pairs totaling 1,480 bytes per image, and performs separate idle-fault and reset checks. The register stream is 20 samples × 18 bytes. Within each sample the first site in increasing (x, y, slot) order occupies the least significant bit of the first byte. Every arithmetic history is unique among all 144 sampled bits. The sites are [listed by address and bit](records/four/sites.json) for the original image and [again](records/exchange4/sites.json) for the exchange.
 
-The [lower bound](solution.md) requires equality of the logical and decoded update rules under the stipulated commands. In particular, the input echo at address 0 provides a fifth bit competing for four codes. It suffices to exhibit one such competing register. The [functional check of the echoes](echo-plan.md) witnesses this separately. It does not help assign any arithmetic bit. A different experiment which samples intermediate burst values, counts serial time, or uses the surrounding logic to label registers has a different optimum.
+The [lower bound](solution.md) requires equality of the logical and decoded update rules under the stipulated commands. In particular, the input echo at address 0 provides a fifth bit competing for four codes. It suffices to exhibit one such competing register. The [functional check of the echoes](echo-plan.md) witnesses this separately. It does not help assign any arithmetic bit. The same 19-edge optimum holds if every settled post-edge value is added. Two capture edges still create at most two varying observations. In contrast, if arithmetic bits have to differ only from each other, [18 suffice](solution.md#where-the-bound-changes). We have no optimum for serial time or for labeling with structural information.
 
 ## Check an update independently of the four inputs
 
@@ -34,20 +34,27 @@ For reset, the 15 addressed writes, broadcast, all 16 capture masks and the coun
 
 A data primitive is upstream of an arithmetic D pin before a register boundary. A shared one reaches at least two distinct bytes. A LUT and a carry primitive can occupy the same physical position. Count each (type, x, y, slot) once for the primitive totals and each (x, y, slot) once for the position totals. Structural depth counts primitive stages, with a wire alias costing zero. The graph also records enable and reset paths separately. Sharing alone does not establish timing, energy, or simultaneous errors. Those are separate questions. See the [predeclared intervention](shared-plan.md).
 
+## Separate symbolic check
+
+Both [Linux proofs](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50658015992) and both local Yosys runs found no counterexample at the conditional command boundary. Flipping the data input of bit zero at address 6 made a broadcast of 1 from zero state write 0 there. All seven other lanes correctly stored 1. The first attempted local control, which permanently disabled that bit, let the optimizer remove its driver. The structural check rejected the circuit before SAT. The retained control preserves the wire and inverts the D signal. [Raw local logs](solver/) include both proof outcomes for each image. The verifier regenerates the monitors and checks the outcome and the exact negative-control witness. Only a fresh solver invocation repeats the proof.
+
 ## Replay
 
-Run at the repository root using Python 3.12 or later. No board, developer account or network is required for the first four commands.
+Run at the repository root using Python 3.12 or later. No board, developer account or network is required for the first six commands.
 
 ```sh
 python3 -B -m fpga.stopped.sites.check
 python3 -B -m fpga.stopped.sites.archive
 python3 -B -m fpga.stopped.sites.audit
-python3 -B -m unittest fpga.stopped.sites.test_sites fpga.stopped.sites.test_control fpga.stopped.sites.test_archive
+python3 -B -m fpga.stopped.sites.solver
+python3 -B -m fpga.stopped.sites.comparison --logical
+python3 -B -m unittest fpga.stopped.sites.test_sites fpga.stopped.sites.test_control fpga.stopped.sites.test_archive fpga.stopped.sites.test_review
 python3 -B -m fpga.stopped.sites.audit --graph exchange4 > graph.json
 python3 -B -m fpga.stopped.sites.archive --fetch
+python3 -B -m fpga.stopped.sites.solver --fetch
 ```
 
-The last command uses the GitHub CLI to cross-check the four public logs. For a fresh decode and simulation use the [pinned Linux toolchain](../../../scripts/ci-toolchain.sh) on PATH. Use a fresh working directory. The Yosys command independently checks the next stored word from the sequential Verilog. Removing all power-on assignments allows arbitrary independent old bytes. One deliberately inverted data input must produce a counterexample. The two sequential frames model a single simultaneous update, with only the BURST register results tested in the second frame. This says nothing about clock crossings or achievable operating frequency.
+The last two commands use the GitHub CLI to cross-check the public records. For a fresh decode and simulation use the [pinned Linux toolchain](../../../scripts/ci-toolchain.sh) on PATH. Use a fresh working directory. The Yosys command independently checks the next stored word from the sequential Verilog. Removing all power-on assignments allows arbitrary independent old bytes. One deliberately inverted data input must produce a counterexample. The two sequential frames model a single simultaneous update, with only the BURST register results tested in the second frame. This says nothing about clock crossings or achievable operating frequency.
 
 ```sh
 set -eu
@@ -60,6 +67,7 @@ do
 done
 python3 -B -m fpga.stopped.sites.check --compare "$d/bank"
 python3 -B -m fpga.stopped.sites.archive --compare "$d/active"
+python3 -B -m fpga.stopped.sites.solver --compare "$d/sat"
 ```
 
 The image hashes pin the input to the logic reader. Decoding a packed image does not demonstrate that a programmed device implements the same transition or that a particular source expression survived synthesis. Programming, laboratory validation and release for fabrication remain on hold.

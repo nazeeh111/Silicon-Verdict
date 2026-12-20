@@ -15,9 +15,24 @@ Every transaction still includes reset, broadcast, private override, arm and cap
 
 1. Two equal copies that never receive a private write have identical histories for all broadcast values, masks, clock counts and tags. Every method therefore needs a private write to at least one copy. The rule of one override per transaction forces at least four transactions and four private edges.
 2. With five or more transactions, reset, broadcast and arm already cost 15 edges. Four private edges bring the lower bound to 19.
-3. At 18 edges or fewer the only remaining possibility is four transactions, each with a private edge. Exactly one copy of each method is untouched. Fix any one bit index. Those four untouched bits and the corresponding bit of the input echo byte (address 0) have the same reset, broadcast, private and arm values, including captures with zero pulses. The remaining two edges can change at most two sealed snapshots. At most four binary continuations are possible for the five bits. A collision necessarily affects at least one arithmetic bit. Sampling intermediate values inside a burst would change this argument.
+3. At 18 edges or fewer the only remaining possibility is four transactions, each with a private edge. Exactly one copy of each method is untouched. Fix any one bit index. Those four untouched bits and the corresponding bit of the input echo byte (address 0) have the same reset, broadcast, private and arm values, including captures with zero pulses. The remaining two edges can change at most two sealed snapshots. At most four binary continuations are possible for the five bits. A collision necessarily affects at least one arithmetic bit. Even if one also sampled after every delivered edge, there could still be at most two capture samples that add information. The final seal of each burst repeats the last held value.
 
 No enumeration of possible programs is needed for this lower bound. The assignment objective demands a unique history even against non-arithmetic registers. An address whose full byte can be recognized by other means might need fewer tests.
+
+## Where the bound changes
+
+The lower bound of 19 also holds with settled intermediate post-edge observations and the same edge costs. The candidate uses single or zero capture edges, so extra samples cannot reduce its discriminating power. This statement assumes stable digital values between rising edges. It says nothing about a probe that measures delays, glitches or combinational states.
+
+An independent review supplied a counterexample to applying 19 when the comparison set is reduced to the arithmetic bits alone. In the same column order as above, use these transactions.
+
+| Tag | Input A | Broadcast B | Private slot | Private byte | Capture mask | Capture edges |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 213 | 15 | 6 | 240 | 5 | 1 |
+| 1 | 205 | 51 | 7 | 204 | 3 | 1 |
+| 2 | 0 | 85 | 10 | 170 | 0 | 0 |
+| 3 | 0 | 0 | 11 | 255 | 0 | 0 |
+
+The [comparison](comparison.py) gives 64 distinct arithmetic signatures on each map but only 40 unique against all registers. In the original layout address 8 bit 2 matches address 0 bit 2. In the exchange layout the same collision is at bit 1. An 18-edge program is optimal for this weaker goal since with only 17 edges the four untouched copies could use at most two binary codes. Simply deleting the third capture pulse from the original 19-edge program leaves 48 distinct arithmetic signatures, of which 32 are unique against all registers. Addresses 8 and 12 then agree at bit 0 on both maps. These follow-up comparisons do not change the original selection.
 
 ## How the four transactions were found
 
