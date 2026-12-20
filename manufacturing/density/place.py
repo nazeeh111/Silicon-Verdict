@@ -308,6 +308,7 @@ def attempt(
     *,
     pair=None,
     strict_pair=False,
+    reflections=False,
 ):
     from klayout import db
 
@@ -337,8 +338,12 @@ def attempt(
     groups = {}
     checks = {}
     for level in LEVELS:
-        if strict_pair and level == "M2":
-            from manufacturing.panels.strict import select as select_strict
+        if (strict_pair or reflections) and level == "M2":
+            require(not (strict_pair and reflections), "conflicting fill methods")
+            if reflections:
+                from manufacturing.panels.reflections import select as select_strict
+            else:
+                from manufacturing.panels.strict import select as select_strict
 
             require(
                 key.startswith("panel_") and pair is fine is solver is None,

@@ -11,6 +11,10 @@ on:
         description: Combine M2 scans for a repeated layout or design all, or repair a one-tile panel
         type: boolean
         default: false
+      reflections:
+        description: Try all eight fixed strict scan directions on the 60 percent layouts
+        type: boolean
+        default: false
       local:
         description: Repack neighbors for panel_four or panel_offset, or test splits on design all
         type: boolean
@@ -75,8 +79,16 @@ jobs:
           DESIGN: ${{ inputs.design }}
           REFINE: ${{ inputs.refine }}
           PAIR: ${{ inputs.local }}
+          MIRROR: ${{ inputs.reflections }}
         run: |
           entry=diagnostic
+          if [ "$MIRROR" = true ]; then
+            test "$REFINE" = false
+            test "$PAIR" = false
+            case "$DESIGN" in panel_carryjoint60|panel_carryflipjoint60) : ;; *) exit 1 ;; esac
+            entry=reflections
+            build/db-reader/bin/python -B -m unittest manufacturing.panels.test_strict manufacturing.panels.test_reflections
+          fi
           if [ "$PAIR" = true ]; then
             case "$DESIGN" in panel_four|panel_offset) : ;; *) exit 1 ;; esac
             test "$REFINE" = false

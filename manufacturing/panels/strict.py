@@ -75,7 +75,7 @@ def select(mode, raw, exe):
     }
 
 
-def geometry(mode, report, groups, raw):
+def geometry(mode, report, groups, raw, *, reflections=False):
     """Check against the first two strict scans and the exact baseline stream."""
     eligible(mode)
     first = bounds.BASE / mode
@@ -100,7 +100,7 @@ def geometry(mode, report, groups, raw):
         report["gds"] == digest(raw) == base["gds"]
         and info["unthinned_nm2"] == {"strict": reference}
         and info["policy"] == "strict"
-        and info["axis"] == "joint"
+        and info["axis"] == ("reflections" if reflections else "joint")
         and info["grid_nm"] == 25
         and info["merged_nm2"] >= max(reference)
         and info["merged_nm2"] >= info["total_nm2"]

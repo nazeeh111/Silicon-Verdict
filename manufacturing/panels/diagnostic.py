@@ -249,8 +249,20 @@ def validate(mode, folder, fetch=False, raw=None, *, refined=False, paired=False
     return data
 
 
-def build(mode, pdk, fetch, *, refined=False, paired=False, strict_pair=False):
-    require(sum(map(int, [refined, paired, strict_pair])) <= 1, "choose one method")
+def build(
+    mode,
+    pdk,
+    fetch,
+    *,
+    refined=False,
+    paired=False,
+    strict_pair=False,
+    reflections=False,
+):
+    require(
+        sum(map(int, [refined, paired, strict_pair, reflections])) <= 1,
+        "choose one method",
+    )
     devices.audit(mode)
     work = compute.ROOT / "build/dsp-density"
     work.mkdir(exist_ok=False, parents=True)
@@ -290,12 +302,23 @@ def build(mode, pdk, fetch, *, refined=False, paired=False, strict_pair=False):
 
         extra = prepare(mode, work, report)
     trial = place.attempt(
-        key, pdk, False, exe, args, True, strict_pair=strict_pair, **extra
+        key,
+        pdk,
+        False,
+        exe,
+        args,
+        True,
+        strict_pair=strict_pair,
+        reflections=reflections,
+        **extra,
     )
     groups = recover(raw, (work / key / "layout.gds").read_bytes(), trial)
     report["copy"] = trial
-    if strict_pair:
-        from .strict import geometry
+    if strict_pair or reflections:
+        if reflections:
+            from .reflections import geometry
+        else:
+            from .strict import geometry
 
         geometry(mode, report, groups, raw)
     (out / "density.json").write_bytes(formatted(report))
