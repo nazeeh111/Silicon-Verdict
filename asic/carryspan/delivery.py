@@ -35,15 +35,27 @@ def verify_pin(mode, pin):
 
 def inspect(mode, pin, fetch=False):
     verify_pin(mode, pin)
+    return isolated(mode, pin, fetch, stage, LOCK, proof.prove)[0]
+
+
+def isolated(mode, pin, fetch, project_spec, registration, prove, *, fault_check=None):
+    """Apply identical electrical, archive and clock checks to the two sizes."""
     require(
-        stage.LOCK.read_bytes() == stage.manifest()
-        and digest(stage.LOCK.read_bytes()) == LOCK,
+        project_spec.LOCK.read_bytes() == project_spec.manifest()
+        and digest(project_spec.LOCK.read_bytes()) == registration,
         "different study registration",
     )
+    repeated = project_spec is not stage
+    spec = json.loads(project_spec.LOCK.read_bytes())[
+        "designs" if repeated else "inputs"
+    ][mode]
+    target = spec["target_density"] if repeated else 64
+    count = 334 if repeated else 206
+    require(len(spec["methods"]) == (8 if repeated else 4), "wrong lane count")
     meta, files, archive = provenance(
         pin, tree(pin["evidence"], fetch), tree(pin["kit_tree"], fetch)
     )
-    project = stage.files(mode)
+    project = project_spec.files(mode)
     original = from_zip(archive)
     for key in [
         "src/project.v",
@@ -57,18 +69,18 @@ def inspect(mode, pin, fetch=False):
         if key.startswith("submission/"):
             require(original["tt_" + key] == data, "changed output " + key)
     require(
-        stage.SIGNATURE.encode() in files["gatelevel/results.xml"],
+        project_spec.SIGNATURE.encode() in files["gatelevel/results.xml"],
         "different gate test",
     )
-    fault = {"violations": 0}
+    fault = fault_check(mode, files) if repeated else {"violations": 0}
     passed = check(
         meta,
         files,
-        gate_count=stage.CHECKS,
+        gate_count=project_spec.CHECKS,
         expected_fanout_faults=fault["violations"],
-        gate_trials=stage.CASES,
+        gate_trials=project_spec.CASES,
     )
-    area = 202.08 * 313.74
+    area = (419.52 if repeated else 202.08) * 313.74
     require(abs(passed["area_um2"] - area) < 0.5, "die outline")
     net = files["submission/" + TOP + ".v"]
     spef = files["submission/" + TOP + ".nom.spef"]
@@ -84,14 +96,23 @@ def inspect(mode, pin, fetch=False):
         for k, (corner, _) in SDF.items()
     }
     metrics = json.loads(files["final/metrics.json"])
-    for corner, _ in SDF.values():
+    for key, (corner, _) in SDF.items():
         text = files[f"reports/55-openroad-stapostpnr/nom_{corner}/checks.rpt"]
-        require(b"(VIOLATED)" not in text, "unresolved timing check " + corner)
-    relation = proof.prove(net.decode(), mode)
+        bad = [
+            " ".join(line.split())
+            for line in text.decode().splitlines()
+            if "VIOLATED" in line
+        ]
+        expected = fault["reports"][key] if repeated else []
+        require(bad == expected, "unresolved timing check " + corner)
+    relation = prove(net.decode(), mode)
     topology = relation.pop("topology")
     require(
+        relation["registers"] == count and len(topology["state"]) == count, "state size"
+    )
+    require(
         b"set_max_fanout 10.0000" in sdc
-        and json.loads(original["src/config.json"])["PL_TARGET_DENSITY_PCT"] == 64,
+        and json.loads(original["src/config.json"])["PL_TARGET_DENSITY_PCT"] == target,
         "different controls",
     )
     census = {
@@ -105,22 +126,22 @@ def inspect(mode, pin, fetch=False):
     }
     require(
         len({tuple(k) for k in census.values()}) == 1
-        and all(row[2:] == [412, 412] for row in census.values()),
+        and all(row[2:] == [2 * count] * 2 for row in census.values()),
         "SDF coverage",
     )
     report = {
         **passed,
-        "schema": "sv-carryspan-delivery-1",
+        "schema": "sv-carryjoint-delivery-1" if repeated else "sv-carryspan-delivery-1",
         "pin": pin,
-        "tiles": "1x2",
+        "tiles": "2x2" if repeated else "1x2",
         "qualified_for_hardware": False,
         "approved_for_submission": False,
         "physical": False,
         "decision": "HOLD",
         "fanout": fault,
         "electrical_exception": bool(fault["violations"]),
-        "plan": stage.PLAN,
-        "projects": LOCK,
+        "plan": project_spec.PLAN,
+        "projects": registration,
         "net_sha256": digest(net),
         "sdc_sha256": digest(sdc),
         "kit_sha256": digest(archive),
@@ -130,10 +151,10 @@ def inspect(mode, pin, fetch=False):
         "sdf_records": census,
         "logic_cells": metrics["design__instance__count__stdcell"],
         "cell_utilization": metrics["design__instance__utilization__stdcell"],
-        "methods": [stage.PROGRAMS[i] for i in stage.methods(mode)],
-        "gate_result": stage.SIGNATURE,
+        "methods": spec["methods"],
+        "gate_result": project_spec.SIGNATURE,
     }
-    return report, net, sdc, spef, sdf
+    return (report, net, sdc, spef, sdf), files
 
 
 def read(mode, fetch=False):

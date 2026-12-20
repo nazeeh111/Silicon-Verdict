@@ -116,7 +116,12 @@ def invocation(sta, files, folder, corner, view, *, query=program, count=334):
     }
 
 
-def fanout_row(line, adverse):
+def fanout_row(line, adverse, repeated=False):
+    if repeated:
+        require(not adverse, "unrecognized combined fault")
+        return bool(
+            re.fullmatch(r"fanout330/X 8(?:\.0+)? 9(?:\.0+)? \(VIOLATED\)", line)
+        )
     pattern = (
         r"^fanout440/X 7(?:\.0+)? 8(?:\.0+)? "
         if adverse
@@ -125,7 +130,9 @@ def fanout_row(line, adverse):
     return re.match(pattern, line) is not None and "VIOLATED" in line
 
 
-def check_base(payload, census, expected_faults, *, width=256, adverse=False):
+def check_base(
+    payload, census, expected_faults, *, width=256, adverse=False, repeated=False
+):
     require(width in (128, 256), "unexpected register bank")
     source = width + 32
     necessary = {
@@ -154,7 +161,7 @@ def check_base(payload, census, expected_faults, *, width=256, adverse=False):
         and (
             not fanout
             if expected_faults == 0
-            else all(fanout_row(line, adverse) for line in violations)
+            else all(fanout_row(line, adverse, repeated) for line in violations)
         ),
         "unexpected fanout " + fanout[-350:],
     )

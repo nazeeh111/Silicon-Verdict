@@ -201,7 +201,20 @@ def summarize(raw, doc):
     census = doc["registers"]
     require(set(raw) == {"base", *OBSERVATIONS}, "views")
     width = size(census)
-    base = check_base(raw["base"], census, doc["fanout"]["violations"], width=width)
+    fault = doc["fanout"]
+    if fault["violations"]:
+        require(
+            width == 256
+            and doc["mode"] == "carryflipjoint"
+            and doc["electrical_exception"] is True
+            and fault["violations"] == 1
+            and (fault["pin"], fault["limit"], fault["actual"])
+            == ("fanout330/X", 8, 9),
+            "unregistered fanout error",
+        )
+    base = check_base(
+        raw["base"], census, fault["violations"], width=width, repeated=width == 256
+    )
     directed_data = {k: directed(raw[k], census, k) for k in OBSERVATIONS}
     for d in DIRECTIONS:
         require(
