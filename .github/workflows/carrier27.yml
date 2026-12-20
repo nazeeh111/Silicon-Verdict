@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, viewer, expanded, writes, ordering]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, viewer, expanded, writes, ordering]
         default: complete
 permissions:
   contents: read
@@ -148,6 +148,57 @@ jobs:
             build/ui/shuttle-*.png
           if-no-files-found: warn
           retention-days: 7
+  pairs:
+    if: inputs.plan == 'pairs' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [four, exchange4]
+    env:
+      MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Recheck every single intervention and restore the toolchain
+        run: |
+          set -euo pipefail
+          python3 -B fpga/stopped/sites/crosscheck.py
+          bash scripts/ci-toolchain.sh
+          verilator --version
+      - name: Simulate healthy, single and paired interventions
+        run: |
+          set -euo pipefail
+          python3 -Bu -m fpga.stopped.sites.pairs.simulate "$MODE" "build/pairs/$MODE"
+      - name: Compare every observed byte with the decoded expressions
+        run: |
+          set -euo pipefail
+          python3 -Bu -m fpga.stopped.sites.pairs.archive "$MODE" --full --notice \
+            --record "build/pairs/$MODE" --root build/pairs/records
+          python3 -Bu -m fpga.stopped.sites.pairs.archive "$MODE" --root build/pairs/records
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Inspect incomplete jobs
+        if: failure()
+        run: |
+          for file in "build/pairs/$MODE/"*.log; do
+            if test -f "$file"; then tail -24 "$file"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: paired-logic-${{ matrix.mode }}-${{ github.sha }}
+          path: |
+            build/pairs/records
+            build/pairs/*/run.json
+            build/pairs/*/run.log
+          if-no-files-found: warn
+          retention-days: 30
   shared:
     if: inputs.plan == 'shared' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
