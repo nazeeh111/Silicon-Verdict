@@ -1,0 +1,9 @@
+# Manual-rule follow-up for the two-lane layouts
+
+This is an adaptive experiment on [six existing proposals](../../asic/carrytile/metal.py). Four original density markers were recorded on each of the six bare layouts. On the first diagnostic copies only carrybase passed the entire standalone deck. Preserve all of those outcomes. The [strict interpretation](../density/conservative.md) has independent area upper bounds of 29.37% to 31.89% on Metal2 here. At fixed routing and within that rectangle class the 35% target is unattainable. Nothing in this study changes that conclusion.
+
+Apply the existing [26-scan search](../density/refinement.md) under the published manual limits to each of carrytile, carryfliptile, carryrace, carryfliprace and carryflipbase. Each originally failed only Metal2. Keep carrybase's passing diagnostic as a fixed reference. Merge compatible islands, then apply the same [six local passes](../density/local.md) as the previous one-tile study. Use a 5 nm grid, sides from 1 to 5 µm, 420 nm spacing between shapes and to the conductors, and the existing edge allowance. Keep all original metal and upper-layer proposals. Reconstruct the detached geometry and verify both the seed and final rectangles independently.
+
+Record the coverage and marker count on **all five** attempts, including failures. Require the unmodified maximal CMOS5L checks, antenna and density in the same block extent, hierarchical extraction and the original negative controls. A future joint-neighbor search must keep its own record. The selection after seeing the original failures and the sensitivity to rule interpretation preclude unbiased yield or process claims.
+
+These are detached controls only. The manual interpretation requires organizer or foundry confirmation before design use. No geometry generated here goes into a submission archive.

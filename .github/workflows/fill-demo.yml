@@ -11,6 +11,10 @@ on:
         description: Combine M2 scans for a repeated layout or design all, or repair a one-tile panel
         type: boolean
         default: false
+      manual_tile:
+        description: Try manual-rule Metal2 packing on a one-tile carry diagnostic that missed density
+        type: boolean
+        default: false
       reflections:
         description: Try all eight fixed strict scan directions on the 60 percent layouts
         type: boolean
@@ -80,8 +84,17 @@ jobs:
           REFINE: ${{ inputs.refine }}
           PAIR: ${{ inputs.local }}
           MIRROR: ${{ inputs.reflections }}
+          MANUAL_TILE: ${{ inputs.manual_tile }}
         run: |
           entry=diagnostic
+          if [ "$MANUAL_TILE" = true ]; then
+            test "$REFINE" = false
+            test "$MIRROR" = false
+            test "$PAIR" = false
+            case "$DESIGN" in panel_carrytile|panel_carryfliptile|panel_carryrace|panel_carryfliprace|panel_carryflipbase) : ;; *) exit 1 ;; esac
+            entry=repair
+            build/db-reader/bin/python -B -m unittest manufacturing.panels.test_tiles
+          fi
           if [ "$MIRROR" = true ]; then
             test "$REFINE" = false
             test "$PAIR" = false

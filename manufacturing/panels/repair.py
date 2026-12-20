@@ -11,7 +11,8 @@ from manufacturing.records import digest, formatted, require
 from . import bounds, diagnostic
 
 ROOT = bounds.BASE / "refined"
-ELIGIBLE = bounds.SINGLE + ("offset",)
+TILE_REPAIR = tuple(m for m in bounds.TILES if m != "carrybase")
+ELIGIBLE = bounds.SINGLE + ("offset",) + TILE_REPAIR
 PINS = {
     "offset": "07e0bbd8f9846e1877fd7b1ffef75b5a75701e161a1a6c30aa656aa7d8468101",
     "exchange4": "bca6885282334c7d3f5f50580d95c44f83609468bffef902f92fec99f088849d",
@@ -40,6 +41,8 @@ def prior(mode):
 
 def protocol(mode):
     plan = "filter-repair.md" if mode == "offset" else "repair.md"
+    if mode in TILE_REPAIR:
+        plan = "tile-repair.md"
     return {
         "proposal": digest((bounds.BASE / plan).read_bytes()),
         "seed": diagnostic.PINS[mode],
