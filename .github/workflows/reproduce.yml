@@ -1178,8 +1178,14 @@ jobs:
       - name: Build pinned layout extractor
         if: inputs.stage == 'dsp-extract' || inputs.stage == 'process-carrier27' || inputs.stage == 'process-extraction' || inputs.stage == 'process-tile-carrier' || inputs.stage == 'process-perimeter' || inputs.stage == 'process-corners' || inputs.stage == 'process-shift'
         run: |
-          sudo apt-get -o Acquire::Retries=3 update -q
-          sudo apt-get install --no-install-recommends -y build-essential m4 tcsh tcl-dev tk-dev libcairo2-dev libx11-dev libxext-dev libxrender-dev libglu1-mesa-dev libncurses-dev zlib1g-dev python3-venv
+          # These packages all come from Ubuntu. Ignore unrelated vendor
+          # repositories preinstalled on hosted runners for this step only.
+          source=/etc/apt/sources.list.d/ubuntu.sources
+          if [ ! -s "$source" ]; then source=/etc/apt/sources.list; fi
+          test -s "$source"
+          ubuntu=(-o "Dir::Etc::sourcelist=$source" -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${ubuntu[@]}" -o Acquire::Retries=3 update -q
+          sudo apt-get "${ubuntu[@]}" install --no-install-recommends -y build-essential m4 tcsh tcl-dev tk-dev libcairo2-dev libx11-dev libxext-dev libxrender-dev libglu1-mesa-dev libncurses-dev zlib1g-dev python3-venv
           cd build/tool
           test "$(cat VERSION)" = 8.3.715
           ./configure --prefix="$GITHUB_WORKSPACE/build/local" --with-tcl --without-opengl
