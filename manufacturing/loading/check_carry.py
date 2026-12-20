@@ -1,0 +1,244 @@
+"""Verify all frozen load columns and optionally rebuild the compact network."""
+
+import argparse
+import csv
+import gzip
+import io
+import json
+from collections import Counter
+from fractions import Fraction
+
+from asic.recurrence import archives
+from manufacturing.panels import extract
+from manufacturing.records import digest, formatted, require
+
+from . import carry, collect, rational
+
+PINS = {
+    "carryspan": [
+        "50604623809",
+        "0bcfd8a576f9a2d13788a93e5a49b24b1f95aaad",
+        "8992c08a993e95063da091edd2cf4707484bea92433827965b2de012e7443215",
+        "887245caed00d213c44302d24b887785a48be266",
+    ],
+    "carryflipspan": [
+        "50604841372",
+        "3d7c02cc8b83e4be7ab524bcf9edd48c1cfddbdf",
+        "a493bc863a15450266ba668bad8459ebc1acda91bf2847c8e135d2dc7ef66594",
+        "2f143c3cb029ffaea00d0ddbb41c3f5e7d420c84",
+    ],
+    "carryspace": [
+        "50604636522",
+        "3e5a6fe7aba0c4a101084f2188172e2bd436b891",
+        "de29e095922380beafd9714ce71f5ea0f8b2922e90c2c0d27553885e3dc2a8ef",
+        "887245caed00d213c44302d24b887785a48be266",
+    ],
+    "carryflipspace": [
+        "50604874606",
+        "797d0bd8ba30ca477882184ebe673f2e3f79bc60",
+        "2f89a5a783ea65fc6021466bb10f0a6bbb1a5a82a8662fdfb293ea620bb3179a",
+        "2f143c3cb029ffaea00d0ddbb41c3f5e7d420c84",
+    ],
+}
+STORE = collect.HERE / "carry"
+FILES = ("summary.json", "signals.csv", "exact.csv")
+GROUPS = ("data", "arithmetic", "bypass", "bit31", "taps", "clocks")
+
+
+def load(mode, record=False, fetch=False, raw=False):
+    run, sha, expected, source = PINS[mode]
+    prefix = carry.PREFIX + mode + "/"
+    root = STORE / mode
+    stage = carry.PROTOCOL
+    if record:
+        receipt, evidence = archives.seal(run, sha, stage)
+    else:
+        receipt = json.loads((root / "receipt.json").read_bytes())
+        if fetch or raw:
+            evidence = archives.raw(receipt, stage, fetch)
+    entry = archives.check(receipt, stage)
+    require(
+        receipt["pin"] == {"run": run, "commit": sha, "manifest_sha256": expected}
+        and entry["head_sha"] == source
+        and set(entry["files"]) == {prefix + x for x in FILES},
+        "unrecognized load run",
+    )
+    if record:
+        root.mkdir(parents=True, exist_ok=True)
+        path = root / "receipt.json"
+        if not path.exists():
+            with path.open("xb") as f:
+                f.write(formatted(receipt))
+        require(path.read_bytes() == formatted(receipt), "receipt collision")
+    values = {}
+    for name in FILES:
+        compress = name.endswith(".csv")
+        dest = root / (name + (".gz" if compress else ""))
+        if record and not dest.exists():
+            raw_value = evidence[prefix + name]
+            with dest.open("xb") as f:
+                f.write(
+                    gzip.compress(raw_value, compresslevel=6, mtime=0)
+                    if compress
+                    else raw_value
+                )
+        data = dest.read_bytes()
+        v = gzip.decompress(data) if compress else data
+        require(digest(v) == entry["files"][prefix + name], "changed load report")
+        if record or fetch or raw:
+            require(evidence[prefix + name] == v, "source difference")
+        values[name] = v
+    return values
+
+
+def verify(mode, files):
+    result = json.loads(files["summary.json"])
+    _, folder, _ = extract.stage(mode)
+    receipt = (folder / (extract.STAGE + ".json")).read_bytes()
+    require(
+        digest(receipt) == extract.PINS[mode]
+        and result["source"] == json.loads(receipt)["pin"]["commit"]
+        and result["mode"] == mode
+        and result["plan"] == carry.PLAN
+        and digest((collect.HERE / "carry-plan.md").read_bytes()) == carry.PLAN
+        and result["physical"] is result["approved"] is False
+        and result["units"] == "1e-24 F"
+        and result["paths"] == 12 * (144 if "span" in mode else 272)
+        and result["diodes"]
+        == {"carryspan": 0, "carryflipspan": 0, "carryspace": 4, "carryflipspace": 12}[
+            mode
+        ]
+        and set(result["controls"]) == {"gate", "width", "swap"},
+        "unexpected interpretation",
+    )
+    rows, intervals = [
+        list(csv.DictReader(io.StringIO(files[k].decode())))
+        for k in ("exact.csv", "signals.csv")
+    ]
+    labels = [r["net"] for r in rows]
+    require(
+        sorted(set(labels)) == labels
+        and len(rows)
+        == len(intervals)
+        == len({r["spice_node"] for r in intervals})
+        == result["nets"],
+        "wire bijection",
+    )
+    groups = {k: set() for k in GROUPS}
+    delta = {}
+    for exact, band in zip(rows, intervals, strict=True):
+        name = exact["net"]
+        require(name == band["signal"], "wire order")
+        a, b = Fraction(exact["bare"]), Fraction(exact["filler"])
+        d = b - a
+        delta[name] = d
+        require(
+            a >= 0
+            and b >= 0
+            and d == Fraction(exact["difference"])
+            and exact["direction"] == rational.sign(d),
+            "exact sign",
+        )
+        for key, value in (("bare", a), ("filler", b)):
+            rational.check(band, key, value)
+        require(
+            int(band["filler_change_lo"]) <= d <= int(band["filler_change_hi"]),
+            "interval sign",
+        )
+        for group in GROUPS:
+            require(
+                exact[group] in ("0", "1") and exact[group] == band[group],
+                "membership mismatch",
+            )
+            if exact[group] == "1":
+                groups[group].add(name)
+    require(
+        groups["data"] == groups["arithmetic"] | groups["bypass"]
+        and groups["bit31"] <= groups["data"]
+        and set.union(*groups.values()) == set(labels),
+        "group counts",
+    )
+    for group, nets in groups.items():
+        block = result["populations"][group]
+        peak = max(abs(delta[n]) for n in nets)
+        require(
+            block["count"] == len(nets)
+            and block["directions"]
+            == dict(Counter(rational.sign(delta[n]) for n in nets))
+            and block["maximum"] == str(peak)
+            and block["maximizers"] == sorted(n for n in nets if abs(delta[n]) == peak),
+            "incorrect group counts",
+        )
+    require(
+        result["overlap"]
+        == {
+            a + " / " + b: len(groups[a] & groups[b])
+            for a in groups
+            for b in groups
+            if a < b
+        },
+        "overlap",
+    )
+    primary = result["populations"]["data"]
+    require(
+        result["two_signs"] is ({"higher", "lower"} <= set(primary["directions"])),
+        "forecast",
+    )
+    print(
+        mode,
+        primary["count"],
+        "result wires",
+        primary["directions"],
+        round(float(Fraction(primary["maximum"])) / 1e9, 6),
+        "fF peak",
+        flush=True,
+    )
+    return result
+
+
+def rebuild(mode, files, fetch=False):
+    # The first receipts archive the two CSVs and summary. Recompute the
+    # projection from the original GDS-derived SPICE texts and gate graph.
+    cert = carry.build(mode, fetch)
+    pnl, receipt, info = carry.source(mode)
+    packet = gzip.decompress(collect.packed(cert))
+    require(
+        len(packet) <= 64 * 1024 * 1024, "separate compact projections before archiving"
+    )
+    actual = carry.solve(mode, json.loads(packet), pnl, info, receipt)
+    require(actual == files, "independent rebuild changed a wire")
+    out = carry.OUT / mode
+    out.mkdir(parents=True, exist_ok=False)
+    with (out / "network.json").open("xb") as target:
+        target.write(packet)
+    print(
+        "::notice title=Rebuilt network::",
+        mode,
+        digest(packet),
+        len(packet),
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--record", action="store_true", help=argparse.SUPPRESS)
+    cli.add_argument("--raw", action="store_true")
+    cli.add_argument("--fetch", action="store_true")
+    cli.add_argument("--rebuild", choices=PINS)
+    args = cli.parse_args()
+    for mode in [args.rebuild] if args.rebuild else PINS:
+        try:
+            material = load(mode, args.record, args.fetch, args.raw)
+            verify(mode, material)
+            if args.rebuild:
+                rebuild(mode, material, args.fetch)
+        except Exception as err:
+            print(
+                "::error title=Wire audit::",
+                mode,
+                type(err).__name__,
+                " ".join(str(err).split())[-490:],
+                flush=True,
+            )
+            raise
