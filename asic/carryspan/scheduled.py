@@ -105,6 +105,11 @@ def run(mode, item, folder, out, fetch, *, lock=stimulus.LOCK, routed=None):
     if group == "span":
         rtl = stage.rtl(mode)
         lanes = 4
+    elif group == "joint":
+        from asic.carryjoint import stage as joint
+
+        rtl = joint.rtl(mode)
+        lanes = 8
     else:
         key = "carryflipsquare" if "flip" in mode else "carrysquare"
         rtl = wide.rtl(key)

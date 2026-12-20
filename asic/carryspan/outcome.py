@@ -103,7 +103,12 @@ def paths_digest(group):
 
 def banks(mode, item, doc, loaded, *, lock=stimulus.LOCK):
     key = "carryflipsquare" if "flip" in mode else "carrysquare"
-    rtl = stage.rtl(mode) if item["group"] == "span" else wide.rtl(key)
+    if item["group"] == "joint":
+        from asic.carryjoint import stage as joint
+
+        rtl = joint.rtl(mode)
+    else:
+        rtl = stage.rtl(mode) if item["group"] == "span" else wide.rtl(key)
     contents, expected = scheduled.pattern(item)
     require(
         loaded
