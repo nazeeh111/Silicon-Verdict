@@ -1,5 +1,7 @@
 # iCEBreaker bench
 
+[Replay the six one-tile designs](carrytile/) with packed UP5K images, a serial demo and a host that preserves the first failing reply. The 6,146 simulated sessions include 5,762 exact comparisons with earlier ASIC simulation.
+
 [Stop the test clock and read all sixteen bytes](stopped/operator.md). This separate-clock prototype has two new Linux bitstreams and requires an external pulse source for any future board test. Its pin and controller simulations cover an edge-counting failure missed by the first design.
 
 [Four-way arithmetic on two build hosts](four-platforms.md) compares all four packed images, exercises the UART without hardware and describes how to preserve a future board log.
