@@ -1,0 +1,7 @@
+# One-tile delayed filter follow-up
+
+The [first detached run](offset/density.json) missed the standalone 35% Metal2 threshold with 32.90012%. Its 1 µm conditional upper bound, 38.13669%, leaves room to improve. The stricter 2 µm bound, 29.72099%, rules out that construction under the stated spacing and margin. The two wider layouts already cleared the complete standalone check. This engineering follow-up is adaptive, restricted to the single tile and separate from the smaller carry test.
+
+Reuse the [26 scans and deterministic combination](../density/refinement.md) with the two existing proposals and the [six local passes and hole fill](../density/local.md). The search uses 5 nm origins and the exploratory 1 µm minimum. Require a nondecreasing area history. Independently recover the initial device stream and verify the seed, final rectangle dimensions, positions, separations and areas. Preserve the upper three layers and the previous failure. Reject changes to the circuit, the original drawn metal or the standalone rules. Rerun the full KLayout check, compare devices and demand rejection of both transistor and register faults. Report the result regardless of whether the last marker disappears.
+
+Any proposal remains detached, unapproved and excluded from both the submission and timing forecasts. No result resolves the physical interpretation of dummy metal, integration damage, electrical loading or thermal limits.

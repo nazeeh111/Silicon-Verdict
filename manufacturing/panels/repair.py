@@ -1,4 +1,4 @@
-"""Check an adaptive M2-only packing on the two single-tile copies."""
+"""Check an adaptive M2-only packing on the single-tile copies."""
 
 import argparse
 import json
@@ -11,6 +11,7 @@ from manufacturing.records import digest, formatted, require
 from . import bounds, diagnostic
 
 ROOT = bounds.BASE / "refined"
+ELIGIBLE = bounds.SINGLE + ("offset",)
 PINS = {
     "exchange4": "bca6885282334c7d3f5f50580d95c44f83609468bffef902f92fec99f088849d",
     "four": "35fef95111b3379267ca6dcc31b1a26e372b0489362e99fb26ff74731734310b",
@@ -18,7 +19,7 @@ PINS = {
 
 
 def prior(mode):
-    require(mode in bounds.SINGLE, "only the M2 follow-up")
+    require(mode in ELIGIBLE, "only the M2 follow-up")
     path = bounds.BASE / mode
     receipt = (path / "manifest.json").read_bytes()
     body = (path / "density.json").read_bytes()
@@ -37,8 +38,9 @@ def prior(mode):
 
 
 def protocol(mode):
+    plan = "filter-repair.md" if mode == "offset" else "repair.md"
     return {
-        "proposal": digest((bounds.BASE / "repair.md").read_bytes()),
+        "proposal": digest((bounds.BASE / plan).read_bytes()),
         "seed": diagnostic.PINS[mode],
         "search": digest((refine.HERE / "refinement.md").read_bytes()),
         "local": digest((refine.HERE / "local.md").read_bytes()),
@@ -172,7 +174,7 @@ def verify(mode, fetch=False, admit=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=bounds.SINGLE)
+    cli.add_argument("mode", choices=ELIGIBLE)
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")
     cli.add_argument("--fetch", action="store_true")
