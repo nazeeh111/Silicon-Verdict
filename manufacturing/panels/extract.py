@@ -21,6 +21,18 @@ STAGE = "dsp-extract"
 PREFIX = "audit/pex/dsp/reports/"
 PROTOCOL = "7f42cd11ae6ba6585de8d5da1e98021ccaa90d370cd04e2a4e5fa358b0bc1930"
 PINS = {
+    "manual-carrytile": "37950b6a5b09320f623610dbe77d6ff6a26d8a0e2cc5b01d63fe33d95072d868",
+    "manual-carryfliptile": "3f7010608e57d38dedf6c7af28e4c3de77e1d8f42ce4f7143c10140f31193ce6",
+    "manual-carryrace": "0e0be1d157e522ed768857478f05bbe9d242b6bc4fc26015acb534839b710c7e",
+    "manual-carryfliprace": "d696b638be43fde34b5db7f710eea7a9e80c5e73f1476689d56784b97ed4720f",
+    "manual-carrybase": "7295aa700dbaf3f4921a57dab52069894de4802a941f8a9592a01295aac410bb",
+    "manual-carryflipbase": "1cdb602e8c4e0d9f8465b1a785f728c72f50c66b5428fb6efc67257fa660ce4d",
+    "strict-carrytile": "1abc8bf9ce73ce9acac5c13c2ec02d9f956a7f9034889d5d4a2a1b661564910b",
+    "strict-carryfliptile": "8997461d72cd15c196faef96f1997e71c486a135de19e99b8948ec39d49679cb",
+    "strict-carryrace": "2e0ce01a6ced433d060e771f22cbf65bc1707ca51934e03b264998f44456123a",
+    "strict-carryfliprace": "c1e66a06b934a9da21ba9922b4d0faecdb120ef83833ce23a5325a874e91397a",
+    "strict-carrybase": "3267458c7be7f0f009c058ae0389458ce29aee90e76be650b49c2b2125f06155",
+    "strict-carryflipbase": "99568ec1709c4cf2554433fd3acedc731e0e80e69d433ea642cec341674fd6ef",
     "strict-carryjoint": "5a8dc8a447d12092ef9cdc7eed1dc279f403273c483c5589dd31ad93a57adb49",
     "strict-carryflipjoint": "8c946218bbee7b0147aa867f1825bb02d7100fc7c1b26f7e8f5c1badf7bfdf5e",
     "strict-carryjoint60": "74ee56bd1466dd105d12672800c83901e53958e5d9728ac4f56f8010def243ea",

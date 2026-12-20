@@ -11,6 +11,7 @@ from itertools import product
 from asic.carryjoint import trials
 from asic.carryline import timing as large
 from asic.carryspan import assay, timing
+from asic.carrytile import audit as tile
 from asic.recurrence import archives
 from characterization.library import CMOS, FIVE, check_files, verify
 from manufacturing import dsp_pex
@@ -30,7 +31,16 @@ GROUP = {m: g for g, layouts in assay.LAYOUTS.items() for m in layouts}
 GROUP.update(dict.fromkeys(REPEATED, "joint"))
 STRICT_PLAN = "cf44400e960b32143f4d0d88de714f0bc4a366336fa30b6206b397828d9e965d"
 GROUP.update(dict.fromkeys(extract.STRICT, "joint"))
+TILE_PLAN = "57ce09896c30c5c363804f08a61a99d2588e7f54db80e0cb17660faa522455dc"
+TILE_CASES = extract.TILE_STRICT + extract.TILE_MANUAL
+GROUP.update(dict.fromkeys(TILE_CASES, "tile"))
 ANTENNAS = {
+    "carrytile": 0,
+    "carryfliptile": 1,
+    "carryrace": 0,
+    "carryfliprace": 0,
+    "carrybase": 0,
+    "carryflipbase": 1,
     "carryspan": 0,
     "carryflipspan": 0,
     "carryspace": 2,
@@ -48,7 +58,13 @@ PREFIX = "audit/carryline-reports/"
 
 def original(mode):
     require(mode in GROUP, "unknown layout")
-    return mode.removeprefix("strict-") if mode in extract.STRICT else mode
+    return mode.removeprefix("strict-").removeprefix("manual-")
+
+
+def bank_width(mode):
+    if mode in TILE_CASES or mode in tile.stage.MODES:
+        return 64
+    return 128 if GROUP[mode] == "span" else 256
 
 
 def protocol(mode):
@@ -56,6 +72,12 @@ def protocol(mode):
         mode in GROUP and digest((collect.HERE / "carry-plan.md").read_bytes()) == PLAN,
         "base protocol",
     )
+    if mode in TILE_CASES:
+        require(
+            digest((tile.ROOT.parent / "loading-plan.md").read_bytes()) == TILE_PLAN,
+            "two-lane protocol",
+        )
+        return TILE_PLAN
     if original(mode) in REPEATED:
         require(
             digest((collect.HERE / "joint-plan.md").read_bytes()) == JOINT_PLAN,
@@ -78,6 +100,13 @@ def repeated(mode, *, raw=False, fetch=False):
     samples, reports = trials.summaries(
         REPEATED[mode], record=False, raw=raw, fetch=fetch
     )
+    return {mode + "-" + c + ".rpt": v for c, v in samples[mode].items()}, reports
+
+
+def tiles(mode, *, raw=False, fetch=False):
+    if raw:
+        verify(fetch)
+    samples, reports = tile.summaries(mode.replace("flip", ""), raw=raw, fetch=fetch)
     return {mode + "-" + c + ".rpt": v for c, v in samples[mode].items()}, reports
 
 
@@ -153,9 +182,12 @@ def split(text):
 
 
 def trace_packet(mode, fetch):
-    mode = original(mode)
     group = GROUP[mode]
-    if mode in REPEATED:
+    mode = original(mode)
+    if group == "tile":
+        summaries, reports = tiles(mode, raw=True, fetch=fetch)
+        info = tile.document(mode)
+    elif mode in REPEATED:
         summaries, reports = repeated(mode, raw=True, fetch=fetch)
         info = trials.doc(mode)
     else:
@@ -164,7 +196,8 @@ def trace_packet(mode, fetch):
         reports = archives.raw(pin, job, fetch)
         info = assay.document(group, mode)
     census = info["registers"]
-    model = timing if group == "span" else large
+    model = timing if group in ("span", "tile") else large
+    path_groups = timing.groups(bank_width(mode)) if model is timing else large.groups()
     refs = []
     for c in CORNERS:
         key = mode + "-" + c
@@ -179,7 +212,7 @@ def trace_packet(mode, fetch):
         for view, sign in product(large.OBSERVATIONS, large.DIRECTIONS):
             table = summaries[key + ".rpt"][view][sign]
             lookup = {r["end"]: r for r in table}
-            for label, indices in model.groups():
+            for label, indices in path_groups:
                 packed = doc["views"][view]["files"][label + "_" + sign + ".json"]
                 parsed = model.rows(model.unpack(packed), census)
                 require(set(parsed) == set(indices), "timing census")
@@ -200,7 +233,7 @@ def trace_packet(mode, fetch):
 
 
 def membership(mode, refs, pins):
-    w = 128 if GROUP[mode] == "span" else 256
+    w = bank_width(mode)
     table = {}
     unique = {}
     hops = []
@@ -258,7 +291,7 @@ def physical(mode, source_bytes, refs):
 
 def build(mode, fetch):
     pnl, rcpt, response = source(mode, fetch)
-    if original(mode) in REPEATED:
+    if original(mode) in REPEATED or mode in TILE_CASES:
         require(
             extract.verify(mode, raw=True, fetch=fetch) == response,
             "different extraction",
@@ -345,7 +378,12 @@ def build(mode, fetch):
 def expand(mode, membership_record):
     """Authenticate the compact path index against all published endpoint hashes."""
     mode = original(mode)
-    tables, _ = repeated(mode) if mode in REPEATED else assay.receipt(GROUP[mode])
+    if mode in tile.stage.MODES:
+        tables, _ = tiles(mode)
+    elif mode in REPEATED:
+        tables, _ = repeated(mode)
+    else:
+        tables, _ = assay.receipt(GROUP[mode])
     records = []
     look = {}
     for c, view, sign in product(CORNERS, large.OBSERVATIONS, large.DIRECTIONS):
@@ -353,7 +391,7 @@ def expand(mode, membership_record):
         for row in table:
             look[c, view, sign, row["end"]] = row["path"]
     hops = membership_record["hops"]
-    width = 128 if GROUP[mode] == "span" else 256
+    width = bank_width(mode)
     for c, view, sign, j, label, _, route in membership_record["paths"]:
         require(
             all(type(k) is int and 0 <= k < len(hops) for k in route),
@@ -369,6 +407,81 @@ def expand(mode, membership_record):
         records.append([c, view, sign, j, label, links])
     require(not look, "missing paths")
     return records
+
+
+def terminal_record(mode, cert):
+    """Fix graph and path identity before summarising signs or matching fills."""
+    design = original(mode)
+    require(mode in TILE_CASES, "terminal record needs a two-lane layout")
+    membership = cert["membership"]
+    identity = {
+        key: digest(formatted(cert[key]))
+        for key in (
+            "mapping",
+            "cells",
+            "controls",
+            "history",
+            "transistors",
+            "diodes",
+            "membership",
+        )
+    }
+    identity["powered_netlist"] = cert["pnl"]
+    identity["bare_passive"] = digest(formatted(cert["models"]["bare"]))
+    return {"identity": identity, "examples": selected_paths(design, membership)}
+
+
+def selected_paths(design, membership):
+    """Follow typical falling paths from the previously published common inputs."""
+    if design not in tile.PAIRS["carrytile"]:
+        return {}
+    raw = (tile.ROOT / "direct/results.json").read_bytes()
+    require(
+        digest(raw)
+        == "7a09f6acdf0e10000ba94eae993533684f9029b7aaf655b1cedc32043819d147",
+        "changed direct-port endpoints",
+    )
+    observed = json.loads(raw)["reports"][design]["examples"]
+    modes = tile.document(design)["methods"]
+    timings = tiles(design)[0][design + "-tt.rpt"]["arithmetic"]["fall"]
+    table = {r["end"]: r for r in timings}
+    result = {}
+    for k in (31, 32):
+        indices = [(a, row) for a, n, row in observed if n == k]
+        require(
+            [a for a, _ in indices] == [0, 1, 2]
+            and all(row == indices[0][1] for _, row in indices),
+            "operand families disagree",
+        )
+        outputs = {}
+        for lane, method in enumerate(modes):
+            value, positions = indices[0][1][method]
+            require(len(positions) == 1, "expected a unique maximum")
+            end = 32 * lane + positions[0]
+            candidate = [
+                p
+                for p in membership["paths"]
+                if p[:4] == ["tt", "arithmetic", "fall", end]
+            ]
+            require(
+                len(candidate) == 1 and candidate[0][4] == "lane_" + str(lane),
+                "missing selected path",
+            )
+            hops = [membership["hops"][n] for n in candidate[0][-1]]
+            path_hash = digest(formatted([pin for a, b, _ in hops for pin in (a, b)]))
+            require(
+                table[end]["path"] == path_hash and table[end]["period_fs"] == value,
+                "different maximizing path",
+            )
+            outputs[method] = {
+                "bit": positions[0],
+                "end": end,
+                "period_fs": value,
+                "path": path_hash,
+                "nets": [net for _, _, net in hops],
+            }
+        result[f"{(1 << k) - 1:08X}"] = outputs
+    return result
 
 
 def solve(mode, cert, pnl, response, receipt, rematch=True):
@@ -499,6 +612,8 @@ def solve(mode, cert, pnl, response, receipt, rematch=True):
         "controls": cert["controls"]["rejected"],
         "two_signs": {"higher", "lower"} <= set(totals["data"]["directions"]),
     }
+    if mode in TILE_CASES:
+        summary["terminals"] = terminal_record(mode, cert)
     print(
         mode,
         "data",

@@ -429,20 +429,20 @@ jobs:
           python3 -B -u -m manufacturing.loading.single "$LAYOUT" --fetch --compute
           git diff --exit-code
       - name: Install SG13 feedback timing dependencies
-        if: startsWith(inputs.stage, 'feedback-') && inputs.stage != 'feedback-tile-ports'
+        if: startsWith(inputs.stage, 'feedback-') && inputs.stage != 'feedback-tile-ports' && inputs.stage != 'feedback-carry-load'
         run: |
           python3 characterization/library.py --fetch
           sudo apt-get -o Acquire::Retries=3 update -q
           sudo apt-get install -y autoconf automake libtool flex libfl-dev bison swig tcl-dev libeigen3-dev libfmt-dev ninja-build libgtest-dev
       - name: Restore the pinned timing checker
-        if: startsWith(inputs.stage, 'feedback-') && inputs.stage != 'feedback-tile-ports'
+        if: startsWith(inputs.stage, 'feedback-') && inputs.stage != 'feedback-tile-ports' && inputs.stage != 'feedback-carry-load'
         id: feedbacksta
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: build/timing-tools/bin
           key: sta-polarity-ubuntu-2404-${{ hashFiles('characterization/build_sta.sh','characterization/exercise/instrument.py') }}
       - name: Build OpenSTA and CUDD from fixed revisions
-        if: startsWith(inputs.stage, 'feedback-') && inputs.stage != 'feedback-tile-ports' && steps.feedbacksta.outputs.cache-hit != 'true'
+        if: startsWith(inputs.stage, 'feedback-') && inputs.stage != 'feedback-tile-ports' && inputs.stage != 'feedback-carry-load' && steps.feedbacksta.outputs.cache-hit != 'true'
         run: python3 characterization/exercise/instrument.py
       - name: Test every common four-way path and both wrong-data and clock controls
         if: startsWith(inputs.stage, 'feedback-set-')
@@ -583,9 +583,10 @@ jobs:
         run: |
           set -euo pipefail
           case "$LAYOUT" in
-            carryspan|carryflipspan|carryspace|carryflipspace|carryjoint|carryflipjoint|carryjoint60|carryflipjoint60|strict-carryjoint|strict-carryflipjoint|strict-carryjoint60|strict-carryflipjoint60) ;;
+            carryspan|carryflipspan|carryspace|carryflipspace|carryjoint|carryflipjoint|carryjoint60|carryflipjoint60|strict-carryjoint|strict-carryflipjoint|strict-carryjoint60|strict-carryflipjoint60|strict-carrytile|strict-carryfliptile|strict-carryrace|strict-carryfliprace|strict-carrybase|strict-carryflipbase|manual-carrytile|manual-carryfliptile|manual-carryrace|manual-carryfliprace|manual-carrybase|manual-carryflipbase) ;;
             *) echo "Expected a registered delayed carry extraction"; exit 1 ;;
           esac
+          python3 -B characterization/library.py --fetch
           python3 -B -m unittest manufacturing.loading.test_carry manufacturing.loading.test_passive -v
           python3 -B -u -m manufacturing.loading.carry "$LAYOUT" --fetch
           git diff --exit-code
