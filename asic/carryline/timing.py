@@ -116,7 +116,16 @@ def invocation(sta, files, folder, corner, view, *, query=program, count=334):
     }
 
 
-def check_base(payload, census, expected_faults, *, width=256):
+def fanout_row(line, adverse):
+    pattern = (
+        r"^fanout440/X 7(?:\.0+)? 8(?:\.0+)? "
+        if adverse
+        else r"^fanout301/X 8(?:\.0+)? 9(?:\.0+)? "
+    )
+    return re.match(pattern, line) is not None and "VIOLATED" in line
+
+
+def check_base(payload, census, expected_faults, *, width=256, adverse=False):
     require(width in (128, 256), "unexpected register bank")
     source = width + 32
     necessary = {
@@ -145,10 +154,7 @@ def check_base(payload, census, expected_faults, *, width=256):
         and (
             not fanout
             if expected_faults == 0
-            else all(
-                re.match(r"^fanout301/X 8(?:\.0+)? 9(?:\.0+)? ", line)
-                for line in violations
-            )
+            else all(fanout_row(line, adverse) for line in violations)
         ),
         "unexpected fanout " + fanout[-350:],
     )
@@ -265,7 +271,18 @@ def directed(payload, census):
 def summarize(raw, doc):
     census = doc["registers"]
     require(set(raw) == {"base", *OBSERVATIONS}, "views")
-    base = check_base(raw["base"], census, doc["fanout"]["violations"])
+    adverse = doc.get("mode") == "carryflipseven"
+    if adverse:
+        require(
+            doc["electrical_exception"] is True
+            and doc["fanout"]["violations"] == 1
+            and doc["fanout"]["pin"] == "fanout440/X"
+            and doc["applied_max_fanout"] == 7
+            and doc["fanout"]["limit"] == 7
+            and doc["fanout"]["actual"] == 8,
+            "fanout control missing",
+        )
+    base = check_base(raw["base"], census, doc["fanout"]["violations"], adverse=adverse)
     directed_data = {k: directed(raw[k], census) for k in OBSERVATIONS}
     for d in DIRECTIONS:
         require(
