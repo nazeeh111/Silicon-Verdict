@@ -49,7 +49,15 @@ def rename(key, mapping):
     return edge(t, l, w, mapping[g], mapping[b], mapping[d], mapping[s])
 
 
-def schematic_graph(pnl, lib, mutation=None):
+def schematic_graph(pnl, lib, mutation=None, *, antennas=None):
+    """An optional output dictionary separates rail diodes for a second check.
+
+    Default callers still reject any non-MOS leaf. The library reader pins the
+    entire cell library. Every diode terminal must also be a MOS terminal.
+    """
+    require(
+        antennas is None or (type(antennas) is dict and not antennas), "diode inventory"
+    )
     require(mutation in (None, "D", "width"), "unknown mutation")
     cells = schematic.library(lib)
     instances, names, opened = schematic.netlist(pnl, cells)
@@ -67,6 +75,13 @@ def schematic_graph(pnl, lib, mutation=None):
             binding["D"] = "VGND"
         for k, v in binding.items():
             interface[u + "/" + k] = v
+        if kind == "sg13cmos5l_antennanp" and antennas is not None:
+            require(
+                set(binding) == {"A", "VSS", "VDD"} and u not in antennas,
+                "antenna diode terminals",
+            )
+            antennas[u] = binding
+            continue
         if kind not in definitions:
             definitions[kind] = [
                 device(x.split())[:2]
