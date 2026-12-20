@@ -17,6 +17,8 @@ from . import bounds
 PLAN = "43475ca1aaae67c602e0cf6661f3d2715e293a39fcc00dc2b5e432fb2a67f88e"
 FILES = ("density.json", "comparisons.json", "rectangles.json")
 PINS = {
+    "carryjoint": "e11fe65b54da80e85aee9987eb80de817f8df582d7632a8e60847b1e6494f92f",
+    "carryflipjoint": "d71eb9d41fa36e7319c0c15f9a0102791db20d027cf1732962d04a27bc8607ea",
     "carrysquare": "821077cda6984885d70662d08df501e73489dfae91c2777a952b12a299085f29",
     "carryflipsquare": "35f2b21b99c2eba51040d8fd8bc1f5cbe0937e703b5e0d6dc6baca81eb4ed12f",
     "carryseven": "9dd30699c653a8fff1053067d55fb12ac9ba6058e140dd93411cc4a97b78bffe",
