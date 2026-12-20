@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Placement lab · Silicon Verdict</title>
+    <meta
+      name="description"
+      content="Explore four routed IHP layouts, change timing uncertainty and inspect 6,144 pairs of carry paths. Simulation only."
+    />
+    <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="study.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#ranks">Skip to experiment</a>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="../index.html"
+          ><img alt="" width="31" height="31" src="../mark.svg" />Silicon
+          Verdict</a
+        >
+        <nav aria-label="Study">
+          <a href="#ranks">Rankings</a><a href="#paths">Path inspector</a
+          ><a href="#evidence">Evidence</a>
+        </nav>
+        <span class="scope"><i></i> ASIC simulation</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript
+        ><p>
+          Please enable JavaScript to use the explorer.
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/asic/carryjoint"
+            >Read the static study</a
+          >.
+        </p></noscript
+      >
+      <section class="intro" aria-labelledby="title">
+        <div>
+          <p class="eyebrow">Placement lab <span>/</span> IHP · 130 nm</p>
+          <h1 id="title">Same adders.<br />Different rankings<span>.</span></h1>
+          <p class="lead">
+            Neural beat Direct in one layout and lost after the lane assignments
+            changed. The conventional Skip 8 design finished first in both.
+            Explore the timing model, then inspect the inputs behind each path.
+          </p>
+        </div>
+        <figure class="board">
+          <div id="chips" class="chips"></div>
+          <figcaption>
+            <span>256 result registers per layout</span
+            ><span>419.52 × 313.74 µm</span>
+          </figcaption>
+        </figure>
+      </section>
+      <section id="ranks" aria-labelledby="rankTitle">
+        <div class="sectionTitle">
+          <div>
+            <p class="index">01 &nbsp; / &nbsp; Timing</p>
+            <h2 id="rankTitle">Follow a change in rank</h2>
+          </div>
+          <button type="button" class="download" id="csv">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24">
+              <path
+                d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              /></svg
+            >Download all scores
+          </button>
+        </div>
+        <div class="surface">
+          <div class="toolbar">
+            <fieldset>
+              <legend>Placement density target</legend>
+              <div class="segment">
+                <label
+                  ><input type="radio" name="density" value="60" checked /><span
+                    >60% retry</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="density" value="64" /><span
+                    >64% initial</span
+                  ></label
+                >
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Timing corner</legend>
+              <div class="segment">
+                <label
+                  ><input type="radio" name="corner" value="ff" /><span
+                    >Fast</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="corner" value="tt" checked /><span
+                    >Typical</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="corner" value="ss" /><span
+                    >Slow</span
+                  ></label
+                >
+              </div>
+            </fieldset>
+            <div class="radius">
+              <label for="radius"
+                >Added uncertainty per score
+                <output id="amount" for="radius">25 ps</output></label
+              >
+              <input
+                type="range"
+                min="0"
+                max="750"
+                step="5"
+                value="25"
+                id="radius"
+                aria-describedby="radiusHelp"
+              />
+            </div>
+            <button type="button" class="quiet" id="reset">Reset</button>
+          </div>
+          <div class="notice" id="status"></div>
+          <div class="split">
+            <figure class="ranks">
+              <div class="axis">
+                <strong>Primary</strong><span id="cornerInfo"></span
+                ><strong>Exchange</strong>
+              </div>
+              <div
+                id="slope"
+                aria-label="Methods ordered by required period, fastest first"
+              ></div>
+              <figcaption>
+                Worst required period in nanoseconds. Lower is better. Lines
+                connect ranks. Select a method to compare it with the
+                highlighted one.
+              </figcaption>
+            </figure>
+            <section
+              class="decision"
+              aria-label="Decision at the selected uncertainty"
+            >
+              <div class="selectrow">
+                <label
+                  ><span>Compare</span
+                  ><select id="left"></select></label
+                ><span aria-hidden="true">vs</span
+                ><label
+                  ><span>Against</span
+                  ><select id="right"></select
+                ></label>
+              </div>
+              <div aria-live="polite" aria-atomic="true">
+                <p id="decisionTag"></p>
+                <div id="swing"></div>
+                <p id="consequence"></p>
+                <p id="overall"></p>
+              </div>
+            </section>
+          </div>
+        </div>
+        <details class="notes">
+          <summary>How to read these estimates</summary>
+          <div>
+            <p>
+              Each method’s score is the longest modeled arithmetic period over
+              two copies, both launch directions and all 32 bits. The shared
+              delay chain is included. A single command need not exercise every
+              worst path.
+            </p>
+            <p>
+              The slider adds a sensitivity radius to each score. A gap is
+              resolved only if its magnitude exceeds twice the radius. This is
+              separate from the 250 ps clock uncertainty in the design
+              constraints. Neither is a confidence interval.
+            </p>
+            <p>
+              The two maps show actual result-register origins and the reference
+              chain in stage order. Delay cells and register origins use their
+              placed coordinates. The line connecting delay cells is schematic.
+              All result registers moved during exchange. These related layouts
+              cannot isolate a causal effect of location.
+            </p>
+          </div>
+        </details>
+      </section>
+      <section id="paths" aria-labelledby="pathTitle">
+        <div class="sectionTitle">
+          <div>
+            <p class="index">02 &nbsp; / &nbsp; Gate replay</p>
+            <h2 id="pathTitle">Which inputs reach a path?</h2>
+          </div>
+          <div id="activeView"></div>
+        </div>
+        <p class="copy">
+          Each square pairs an arithmetic path with its bypass at the same
+          result bit. Pick a square to see its delay, the exact support count
+          and a command tested on both implementations.
+        </p>
+        <div class="surface">
+          <div class="toolbar small">
+            <fieldset>
+              <legend>Assignment</legend>
+              <div class="segment">
+                <label
+                  ><input type="radio" name="layout" value="0" checked /><span
+                    >Primary</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="layout" value="1" /><span
+                    >Exchange</span
+                  ></label
+                >
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Carry launch</legend>
+              <div class="segment">
+                <label
+                  ><input type="radio" name="sign" value="rise" checked /><span
+                    >Rising</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="sign" value="fall" /><span
+                    >Falling</span
+                  ></label
+                >
+              </div>
+            </fieldset>
+            <button id="gap" type="button" class="outline">
+              Next strict gap →
+            </button>
+            <button id="worst" type="button" class="outline">
+              Longest path
+            </button>
+          </div>
+          <div class="matrix">
+            <div id="legend"></div>
+            <div
+              class="gridScroll"
+              tabindex="0"
+              role="region"
+              aria-label="Path selection. Use arrow keys within the grid."
+            >
+              <div id="grid"></div>
+            </div>
+            <div class="sub">
+              <span>Lane, method and result bit</span><span>Bit 0 → 31</span>
+            </div>
+          </div>
+          <div class="inspect">
+            <div class="signal">
+              <div class="bitline">
+                <h3 id="bitTitle"></h3>
+                <span id="bitState"></span>
+              </div>
+              <div id="tapScale" role="img"></div>
+              <p id="tapCaption"></p>
+              <dl id="bitDetail"></dl>
+            </div>
+            <div class="wire">
+              <p class="over">Tested command pair</p>
+              <div id="chosen"></div>
+              <p id="response"></p>
+              <details>
+                <summary>Request and response bytes</summary>
+                <div id="raw"></div>
+              </details>
+            </div>
+          </div>
+        </div>
+        <details class="notes">
+          <summary>What counts as a hit?</summary>
+          <div>
+            <p>
+              <strong>Stable sides</strong> require every other gate input along
+              a selected path to stay fixed. The ordinary panel contains 32
+              input pairs. The stress panel contains another 72. The inspector
+              uses a separate set of signed commands.
+            </p>
+            <p>
+              <strong>Cofactor only</strong> admits changing side inputs if the
+              selected arc still controls the output for both forced values of
+              its input. It is a broader Boolean screen. Neither screen tests a
+              physical delay fault.
+            </p>
+            <p>
+              Support counts refer to the full 64-bit broadcast input space.
+              Private commands can load different 32-bit words in the eight
+              lanes. All counts use exact integers.
+            </p>
+          </div>
+        </details>
+      </section>
+      <section id="evidence" aria-labelledby="evidenceTitle">
+        <div class="sectionTitle">
+          <div>
+            <p class="index">03 &nbsp; / &nbsp; Provenance</p>
+            <h2 id="evidenceTitle">Where the prediction failed</h2>
+          </div>
+          <a
+            id="source"
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/asic/carryjoint/"
+            >Study and code ↗</a
+          >
+        </div>
+        <div class="evidenceBox">
+          <div>
+            <h3 id="evidenceName"></h3>
+            <p id="outcome"></p>
+            <p id="caveat"></p>
+          </div>
+          <figure id="cost"></figure>
+        </div>
+        <div class="links" id="links"></div>
+        <p class="limit">
+          All values come from routing, static timing or simulation. No board or
+          fabricated sample was tested. No layout has approval for
+          manufacturing.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a href="../index.html">← All experiments</a
+        ><a href="../carry/">Carry decisions</a
+        ><a href="https://github.com/nazeeh111/Silicon-Verdict/issues/2"
+          >Join the open challenge ↗</a
+        >
+      </div>
+    </footer>
+  </body>
+</html>
