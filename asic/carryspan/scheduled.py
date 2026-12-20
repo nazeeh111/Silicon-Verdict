@@ -100,7 +100,7 @@ def simulate(base, kind, lanes, wanted):
     return actual
 
 
-def run(mode, item, folder, out, fetch):
+def run(mode, item, folder, out, fetch, *, lock=stimulus.LOCK, routed=None):
     group = item["group"]
     if group == "span":
         rtl = stage.rtl(mode)
@@ -110,7 +110,7 @@ def run(mode, item, folder, out, fetch):
         rtl = wide.rtl(key)
         lanes = 8
     folder.mkdir(exist_ok=False, parents=True)
-    net = stimulus.read_chip(group, mode, fetch)[1]
+    net = stimulus.read_chip(group, mode, fetch)[1] if routed is None else routed
     cmd, expected = pattern(item)
     test = (HERE / "scheduled.sv").read_bytes()
     (folder / "test.sv").write_bytes(test)
@@ -123,7 +123,7 @@ def run(mode, item, folder, out, fetch):
     summary = {
         "mode": mode,
         "schema": "sv-carry-scheduled-gates-1",
-        "scheduled": stimulus.LOCK,
+        "scheduled": lock,
         "routed": digest(net),
         "logic": digest(rtl.encode()),
         "test": digest(test),

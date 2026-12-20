@@ -101,7 +101,7 @@ def paths_digest(group):
     return archives.check(published, name)["files"]
 
 
-def banks(mode, item, doc, loaded):
+def banks(mode, item, doc, loaded, *, lock=stimulus.LOCK):
     key = "carryflipsquare" if "flip" in mode else "carrysquare"
     rtl = stage.rtl(mode) if item["group"] == "span" else wide.rtl(key)
     contents, expected = scheduled.pattern(item)
@@ -110,7 +110,7 @@ def banks(mode, item, doc, loaded):
         == {
             "schema": "sv-carry-scheduled-gates-1",
             "mode": mode,
-            "scheduled": stimulus.LOCK,
+            "scheduled": lock,
             "logic": digest(rtl.encode()),
             "routed": doc["net_sha256"],
             "test": digest((stage.HERE / "scheduled.sv").read_bytes()),
