@@ -213,6 +213,8 @@ def compressed_limit(artifact):
     # Some 334-register carry layouts exceed 64 MiB as downloaded.
     # Only these exact reports qualify. Expanded and per-file bounds stay fixed.
     carry = {
+        (17343469434, "sha256:89c3593972abde83e624a759bd02e66e4a3e912f323938819e65b5bae423d21a"): 70443578,
+        (17343564912, "sha256:dd30249a987acf6a873f9799165ba089ecd2d18e146e359f04eea1684d7a795f"): 70351517,
         (17343058070, "sha256:c6649216a59de03707f00e6534e01a24b53ec8b15f6d049f3c30906c4b6d3417"): 71467053,
         (17342909914, "sha256:9f80f77cfeb4b64622c315a6223836364034515f9946f2d06039b36d9b7f5085"): 71406425,
         (17342050537, "sha256:527ff87075853c6ce0f1efccc5c0fb3af7a5aea9d3d963aebb27971bb2e71847"): 70310623,
