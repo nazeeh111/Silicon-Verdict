@@ -47,6 +47,10 @@ class Footprint(unittest.TestCase):
                 "carryflipseven",
                 "carryspace",
                 "carryflipspace",
+                "carryjoint",
+                "carryflipjoint",
+                "carryjoint60",
+                "carryflipjoint60",
             ),
         }
 
@@ -81,6 +85,17 @@ class Footprint(unittest.TestCase):
                         "run": "fixture",
                     }
                     self.check(body, value == tile)
+
+    def test_repeated_carry(self):
+        from asic.carryline.devices import JOINT, record
+
+        for mode in JOINT:
+            doc, _ = record(mode)
+            with self.subTest(mode=mode):
+                with patch.object(drc, "digest", return_value=doc["gds_sha256"]):
+                    self.check(doc, True)
+                    self.check({**doc, "tiles": "1x2"}, False)
+                self.check(doc, False)
 
     def test_matched_reports(self):
         for mode in ("base", "exchange", "mixed", "swapped", "four", "exchange4"):

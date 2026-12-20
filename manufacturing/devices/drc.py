@@ -28,6 +28,7 @@ FOOTPRINTS = {
     "offset": "1x1",
     **dict.fromkeys(("offsetwide", "offsetswapwide", "carryspan", "carryflipspan"), "1x2"),
     **dict.fromkeys(("carrysquare", "carryflipsquare", "carryseven", "carryflipseven", "carryspace", "carryflipspace"), "2x2"),
+    **dict.fromkeys(("carryjoint", "carryflipjoint", "carryjoint60", "carryflipjoint60"), "2x2"),
 }
 
 
