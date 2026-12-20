@@ -26,7 +26,7 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 [Remove a diagnostic packet](https://nazeeh111.github.io/Silicon-Verdict/identity/) to see what a label error could cost. Four masked tests protect the winning method for the two released maps. A common schedule across all 2,520 labelings needs six. The [eight-test check](bench/fourway/identity/) also separates two constant responses. Replacing a circuit by a functionally equivalent one on the same enable can still escape detection. The [cost analysis](bench/fourway/identity/decisions.md) uses known routed timing and a stated error model.
 
-[Inspect a full test cycle](https://nazeeh111.github.io/Silicon-Verdict/preload/) or [replay the proof](bench/preload/). The 65,536-input sweep takes at least 98,739 data writes under the stopped-read protocol. One order meets that bound. It saves 24.89% of cyclic rising edges against reloading all three bytes. Both savings forecasts failed. RTL and routed simulations on both assignments returned the same 4,194,336 stopped bytes. No timing or energy gain has been measured.
+[Inspect a full test cycle](https://nazeeh111.github.io/Silicon-Verdict/preload/) or [replay the proof](bench/preload/). The 65,536-input sweep takes at least 98,739 data writes under the stopped-read protocol. One order meets that bound. It saves 24.89% of cyclic rising edges against reloading all three bytes. Both savings forecasts failed. RTL and routed simulations on both assignments returned the same 4,194,336 stopped bytes. No timing or energy gain has been measured. [Eight-page proof and limits](output/pdf/stopped-clock.pdf) · [Rebuild the note](paper/preload/).
 
 ## Can the chip test the prediction?
 

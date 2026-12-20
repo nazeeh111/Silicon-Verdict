@@ -35,6 +35,8 @@ FIXED = (
     "paper/toggles/signed-fill-source.tar.gz",
     "output/pdf/workload-boundaries.pdf",
     "paper/mixture/workload-boundaries-source.tar.gz",
+    "output/pdf/stopped-clock.pdf",
+    "paper/preload/stopped-clock-source.tar.gz",
     "output/replication/silicon-verdict-carry.zip",
     "fpga/evidence/silicon-verdict.bin",
     "fpga/probe-evidence/silicon-verdict-probe.bin",

@@ -314,6 +314,7 @@ AUDITS = (
     ("cut-paper", "paper/paired_build.py cutmap --check"),
     ("fill-paper", "paper/paired_build.py toggles --check"),
     ("workload-paper", "paper/paired_build.py mixture --check"),
+    ("stopped-paper", "paper/paired_build.py preload --check"),
     ("broadcast-optimum", "bench/preload/verify.py"),
     ("broadcast-baselines", "-m bench.preload.baselines"),
     ("broadcast-stream", "-m bench.preload.program"),

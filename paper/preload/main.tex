@@ -1,0 +1,445 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=28pt,headheight=14pt,headsep=14pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{23,39,54}
+\definecolor{accent}{RGB}{9,91,94}
+\definecolor{muted}{RGB}{64,82,101}
+\definecolor{warm}{RGB}{165,70,32}
+\hypersetup{colorlinks=true,urlcolor=accent,citecolor=accent,linkcolor=accent,pdfauthor={}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.2pt plus .4pt minus .8pt}
+\setlength{\emergencystretch}{1.3em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\lead}[1]{\par\textbf{\color{accent}#1}\enspace}
+\newcommand{\pagepart}[2]{\clearpage{\small\bfseries\color{accent}#1\par}{\Large\bfseries #2\par}\vspace{2pt}}
+\newcommand{\aside}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\newcommand{\RR}{\mathbb R}
+\input{values}
+
+\hypersetup{pdftitle={What can a stopped-clock test certify?}}
+\newcommand{\ps}{\,\mathrm{ps}}
+\newcommand{\bytes}{\{0,\ldots,255\}}
+\newcommand{\mask}[1]{\texttt{#1}}
+\begin{document}
+\color{ink}
+\begin{center}
+{\LARGE\bfseries What can a stopped-clock test certify?\par}
+\vspace{5pt}
+{\large Identifying arithmetic choices and minimizing setup writes\par}
+\end{center}
+
+\begin{abstract}
+Two circuits can agree on every operand and still lead to different
+timing decisions. We ask how many tests are needed to protect a
+decision when a register label may be wrong. On six tables of
+post-route timing estimates, four masked challenges protect a winner
+against a swap between two specified assignments. Six suffice and are
+necessary for one schedule across all 2,520 assignments of four labels
+to two copies each. Eight identify each effective enable even with
+two constant responses as alternatives. The model allows a known
+erasure and a substitution per lane. A formal counterexample
+shows why even a perfect response cannot identify the arithmetic
+implementation behind an unchanged enable. On a second interface we
+prove that an exhaustive cycle takes at least 98,739 data writes.
+The optimal order saves \EdgeSaving{} of cyclic clock edges but just
+\PacketSaving{} of all equal-cost interface actions. We report
+functional simulations and retrospective model sensitivities.
+No physical device was tested.
+\end{abstract}
+
+\lead{An example of the stakes}
+A designer has eight addresses, two copies of each of four methods,
+and a table of required periods. The faster method has the lower
+worst-copy period. The label file may be wrong. A test can selectively
+enable methods and disclose their effective positions.
+How much could the designer lose by using a short test?
+The entries below give the largest excess required period, in
+picoseconds, for the best fixed choice at each table and error bound.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Label family and test & 0--3 packets & 4 & 5 & 6\\
+\midrule
+\LossRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{The calculation includes the fast, typical and slow corners of
+both layouts. It uses symmetric per-lane bounds of zero and 25 ps.
+Each budget excludes an additional all-enabled reference.
+The two-map row is unchanged across all three test menus.}
+
+\lead{Two ways to reduce a test}
+The first experiment asks which observations a decision requires.
+The second keeps every observation and prices the writes between
+them. They use distinct arithmetic blocks. In both cases a stopped
+clock lets us check a stable state before applying the next command. No timing margin follows from logical stability alone.
+
+\pagepart{1 \quad THE LOSS MODEL}{How labels change the decision}
+The first test block has eight arithmetic bytes at addresses 6 through 13.
+Each implements $Q\gets(21A+25Q)\bmod256$ on capture when its enable
+bit is set. The four implementations are called Direct, Signed, Binary
+and Skew, in enable-bit order from the least significant bit.
+The primary assignment is $(0,1,1,0,2,3,3,2)$. The exchanged one flips the
+low bit of every index. The routed blocks differ in mapping and wiring.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Layout & Corner & Direct & Signed & Binary & Skew\\
+\midrule
+\StaticRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Required periods in ps. For each address use the maximum across
+the eight data endpoints with capture held, then take the slower copy.
+The 384 endpoints include the design's 250 ps clock uncertainty.
+All three corners of a layout describe the same design.}
+
+\lead{One interpretation per comparison}
+Let $a$ be the declared vector of labels and $t_i$ the period at
+address $i$. A candidate interpretation $z$ changes the labels in a
+record while keeping its periods fixed. It describes no change in
+silicon. We examine the two released maps and the larger family of
+$8!/(2!)^4=2{,}520$ assignments. Write $T_p(z)=\max_{i:z_i=p}t_i$.
+
+A schedule $M$ is a sequence of four-bit masks. Each role has a
+binary word of update decisions down the sequence. Let $d_{pq}$ be
+the Hamming distance of words $p,q$. A record is allowed to lose one
+symbol at a known ordinal and have one arbitrary other byte changed
+per lane. Two candidate words can then share a damaged record exactly
+when their distance is at most three. For sufficiency, erase one
+difference if needed and assign at most one of the others to each
+explanation. Necessity follows by counting the positions hidden.
+
+Keeping all $z$ with $d_{a_i z_i}\le3$ for every $i$ gives
+$\mathcal C(M)$. A designer chooses $p$ before seeing the diagnostic
+record. With per-lane errors bounded by $r$, its worst loss is
+\begin{equation}
+ L_p(M,r)=\max_{z\in\mathcal C(M)}
+ \left[T_p(z)-\min_{q\ne p}T_q(z)+2r\right]_+ .
+\end{equation}
+Both copies of $p$ can shift later by $r$ and all other copies earlier
+by $r$. This realizes the bound using a single perturbed table.
+Different alternatives can use different damaged records. The choice
+is fixed across that union. A policy that adapts to observed errors
+would answer a different question.
+
+
+\pagepart{2 \quad A SHARP TEST BUDGET}{Four, six or eight challenges}
+For each sequence, minimize (1) over the four methods separately
+for each table and radius. Select a common sequence minimizing the
+largest of those twelve losses, then their sum, then the numerical
+order of the masks. Method ties favor Binary, Skew, Direct and
+Signed, in that order. Packet order and bitwise complementation of
+an entire mask preserve all pair distances. We search representative
+multisets for unrestricted masks and for balanced masks that activate
+two methods. A third menu keeps only subsequences of the issued
+eight challenges, retaining the original order.
+
+\lead{Four for the two maps}
+Each possible winner moves when the two labelings are interchanged.
+The two explanations can agree after corruption for any three tests.
+Repeating mask 5 four times separates both exchanged pairs at distance
+four. Each winner leads by more than 50 ps on its own released table,
+so this identification protects the decision at both radii.
+
+\lead{Six across all duplicated assignments}
+Swapping all copies of a winner and any one rival would reverse the
+winner. Thus a successful sequence must separate each winner from
+each rival at distance at least four. Signed and Binary each win
+somewhere. The three pairs among Signed, Binary and Direct therefore
+need twelve differences in total. A binary partition contributes at
+most two differences among three methods. Six packets are necessary.
+The balanced masks $3,3,5,5,6,6$ separate every pair at distance
+four. They suffice. For a single known table, four repetitions of
+an unrestricted mask selecting just its winner suffice in these data.
+With balanced tests, each packet separates that winner from only two of
+its three rivals, so even this narrower question requires six.
+
+\lead{Eight for two additional failure modes}
+Include the alternatives \emph{always hold} and \emph{always update}.
+Each method must now have four zeros and four ones. The following
+sequence attains the resulting lower bound. The table shows the enable
+symbols in each packet, with masks in hexadecimal.
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Response & 3 & 3 & C & 5 & A & 6 & 9 & C\\
+\midrule
+\MaskRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Among shortest balanced tests, seek all six distinct masks and
+minimize the longest linear run of equal symbols within any method.
+One complementary pair must repeat. Of 30,240 orders, 1,872 attain
+the minimum run length of two. We show the lexicographically first.}
+
+\pagepart{3 \quad OBSERVABILITY}{The limit of a functional test}
+For $A=205$ and preload $Q=2$, the successive enabled values after
+zero through three edges are $2,3,28,141$. The final two-edge read
+distinguishes hold from update. Each challenge first runs separate
+slow one-, two- and three-edge checks. A fresh preload and arm precede
+the two data edges. Before and after each trial read all 16 registers
+twice. Every packet therefore uses 256 stopped reads and 20 project
+edges. Only the final two-edge response yields a symbol for diagnosis.
+The all-enabled reference plus the eight challenges require 2,304
+bytes and 180 edges at one address, excluding project selection.
+
+\lead{A concrete ambiguity}
+With four unrestricted packets the best common schedule repeats
+mask 2. Ninety labelings remain possible in the larger family.
+Under labels $(1,0,0,1,2,3,3,2)$ at the exchanged slow corner,
+a simultaneous perturbation can put Signed at $4{,}257.860\ps$,
+Binary at $4{,}782.110\ps$ and Skew at $3{,}902.310\ps$.
+This exhibits losses of $355.550\ps$ for Signed and $879.800\ps$
+for Binary against the same rival. The four-packet minimax choice
+here is Signed, even though the unperturbed declared table favors
+Binary. This is a sensitivity result on records with known outcomes.
+
+\lead{What a correct response leaves unresolved}
+Icarus checked all 65,536 operand pairs on four source functions.
+Yosys proved each function agrees with the byte recurrence.
+We then replaced Direct at address 6 by Signed, leaving the Direct
+enable connected. The original and changed modules were formally
+equivalent. An initial run tried to pair different internal signals with
+the same name and left 24 internal bits unproved. Giving the changed
+instance its own name preserved matching of the lane result, stored
+state and external pins. All 983 equivalence cells in the revised
+comparison passed. A functional transcript alone cannot resolve
+this substitution. A physical comparison needs a checked association
+between the final layout, selector, enable, lane and method.
+
+\lead{Diagnostic success is separate from acceptance}
+The decoder classified all 97,974 allowed one-lane examples, including
+all 255 wrong byte values at each substituted position. The number
+is $6(9+255\cdot8^2)$, including a clean word and eight erasure-only
+cases for each response. The acceptance rule still discards the
+entire pass on a missing challenge, bad control, mismatched byte or
+disagreement between repeated scans. A diagnostic hint never repairs
+a measurement.
+
+
+\pagepart{4 \quad SETUP WRITES}{Pricing an exhaustive test}
+We next require all trials, and optimize their order on a second
+interface. Four product lanes and four filter lanes share a control
+port. At the start of trial $i=A+256B$, with $A,B\in\bytes$, each
+product register holds $i$ and each filter register holds $B$.
+Applying $A$ and launching every lane leaves
+\[
+ P=(AB)\mathbin{\mathrm{xor}}53{,}257,\qquad
+ F=(37A+45B)\bmod256 .
+\]
+Write $P=L_i+256H_i$ and $F=F_i$. The next input $j=a+256b$ needs
+$(a,b,b)$ in the three byte banks. A broadcast writes one bank in all
+four copies. The number saved on this directed step is
+\begin{equation}
+ s_{ij}=[L_i=a]+[H_i=b]+[F_i=b].
+\end{equation}
+The data cost is $3-s_{ij}$. Each trial also needs one launch, one
+control clear and one arm command. All orders read every byte twice,
+both before and after launch. After all $N=65{,}536$ trials, restore
+the initial state and read it twice. We include the closing transition
+and exclude the four one-time startup edges from the cyclic cost.
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Order or reload policy & Data writes & Cyclic rising edges\\
+\midrule
+\CycleRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Every cycle starts at word zero. The shuffle uses seed 53,257.
+The greedy choice takes the smallest unvisited word among those
+with the most matches. All policies read 4,194,336 stopped bytes.}
+
+\lead{Two failed forecasts}
+We forecast a mean of at most 0.70 data writes and at least a 40\%
+reduction in cyclic edges. The optimum needs 1.5066 writes per input
+and saves \EdgeSaving{}. Only 278 launches leave $H_i=F_i$.
+Every other launch forces at least one write regardless of its
+successor. This alone rules out the forecast mean. Requiring every
+input to occur makes the sharp bound substantially higher.
+
+The filter-only construction exploits the fact that 37 has an inverse
+modulo 256. Every directed pair $(B,F)$ appears once. Following an
+Euler circuit of these byte transitions preserves the filter input
+on every step. Accounting for both product bytes can do better.
+
+\pagepart{5 \quad OPTIMALITY CERTIFICATES}{Lower bounds that include every visit}
+\lead{One pass}
+Choose nonnegative integers $x_i,y_i$ with
+$s_{ij}\le1+x_i+y_j$ for every $i\ne j$.
+Each source and each target occurs once. Hence the total data cost
+has the following lower bound, with the two sums read from the certificate.
+\begin{equation}
+ W\ \ge\ 2N-\sum_i x_i-\sum_i y_i
+ =131{,}072-380-31{,}953=98{,}739.
+\end{equation}
+Only transitions matching at least two bytes need explicit checks.
+One can match the low byte together with either high byte requirement.
+When $H_i=F_i$ all targets with that high byte qualify. Excluding
+the diagonal leaves 201,682 edges. The solver uses a bipartite
+cover with two vertices per endpoint and a matching search
+\cite{hk}. It joins an initial 12 cycles through exchanges of
+price-tight edges. The checker follows the actual successors from
+zero and verifies all prices. The tour has 16 free transitions,
+32,301 with one write and 33,219 with two, attaining (3).
+
+\lead{One repeated word}
+Now add $k$ copies of a selected word $w$. Each of four words from
+an earlier workload sensitivity study saves zero on a self-transition.
+Grouping them costs $98{,}739+3k$ by collapsing each group to one
+visit. For arbitrary order allow a loop only at $w$. Prices satisfying
+$s_{ij}\le u_i+v_j$ on legal arcs bound savings by
+$\sum_i(u_i+v_i)+k(u_w+v_w)$. Taking the minimum for each word
+uses nine lines in total. For a single match a violation needs two
+zero prices, checked by grouping such targets by byte. Multiple
+matches use the same sparse test as before. The table gives the
+saving over grouping.
+\begin{center}
+\begin{tabular}{@{}rlrr@{}}
+\toprule
+Word & Savings $S_w(k)$ & First plateau & Cycle joins\\
+\midrule
+\SpreadRows
+\bottomrule
+\end{tabular}
+\end{center}
+
+The construction adds one visit on a tight alternating path, then
+repairs detached cycles by swapping successors. A checker tracks edge
+lifetimes, verifies balance with the required multiplicities and tests
+weak connectivity by reversible unions. Thus every checked graph has
+a directed Euler circuit. Equality to the price bound holds on 1,241
+graphs through the plateaus, including the starting graph for each
+word. Further self-loops preserve the constant bound through $k=262{,}144$.
+This closes all 1,048,580 registered word and count pairs. We have no
+general guarantee that the construction succeeds on a new design.
+
+
+\pagepart{6 \quad TEST BURDEN}{What the savings mean at the interface}
+A rising edge and a stopped read can take very different amounts
+of bench time. Let $c_e,c_r>0$ be their assumed costs.
+Under a constant additive model, the fractional saving from the
+optimal uniform cycle against writing all three bytes on each trial is
+\begin{equation}
+ \frac{97{,}869\,c_e}{(393{,}216+4)c_e+4{,}194{,}336\,c_r}.
+\end{equation}
+At equal cost per action this is \PacketSaving{}. The result
+depends on mandatory scans. It gives no estimate of speedup on a
+particular controller. Retries, settling, changes of command and
+instrument sampling can all affect the cost.
+
+\lead{Repetitions}
+The cyclic count for a repeat budget is
+$295{,}347+6k-S_w(k)$. We used the budgets immediately before and
+at 19 positive thresholds in an earlier survey of sensitivity to
+modeled capacitive loads. Eleven other cases required no repeats.
+Across the 38 positive budgets, arbitrary placement saved 228 to
+440 writes. The largest fraction was $440/301{,}323$, or about
+\RepeatSaving{} of the grouped cycle. The registered predictions
+of a positive saving below one percent both held on these inputs.
+This is a calculation on a fixed schedule family. Contiguous
+and interleaved trials could heat a device differently.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Pass & Launches & Cyclic edges & Read bytes & Runs\\
+\midrule
+\ScanRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{The two saved-write extremes are word 6,558 with 24,300
+extra visits and word 65,357 with 996. Each run also uses four
+startup edges. The read count includes the two closing scans.}
+
+\lead{What was simulated}
+The uniform pass ran on both source designs and both routed
+functional netlists. The other two passes used the exchanged gate
+model. An independent interpreter recalculated each required
+register state, held input and stopped response. All 26,784,960
+returned bytes across six runs matched. Each run also rejected four
+planted faults. We omitted a low-byte broadcast, added a launch,
+corrupted the second scan and withheld a rearm in separate tests. An earlier build omitted
+the required cell libraries and failed to elaborate. No result was
+attributed to that attempt.
+
+\pagepart{7 \quad SCOPE}{Evidence and reproduction}
+\lead{Relation to earlier work}
+Interconnect diagnostics use distinct drive patterns to separate
+possible faults \cite{labels}. Vector reordering has been studied
+for switching and compression \cite{test}. Multiple prescribed visits
+are a known traveling salesperson problem \cite{many}. Open test
+vehicles already combine arithmetic, reference logic and delay
+monitors \cite{vehicle}. Here the finite questions concern conditional
+choice loss under label ambiguity and the number of writes needed
+for a specified stopped-read protocol. We claim no priority for the
+underlying coding, matching or routing methods.
+
+\lead{Addressing and coverage}
+The first interface used a digital model of the public IHP 27a carrier
+\cite{shuttle}. The 14 single-tile positions suggested by its December
+20 drawing were treated as simulated addresses. We populated one branch
+with six copies of the primary design and another with eight exchanged
+copies, then reversed those roles. Both assignments ran on source
+and routed functional models. The 56 site cases returned 129,024
+stopped bytes. Another 14 source cases with the arithmetic substitution
+returned the same 32,256 bytes as their counterparts. Each fixture
+also exercised 1,024 selectors, ROM and loopback controls. The address
+fault test used internal probes. Repeated equal designs can have
+indistinguishable external responses.
+
+\lead{Reproducibility and limits}
+The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/44b36ab151316367bff9c0593637441dab5e09d2}{pinned study}
+contains the plans, circuits, archived timing tables and independent
+integer readers. The
+\href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50630287198}{selector}
+and \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50626708006}{cycle}
+jobs replay the digital checks. The loss analysis reuses known
+timing outcomes. The placements are illustrative, no slot is
+assigned and the perturbation box has no probability interpretation.
+A physical study still needs final geometry and electrical sign-off,
+calibrated observations, independent devices, traceable assignments
+and forecasts fixed before measurement.
+
+\begingroup
+\footnotesize
+\setlength{\parskip}{1pt}
+\renewcommand{\refname}{\large References}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{labels} N. Jarwala and C. W. Yau. A new framework for analyzing test
+generation and diagnosis algorithms for wiring interconnects.
+\emph{International Test Conference}, 63--70, 1989. \doi{10.1109/TEST.1989.82278}.
+\bibitem{test} H. Hashempour and F. Lombardi. Evaluation of heuristic techniques
+for test vector ordering. \emph{GLSVLSI}, 96--99, 2004. \doi{10.1145/988952.988976}.
+\bibitem{hk} J. E. Hopcroft and R. M. Karp.
+An $n^{5/2}$ algorithm for maximum matchings in bipartite graphs.
+\emph{SIAM J. Comput.} 2(4), 225--231, 1973. \doi{10.1137/0202019}.
+\bibitem{many} {\L}. Kowalik, S. Li, W. Nadara, M. Smulewicz and M. Wahlstr\"om.
+Many visits TSP revisited. \emph{ESA}, article 66, 2020.
+\doi{10.4230/LIPIcs.ESA.2020.66}.
+\bibitem{vehicle} ECHO-HELLO-WORLD424.
+\href{https://www.tinytapeout.com/chips/ttihp26b/tt_um_echoworld424_tpv}{Timing-Prediction Test Vehicle}.
+Tiny Tapeout IHP 26b, project 136. Accessed 20 December 2026.
+\bibitem{shuttle} Tiny Tapeout.
+\href{https://github.com/TinyTapeout/tinytapeout-ihp-27a/tree/d2564eee50648a822456d362fdb3c50166b078f8}{IHP 27a shuttle configuration and build inputs}.
+Revision d2564eee. Accessed 20 December 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

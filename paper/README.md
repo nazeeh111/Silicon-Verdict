@@ -1,6 +1,6 @@
 # Paper and upload archive
 
-The [cut transfer study](cutmap/) and [floating metal study](toggles/) each include a separate compact manuscript, reproducible source archive and checks on the published tables.
+The [cut transfer study](cutmap/), [floating metal study](toggles/), [workload boundaries](mixture/) and [stopped-clock experiments](preload/) each include a separate compact manuscript, reproducible source archive and checks on the published tables.
 
 [Read the compiled paper](../output/pdf/silicon-verdict.pdf) or unpack [the TeX bundle](silicon-verdict-source.tar.gz). The source archive contains the LaTeX, placed-cell plots for four layouts, bibliography database and matching precompiled bibliography. It excludes build logs, the rendered PDF, trial records and intermediate files.
 
