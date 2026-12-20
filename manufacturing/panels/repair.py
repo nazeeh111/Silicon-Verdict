@@ -14,6 +14,11 @@ ROOT = bounds.BASE / "refined"
 TILE_REPAIR = tuple(m for m in bounds.TILES if m != "carrybase")
 ELIGIBLE = bounds.SINGLE + ("offset",) + TILE_REPAIR
 PINS = {
+    "carrytile": "16a898fa45bf1b37a8f855e5e44f77a2c19ab1ec3d25b210f95beeeec88b0e01",
+    "carryfliptile": "199941dc6a8cf78fc6480dc5f9623a853e64ea7282ffd988a36de4642d0bd5da",
+    "carryrace": "c56b220f327f6fe47475f3394dbef8940697d8a863db6429caffb3c0666b35f4",
+    "carryfliprace": "f55e254043b27ca71785ce9e92407680914993dc533285c5f41d7d1b30234d05",
+    "carryflipbase": "d3bc144cfc29c456840c2e85a1d88420670247392750f5a6b321e094b99309ed",
     "offset": "07e0bbd8f9846e1877fd7b1ffef75b5a75701e161a1a6c30aa656aa7d8468101",
     "exchange4": "bca6885282334c7d3f5f50580d95c44f83609468bffef902f92fec99f088849d",
     "four": "35fef95111b3379267ca6dcc31b1a26e372b0489362e99fb26ff74731734310b",
