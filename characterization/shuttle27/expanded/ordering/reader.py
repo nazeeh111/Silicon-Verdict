@@ -170,7 +170,9 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("paths", type=Path, nargs="*")
     opt = cli.parse_args()
-    for folder in opt.paths or [ROOT / "records" / "routed"]:
+    for folder in opt.paths or [
+        ROOT / "records" / k for k in ("ideal", "cells", "routed")
+    ]:
         for case in INFO:
             print(
                 folder.name,

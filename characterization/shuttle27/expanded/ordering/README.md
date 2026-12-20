@@ -40,17 +40,19 @@ We froze the solution on the eight blocks before applying it to two existing fou
 | Eight blocks | New order on all blocks, then swapped inputs at both squares | 480 | 33,984 |
 | Two strips | Both orders, each healthy and swapped | 384 | 22,272 |
 
-The three models together produced 168,768 simulated bytes. Every trial contains the received private command, three guard statuses, then the repeated final scan. The full controller began with a census of all 1,024 selectors, the fixture ROM and the factory test. The [build records](records/index.json) keep each netlist, receiver adapter, stimulus, compiler input, executable and output identity separate. An [additional execution](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50685223670) returned identical raw logs and pin data. The compiled simulator hashes differed. See the [rebuild comparison](rebuilds.json). These executions share the same simulator and input data.
+The three models together produced 168,768 simulated bytes. Every trial contains the received private command, three guard statuses, then the repeated final scan. The full controller began with a census of all 1,024 selectors, the fixture ROM and the factory test. The [build records](records/index.json) keep each netlist, receiver adapter, stimulus, compiler input, executable and output identity separate. The [first](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50685223670) and [second](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50687199037) standalone runs each returned identical pin data and logs for all six builds. All 18 executable hashes were distinct. The three runs share the simulator, source inputs and stimulus. We count each study once.
+
+The [notice archive](notices/) retains 36 original compressed job fragments and selected public job fields. The [decoder](rebuilds.py) checks the exact extracts, resolves their model and revision, decompresses every new receipt, log and capture independently and compares them with the [reference](records/). Only the executable SHA-256 changed in each compared receipt. The [report](rebuilds.json) can be regenerated from those fragments alone with the reference present. Offline checks establish consistency of the retained data. Use `--fetch` to check provenance while the job annotations remain available. No public archive contains the simulator images.
 
 ## Reproduce
 
-Run from the repository root with Python 3.12. The first two commands need only the standard library. The public comparisons use the GitHub CLI. The offline replay uses the committed records.
+Run from the repository root with Python 3.12. The first two commands need only the standard library. The reader checks all six captures by default. To read just one model, pass its directory, such as `records/routed` under this study. The public comparisons use the GitHub CLI. The offline replay uses the committed records.
 
 ```sh
 d=characterization/shuttle27/expanded/ordering
 p=characterization.shuttle27.expanded.ordering
 python3 -B "$d/minimum.py"
-python3 -B "$d/reader.py" "$d"/records/*
+python3 -B "$d/reader.py"
 python3 -B -m "$p.search"
 python3 -B -m "$p.project"
 python3 -B -m "$p.archive"
@@ -72,5 +74,18 @@ for model in ideal cells routed; do
   python3 -B -m "$p.ordering.contrast" "$dir"
 done
 ```
+
+## Why the executable hashes matter
+
+Two local builds of the ideal strips produced 24,598,702 and 24,598,754 bytes. An exploratory comparison restricted to names containing `_0x` left 195,187 unequal lines. The [stricter check](image.py) recognizes the observed Icarus label families including the array reference in the output task, preserves quoted strings and retains every numeric delay and literal. It numbers each distinct hexadecimal suffix on first occurrence. This keeps repeated references and separate identities distinct. It refuses unrecognized long hexadecimal forms. The two sequences then agreed at all 23,085,622 bytes, including 609,164 occurrences of 235,321 labels.
+
+That finding is specific to this pair. It establishes a text comparison after a specified relabeling. It cannot identify the reason for any historical Linux digest difference. Keep both the exact hashes and the functional test. After the fresh-build loop, repeat the ideal strip run on the same host.
+
+```sh
+python3 -Bu -m characterization.shuttle27.expanded.ordering.image \
+  build/tt560/comparison/ideal/strips --repeat build/tt560/strip-repeat
+```
+
+To read both finished directories without executing either image again, substitute `--inspect` for `--repeat`. Use only local builds with the same tool installation. Paths inside the executable participate in the comparison and the checker publishes no path text.
 
 No macros have been assigned, fabricated, programmed or measured in this study. Keep signoff, spending and fabrication on hold.

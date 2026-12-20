@@ -2,12 +2,14 @@
 
 import copy
 import json
+import subprocess
+import sys
 import unittest
 
 from manufacturing.records import formatted
 
 from . import archive as a
-from . import carrier, contrast, minimum, project, reader, search
+from . import carrier, contrast, image, minimum, project, reader, rebuilds, search
 
 
 class Reorder(unittest.TestCase):
@@ -15,6 +17,96 @@ class Reorder(unittest.TestCase):
     def setUpClass(cls):
         cls.selected = project.selection()
         cls.raw = a.offline()
+
+    def test_default_entry_reads_only_the_three_model_directories(self):
+        result = subprocess.check_output(
+            [sys.executable, "-B", str(reader.ROOT / "reader.py")],
+            text=True,
+            timeout=180,
+        )
+        rows = [" ".join(line.split()[:2]) for line in result.splitlines()[:-1]]
+        self.assertEqual(
+            rows,
+            [
+                f"{model} {study}"
+                for model in ("ideal", "cells", "routed")
+                for study in ("panel", "strips")
+            ],
+        )
+
+    def test_label_comparison_is_bijective_and_keeps_text(self):
+        one = (
+            b'S_0x12345678 .scope module, "x v0xdeadbeef ";\n'
+            b"L_0x76543210 .functor BUFZ 1, v0x12345678_0, C4<0>;\n"
+            b"    %delay 120, 0;\n"
+            b"    %fwrite &A<v0x76543210, v0x12345678_0 >;\n"
+        )
+        two = one.replace(b"12345678", b"ca0012300").replace(b"76543210", b"fe0000ba")
+        ok = image.compare(one, two)
+        self.assertEqual((ok["ids"], ok["occurrences"]), (2, 5))
+        for broken in (
+            two.replace(b"fe0000ba", b"ca0012300"),
+            two.replace(b"ca0012300_", b"db000000_"),
+            two.replace(b"deadbeef", b"12345679"),
+            two.replace(b"120,", b"130,"),
+            two.replace(b"C4<0>", b"C4<1>"),
+            two.replace(b"L_", b"P_"),
+            two.replace(b"\n", b"\r\n"),
+            two.replace(b"L_", b"foreign_"),
+            two + b' "ADDR0"',
+            two + b' "unfinished',
+        ):
+            with self.subTest(broken=broken), self.assertRaises(ValueError):
+                image.compare(one, broken)
+
+    def test_separate_receipts(self):
+        distinct = {
+            json.loads(files["receipt.json"])["image"]["compiled_sha256"]
+            for models in self.raw.values()
+            for files in models.values()
+        }
+        for run in rebuilds.RUNS:
+            raw = (rebuilds.NOTICE_DIR / (run + ".json")).read_bytes()
+            data = rebuilds.decode(run, raw)
+            for model, studies in data.items():
+                for study, attempt in studies.items():
+                    old = self.raw[model][study]
+                    for key in ("captures.bin", "run.log"):
+                        self.assertEqual(old[key], attempt[key])
+                    detail = rebuilds.compare(
+                        old["receipt.json"], attempt["receipt.json"]
+                    )
+                    self.assertFalse(detail["same_image"])
+                    distinct.add(detail["image"])
+            for failure in (
+                "missing",
+                "duplicate",
+                "invalid",
+                "foreign",
+                "unsuccessful",
+                "wrong_id",
+            ):
+                row = json.loads(raw)
+                job = row["routed"]
+                notes = job["notices"]
+                if failure == "missing":
+                    notes.pop()
+                elif failure == "duplicate":
+                    notes.append(notes[-1])
+                elif failure == "invalid":
+                    notes[0]["annotation_level"] = "warning"
+                elif failure == "foreign":
+                    notes[0]["title"] = "WriteCapture 1 of 6"
+                elif failure == "unsuccessful":
+                    job["steps"][0]["conclusion"] = "skipped"
+                else:
+                    job["id"] += 1
+                with (
+                    self.subTest(run=run, failure=failure),
+                    self.assertRaises(ValueError),
+                ):
+                    rebuilds.decode(run, formatted(row))
+        self.assertEqual(len(distinct), 18)
 
     def test_optimum(self):
         self.assertEqual(minimum.check(self.selected), 20)
