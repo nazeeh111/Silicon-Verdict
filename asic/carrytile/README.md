@@ -22,7 +22,7 @@ An [exploratory fit](position-model.md) allows an arbitrary offset per layout an
 
 ## Could the two programs see identical inputs?
 
-The [common-input audit](common-results.md) found a simultaneous witness for all four maxima in five of nine comparisons. At the typical corner, Direct and Neural require opposite initial values at the most significant bit. With a common falling carry and complementary operands, the closest matched comparison still reverses, from a 571.063 ps advantage for Direct to a 247.511 ps deficit. This conclusion concerns only the paths included in the timing reports.
+The [common-input audit](common-results.md) found a simultaneous witness for all four maxima in five of nine comparisons. At the typical corner, Direct and Neural require opposite initial values at the most significant bit. With a common falling carry and complementary operands, the closest matched comparison still reverses, from a 571.063 ps advantage for Direct to a 247.511 ps deficit. The [direct port simulation](direct-observations.md) checked 228,096 path cases on the six routed netlists. This conclusion concerns only the paths included in the timing reports.
 
 ## Did shorter tests still exercise every selected path?
 
@@ -48,6 +48,7 @@ Run these from the repository root. The first command works with an isolated Pyt
 ~~~sh
 python3 -IB asic/carrytile/read_pins.py
 python3 -IB asic/carrytile/check_common.py
+python3 -B -m asic.carrytile.direct
 python3 -B -m asic.carrytile.packets
 python3 -B -m asic.carrytile.pin_archive
 python3 -B -m asic.carrytile.judge
