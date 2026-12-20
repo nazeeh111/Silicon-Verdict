@@ -14,7 +14,10 @@ from . import bounds, diagnostic, repair
 ROOT = bounds.BASE / "neighbors"
 EDGES = (420, 210, 105)
 PIN = "578744ee818068ea74a49d084fb1495d0949ec6be01c4780c8ce0a085e0f93d7"
-PINS = {"four": PIN}
+PINS = {
+    "four": PIN,
+    "offset": "f3a6fc1f6932e09433f892f46cb659948eaf9f524e5b03325ee74efe277d648e",
+}
 
 
 ELIGIBLE = ("four", "offset")
