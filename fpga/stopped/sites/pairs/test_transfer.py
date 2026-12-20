@@ -6,7 +6,7 @@ import unittest
 
 from .. import storage
 from . import archive as a
-from . import oracle, transfer
+from . import oracle, public, transfer
 from . import simulate as s
 
 
@@ -100,6 +100,31 @@ class Checks(unittest.TestCase):
                 row[-1].pop()
             with self.subTest(test=test), self.assertRaises(ValueError):
                 a.serial_order(self.cols, row)
+
+    def test_original_notices(self):
+        data = public.TRANSCRIPT.read_bytes()
+        linux = public.verify(data)
+        for m, obs in linux.items():
+            altered = copy.deepcopy(obs)
+            altered["outputs"]["compile.log"] = "a" * 64
+            altered["tools"]["compiled_test"] = "b" * 64
+            public.comparison(altered, obs)
+            altered["outputs"]["samples.bin"] = "c" * 64
+            with self.assertRaisesRegex(ValueError, "different output"):
+                public.comparison(altered, obs)
+            for kind in ("reused", "skipped", "changed"):
+                item = json.loads(data)
+                if kind == "reused":
+                    item[m] = item["exchange4" if m == "four" else "four"]
+                if kind == "skipped":
+                    item[m]["steps"][0]["conclusion"] = "skipped"
+                if kind == "changed":
+                    msg = item[m]["notice"]["message"]
+                    item[m]["notice"]["message"] = msg.replace(
+                        obs["outputs"]["samples.bin"], "0" * 64
+                    )
+                with self.assertRaises(ValueError):
+                    public.verify(public.formatted(item))
 
     def test_disabled_output(self):
         samples = a.controls("four")
