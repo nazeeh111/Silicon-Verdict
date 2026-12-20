@@ -15,6 +15,78 @@ from manufacturing.records import digest, formatted, require
 from . import carry, collect, rational
 
 PINS = {
+    "strict-carrytile": [
+        "50687442851",
+        "bda81e0400c37cc4d12635d15fec848d31f1df83",
+        "0b225ed468386359ce46ca7ab9acad69c6c0797652d1952d6c8043725a685010",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "strict-carryfliptile": [
+        "50687617730",
+        "7a2a71eaf033c55960d4bed532b23e6e42454024",
+        "d918ae08b2c4b2aab19b6591d415169b1bc7bb344bb83148ec63a046dc1a9a4e",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "strict-carryrace": [
+        "50687627071",
+        "16e15fb77782f5b6843de04b1904ddd17c8e7765",
+        "943f0a865de17c8ca1131d82740dc9a24eeced88c4801ccadc4644a147d7b344",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "strict-carryfliprace": [
+        "50687634784",
+        "bbc4bc397e6f4ef742a33816267395505fda4564",
+        "58bbd9cefa3b3d92d0a64498c616585e37cb03490bcf91c8611c843ad9146048",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "strict-carrybase": [
+        "50687644583",
+        "6e12188d6e8d6316494a3cc2e2d715968815f94a",
+        "e3bf6b2143a595ca34a7ba39862f584a87903c542c7ab26fcaa2d86eb39d686f",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "strict-carryflipbase": [
+        "50687652655",
+        "82d023477a8710b9fb755de33bfb19a368f86d69",
+        "49ab3d0c6f65737d36b8f38014bc949d1e98f2d5e885cae950798b1c136e9e84",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "manual-carrytile": [
+        "50687676358",
+        "2fbf56d54a7081ddd627018d7bb16c4f4536ff57",
+        "f888ba37e85cdb259c60728a44e3f205e0976deab174b49fa7bea835934fe5ec",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "manual-carryfliptile": [
+        "50687688244",
+        "1aba91f8c3bffc48fb12be7b355e218cf4e2e085",
+        "8a4eeb0e3886e11b132723196d1e972e9774dfd9f8478dcb8a75d505174ec35a",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "manual-carryrace": [
+        "50687699338",
+        "cfb939cbc72b4413c53cef8169f02eefc2b96f38",
+        "e882ff9d7298acd8c3e1c38d81e26f155dbc98682f70ecac2803bab044ad17d1",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "manual-carryfliprace": [
+        "50687711589",
+        "2a070f23f89b3068c98d7bcebd14f3dba1d2e72e",
+        "48d55a6cffae7e98ee874ec4e41deb5288c25d4a0439ed868557ba00c590c672",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "manual-carrybase": [
+        "50687718423",
+        "835f90836c1cf1f5daab97ce4831e7c128e8f0a3",
+        "c4ab2f6624512fa2e7870843056e647a1db3ff750d247125e7f965a0ceb5812b",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
+    "manual-carryflipbase": [
+        "50687729700",
+        "ec8361c85e6dc8e17d980d920b12ed925cfda9e5",
+        "cf7160212fe8f76b5c40e36f6c7106bfc6f25f6489e09ac7d32d1cba653ceefb",
+        "77ea242df4d6ad5bfccbbcb633663f677a0ec6cc",
+    ],
     "strict-carryjoint": [
         "50653359508",
         "bf1b697484e9e49af0722b66f912d793d34f270e",
