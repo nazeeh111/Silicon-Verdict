@@ -85,3 +85,13 @@ jobs:
           python3 -Bu manufacturing/toggles/shared/verify.py
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Rebuild the workload bounds from all 131072 launches
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v manufacturing.toggles.mixture.test_mixture
+          for mode in mixed swapped; do
+            python3 -Bu -m manufacturing.toggles.mixture.build "$mode"
+          done
+          python3 -Bu manufacturing/toggles/mixture/reader.py
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
