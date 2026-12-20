@@ -23,11 +23,16 @@ MODES = {
     "carryspan": ("carryspan/records", "50573071939", "1x2"),
     "carryflipspan": ("carryspan/records", "50573083177", "1x2"),
 }
+JOINT = {
+    "carryjoint": ("carryjoint/records", "50631351008", "2x2"),
+    "carryflipjoint": ("carryjoint/records", "50631355039", "2x2"),
+}
+LAYOUTS = {**MODES, **JOINT}
 AREA = {"1x1": 31318.4, "1x2": 63400.6, "2x2": 131620.0}
 
 
 def record(mode, fetch=False):
-    path, run, shape = MODES[mode]
+    path, run, shape = LAYOUTS[mode]
     doc = json.loads((HERE.parent / path / (mode + ".json")).read_bytes())
     pin = doc["pin"]
     require(
