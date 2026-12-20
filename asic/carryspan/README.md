@@ -4,6 +4,8 @@
 
 [Registered study](plan.md) · [Input hashes](registered.json) · [Interface](interface.md) · [Read the paired data](records/cases.csv) · [All decisions and contrasts](records/comparison.json) · [Independent verification](independent.py)
 
+[Signed schedules and held-out test](signed.md) · [Side-input analysis](side-results.md) · [FPGA demo and images](../../fpga/carryspan/)
+
 ## What changed
 
 The [original study](../carryline/) used eight 32-bit results in a 2×2 block. It included two instances each of the inferred Direct program, the small Trace-RTL pilot's Neural program, the conventional Skip 8 design and the earlier Codex-assisted Stagger construction. The originally exchanged placement had a fanout violation. A stricter limit still left one overloaded buffer after diode insertion. The [registered placement repair](../carryline/repair.md) changed the original target density from 72% to 64%, keeping the prior electrical constraints. Both repair layouts passed their macro electrical checks.
