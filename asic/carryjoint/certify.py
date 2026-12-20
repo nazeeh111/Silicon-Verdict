@@ -5,13 +5,15 @@ import gzip
 import importlib.util
 import json
 from hashlib import sha256
-from itertools import product
+from itertools import combinations, product
+from math import comb
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE / "records"
 JOINT = ("carryjoint", "carryflipjoint")
 LOCKS = {
+    "60": "59bc4a349b12db86960d82cef262bb21afc3b18d9792cfc8b9bcf8381e6d3bcf",
     "64": "079c0e8c6591654e227f0dc6db49c74eab7c878602a9668fef74416e0c9664d3",
 }
 PROTOCOL = "a226129a6f96a8ff8284c1735b5b727999d4e208c6b0e7bb8214cdd6b841724b"
@@ -45,6 +47,29 @@ def original_bounds(sets):
     ]
 
 
+def enumerate_subsets(sets, p, k, claim):
+    """Check all k-1 broadcasts in sorted order by selection (not omission)."""
+    i = claim["lane"]
+    require(
+        type(i) is int
+        and 0 <= i < len(sets)
+        and len(sets[i]) == k - 1 + p
+        and 0 < comb(len(sets[i]), k - 1) <= 200000,
+        "lane does not force the choice",
+    )
+    count = 0
+    for choice in combinations(sorted(sets[i]), k - 1):
+        common = set(choice)
+        require(any(len(row - common) > p for row in sets), "a smaller schedule exists")
+        count += 1
+    require(count == claim["candidates"] == comb(len(sets[i]), p), "omitted candidates")
+
+
+def filename(density):
+    require(density in ("64", "60"), "unknown schedule")
+    return "trial-book.json" if density == "64" else "exploratory.json"
+
+
 def compare(analysis, columns, old):
     limits = original_bounds(columns)
     require(
@@ -56,8 +81,9 @@ def compare(analysis, columns, old):
     for p, (b, entry) in enumerate(zip(limits, analysis["frontier"], strict=True)):
         unit = entry.get("unit", 2)
         value = entry["broadcast"]
-        require(value >= b and (unit == 3) == (value > b), "wrong extension scope")
-        if unit == 3:
+        used = unit == 3 or "enumeration" in entry
+        require(value >= b and used == (value > b), "wrong extension scope")
+        if used:
             missed.append((p, b))
     require(
         missed == [(r["private"], r["broadcast_bound"]) for r in old["uncertified"]],
@@ -68,7 +94,7 @@ def compare(analysis, columns, old):
 
 def verify(density):
     root = ROOT / density
-    payload = reader.fixed(root / "trial-book.json", LOCKS[density])
+    payload = reader.fixed(root / filename(density), LOCKS[density])
     book = json.loads(payload)
     original = json.loads(reader.fixed(root / "original.json", book["original"]))
     reader.fixed(HERE / "capacity.md", PROTOCOL)
@@ -85,6 +111,16 @@ def verify(density):
         and set(original["layouts"]) == set(book["layouts"]) == expected,
         "layout group",
     )
+    if density == "60":
+        stop = json.loads(reader.fixed(root / "stopped.json", book["stopped"]))
+        reader.fixed(HERE / "after-stop.md", book["after_stop"])
+        require(
+            stop["status"] == "incomplete"
+            and stop["registered_schedule"] is None
+            and stop["original_sha256"] == book["original"]
+            and book["schema"] == "sv-joint-exploratory-1",
+            "mixed evidence",
+        )
     score = {
         "mixed": 0,
         "pure": 0,
@@ -92,6 +128,8 @@ def verify(density):
         "certificates": 0,
         "three_credit": 0,
     }
+    if density == "60":
+        score["enumerated"] = 0
     for mode, item in book["layouts"].items():
         doc = json.loads((ROOT / (mode + ".json")).read_bytes())
         old = original["layouts"][mode]
@@ -112,7 +150,11 @@ def verify(density):
             require(sha256(buf).hexdigest() == h, "different timing endpoint")
             paths[c] = json.loads(buf)
         clocks, commands, bounds = reader.verify_sample(
-            (mode, item), {**old, "group": "joint"}, paths, extended=True
+            (mode, item),
+            {**old, "group": "joint"},
+            paths,
+            extended=density == "64",
+            enumeration=enumerate_subsets if density == "60" else None,
         )
         score["mixed"] += clocks
         score["transactions"] += commands
@@ -123,9 +165,11 @@ def verify(density):
             score["pure"] += entry["pure_cost"]
             gaps += compare(entry, sets, old["signs"][sign])
         require((old["status"] == "incomplete") == bool(gaps), "missing failure")
-        score["three_credit"] += gaps
+        score["three_credit" if density == "64" else "enumerated"] += gaps
     require(
-        score == book["cost"] and original["complete"] is (score["three_credit"] == 0),
+        score == book["cost"]
+        and original["complete"]
+        is (score["three_credit"] + score.get("enumerated", 0) == 0),
         "aggregate accounting",
     )
     print("Verified", density, "percent", score)

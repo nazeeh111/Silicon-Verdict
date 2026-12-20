@@ -58,7 +58,7 @@ def classes(sample, sign, slots):
     return result
 
 
-def certify(lanes, record, *, extended=False):
+def certify(lanes, record, *, extended=False, enumeration=None):
     require([sorted(s) for s in lanes] == record["lanes"], "lane masks")
     universe = set.union(*lanes)
     size = max(map(len, lanes))
@@ -94,10 +94,21 @@ def certify(lanes, record, *, extended=False):
             min(unit, sum(prices[i] for i, row in enumerate(lanes) if c in row))
             for c in universe
         )
-        require(
-            unit * (k - 1) + p * sum(prices) < cap <= unit * k + p * sum(prices),
-            "unsupported lower bound",
-        )
+        if "enumeration" in entry:
+            require(
+                enumeration is not None
+                and unit == 2
+                and unit * (k - 2) + p * sum(prices)
+                < cap
+                <= unit * (k - 1) + p * sum(prices),
+                "unapproved or redundant counting argument",
+            )
+            enumeration(lanes, p, k, entry["enumeration"])
+        else:
+            require(
+                unit * (k - 1) + p * sum(prices) < cap <= unit * k + p * sum(prices),
+                "unsupported lower bound",
+            )
         require(
             entry["cost"] == k * (28 + 4 * n) + p * (24 + 8 * n), "wrong cycle cost"
         )
@@ -185,7 +196,7 @@ def verify_case(layout, original):
     return verify_sample((mode, record), original, sample)
 
 
-def verify_sample(layout, original, sample, *, extended=False):
+def verify_sample(layout, original, sample, *, extended=False, enumeration=None):
     _, record = layout
     group = original["group"]
     require(
@@ -199,7 +210,7 @@ def verify_sample(layout, original, sample, *, extended=False):
     for sign in ("fall", "rise"):
         lanes = classes(sample, sign, n)
         analysis = record["analysis"][sign]
-        best = certify(lanes, analysis, extended=extended)
+        best = certify(lanes, analysis, extended=extended, enumeration=enumeration)
         points += len(analysis["frontier"])
         carry = record["signs"][sign]
         require(
