@@ -1,0 +1,11 @@
+# Repair after the two registered 2×2 builds
+
+The [initial study](plan.md) remains the primary comparison. This follow-up was designed after seeing its area, routing metrics and electrical violation. It cannot resolve a failed prediction in the primary comparison.
+
+[The exchanged layout](records/carryflipsquare.json) drives eight functional pins from `fanout301/X`, on the A[14] operand distribution tree. Antenna protection introduces a ninth load on the same net. In the post-route reports the driver has a limit of eight even though the top-level SDC sets ten. The problem occurs at all three corners. Leave protection in place.
+
+Repeat **both assignments** under one rule. Add `MAX_FANOUT_CONSTRAINT = 7` to the original project config. The [pinned LibreLane variable](https://github.com/librelane/librelane/blob/3.1.0rc1/librelane/config/flow.py) and [base SDC](https://github.com/librelane/librelane/blob/3.1.0rc1/librelane/scripts/base.sdc) define a design constraint. Check the resolved SDC. The intent is to leave one extra input below the observed driver limit while building the logic trees. This stricter threshold will also apply at signoff. A diode or a clock load can still cause a violation. An ignored parameter is a failed intervention.
+
+If either attempt fails implementation, changes a functional file, misses the requested SDC, or has any timing, fanout, slew, capacitance, DRC, antenna, gate-test or LVS failure, try exactly one second pair. Start from the original settings again. Change `PL_TARGET_DENSITY_PCT` from 72 to 64. This alters placement and the routes that may attract a diode. It is a placement sensitivity test without a guarantee of improvement. Verify that at least one physical result differs for each assignment. The earlier pair keeps its own records even if it is inadmissible.
+
+The first complete pair passing these engineering checks is the follow-up for timing and transition analysis. Preserve all failures. Compare the same delay prefix, calibration order, bit-31 path support, maxima and choice penalties. Keep the original corner cases visible and do not select layouts by which program wins. There is no fabrication authorization, hardware evidence or foundry release here.
