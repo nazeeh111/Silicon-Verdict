@@ -1,0 +1,264 @@
+"""Run the common UP5K serial controller flow and replay decoded pins."""
+
+import json
+import os
+import re
+import subprocess
+from collections import Counter
+
+from manufacturing.records import digest, formatted, require
+
+SEED = 17
+PINS = {"CLK": 35, "BTN_N": 10, "RX": 6, "TX": 9, "LEDR_N": 11, "LEDG_N": 37}
+ARTIFACTS = ("summary.json", "route.json", "frames.json", "controller.bin")
+
+
+def inspect_top(mod):
+    ports = mod["ports"]
+    require(
+        set(ports) == set(PINS)
+        and all(
+            len(p["bits"]) == 1
+            and p["direction"] == ("input" if k in {"CLK", "BTN_N", "RX"} else "output")
+            for k, p in ports.items()
+        ),
+        "pin directions",
+    )
+    pins = {k: v["bits"][0] for k, v in ports.items()}
+    fan = Counter()
+    ff = {}
+    for control in mod["cells"].values():
+        kind = control["type"]
+        connections = control["connections"]
+        for p, row in connections.items():
+            if control.get("port_directions", {}).get(p) == "input":
+                fan.update(row)
+        if kind in ("SB_LUT4", "$scopeinfo", "SB_CARRY"):
+            continue
+        require(
+            kind.startswith("SB_DFF")
+            and not kind.startswith("SB_DFFN")
+            and connections["C"] == [pins["CLK"]],
+            "non-global or unexpected clock " + kind,
+        )
+        q = connections["Q"][0]
+        require(q not in ff, "merged drivers")
+        ff[q] = connections["D"][0]
+    for start, net in (("BTN_N", "key_sync"), ("RX", "receiver.sync")):
+        a, b = mod["netnames"][net]["bits"]
+        require(
+            ff[a] == pins[start] and ff[b] == a and fan[pins[start]] == fan[a] == 1,
+            "pad synchronizer " + start,
+        )
+    return {"clock": "CLK", "registers": len(ff), "synchronizers": 2, "pads": PINS}
+
+
+def timing(data):
+    (clk,) = data["fmax"].values()
+    lc = data["utilization"]["ICESTORM_LC"]
+    require(
+        clk["constraint"] == 12
+        and 12 <= clk["achieved"] < 500
+        and 0 < lc["used"] <= lc["available"] == 5280,
+        "unfitted or slow design",
+    )
+    return {"clock_estimate_mhz": clk["achieved"], "cells": lc["used"], "clock_mhz": 12}
+
+
+def header(text, top):
+    match = re.search("module " + top + r" \(([^;]+)\);", text)
+    require(match, "decoded interface")
+    pads = re.findall(r"(input|output)\s+(\w+)\b", match[1])
+    require(len(pads) == 6 and {k for _, k in pads} == set(PINS), "unexpected pad")
+    decl = "module " + top + " (" + ", ".join(k for _, k in pads) + ");\n"
+    decl += "\n".join(f"{d} {k};" for d, k in pads)
+    return text[: match.start()] + decl + text[match.end() :]
+
+
+def parsed(log, expected, signature):
+    found = [s.split()[1:] for s in log.splitlines() if s.startswith("FRAME ")]
+    require(log.splitlines().count(signature) == 1 and found == expected, "UART replay")
+    return found
+
+
+def build(
+    *,
+    mode,
+    folder,
+    session_only,
+    family,
+    symbol,
+    wire,
+    sources,
+    requests,
+    responses,
+    session_controls,
+):
+    top = f"sv_{family}_board"
+    base = folder / (family + "-build") / mode
+    base.mkdir(parents=True, exist_ok=False)
+    home = base / "home"
+    home.mkdir()
+    code = sources(mode)
+    for name, data in code.items():
+        (base / name).write_bytes(data)
+    corpus, pins = requests(mode)
+    for name, msgs in (("frames", corpus), ("pins", pins)):
+        (base / (name + ".txt")).write_text(
+            "".join(a + " " + b + "\n" for a, b in responses(mode, msgs))
+        )
+
+    def run(label, *args, dump=None):
+        dest = base / (label + ".log")
+        with dest.open("wb") as out:
+            task = subprocess.run(
+                args,
+                env={**os.environ, "HOME": str(home.resolve()), "LC_ALL": "C"},
+                cwd=base,
+                check=False,
+                timeout=6000,
+                stdout=out if dump is None else subprocess.PIPE,
+                stderr=out if dump else subprocess.STDOUT,
+            )
+        log = dest.read_text(errors="replace")
+        require(task.returncode == 0, label + " " + " ".join(log.split())[-800:])
+        if dump:
+            (base / dump).write_bytes(task.stdout)
+        return log
+
+    rtl = ["-D" + symbol, "core.v", "uart.v", "session.v"]
+    run("lint", "verilator", "--lint-only", "--top-module", top, *rtl)
+    run(
+        "compile",
+        "iverilog",
+        "-g2012",
+        f"-DMODE=8'h{wire.LAYOUTS[mode]:02x}",
+        "-s",
+        f"tb_{family}_bank",
+        "-o",
+        "session.vvp",
+        *rtl,
+        "bank_tb.sv",
+    )
+    replies = parsed(
+        run("session", "vvp", "session.vvp"),
+        responses(mode, corpus),
+        f"PASS session={len(corpus)} controls={session_controls}",
+    )
+    wire.verify_run(mode, corpus, [bytes.fromhex(b) for _, b in replies])
+    print(mode, len(replies), "verified sessions", flush=True)
+    if session_only:
+        return
+
+    def check(label, sources):
+        run(
+            "compile-" + label,
+            "iverilog",
+            "-g2012",
+            "-s",
+            f"tb_{family}_pins",
+            "-o",
+            label + ".vvp",
+            *sources,
+            "pins_tb.sv",
+        )
+        return parsed(
+            run("test-" + label, "vvp", label + ".vvp"),
+            responses(mode, [*pins, pins[-1]]),
+            "PASS pins=10 controls=5",
+        )
+
+    original = check("rtl", rtl)
+    run(
+        "map",
+        "yosys",
+        "-Q",
+        "-p",
+        f"read_verilog {' '.join(rtl)}; synth_ice40 -top {top} -json mapped.json; check -assert",
+    )
+    clock = inspect_top(json.loads((base / "mapped.json").read_bytes())["modules"][top])
+    run(
+        "route",
+        "nextpnr-ice40",
+        "--up5k",
+        "--package",
+        "sg48",
+        "--pcf",
+        "offset.pcf",
+        "--freq",
+        "12",
+        "--seed",
+        str(SEED),
+        "--threads",
+        "1",
+        "--Werror",
+        "--json",
+        "mapped.json",
+        "--asc",
+        "routed.asc",
+        "--report",
+        "route.json",
+    )
+    route = json.loads((base / "route.json").read_bytes())
+    estimates = timing(route)
+    run("pack", "icepack", "routed.asc", "controller.bin")
+    run("unpack", "iceunpack", "controller.bin", "decoded.asc")
+    run("repack", "icepack", "decoded.asc", "again.bin")
+    image = (base / "controller.bin").read_bytes()
+    require(
+        len(image) > 0 and image == (base / "again.bin").read_bytes(),
+        "different repack",
+    )
+    run(
+        "decode",
+        "icebox_vlog",
+        "-s",
+        "-d",
+        "sg48",
+        "-p",
+        "offset.pcf",
+        "-n",
+        top,
+        "decoded.asc",
+        dump="board.v",
+    )
+    (base / "post.v").write_text(header((base / "board.v").read_text(), top))
+    decoded = check("decoded", ["post.v"])
+    require(decoded == original, "pin bytes changed")
+    # Existing CI collector accepts these images from one experiment per run.
+    output = folder / "offset-reports" / mode
+    output.mkdir(parents=True, exist_ok=False)
+    parts = {
+        "controller.bin": image,
+        "route.json": formatted(route),
+        "frames.json": formatted(
+            {"sessions": replies, "logic": original, "decoded": decoded}
+        ),
+    }
+    result = {
+        "schema": f"sv-{family}-image-1",
+        "layout": mode,
+        "evidence": "fpga_simulation",
+        "device_tested": False,
+        "timing_measurements": 0,
+        "approved": False,
+        "files": {key: digest(value) for key, value in parts.items()},
+        "sources": {key: digest(value) for key, value in code.items()},
+        "top": clock,
+        "route": estimates,
+        "frames": len(replies),
+        "pin_replies_each": len(decoded),
+        "session_controls": session_controls,
+        "pin_controls_each": 5,
+        "seed": SEED,
+    }
+    parts["summary.json"] = formatted(result)
+    for name, body in parts.items():
+        (output / name).write_bytes(body)
+    print(
+        "::notice title=Functional FPGA replay::",
+        mode,
+        estimates,
+        digest(image),
+        flush=True,
+    )
