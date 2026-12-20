@@ -6,6 +6,8 @@
 
 **What the scans can miss.** The 48 trials check the final state after capture. A [separate registered experiment](writes/) reproduced a silent private-address swap at 355 in all three representations. A minimum of 192 additional reads closes the specified destination-set gap for the fixed program. The original receipts bind a shared inventory and declared model to each job. The [new receipts](writes/records/) also identify the ordered inputs, compile flags and executable used by each run.
 
+**Can we avoid extra reads?** [Changing 20 private addresses](ordering/) closes the same modeled gaps, with new arithmetic inputs. Two separate 1×2 blocks also ran behind the expanded selector. Both the old and new orders provided complete destination coverage on that smaller purchase option.
+
 ## What fits
 
 At 18:58 UTC on December 20, 2026, the [public display](https://app.tinytapeout.com/shuttles/ttihp27a) showed 186 of 560 free, 374 allocated, 85 subsidized boards available and 11 analog positions available. The [earlier drawing](../space/) had just fourteen free tiles on one row. The [carrier change](https://github.com/TinyTapeout/tinytapeout-ihp-27a/commit/73ee85b216df5b258818d6c47f979b5ff3204c77) replaced the old configuration. Its ordinary block pitch is still 217.44 μm. The 20 × 28 drawn positions contain 480 digital addresses and other positions with no digital branch. Availability and addressability are separate tests.
@@ -33,7 +35,7 @@ The [calculator observations](page.json) use the academic or industry rate and t
 | Two [repeated-lane blocks](../../../asic/carryjoint/) | 8 | €1,585 | Four methods, two copies of each, both assignments |
 | All eight blocks in this mock-up | 14 | €2,065 extrapolated | Compare three methods across both contexts and retain the fourth on the squares |
 
-For a four-method ranking across two assignments, first check the two strips. They save €320 against two repeated-lane blocks at the displayed rates. For a question about duplicates within a block, only the square pair in the table has both repeats and a reversed assignment. The 14-tile total is an extrapolation. None is a quote. The strip and the eight-block experiment would need their own actual integration and signoff. Consult the [procurement and equipment checks](../../access-and-cost.md) before a decision.
+For a four-method ranking across two assignments, first check the two strips. They save €320 against two repeated-lane blocks at the displayed rates. For a question about duplicates within a block, only the square pair in the table has both repeats and a reversed assignment. The 14-tile total is an extrapolation. None is a quote. The [two-strip simulation](ordering/strips.json) checked the carrier at selectors 289 and 353. Both the strip and the eight-block experiment still need physical integration and signoff. Consult the [procurement and equipment checks](../../access-and-cost.md) before a decision.
 
 ## What ran
 

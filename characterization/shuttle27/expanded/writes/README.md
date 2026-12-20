@@ -4,6 +4,8 @@
 
 [Original panel](../) · [Registered follow-up](plan.md) · [Predictions before simulation](https://github.com/nazeeh111/Silicon-Verdict/commit/e0cb6782f7ca2a689a1a1d79790cc54d4f813c12) · [Three builds](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50682943791) · [Raw data](records/) · [Standalone checker](certify.py)
 
+**For a new test schedule**, the [20-edit solution](../ordering/) covers these modeled write faults without additional reads. It changes which stored bytes the arithmetic operation consumes. Retain the fixed commands and the 192 added reads for a comparison on the original inputs.
+
 ## What to read
 
 Keep the [48 trials per block](../challenge.py). After the status byte reads D0 and before sending C0, hold the clock low. Read the listed Q bytes in increasing address order. Keep the original guards and final scans. The precise schedule consists of the 192 rows with a nonempty `extra_read_trial` in [membership.csv](membership.csv). Trials, byte addresses and offsets start at zero. Only the command column is hexadecimal. The [counts](counts.json) distinguish a dropped intended write from an unwanted copy.
