@@ -18,6 +18,26 @@ ROOT = delivery.RECORDS
 PREFIX = "audit/carryline-reports/"
 # Each pair has its own source, report and verdict. Keep the adverse layout.
 RUNS = {
+    "60": {
+        "logic": {
+            "job": "feedback-joint60-logic",
+            "run": "50637519441",
+            "commit": "8bcbfa19b74324a66c263bcf11ad0d7b220720b0",
+            "source": "f529c8c43debfa10785e136306a19e8ccf61035b",
+            "manifest_sha256": "a98b3a3768663bb941f7fb80b2c132e682e8654675f2bcf03ec082cf240713b5",
+            "count": 2,
+            "size": 7600,
+        },
+        "timing": {
+            "job": "feedback-joint60-timing",
+            "run": "50637500901",
+            "commit": "74b64728c27eeb84f90515daaa4e98af9b32cdd3",
+            "source": "f529c8c43debfa10785e136306a19e8ccf61035b",
+            "manifest_sha256": "d5942c4fb7895848776a47b472e6bde560082763c6d1229d6bda40431e4a4e34",
+            "count": 12,
+            "size": 58736531,
+        },
+    },
     "64": {
         "logic": {
             "job": "feedback-joint-logic",
@@ -37,7 +57,7 @@ RUNS = {
             "count": 12,
             "size": 58644524,
         },
-    }
+    },
 }
 
 
