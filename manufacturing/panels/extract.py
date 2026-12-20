@@ -7,13 +7,14 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from pathlib import Path
+from typing import ClassVar
 
 from asic.recurrence import archives
 from manufacturing import dsp_pex
 from manufacturing.extraction import full, macro, probe
 from manufacturing.records import REV, digest, formatted, require
 
-from . import diagnostic, pairing, repair
+from . import diagnostic, pairing, repair, scans
 from .bounds import BASE, DELAYED, GDS, GEOMETRIES, SINGLE, package
 
 STAGE = "dsp-extract"
@@ -81,8 +82,30 @@ def quantify(observed):
 REFINED = tuple("fine-" + name for name in SINGLE)
 
 
+class Strict:
+    """Use the same three controls on an explicitly identified later geometry."""
+
+    PINS: ClassVar[dict[str, str]] = {
+        m: (scans.REFLECTED[m] if m.endswith("60") else scans.PINS[m])[
+            "manifest_sha256"
+        ]
+        for m in scans.PINS
+    }
+
+    @staticmethod
+    def verify(mode, fetch=False):
+        return scans.inspect(mode, fetch, reflected=mode.endswith("60"))
+
+
+STRICT = tuple("strict-" + m for m in Strict.PINS)
+
+
 def stage(mode):
     """Resolve the geometrical experiment independently of the original design."""
+    if mode in STRICT:
+        design = mode.removeprefix("strict-")
+        folder = scans.ROOT / "reflections" if design.endswith("60") else scans.ROOT
+        return design, folder / design, Strict
     if mode == "edge-four":
         return "four", pairing.ROOT / "four", pairing
     if mode in REFINED:
@@ -252,7 +275,9 @@ def verify(mode, raw=False, fetch=False, admit=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=GEOMETRIES + DELAYED + REFINED + ("edge-four",))
+    cli.add_argument(
+        "mode", choices=GEOMETRIES + DELAYED + REFINED + STRICT + ("edge-four",)
+    )
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")
     cli.add_argument("--raw", action="store_true")

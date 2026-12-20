@@ -61,7 +61,7 @@ on:
       panel:
         description: Design for the separate metal extraction comparison
         type: choice
-        options: [dsp, base, exchange, mask, mixed, swapped, four, exchange4, fine-four, fine-exchange4, edge-four, carryspan, carryflipspan, carryspace, carryflipspace, carrysquare, carryflipsquare, carryseven, carryflipseven, offset, offsetwide, offsetswapwide, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60]
+        options: [dsp, base, exchange, mask, mixed, swapped, four, exchange4, fine-four, fine-exchange4, edge-four, carryspan, carryflipspan, carryspace, carryflipspace, carrysquare, carryflipsquare, carryseven, carryflipseven, offset, offsetwide, offsetswapwide, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60, strict-carryjoint, strict-carryflipjoint, strict-carryjoint60, strict-carryflipjoint60]
         default: dsp
 permissions:
   contents: read
@@ -1235,7 +1235,7 @@ jobs:
         run: |
           case "$DESIGN" in
             dsp) python3 -u -m manufacturing.dsp_pex --pdk build/ihp ;;
-            base|exchange|mask|mixed|swapped|four|exchange4|fine-four|fine-exchange4|edge-four|carryspan|carryflipspan|carryspace|carryflipspace|carrysquare|carryflipsquare|carryseven|carryflipseven|offset|offsetwide|offsetswapwide|carryjoint|carryflipjoint|carryjoint60|carryflipjoint60) python3 -u -m manufacturing.panels.extract "$DESIGN" --pdk build/ihp --fetch ;;
+            base|exchange|mask|mixed|swapped|four|exchange4|fine-four|fine-exchange4|edge-four|carryspan|carryflipspan|carryspace|carryflipspace|carrysquare|carryflipsquare|carryseven|carryflipseven|offset|offsetwide|offsetswapwide|carryjoint|carryflipjoint|carryjoint60|carryflipjoint60|strict-carryjoint|strict-carryflipjoint|strict-carryjoint60|strict-carryflipjoint60) python3 -u -m manufacturing.panels.extract "$DESIGN" --pdk build/ihp --fetch ;;
             *) exit 3 ;;
           esac
       - name: Test an independent eight-nanosecond lead for each slow command
