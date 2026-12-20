@@ -27,7 +27,58 @@ REFLECTED = {
         "size": 48147,
     },
 }
+TILE_RUNS = {
+    "carrytile": {
+        "run": "50679458891",
+        "commit": "5bb09f852a90e2dcf1a084e82acea3c94f8fb551",
+        "source": "c013fb0e39ee7a699665ac1deb3ccbc93ae60eff",
+        "manifest_sha256": "68ef40fc7338bd00921ef37607505ed364f40ec2b517fb5cf7c9afe8002bcd3a",
+        "count": 3,
+        "size": 16049,
+    },
+    "carryfliptile": {
+        "run": "50679463530",
+        "commit": "248bc549a19e6284051fb05aa0f6f918e13dd445",
+        "source": "c013fb0e39ee7a699665ac1deb3ccbc93ae60eff",
+        "manifest_sha256": "933187c5a4b8ca7066856d4901c3bd39799dbf888de0a4e6eb48f2df9c7059be",
+        "count": 3,
+        "size": 16076,
+    },
+    "carryrace": {
+        "run": "50679471212",
+        "commit": "2c694e2ad61d96887c6d5b361325ec927c924b60",
+        "source": "c013fb0e39ee7a699665ac1deb3ccbc93ae60eff",
+        "manifest_sha256": "08b43c12a87355d4f1740f00e36962ba8841f477288e67e3ab5399fbb1e5d7b1",
+        "count": 3,
+        "size": 15457,
+    },
+    "carryfliprace": {
+        "run": "50679477808",
+        "commit": "ce67eb4df39415a440a1bf112da8bf93244734df",
+        "source": "c013fb0e39ee7a699665ac1deb3ccbc93ae60eff",
+        "manifest_sha256": "35587b13f2055d40cac07d4654f5761f7d479a702e33f85bd9d8b2c0930a30de",
+        "count": 3,
+        "size": 15939,
+    },
+    "carrybase": {
+        "run": "50680354449",
+        "commit": "66d52f9c9cc68e6d3ba17ceabdeae11dd9aef41a",
+        "source": "dfd1bbd30657bf490399aa449a328184c67c1799",
+        "manifest_sha256": "7edc82a7507033e2950c0e35b336f9f665a8628efe9c94960bf4a3231de1ea5b",
+        "count": 3,
+        "size": 15842,
+    },
+    "carryflipbase": {
+        "run": "50680366648",
+        "commit": "c8cb8089dd7efa76e52f12642e41e3d8e32bc48f",
+        "source": "dfd1bbd30657bf490399aa449a328184c67c1799",
+        "manifest_sha256": "fdc304ccb49c1cf16b4f7af25b8c463a337c8770f9e6c6a066fc30f547f74cc5",
+        "count": 3,
+        "size": 15983,
+    },
+}
 PINS = {
+    **TILE_RUNS,
     "carryjoint60": {
         "run": "50641181473",
         "commit": "ec3afe17c1b089ebf0df4524be01a01840048882",

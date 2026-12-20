@@ -101,12 +101,13 @@ class Strict:
         return scans.inspect(mode, fetch, reflected=mode.endswith("60"))
 
 
-STRICT = tuple("strict-" + m for m in Strict.PINS)
+STRICT = tuple("strict-" + m for m in Strict.PINS if m not in scans.TILE_RUNS)
+TILE_STRICT = tuple("strict-" + m for m in scans.TILE_RUNS)
 
 
 def stage(mode):
     """Resolve the geometrical experiment independently of the original design."""
-    if mode in STRICT:
+    if mode in STRICT + TILE_STRICT:
         design = mode.removeprefix("strict-")
         folder = scans.ROOT / "reflections" if design.endswith("60") else scans.ROOT
         return design, folder / design, Strict
@@ -280,7 +281,7 @@ def verify(mode, raw=False, fetch=False, admit=False):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
-        "mode", choices=GEOMETRIES + DELAYED + REFINED + STRICT + ("edge-four",)
+        "mode", choices=GEOMETRIES + DELAYED + REFINED + STRICT + TILE_STRICT + ("edge-four",)
     )
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")

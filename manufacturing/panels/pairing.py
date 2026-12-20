@@ -15,6 +15,7 @@ ROOT = bounds.BASE / "neighbors"
 EDGES = (420, 210, 105)
 PIN = "578744ee818068ea74a49d084fb1495d0949ec6be01c4780c8ce0a085e0f93d7"
 PINS = {
+    "carryflipbase": "2fcd5790e1b2bc6c2b2f95b7a30b56923505d52a7534695ee5070f03f0d8fec5",
     "four": PIN,
     "offset": "f3a6fc1f6932e09433f892f46cb659948eaf9f524e5b03325ee74efe277d648e",
 }
