@@ -94,7 +94,7 @@ def read(log):
     return bytes(words), bytes(serial)
 
 
-def simulate(mode, folder, decode_only=False):
+def simulate(mode, folder, decode_only=False, controller=False):
     src, image = uart.assets(mode)
     folder.mkdir(parents=True, exist_ok=False)
     (folder / "home").mkdir()
@@ -148,6 +148,11 @@ def simulate(mode, folder, decode_only=False):
     (folder / "post.v").write_text(text)
     entries = locations(text)
     fixture = probe(src["pins_tb.sv"], entries)
+    if controller:
+        from . import control
+
+        inputs = control.controls(text)
+        fixture = control.insert(fixture, inputs)
     vectors = stimulus(mode)
     (folder / "pins_tb.sv").write_bytes(fixture)
     (folder / "pins.txt").write_bytes(vectors)
@@ -166,7 +171,11 @@ def simulate(mode, folder, decode_only=False):
         "pins_tb.sv",
     )
     tool("observe", "vvp", "-i", "check", "+vectors=pins.txt")
-    words, serial = read((folder / "observe.log").read_text())
+    observed = (folder / "observe.log").read_text()
+    if controller:
+        observed, values = control.split(observed)
+        (folder / "arm.bin").write_bytes(values)
+    words, serial = read(observed)
     (folder / "held.bin").write_bytes(words)
     (folder / "serial.bin").write_bytes(serial)
     receipt = {
@@ -184,6 +193,8 @@ def simulate(mode, folder, decode_only=False):
         "evidence": "fpga_simulation",
         "decision": "HOLD",
     }
+    if controller:
+        receipt.update(control.receipt(inputs, values))
     (folder / "run.json").write_bytes(formatted(receipt))
     print(
         "::notice title=Stopped register probe::"
@@ -197,5 +208,6 @@ if __name__ == "__main__":
     parser.add_argument("mode", choices=p.MODES)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--decode-only", action="store_true")
+    parser.add_argument("--controller", action="store_true")
     args = parser.parse_args()
-    simulate(args.mode, args.folder, args.decode_only)
+    simulate(args.mode, args.folder, args.decode_only, args.controller)
