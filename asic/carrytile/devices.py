@@ -10,6 +10,8 @@ from .analysis import PAIRS
 
 REVISION = "4b04c5704403c93f64350833b9ad0eeacfbece66"
 PINS = {
+    "carrybase": ["50667599158", "d4e82e3cb7fa312909bd936961b6ef71b79cfc80"],
+    "carryflipbase": ["50667610924", "7cbe1e14da88788fd724ea78cddcdcdaf47cb400"],
     "carrytile": ["50667538449", "0f299109a4b3290153fc5779b1524784fe461798"],
     "carryfliptile": ["50667560676", "286583c8f25ffa7ee686f897ea818625ff87679e"],
     "carryrace": ["50667580066", "44fef852534776d4250935c318b59f6917f33407"],
