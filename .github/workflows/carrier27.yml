@@ -6,11 +6,56 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary]
+        options: [complete, quick, identity, uart, sites, boundary, proof]
         default: complete
 permissions:
   contents: read
 jobs:
+  proof:
+    if: inputs.plan == 'proof' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 135
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [four, exchange4]
+    env:
+      MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Test register assignments and complete input coverage
+        run: |
+          set -euo pipefail
+          python3 -B -m fpga.stopped.sites.check
+          python3 -B -m fpga.stopped.sites.archive
+          python3 -B -m fpga.stopped.sites.audit
+          python3 -B -m unittest -v fpga.stopped.sites.test_sites fpga.stopped.sites.test_control fpga.stopped.sites.test_archive
+          bash scripts/ci-toolchain.sh
+      - name: Prove the conditional update and recover an inverted input
+        run: |
+          set -euo pipefail
+          yosys -V
+          python3 -Bu -m fpga.stopped.sites.proof "$MODE" "build/proof/$MODE"
+          python3 - "$MODE" <<'PY'
+          import json, sys
+          from pathlib import Path
+          data=json.loads(Path("build/proof",sys.argv[1],"proof.json").read_bytes())
+          print("::notice title=Conditional storage proof::"+json.dumps(data,sort_keys=True,separators=(",",":")))
+          PY
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: proof-${{ matrix.mode }}-${{ github.sha }}
+          path: build/proof
+          if-no-files-found: warn
+          retention-days: 30
   sites:
     if: (inputs.plan == 'sites' || inputs.plan == 'boundary') && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
