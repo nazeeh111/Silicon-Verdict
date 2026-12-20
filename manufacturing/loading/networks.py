@@ -13,6 +13,22 @@ from manufacturing.records import digest, formatted, require
 from . import carry, check_carry
 
 JOINT = {
+    "carryjoint60": [
+        "db1906b7ed4b16b9286f1d324b7958268342d687",
+        "50645808886",
+        "5a83867b7ee3100e561b73a3ad17bc9cf0302ebd",
+        "6cfc1b8eaeff4b1b24077ab559edac068294713291fb89c7dd4ae8f725267a34",
+        8455059,
+        "0140b2b2629e6668453da5de73d7de543403768c2e68447efd2ac5c256ef41fe",
+    ],
+    "carryflipjoint60": [
+        "db1906b7ed4b16b9286f1d324b7958268342d687",
+        "50645832564",
+        "3c884fa47ba71c14f6e9bdadfd76a05d268965af",
+        "5260697b31fed445965fa5c8771eda59775cfd03383685f54ae5c613661f7d6f",
+        8662033,
+        "0d9984a4436896a47a1d836af24e6f7ca37dd1e741cade823b89c15b0f79487f",
+    ],
     "carryjoint": [
         "3194c7de9928209f8969ae96fa2450e50e9b9cef",
         "50643680369",
