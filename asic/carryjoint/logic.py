@@ -38,8 +38,8 @@ def prove(text, mode):
     return result
 
 
-def mapped(mode, base):
-    stage.write(mode, base)
+def map_file(base):
+    """Map the generated project in its own empty work folder."""
     shutil.copyfile(LIB, base / "typ.lib")
     (base / "map.ys").write_text(MAP)
     subprocess.run(
@@ -47,7 +47,13 @@ def mapped(mode, base):
     )
     log = (base / "map.log").read_text()
     (area,) = re.findall(r"Chip area for module .*?:\s+([0-9.]+)", log)
-    relation = prove((base / "mapped.v").read_text(), mode)
+    return area
+
+
+def mapped(mode, base, *, project=stage, prover=prove):
+    project.write(mode, base)
+    area = map_file(base)
+    relation = prover((base / "mapped.v").read_text(), mode)
     print(
         mode,
         "mapped",
@@ -62,8 +68,17 @@ def mapped(mode, base):
     return relation, float(area)
 
 
-def run(mode, base, out, routed=None):
-    relation, area = mapped(mode, base)
+def run(
+    mode,
+    base,
+    out,
+    routed=None,
+    *,
+    project=stage,
+    prover=prove,
+    schema="sv-joint-logic-1",
+):
+    relation, area = mapped(mode, base, project=project, prover=prover)
     tests = []
     inputs = [
         ("src/project.v", "alias"),
@@ -71,11 +86,11 @@ def run(mode, base, out, routed=None):
         ("mapped.v", "mapped"),
     ]
     result = {
-        "schema": "sv-joint-logic-1",
+        "schema": schema,
         "mode": mode,
         "physical": False,
         "approved": False,
-        "manifest": digest(stage.LOCK.read_bytes()),
+        "manifest": digest(project.LOCK.read_bytes()),
         "liberty": digest(LIB.read_bytes()),
         "program": digest(MAP.encode()),
         "relation": relation,
@@ -83,11 +98,11 @@ def run(mode, base, out, routed=None):
         "tests": tests,
     }
     if routed is not None:
-        result["routed"] = prove(routed.decode(), mode)
+        result["routed"] = prover(routed.decode(), mode)
         (base / "routed.v").write_bytes(routed)
         inputs.append(("routed.v", "routed"))
     for src, name in inputs:
-        row = simulate(base, src, name, name == "alias", signature=stage.SIGNATURE)
+        row = simulate(base, src, name, name == "alias", signature=project.SIGNATURE)
         tests.append(row)
         print(mode, name, row["result"], flush=True)
     require(
