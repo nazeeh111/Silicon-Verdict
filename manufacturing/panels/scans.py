@@ -9,6 +9,24 @@ from manufacturing.records import REPOSITORY, digest, require, tree
 from . import bounds, diagnostic, strict
 
 ROOT = bounds.BASE / "scans"
+REFLECTED = {
+    "carryjoint60": {
+        "run": "50644449856",
+        "commit": "a706b408aa40b7d467b9bf87eeda5432a8f228b9",
+        "source": "8528af71c0d8a1442e3347e881717e3981fd50b8",
+        "manifest_sha256": "4a974fd1c8901af5c2eac9231f7683ef34c7d4f65957702630a6623557f5be36",
+        "count": 3,
+        "size": 47575,
+    },
+    "carryflipjoint60": {
+        "run": "50644469442",
+        "commit": "033d44831acdd18222c8ea0c06b77469b9ebaa91",
+        "source": "8528af71c0d8a1442e3347e881717e3981fd50b8",
+        "manifest_sha256": "cb7b612bc0af6d7b2403ba57b8aada8d57d61139df3657bbd55b4d8505cf2ba4",
+        "count": 3,
+        "size": 48147,
+    },
+}
 PINS = {
     "carryjoint60": {
         "run": "50641181473",
@@ -45,9 +63,11 @@ PINS = {
 }
 
 
-def inspect(mode, fetch=False, *, capture=False, rebuild=None):
-    info = PINS[mode]
-    folder = ROOT / mode
+def inspect(mode, fetch=False, *, capture=False, rebuild=None, reflected=False):
+    group = REFLECTED if reflected else PINS
+    require(mode in group, "unknown placement")
+    info = group[mode]
+    folder = (ROOT / "reflections" if reflected else ROOT) / mode
     files = ("manifest.json", *diagnostic.FILES)
     if capture:
         packet = tree(info["commit"], fetch)
@@ -81,10 +101,14 @@ def inspect(mode, fetch=False, *, capture=False, rebuild=None):
     raw = bounds.package(mode, fetch)[0][bounds.GDS]
     diagnostic.devices.audit(mode)
     data = diagnostic.validate(mode, folder, raw=raw)
-    strict.geometry(mode, report, groups, raw)
+    if reflected:
+        from . import reflections as method
+    else:
+        method = strict
+    method.geometry(mode, report, groups, raw)
     case = report["copy"]
     if rebuild is not None:
-        selected, facts = strict.select(mode, raw, rebuild)
+        selected, facts = method.select(mode, raw, rebuild)
         require(
             facts == case["layers"]["M2"]
             and selected == list(map(tuple, groups["M2"])),
@@ -109,11 +133,16 @@ if __name__ == "__main__":
     p.add_argument(
         "--rebuild", type=Path, help="fresh directory for a new scan executable"
     )
+    p.add_argument(
+        "--reflect",
+        action="store_true",
+        help="check the six extra raster passes on both retry layouts",
+    )
     a = p.parse_args()
     exe = None
     if a.rebuild:
         a.rebuild.mkdir(parents=True, exist_ok=False)
         exe = a.rebuild.resolve() / "placer"
         strict.place.compile_placer(exe)
-    for layout in [a.mode] if a.mode else PINS:
-        inspect(layout, a.fetch, capture=a.capture, rebuild=exe)
+    for layout in [a.mode] if a.mode else (REFLECTED if a.reflect else PINS):
+        inspect(layout, a.fetch, capture=a.capture, rebuild=exe, reflected=a.reflect)
