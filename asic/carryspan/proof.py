@@ -56,82 +56,89 @@ class Network(prior.Network):
         )
 
     def structure(self):
-        order = [f"delay_{i:03d}" for i in range(1, 141)]
-        branch = "carry_branch"
-        gates = ["arithmetic_gate", "bypass_gate"]
-        for name in order:
-            require(self.cells[name][0] == "sg13cmos5l_dlygate4sd3_1", "changed stage")
-        require(
-            self.cells[branch][0].startswith("sg13cmos5l_buf_")
-            and all(self.cells[g][0].startswith("sg13cmos5l_and2_") for g in gates),
-            "branch type",
-        )
-        labels = set(order + [branch] + gates)
-        memo = {}
-        visiting = set()
+        return isolated_topology(self, 128)
 
-        def visit(w):
-            if w in memo:
-                return memo[w]
-            require(w not in visiting, "cycle")
-            visiting.add(w)
-            roots = set()
-            paths = set()
-            if w in self.drivers:
-                name = self.drivers[w]
-                _, out, pins = self.cells[name]
-                if out == "Q":
-                    i = self.registers[name][0]
-                    roots.add(i)
-                    if i == SOURCE:
-                        paths.add(())
-                else:
-                    for pin, value in pins.items():
-                        if pin != out:
-                            a, b = visit(value)
-                            roots.update(a)
-                            paths.update(b)
-                    if name in labels:
-                        require(
-                            roots == ({SOURCE, 169} if name in gates else {SOURCE})
-                            and len(paths) == 1,
-                            "foreign launch",
-                        )
-                        paths = {t + (name,) for t in paths}
-            visiting.remove(w)
-            memo[w] = (roots, paths)
-            return roots, paths
 
-        required = {(*order[:112], branch, k) for k in gates}
-        for bit, name in self.bybit.items():
-            roots, paths = visit(self.cells[name][2]["D"])
-            if bit < 128:
-                require(
-                    bit in roots
-                    and all(x >= 128 or x // 32 == bit // 32 for x in roots),
-                    "lane leakage",
-                )
-                require(paths == required, "missing or extra branch " + str(bit))
-            elif FIRST_TAP <= bit < LAST_TAP:
-                require(
-                    paths == {tuple(order[: stage.TAPS[bit - FIRST_TAP]])},
-                    "incorrect tap",
-                )
+def isolated_topology(bank, width):
+    """Identify both separate cones, the common delay prefix and all 16 taps."""
+    require(width in (128, 256), "unsupported lane count")
+    source = width + 32
+    first_tap = width + 42
+    order = [f"delay_{i:03d}" for i in range(1, 141)]
+    branch = "carry_branch"
+    gates = ["arithmetic_gate", "bypass_gate"]
+    for name in order:
+        require(bank.cells[name][0] == "sg13cmos5l_dlygate4sd3_1", "changed stage")
+    require(
+        bank.cells[branch][0].startswith("sg13cmos5l_buf_")
+        and all(bank.cells[g][0].startswith("sg13cmos5l_and2_") for g in gates),
+        "branch type",
+    )
+    labels = set(order + [branch] + gates)
+    memo = {}
+    visiting = set()
+
+    def visit(w):
+        if w in memo:
+            return memo[w]
+        require(w not in visiting, "cycle")
+        visiting.add(w)
+        roots = set()
+        paths = set()
+        if w in bank.drivers:
+            name = bank.drivers[w]
+            _, out, pins = bank.cells[name]
+            if out == "Q":
+                i = bank.registers[name][0]
+                roots.add(i)
+                if i == source:
+                    paths.add(())
             else:
-                require(not any(paths), "unexpected delayed control")
-        return {
-            "state": [self.bybit[i] for i in range(COUNT)],
-            "ordered_cells": order,
-            "tap_indices": list(stage.TAPS),
-            "source": self.bybit[SOURCE],
-            "fork": branch,
-            "branches": {g: self.cells[g][0] for g in gates},
-            "repair_delays": sum(
-                k == "sg13cmos5l_dlygate4sd3_1" and n not in labels
-                for n, (k, _, _) in self.cells.items()
-            ),
-            "types": dict(Counter(k for k, _, _ in self.cells.values())),
-        }
+                for pin, value in pins.items():
+                    if pin != out:
+                        a, b = visit(value)
+                        roots.update(a)
+                        paths.update(b)
+                if name in labels:
+                    require(
+                        roots == ({source, width + 41} if name in gates else {source})
+                        and len(paths) == 1,
+                        "foreign launch",
+                    )
+                    paths = {t + (name,) for t in paths}
+        visiting.remove(w)
+        memo[w] = (roots, paths)
+        return roots, paths
+
+    required = {(*order[:112], branch, k) for k in gates}
+    for bit, name in bank.bybit.items():
+        roots, paths = visit(bank.cells[name][2]["D"])
+        if bit < width:
+            require(
+                bit in roots and all(x >= width or x // 32 == bit // 32 for x in roots),
+                "lane leakage",
+            )
+            require(paths == required, "missing or extra branch " + str(bit))
+        elif first_tap <= bit < first_tap + 16:
+            require(
+                paths == {tuple(order[: stage.TAPS[bit - first_tap]])},
+                "incorrect tap",
+            )
+        else:
+            require(not any(paths), "unexpected delayed control")
+    return {
+        "state": [bank.bybit[i] for i in range(width + 78)],
+        "ordered_cells": order,
+        "tap_indices": list(stage.TAPS),
+        "source": bank.bybit[source],
+        "fork": branch,
+        "branches": {g: bank.cells[g][0] for g in gates},
+        "repair_delays": sum(
+            k == "sg13cmos5l_dlygate4sd3_1" and n not in labels
+            for n, (k, _, _) in bank.cells.items()
+        ),
+        "types": dict(Counter(k for k, _, _ in bank.cells.values())),
+    }
 
 
 def slots(swapped):

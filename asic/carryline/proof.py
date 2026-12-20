@@ -339,8 +339,8 @@ def reference(d, prior, inputs, swapped):
     return [op_and(bit, reset_n) for bit in after], response + [0] * 16
 
 
-def prove(text, mode):
-    network = Network(text)
+def prove(text, mode, *, parser=Network, isolated=False):
+    network = parser(text)
     detail = network.structure()
     d = Diagram()
     pins = {"clk": d.node(0), "rst_n": d.node(1), "ena": d.node(2)}
@@ -366,6 +366,16 @@ def prove(text, mode):
         "status": (pads[2], 0),
         "stale": (actual[332], prior[332]),
     }
+    if isolated:
+        for name in ("arithmetic_gate", "bypass_gate"):
+            ports = network.cells[name][2]
+            previous = ports["A"]
+            try:
+                ports["A"] = "1'h0"
+                broken, _ = network.actual(d, pins, prior)
+            finally:
+                ports["A"] = previous
+            mutants[name] = (broken[31], target[31])
     counterexamples = {}
     for name, (left, right) in mutants.items():
         value = d.witness(d.gate("^", left, right))

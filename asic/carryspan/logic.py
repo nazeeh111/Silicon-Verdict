@@ -14,7 +14,7 @@ from . import delivery, proof, stage, timing
 from .stage import digest, require
 
 
-def simulate(dest, source, kind, logic=False):
+def simulate(dest, source, kind, logic=False, *, signature=stage.SIGNATURE):
     arg = (
         ["-DSV_CARRY_LOGIC"]
         if logic
@@ -42,15 +42,13 @@ def simulate(dest, source, kind, logic=False):
         capture_output=True,
         timeout=1800,
     )
-    require(
-        res.stdout.splitlines().count(stage.SIGNATURE) == 1, "missing simulation checks"
-    )
+    require(res.stdout.splitlines().count(signature) == 1, "missing simulation checks")
     return {
         "file": source,
         "source": digest((dest / source).read_bytes()),
         "kind": kind,
         "functional_alias": logic,
-        "result": stage.SIGNATURE,
+        "result": signature,
     }
 
 
