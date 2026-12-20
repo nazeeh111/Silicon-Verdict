@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import subprocess
 from pathlib import Path
 
 from characterization.shuttle27 import assemble as a
@@ -213,6 +214,41 @@ def publish(source):
         out.write(formatted(report))
 
 
+PINNED = "77db92a4ffb00ae91c9b4b6b6e9a1ce94dc5818fb558a865efb85bf81ba036b9"
+RUN = 50630287198
+JOB = 156227311354
+REVISION = "f2775af876b36ce6ad0a6ed10a5a28fc1492d0b5"
+
+
+def provenance(jobs, notes, data):
+    candidates = [j for j in jobs["jobs"] if j["id"] == JOB]
+    require(len(candidates) == 1, "missing job")
+    job = candidates[0]
+    require(
+        job["name"] == "identity"
+        and job["head_sha"] == REVISION
+        and job["run_id"] == RUN
+        and job["status"] == "completed"
+        and job["conclusion"] == "success",
+        "job scope",
+    )
+    found = [n for n in notes if n["title"] == "Selector identity"]
+    require(
+        len(found) == 1
+        and found[0]["annotation_level"] == "notice"
+        and found[0]["message"] == digest(data) == PINNED,
+        "Linux results differ",
+    )
+
+
+def fetch(part):
+    return json.loads(
+        subprocess.check_output(
+            ["gh", "api", "repos/nazeeh111/Silicon-Verdict/" + part], timeout=160
+        )
+    )
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     action = p.add_mutually_exclusive_group()
@@ -220,11 +256,24 @@ def main():
     action.add_argument(
         "--native", type=Path, help="read an upstream-generated clean run"
     )
+    p.add_argument(
+        "--fetch",
+        action="store_true",
+        help="compare the public Linux job digest to all five regenerated trial receipts",
+    )
     args = p.parse_args()
     if args.record:
         publish(args.record)
     _, report = check(args.native or ROOT, args.native is not None)
     data = formatted(report)
+    require(digest(data) == PINNED, "unexpected input, readout or assignment")
+    if args.fetch:
+        provenance(
+            fetch(f"actions/runs/{RUN}/jobs"),
+            fetch(f"check-runs/{JOB}/annotations"),
+            data,
+        )
+        print("Matched public job", JOB, "at", REVISION)
     if not args.native or (ROOT / "summary.json").is_file():
         require(
             (ROOT / "summary.json").read_bytes() == data, "different combined result"
