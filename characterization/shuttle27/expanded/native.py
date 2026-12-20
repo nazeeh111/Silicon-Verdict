@@ -140,7 +140,14 @@ def example(table, combined):
 
 
 def modules(assignments, *, width=None):
-    text = (s.CACHE / "shuttle/modules.test.yaml").read_text().rstrip()
+    header = (s.CACHE / "shuttle/modules.test.yaml").read_bytes()
+    s.old.verify_bytes(header, s.snapshot()["files"]["shuttle/modules.test.yaml"])
+    return header.rstrip() + assignment_rows(assignments, width=width)
+
+
+def assignment_rows(assignments, *, width=None):
+    """Project-owned part of the generator input, independent of downloaded files."""
+    text = ""
     for address, size in assignments:
         mux, block = divmod(address, 32)
         text += f"\n  - name: 'trial{address}'\n    mux_id: {mux}\n    blk_id: {block}\n    width: {size if width is None else width}\n    height: {size}\n    pg_vdd: true"

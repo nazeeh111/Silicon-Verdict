@@ -5,6 +5,7 @@ import csv
 import json
 import unittest
 import zlib
+from unittest.mock import patch
 
 from manufacturing.records import formatted
 
@@ -81,6 +82,10 @@ class Grid(unittest.TestCase):
             grid.verify_example(self.anchors, [("2x2", [291, 355])] * 2)
         with self.assertRaisesRegex(ValueError, "mirror"):
             grid.verify_example(self.anchors, [("1x1", [417, 480])])
+
+    def test_offline_without_vendor_downloads(self):
+        with patch.object(c.sim.panel.s, "CACHE", c.ROOT / "absent"):
+            c.assembly((c.ROOT / "assembly.json").read_bytes())
 
     def test_assembly_match(self):
         m = json.loads((c.ROOT / "assembly.json").read_bytes())

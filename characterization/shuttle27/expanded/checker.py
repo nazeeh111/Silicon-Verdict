@@ -157,7 +157,11 @@ def assembly(data):
     require(
         manifest["files"]["probe.svh"] == digest(sim.panel.probes())
         and manifest["files"]["modules.yaml"]
-        == digest(sim.panel.native.modules(sim.panel.SELECTION)),
+        == "5e6f18f4fa0dac866be185bef112ede491f466fc4944dcada2c8cb0cd8073bb8"
+        and digest(sim.panel.native.assignment_rows(sim.panel.SELECTION))
+        == "4413ca1dddc9523e6b8451722ef61b4120aa7576942afe58d071fef2f488229b"
+        and sim.panel.s.snapshot()["files"]["shuttle/modules.test.yaml"]["sha256"]
+        == "73c7ae8d7cb980f0fa2994bfe5683bd8ad92df771a57ceccd249c2a5185d7ada",
         "different instrumentation",
     )
 
