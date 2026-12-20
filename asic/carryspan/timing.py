@@ -35,17 +35,31 @@ REPORTS = ROOT / "build/carryline-reports"
 GATES = {"arithmetic": "arithmetic_gate", "bypass": "bypass_gate"}
 
 
-def groups():
-    return [(f"lane_{j}", range(32 * j, 32 * j + 32)) for j in range(4)] + [
-        ("taps", range(170, 186))
+def groups(width=128):
+    require(width in (128, 256), "bank width")
+    return [(f"lane_{j}", range(32 * j, 32 * j + 32)) for j in range(width // 32)] + [
+        ("taps", range(width + 42, width + 58))
     ]
+
+
+def size(census):
+    width = len(census["state"]) - 78
+    require(
+        width in (128, 256)
+        and census["tap_indices"] == list(stage.TAPS)
+        and set(census["branches"]) == set(GATES.values()),
+        "isolated bank",
+    )
+    return width
 
 
 def program(census, view):
     state = census["state"]
     launch = census["source"]
+    width = size(census)
+    carry = width + 32
     require(
-        view in ("base", *OBSERVATIONS) and launch == state[160] and len(state) == 206,
+        view in ("base", *OBSERVATIONS) and launch == state[carry],
         "view",
     )
     head = (
@@ -56,8 +70,8 @@ def program(census, view):
     )
     args = "-group_path_count 4096 -endpoint_path_count 1 -digits 8 -format json"
     if view == "base":
-        others = names(state[:160] + state[161:], "/CLK")
-        tail = names(state[128:170] + state[186:], "/D")
+        others = names(state[:carry] + state[carry + 1 :], "/CLK")
+        tail = names(state[width : width + 42] + state[width + 58 :], "/D")
         return (
             head
             + f"""
@@ -75,11 +89,12 @@ puts "CARRYLINE_DONE"
     # Control pins take their settled post-launch, pre-capture values.
     # The pending flag also has to arrive ahead of the sample. Its actual
     # timing is covered without case analysis in the base view.
-    for i in [*range(162, 170), *range(202, 206)]:
-        val = int(i in (162, 163, 164, 165, 203) or (i == 169 and view == "bypass"))
+    for offset in [*range(34, 42), *range(74, 78)]:
+        i = width + offset
+        val = int(offset in (34, 35, 36, 37, 75) or (offset == 41 and view == "bypass"))
         lines.append(f"set_case_analysis {val} " + names([state[i]], "/Q"))
     for direction in DIRECTIONS:
-        for endpoint, indices in groups():
+        for endpoint, indices in groups(width):
             through = names(
                 [
                     census["ordered_cells"][stage.TAPS[0] - 1]
@@ -99,15 +114,16 @@ puts "CARRYLINE_DONE"
 
 
 def directed(payload, census, view):
+    width = size(census)
     require(
-        set(payload) == {f"{k}_{d}.json" for k, _ in groups() for d in DIRECTIONS},
+        set(payload) == {f"{k}_{d}.json" for k, _ in groups(width) for d in DIRECTIONS},
         "held reports",
     )
     result = {}
     expected = census["ordered_cells"]
     for direction in DIRECTIONS:
         selected = []
-        for group, keys in groups():
+        for group, keys in groups(width):
             paths = rows(payload[f"{group}_{direction}.json"], census)
             require(
                 set(paths) == set(keys),
@@ -116,10 +132,11 @@ def directed(payload, census, view):
             for j in keys:
                 i, req, item = paths[j]
                 path = item["source_path"]
-                depth = 112 if j < 128 else stage.TAPS[j - 170]
+                depth = 112 if j < width else stage.TAPS[j - width - 42]
                 designed = [p for p in path if re.fullmatch(r"delay_\d{3}/X", p["pin"])]
                 require(
-                    i == 160 and [p["pin"][:-2] for p in designed] == expected[:depth],
+                    i == width + 32
+                    and [p["pin"][:-2] for p in designed] == expected[:depth],
                     f"wrong source or chain, endpoint {j}",
                 )
                 polarity = "0" if direction == "rise" else "1"
@@ -129,7 +146,7 @@ def directed(payload, census, view):
                 )
                 branch = [p for p in path if p["pin"] == census["fork"] + "/X"]
                 require(
-                    len(branch) == int(j < 128)
+                    len(branch) == int(j < width)
                     and all(SENSE[p["sv_transition"]] == polarity for p in branch),
                     "wrong branch",
                 )
@@ -148,7 +165,7 @@ def directed(payload, census, view):
                 ]
                 require(
                     [x["pin"] for x in isolated]
-                    == ([GATES[view] + "/X"] if j < 128 else [])
+                    == ([GATES[view] + "/X"] if j < width else [])
                     and all(SENSE[x["sv_transition"]] == polarity for x in isolated),
                     "incorrect isolated gate",
                 )
@@ -172,8 +189,8 @@ def directed(payload, census, view):
                     }
                 )
         require(
-            len({x["last_stage_fs"] for x in selected[:128]}) == 1
-            and len({x["branch_fs"] for x in selected[:128]}) == 1,
+            len({x["last_stage_fs"] for x in selected[:width]}) == 1
+            and len({x["branch_fs"] for x in selected[:width]}) == 1,
             "unmatched carry prefix",
         )
         result[direction] = selected
@@ -183,11 +200,13 @@ def directed(payload, census, view):
 def summarize(raw, doc):
     census = doc["registers"]
     require(set(raw) == {"base", *OBSERVATIONS}, "views")
-    base = check_base(raw["base"], census, doc["fanout"]["violations"], width=128)
+    width = size(census)
+    base = check_base(raw["base"], census, doc["fanout"]["violations"], width=width)
     directed_data = {k: directed(raw[k], census, k) for k in OBSERVATIONS}
     for d in DIRECTIONS:
         require(
-            directed_data["arithmetic"][d][128:] == directed_data["bypass"][d][128:],
+            directed_data["arithmetic"][d][width:]
+            == directed_data["bypass"][d][width:],
             "setting changed the independent taps",
         )
     return {"unrestricted": base, **directed_data}
@@ -206,6 +225,7 @@ def record(mode, files, corner, sta):
         "report_sha256": digest(formatted(doc)),
         "views": {},
     }
+    width = size(doc["registers"])
     stem = REPORTS / f"{mode}-{corner}"
     for view in ("base", *OBSERVATIONS):
         data = invocation(
@@ -215,7 +235,7 @@ def record(mode, files, corner, sta):
             corner,
             view,
             query=program,
-            count=206,
+            count=width + 78,
         )
         raw[view] = data
         rc["views"][view] = {
@@ -233,7 +253,9 @@ def record(mode, files, corner, sta):
         mode,
         corner,
         result["unrestricted"],
-        max(v["period_fs"] for d in DIRECTIONS for v in result["arithmetic"][d][:128]),
+        max(
+            v["period_fs"] for d in DIRECTIONS for v in result["arithmetic"][d][:width]
+        ),
         flush=True,
     )
 
