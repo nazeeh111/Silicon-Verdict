@@ -40,11 +40,13 @@ def solve(exe, w, h, metal, start, passes, pad):
 
 
 def improve(exe, key, rectangle, w, h, initial, stats, greedy):
-    live = key in ("panel_four", "panel_exchange4")
+    live = key.startswith("panel_")
     if live:
-        from manufacturing.panels.repair import check_scan
+        from manufacturing.panels.repair import ELIGIBLE, check_scan
 
-        check_scan(key.removeprefix("panel_"), stats)
+        mode = key.removeprefix("panel_")
+        require(mode in ELIGIBLE, "wrong target")
+        check_scan(mode, stats)
     else:
         require(key in OPEN, "wrong target")
         prior = json.loads((HERE / "refined" / (key + ".json")).read_bytes())
