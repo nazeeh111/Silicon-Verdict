@@ -11,7 +11,7 @@ from . import bounds
 
 def eligible(mode):
     require(
-        mode in bounds.REPEATED and place.VIEWS["strict"] == (2000, 5000, 25, 425, 600),
+        mode in bounds.PER_LAYOUT and place.VIEWS["strict"] == (2000, 5000, 25, 425, 600),
         "different strict rules",
     )
 
@@ -117,7 +117,7 @@ if __name__ == "__main__":
     from . import diagnostic
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=bounds.REPEATED)
+    parser.add_argument("mode", choices=bounds.PER_LAYOUT)
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--pdk", type=Path, required=True)
     args = parser.parse_args()

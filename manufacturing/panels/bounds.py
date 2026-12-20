@@ -29,7 +29,10 @@ PREVIOUS = (
     "offsetswapwide",
 )
 REPEATED = ("carryjoint", "carryflipjoint", "carryjoint60", "carryflipjoint60")
-DELAYED = PREVIOUS + REPEATED
+TILES = ("carrytile", "carryfliptile", "carryrace", "carryfliprace", "carrybase", "carryflipbase")
+PER_LAYOUT = REPEATED + TILES
+DELAYED = PREVIOUS + PER_LAYOUT
+TILE_PLAN = "b58dd86932c9d51d4efee1d9f18454e214c91863f64cd065fea796007e032cdc"
 DELAYED_PLAN = "824e65a2449a8edf3d2e68e591dec09702df96e410683b82bf0be4c7956b9d93"
 LINE_DATA = BASE / "delayed.json"
 SIZE = (202080, 313740)
@@ -159,6 +162,16 @@ def drawing_plan(mode):
         mode in DELAYED and digest((BASE / "delayed.md").read_bytes()) == DELAYED_PLAN,
         "study scope",
     )
+    if mode in TILES:
+        from asic.carrytile import stage
+
+        require(
+            tuple(TILES) == stage.MODES
+            and digest((stage.HERE / "plan.md").read_bytes()) == stage.PLAN
+            and digest((stage.HERE / "device-plan.md").read_bytes()) == TILE_PLAN,
+            "two-lane protocol",
+        )
+        return digest(formatted([DELAYED_PLAN, stage.PLAN, TILE_PLAN]))
     if mode in REPEATED:
         from asic.carryjoint import stage
 
@@ -171,7 +184,7 @@ def drawing_plan(mode):
 
 
 def drawing_file(mode):
-    if mode in REPEATED:
+    if mode in PER_LAYOUT:
         return BASE / (mode + "-drawing.json")
     return LINE_DATA
 
@@ -205,7 +218,7 @@ def drawing(mode, fetch=False):
 
 
 def check_repeated(mode, fetch=False, record=False):
-    require(mode in REPEATED, "unknown repeated layout")
+    require(mode in PER_LAYOUT, "unknown repeated layout")
     table = {mode: drawing(mode, fetch)}
     path = drawing_file(mode)
     if record and not path.exists():

@@ -69,7 +69,7 @@ def protocol(mode):
 def independent(mode, doc):
     table = json.loads(bounds.drawing_file(mode).read_bytes())
     require(
-        set(table) == ({mode} if mode in bounds.REPEATED else set(bounds.PREVIOUS)),
+        set(table) == ({mode} if mode in bounds.PER_LAYOUT else set(bounds.PREVIOUS)),
         "missing delayed-data layout",
     )
     line = table[mode]
