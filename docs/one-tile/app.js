@@ -55,8 +55,8 @@
     shared: "Shared nets",
   };
   let state = SV.decode(location.hash),
-    focus = "all",
-    fault = "none",
+    focus = state.focus,
+    fault = state.fault,
     active,
     index = 0;
   const loadView = () => state.tab === "loads";
@@ -65,8 +65,10 @@
   function update(patch) {
     const old = state;
     state = { ...state, ...patch };
-    if (state.tab !== old.tab || state.p !== old.p) focus = "all";
-    if (!Object.hasOwn(patch, "fault")) fault = "none";
+    if (state.tab !== old.tab || state.p !== old.p) state.focus = "all";
+    if (!Object.hasOwn(patch, "fault")) state.fault = "none";
+    focus = state.focus;
+    fault = state.fault;
     if ($("detail").open) $("detail").close();
     $("address").hidden = true;
     text("copy-status", "");
@@ -165,9 +167,7 @@
         item === "all" ? "Show all" : labels[item] || item,
         "legend-item",
         () => {
-          focus = item === focus ? "all" : item;
-          stamp(entries);
-          drawPanels(entries);
+          update({ focus: item === focus ? "all" : item });
           Array.from(root.children)
             .find((t) => t.dataset.group === item)
             ?.focus({ preventScroll: true });
@@ -627,14 +627,16 @@
         });
   }
   for (const b of $all("#fault button"))
-    b.onclick = () => {
-      fault = b.dataset.value;
-      serials(active);
-    };
+    b.onclick = () => update({ fault: b.dataset.value });
+  document.querySelector("a.skip").onclick = (event) => {
+    event.preventDefault();
+    $("results").focus();
+    $("results").scrollIntoView();
+  };
   window.addEventListener("hashchange", () => {
-    focus = "all";
-    fault = "none";
     state = SV.decode(location.hash);
+    focus = state.focus;
+    fault = state.fault;
     render();
   });
   render();

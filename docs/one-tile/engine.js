@@ -37,7 +37,17 @@ const SV = (() => {
     if (v === 10000n) return ">99.99%";
     return (Number(v) / 100).toFixed(2) + "%";
   };
-  const keys = ["p", "c", "rule", "carry", "k", "tab", "limit"];
+  const keys = [
+    "p",
+    "c",
+    "rule",
+    "carry",
+    "k",
+    "tab",
+    "limit",
+    "focus",
+    "fault",
+  ];
   const options = {
     p: Object.keys(svExperiment.experiments),
     c: Object.keys(corners),
@@ -45,6 +55,8 @@ const SV = (() => {
     carry: [0, 1],
     k: Array.from({ length: 33 }, (_, i) => i),
     tab: ["paths", "loads", "serial"],
+    focus: ["all", "Direct", "Neural", "Skip 8", "shared", "rising", "falling"],
+    fault: ["none", "crc", "bank"],
     limit: svExperiment.cutoffs.map((_, i) => i),
   };
   const start = Object.freeze({
@@ -55,6 +67,8 @@ const SV = (() => {
     k: 32,
     tab: "paths",
     limit: 0,
+    focus: "all",
+    fault: "none",
   });
   function decode(hash) {
     const q = new URLSearchParams(hash.replace(/^#/, ""));
@@ -63,6 +77,17 @@ const SV = (() => {
       const converted = options[key].find((v) => String(v) === q.get(key));
       if (converted !== undefined) s[key] = converted;
     }
+    if (s.tab !== "serial") s.fault = "none";
+    const methods = svExperiment.experiments[s.p].corners[s.c].methods.map(
+      (k) => names[k],
+    );
+    const permitted =
+      s.tab === "paths"
+        ? [...methods, "shared"]
+        : s.tab === "loads"
+          ? ["rising", "falling"]
+          : [];
+    if (!permitted.includes(s.focus)) s.focus = "all";
     return s;
   }
   function encode(s) {

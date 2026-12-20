@@ -59,6 +59,7 @@ async function main() {
           ".statline",
           ".word",
           ".track",
+          ".line-label",
           ".legend",
           ".scale",
           ".slider",
@@ -73,6 +74,13 @@ async function main() {
             if (e.clientWidth && e.scrollWidth > e.clientWidth + 2)
               out.push([selector, e.scrollWidth, e.clientWidth]);
           }
+        }
+        for (const label of document.querySelectorAll(".line-label")) {
+          if (
+            label.offsetHeight >
+            parseFloat(getComputedStyle(label).lineHeight) + 1
+          )
+            out.push(["wrapped polarity", label.textContent]);
         }
         return out;
       });
@@ -133,6 +141,11 @@ async function main() {
     );
     await press("#reset");
     await press('#legend [data-group="Direct"]');
+    await page.reload();
+    assert.equal(
+      await get('#legend [aria-pressed="true"]').getAttribute("data-group"),
+      "Direct",
+    );
     await press("#boards .layout:first-child .drawing");
     await press("#next-net");
     assert.match(await content("#net-details"), /segments/);
@@ -164,6 +177,10 @@ async function main() {
     assert.match(await content("#serials"), /Checksum error/);
     await press('#fault [data-value="bank"]');
     assert.match(await content("#serials"), /Incorrect bank/);
+    assert.equal(await get(".bytes .changed").count(), 2);
+    assert.match(await content("#headline"), /arithmetic check/);
+    await page.reload();
+    assert.match(await content("#headline"), /arithmetic check/);
     assert.equal(await get(".bytes .changed").count(), 2);
     for (const w of [320, 390, 675, 676, 800, 1019, 1021, 1280])
       await scan("serial", w);
