@@ -95,3 +95,15 @@ jobs:
           python3 -Bu manufacturing/toggles/mixture/reader.py
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Reproduce the eleven integer thresholds from the archived signed launches
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest -v manufacturing.toggles.mixture.test_faces
+          python3 -B -m manufacturing.toggles.mixture.table
+          for mode in mixed swapped; do
+            python3 -Bu -m manufacturing.toggles.mixture.network "$mode"
+            python3 -Bu -m manufacturing.toggles.mixture.turnover "$mode"
+            python3 -Bu -m manufacturing.toggles.mixture.inspect_faces "$mode"
+          done
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
