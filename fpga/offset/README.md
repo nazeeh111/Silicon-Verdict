@@ -15,6 +15,12 @@ These estimates are for the complete FPGA controller. They do not measure candid
 
 Each assignment exercises 194 commands at the byte interface with all 16 masks, both polarities, arithmetic, bypass and suppressed-change trials. Eight controls check invalid packets, framing, timeout, overlap and reset. At the pins, a separate bench changes bit length and tests ten complete replies and five adverse conditions. The packed image must survive unpack and repack without a changed byte. A fresh Verilog description decoded from the packed configuration must reproduce all ten pin replies, including a frame after reset.
 
+## Cross-host comparison
+
+The same source and seed 17 also produced [two local macOS arm64 builds](mac/). The assigned cell counts matched at 940 and 933. The local clock estimates were 30.259 and 29.330 MHz respectively. **Both bitstreams differed.** The recorded responses matched exactly across systems, including all 194 byte-level sessions per assignment and all ten serial responses per decoded configuration. This is a comparison of the exercised behavior. It does not prove equivalence of all possible input histories, or allocate the image differences to any particular tool.
+
+The [cross-host check](crosshost.py) reads both sets of artifacts, recomputes the response frames, checks the image digests and compares routing estimates at the same 12 MHz target. The Mac artifacts are local build products, without an independent hosted run receipt. The published Mac routing reports shorten 13 absolute Yosys source references per file to share-relative paths. Each summary retains the original hashes. No image, frame or timing value changed in this step.
+
 ## Frame contract
 
 The modeled receiver uses 12 MHz, 104 clocks per bit, nominal 115,200 baud, 8 data bits, no parity, one stop bit and least significant bit first. The last byte of each packet is the remainder of the preceding bytes, high bit first, with generator `0x107`, zero initial remainder and zero final XOR. This detects some link errors. It cannot establish the origin of the response.
@@ -34,6 +40,7 @@ Each accepted frame resets the test core and writes the operands. The controller
 
 ```sh
 python3 -B -m fpga.offset.check
+python3 -B -m fpga.offset.crosshost
 python3 -B -m unittest fpga.offset.test_offset -v
 python3 -B -m firmware.offset offsetwide --reply 5ae401cc020f0303030303030303ffffcdcc0f02c0b414
 ```
