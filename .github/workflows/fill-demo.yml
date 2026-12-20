@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       local:
-        description: Repack neighbors for panel_four or test moves and splits on design all
+        description: Repack neighbors for panel_four or panel_offset, or test splits on design all
         type: boolean
         default: false
       check:
@@ -78,7 +78,7 @@ jobs:
         run: |
           entry=diagnostic
           if [ "$PAIR" = true ]; then
-            test "$DESIGN" = panel_four
+            case "$DESIGN" in panel_four|panel_offset) : ;; *) exit 1 ;; esac
             test "$REFINE" = false
             entry=pairing
           fi

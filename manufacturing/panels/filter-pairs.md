@@ -1,0 +1,7 @@
+# Neighbor test for the one-tile filter
+
+The [first geometry](offset/density.json) reached 32.90012% M2. The [26-scan combination and local repairs](refined/offset/density.json) reached 34.50640% and left one M2.j marker. The final three passes and hole fill did not add area. The previous [solver dispatch](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50599310044) ended before that search. The eligibility list fix is recorded in [ed19fcf1](https://github.com/nazeeh111/Silicon-Verdict/commit/ed19fcf17b0ff0bfd8e2b797f66210f1702d29d4). The [completed search](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50599989299) is the starting point here.
+
+Apply the existing [two-island algorithm](pairing.md) to this one additional block. Keep the three upper layers and original circuit fixed. Test boundary allowances of 420, 210 and 105 nm in that order, stop at the first 35% result and preserve all earlier trials. At each allowance require 420 nm clearance from actual metal and other islands. Expose the full rule count, independent area and distance checks, device comparison and both fault controls even if there is no success. A smaller boundary allowance always requires a fresh top-level analysis. It does not meet the 420 nm edge policy. The [area bounds](../density/plan.md) impose no boundary allowance. They apply to all three attempts.
+
+This is adaptive design work. No trial clears an existing submission, changes a frozen prediction, resolves electrical effects or authorizes any physical activity.

@@ -17,10 +17,15 @@ PIN = "578744ee818068ea74a49d084fb1495d0949ec6be01c4780c8ce0a085e0f93d7"
 PINS = {"four": PIN}
 
 
-def seed():
-    folder = repair.ROOT / "four"
+def plan(mode):
+    require(mode in ("four", "offset"), "unresolved single tile")
+    return bounds.BASE / ("pairing.md" if mode == "four" else "filter-pairs.md")
+
+
+def seed(mode="four"):
+    folder = repair.ROOT / mode
     meta = (folder / "manifest.json").read_bytes()
-    require(digest(meta) == repair.PINS["four"], "unrecognized previous attempt")
+    require(digest(meta) == repair.PINS[mode], "unrecognized previous attempt")
 
     def load(file):
         data = (folder / (file + ".json")).read_bytes()
@@ -58,8 +63,7 @@ def solve(exe, shapes, w, h, metal, setback):
 
 
 def prepare(mode, work, report):
-    require(mode == "four", "one unresolved tile")
-    report["neighbors"] = digest((bounds.BASE / "pairing.md").read_bytes())
+    report["neighbors"] = digest(plan(mode).read_bytes())
     exe = work / "neighbors"
     subprocess.run(
         [
@@ -77,7 +81,7 @@ def prepare(mode, work, report):
     )
 
     def pair(raw):
-        _, boxes = seed()
+        _, boxes = seed(mode)
         drawn = sorted(stream.boxes(raw))
         w, h = bounds.size(mode)
         fixed = report["original"]["metals_nm2"]["M2"]
@@ -113,12 +117,11 @@ def prepare(mode, work, report):
 
 def check_geometry(mode, doc, groups, raw):
     require(
-        mode == "four"
-        and doc["neighbors"] == digest((bounds.BASE / "pairing.md").read_bytes()),
+        doc["neighbors"] == digest(plan(mode).read_bytes()),
         "pairing protocol",
     )
     layers = doc["copy"]["layers"]
-    prior, boxes = seed()
+    prior, boxes = seed(mode)
     require(
         all(layers[k] == prior[k] for k in ("M3", "M4", "TM1")), "upper layer changed"
     )
@@ -183,11 +186,14 @@ def check_geometry(mode, doc, groups, raw):
 
 
 def verify(mode="four", fetch=False, admit=False):
-    require(mode == "four", "one follow-up")
+    plan(mode)
     folder = ROOT / mode
     blob = (folder / "manifest.json").read_bytes()
     receipt = json.loads(blob)
-    require(digest(blob) == PIN or (admit and PIN is None), "unrecognized run")
+    require(
+        digest(blob) == PINS.get(mode) or (admit and mode not in PINS),
+        "unrecognized run",
+    )
     require(
         receipt["path"] == ".github/workflows/fill-demo.yml"
         and receipt["conclusion"] == "success"
@@ -212,7 +218,7 @@ def verify(mode="four", fetch=False, admit=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=["four"])
+    cli.add_argument("mode", choices=["four", "offset"])
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")
     cli.add_argument("--fetch", action="store_true")
