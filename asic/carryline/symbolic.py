@@ -167,6 +167,9 @@ class Network(proof.Network):
         text = net.decode()
         super().__init__(text)
         self.state = self.bybit
+        self.index_cells(text)
+
+    def index_cells(self, text):
         self.kind = {
             n: k for k, n in re.findall(r"(?m)^\s*(sg13cmos5l_\w+)\s+(\w+)\s*\(", text)
         }
@@ -186,7 +189,8 @@ class Network(proof.Network):
         cell = self.drivers[wire]
         return cell + "." + self.out[cell]
 
-    def evaluate(self, space, sign, copy):
+    def evaluate(self, space, sign, copy, *, width=256):
+        require(width in (128, 256), "unknown lane bank")
         launch = DIRECTION[sign]
         model = Logic(space)
         signals = {}
@@ -234,7 +238,7 @@ class Network(proof.Network):
 
         pre = space.sums(launch)
         post = space.sums(1 - launch)
-        for j in [*range(256), *range(298, 314)]:
+        for j in [*range(width), *range(298, 314)]:
             initial, final, _ = visit(self.pins[self.state[j]]["D"])
             simple = copy or j >= 298
             expect = (launch, 1 - launch) if simple else (pre[j % 32], post[j % 32])

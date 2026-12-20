@@ -20,6 +20,10 @@ PAIRS = {
     "seven": (
         "7e9f85bc034a8f9d923f2333ba0e88954fe9b6a0",
         {"carryseven": "50570234350", "carryflipseven": "50570249031"},
+    ),
+    "space": (
+        "234f6523eeac0e9ded8af43f06f11cd447630281",
+        {"carryspace": "50572363858", "carryflipspace": "50572374684"},
     )
 }
 

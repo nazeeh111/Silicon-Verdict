@@ -83,9 +83,9 @@ puts "CARRYLINE_DONE"
     return "\n".join(lines) + "\n"
 
 
-def invocation(sta, files, folder, corner, view):
+def invocation(sta, files, folder, corner, view, *, query=program, count=334):
     doc = files[0]
-    script = program(doc["registers"], view)
+    script = query(doc["registers"], view)
     folder.mkdir(parents=True, exist_ok=False)
     for name, data in zip(("chip.v", "chip.sdc", "chip.spef"), files[1:4], strict=True):
         (folder / name).write_bytes(data)
@@ -104,7 +104,7 @@ def invocation(sta, files, folder, corner, view):
     require(
         proc.returncode == 0
         and b"CARRYLINE_DONE" in out
-        and b"REGISTER_CENSUS 334" in out
+        and f"REGISTER_CENSUS {count}".encode() in out.splitlines()
         and b"Error:" not in out
         and b"Warning:" not in out,
         out[-1400:].decode(errors="replace"),
@@ -116,7 +116,9 @@ def invocation(sta, files, folder, corner, view):
     }
 
 
-def check_base(payload, census, expected_faults):
+def check_base(payload, census, expected_faults, *, width=256):
+    require(width in (128, 256), "unexpected register bank")
+    source = width + 32
     necessary = {
         "reg_max.json",
         "reg_min.json",
@@ -162,7 +164,9 @@ def check_base(payload, census, expected_faults):
     )
     reg = rows(payload["reg_max.json"], census)
     hold = rows(payload["reg_min.json"], census, "min")
-    require(set(reg) == set(hold) == set(range(334)), "incomplete register endpoints")
+    require(
+        set(reg) == set(hold) == set(range(width + 78)), "incomplete register endpoints"
+    )
     setup = min(PERIOD - r[1] for r in reg.values())
     minhold = min(r[1] for r in hold.values())
     require(setup > 0 and minhold > 0, "unrestricted register timing failed")
@@ -170,8 +174,11 @@ def check_base(payload, census, expected_faults):
     echo = rows(payload["echo.json"], census)
     require(
         set(rest) | set(echo) == set(reg)
-        and all(r[0] != 288 for r in rest.values())
-        and all((256 <= k < 298 or k >= 314) and r[0] == 288 for k, r in echo.items()),
+        and all(r[0] != source for r in rest.values())
+        and all(
+            (width <= k < width + 42 or k >= width + 58) and r[0] == source
+            for k, r in echo.items()
+        ),
         "nonmeasurement coverage",
     )
     controls = max((p, i, j) for b in (rest, echo) for j, (i, p, _) in b.items())
