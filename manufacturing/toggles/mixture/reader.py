@@ -15,6 +15,29 @@ KEYS = {"mixed": 3798, "swapped": 3782}
 GRID = (0, 1000, 10000)
 SPEC = (0, 25, 50, 75, 100)
 UNIT = 40_000
+# Pinned independently of the output JSON. These identify the signed pin
+# vectors, the edge stream and the three input files at the public rebuild.
+# Recomputing pin activity from the underlying gates is build.py's job.
+STATES = {
+    "mixed": "4de59f02491237a1b530d0e3334e743d1e6d0f5402cae5a3738cd4c0c23e6d4f",
+    "swapped": "0c302c22955b05c4ddde65d3d486bab3a925d5d1d1189cae8e6d8771729c5905",
+}
+STREAM = {
+    "mixed": "37c8fa57063af2e1c06021c5fee3b48b9654f02ac27ee7adb3a329717c8353d6",
+    "swapped": "27e3404384262e8cf1ffd0671eea8bc7a890321453884960e228a7d3c34e7720",
+}
+PRIOR = {
+    "mixed": [
+        "8ed5ab0cbc0e81c7e03506f20f3a2e2aa5596a48c427c81b64dc56546519e23a",
+        "519e6fb584f54ac079e2157f5b061061c25100507d9be0a8f96b9195c3fba1d4",
+        "8e60892a92a98f13fb3e38ea94e34e2acb669c9eb1980814507ee64633ba37c4",
+    ],
+    "swapped": [
+        "3b42188079c5d7254c80df4ab31455c79ea783720e83ece31702d6febf621822",
+        "24ef9e4e47bb7da051e6af07a55678eb1e841921d5f4630660d9112a93f4bbd0",
+        "a6218c1a6f11ca3f4ca929003294b14aa50400cdfa1506321435fb235ec61feb",
+    ],
+}
 
 
 def verify(ok, what):
@@ -29,7 +52,15 @@ def sha(blob):
 def inputs(mode, folder):
     src = HERE.parent
     certificate = json.loads((folder / (mode + ".json")).read_bytes())
-    stream = gzip.decompress((folder / (mode + "-edges.json.gz")).read_bytes())
+    compressed = (folder / (mode + "-edges.json.gz")).read_bytes()
+    verify(
+        certificate["states_sha256"] == STATES[mode]
+        and certificate["source_sha256"] == PRIOR[mode],
+        "different pin vectors or inputs",
+    )
+    if folder.resolve() == HERE:
+        verify(sha(compressed) == STREAM[mode], "different archival bytes")
+    stream = gzip.decompress(compressed)
     by_edge = json.loads(stream)
     data = src / "shift" / mode
     raw = [

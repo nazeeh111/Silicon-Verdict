@@ -127,6 +127,7 @@ class Recorded(unittest.TestCase):
             (tmp / "swapped-edges.json.gz").write_bytes(body)
             row = json.loads((HERE / "swapped.json").read_bytes())
             for bad in (
+                {"states_sha256": "a" * 64},
                 {"physical": True},
                 {"approved": True},
                 {"endpoints_sha256": "f" * 64},

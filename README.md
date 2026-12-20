@@ -56,6 +56,8 @@ The [fill explorer](https://nazeeh111.github.io/Silicon-Verdict/toggles/) lets y
 
 In the [shared-error test](manufacturing/toggles/shared/), matching edges in two layouts have the same fractional error. At one percent the first bound left 43 cases open. [Replaying the voltages](manufacturing/toggles/shared/refined.md) certified 20 stable orders and found 23 reversals. [Read the proof](output/pdf/signed-fill.pdf) or [rebuild the nine-page note](paper/toggles/).
 
+[How many repeated operands can change that choice?](manufacturing/toggles/mixture/) After one full input sweep, West keeps its lower modeled score through 46,386 extra launches in Mixed and 24,262 in Swapped, at 1% shared error and 25 ppm of separate error. These bounds hold for any allocation of repeats. [Compare all 30 budgets](manufacturing/toggles/mixture/counts.md) and the fixed perturbations that can reverse the choice.
+
 ## Does the FPGA choice carry over to ASIC routing?
 
 On [twelve new filters](benchmark/portability/), the FPGA rule picked eight ASIC-model winners. The pre-placement ASIC rule and its learned correction made identical choices and picked ten. Both averaged 0.081% excess period. [Follow the rankings](https://nazeeh111.github.io/Silicon-Verdict/portability/) across two pin configurations and three cell libraries. These are diagnostic timing estimates.
