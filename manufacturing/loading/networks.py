@@ -12,6 +12,24 @@ from manufacturing.records import digest, formatted, require
 
 from . import carry, check_carry
 
+JOINT = {
+    "carryjoint": [
+        "3194c7de9928209f8969ae96fa2450e50e9b9cef",
+        "50643680369",
+        "37ee3831e6c5df4de7b2e5bad9e5f4751e5d6e00",
+        "e7ae5223b2970b5b234d81cad24fc9a8ee8d045ae9b77777af44d2c3e37b266c",
+        8459105,
+        "b03cf4108b99c21b65a4772dcb04f01c7053e02a9b9416132b60458503647f19",
+    ],
+    "carryflipjoint": [
+        "3194c7de9928209f8969ae96fa2450e50e9b9cef",
+        "50643701730",
+        "33d6e4d7c0a992b85ad5d6cad7f7af81ecb7f99c",
+        "0b195d565e2005fb0be2b20bc9cced86235e8ee0a0c3a3af866198232e32d995",
+        8618727,
+        "ae2e36c40fec15d47ea7c18d586c54b883231d199b58288fc740f46510e9bfc4",
+    ],
+}
 PINS = {
     "carryspan": [
         "50609152365",
@@ -47,7 +65,11 @@ SOURCE = "f258209854d0a9efe06f3cd65ca3c5e47e762b87"
 
 
 def load(mode, record=False, raw=False, fetch=False):
-    run, sha, manifest, size, h = PINS[mode]
+    if mode in JOINT:
+        revision, run, sha, manifest, size, h = JOINT[mode]
+    else:
+        revision = SOURCE
+        run, sha, manifest, size, h = PINS[mode]
     key = carry.PREFIX + mode + "/network.json"
     p = check_carry.STORE / mode / "network-receipt.json"
     if record:
@@ -57,7 +79,7 @@ def load(mode, record=False, raw=False, fetch=False):
     info = archives.check(pin, JOB)
     require(
         pin["pin"] == {"run": run, "commit": sha, "manifest_sha256": manifest}
-        and info["head_sha"] == SOURCE
+        and info["head_sha"] == revision
         and info["files"] == {key: h},
         "unregistered network",
     )
@@ -71,7 +93,7 @@ def load(mode, record=False, raw=False, fetch=False):
             obj["mode"] == mode
             and obj["schema"] == "sv-carry-loads-1"
             and obj["physical"] is obj["approved"] is False
-            and obj["plan"] == carry.PLAN,
+            and obj["plan"] == carry.protocol(mode),
             "incorrect projection",
         )
     if record:
@@ -103,9 +125,9 @@ def check(mode, record=False, raw=False, fetch=False, solve=False):
     return summary
 
 
-def main(record=False, raw=False, fetch=False, solve=False):
+def main(record=False, raw=False, fetch=False, solve=False, joint=False):
     counts = {"higher": 0, "lower": 0, "equal": 0}
-    for mode in PINS:
+    for mode in JOINT if joint else PINS:
         result = check(mode, record, raw, fetch, solve)
         for k, value in result["populations"]["data"]["directions"].items():
             counts[k] += value
@@ -114,6 +136,9 @@ def main(record=False, raw=False, fetch=False, solve=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument(
+        "--joint", action="store_true", help="check the repeated isolated layouts"
+    )
     cli.add_argument("--record", action="store_true", help=argparse.SUPPRESS)
     cli.add_argument(
         "--raw", action="store_true", help="open the four local archived Git objects"
