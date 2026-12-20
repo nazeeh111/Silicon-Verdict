@@ -6,11 +6,61 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, viewer]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, viewer, expanded]
         default: complete
 permissions:
   contents: read
 jobs:
+  expanded:
+    if: inputs.plan == 'expanded' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 140
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [ideal, cells, routed]
+    env:
+      MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Restore the expanded public shuttle configuration and verify the placer
+        run: |
+          set -euo pipefail
+          python3 -B -m characterization.shuttle27.expanded.sources --fetch
+          python3 -m pip install --disable-pip-version-check -r build/tt560/sources/mux/py/requirements.txt
+          python3 -B -m characterization.shuttle27.expanded.native
+          bash scripts/ci-toolchain.sh
+      - name: Generate the carrier with both official templates and run all four controls
+        run: |
+          set -euo pipefail
+          dir="build/tt560/$MODEL"
+          python3 -Bu -m characterization.shuttle27.expanded.simulation "$MODEL" "$dir" --fetch --native --notices
+          cat "$dir/result.json"
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Show failures on the mock panel
+        if: failure()
+        run: |
+          dir="build/tt560/$MODEL"
+          for f in "$dir"/*.log; do
+            if [ -f "$f" ]; then tail -n 30 "$f"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tt560-${{ matrix.model }}-${{ github.sha }}
+          path: |
+            build/tt560/*/result.json
+            build/tt560/*/assembly.json
+            build/tt560/*/fault-*.log
+            build/tt560/*/observed.bin
+          if-no-files-found: warn
+          retention-days: 30
   viewer:
     if: inputs.plan == 'viewer' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
