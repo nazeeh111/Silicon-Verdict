@@ -328,9 +328,9 @@ def attempt(
     checks = {}
     for level in LEVELS:
         if pair is not None and level == "M2":
-            require(
-                key == "panel_four" and fine is solver is None, "wrong placement group"
-            )
+            from manufacturing.panels.pairing import check_target
+
+            check_target(key, fine, solver)
             groups[level], checks[level] = pair(raw)
         else:
             groups[level], checks[level] = place(

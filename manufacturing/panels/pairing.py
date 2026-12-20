@@ -17,8 +17,18 @@ PIN = "578744ee818068ea74a49d084fb1495d0949ec6be01c4780c8ce0a085e0f93d7"
 PINS = {"four": PIN}
 
 
+ELIGIBLE = ("four", "offset")
+
+
+def check_target(key, fine=None, solver=None):
+    require(
+        key in {"panel_" + mode for mode in ELIGIBLE} and fine is solver is None,
+        "wrong placement group",
+    )
+
+
 def plan(mode):
-    require(mode in ("four", "offset"), "unresolved single tile")
+    require(mode in ELIGIBLE, "unresolved single tile")
     return bounds.BASE / ("pairing.md" if mode == "four" else "filter-pairs.md")
 
 
@@ -218,7 +228,7 @@ def verify(mode="four", fetch=False, admit=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=["four", "offset"])
+    cli.add_argument("mode", choices=ELIGIBLE)
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")
     cli.add_argument("--fetch", action="store_true")
