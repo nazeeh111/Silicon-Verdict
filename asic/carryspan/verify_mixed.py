@@ -177,6 +177,12 @@ def verify_case(layout, original):
         corner: json.loads(fixed(root / f"{mode}-{corner}.rpt", h))
         for corner, h in original["timing"].items()
     }
+    return verify_sample((mode, record), original, sample)
+
+
+def verify_sample(layout, original, sample):
+    _, record = layout
+    group = original["group"]
     require(
         record["group"] == group
         and record["electrical_exclusion"] is original["electrical_exclusion"],
