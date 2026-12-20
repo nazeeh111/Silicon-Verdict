@@ -87,7 +87,11 @@ class Distribution(unittest.TestCase):
 
     def test_manuscripts_and_replication(self):
         papers = {p.name for p in (ROOT / "output/pdf").glob("*.pdf")}
-        self.assertTrue({"cut-transfer.pdf", "signed-fill.pdf"} <= papers)
+        self.assertTrue({"cut-transfer.pdf", "signed-fill.pdf", "workload-boundaries.pdf"} <= papers)
+        proof = json.loads((ROOT / "paper/mixture/publication.json").read_bytes())
+        for filename, key in (("workload-boundaries.pdf", "published_pdf_sha256"),
+                              ("workload-boundaries-source.tar.gz", "source_sha256")):
+            self.assertEqual(sha256((ROOT / EXPORTS[filename]).read_bytes()).hexdigest(), proof[key])
         self.assertEqual({k for k in EXPORTS if k.endswith(".pdf")}, papers)
         for k in papers:
             basename = k.removesuffix(".pdf")
