@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Compare the first possible fill-ranking reversal across 30 extracted-model conditions and inspect a specific repeated input."
+    />
+    <title>Workload sensitivity · Silicon Verdict</title>
+    <style>
+      * {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #102b3e;
+  --muted: #4c6570;
+  --teal: #006d60;
+  --light: #e1f2ea;
+  --warn: #944004;
+  --line: #d3dfdc;
+  --paper: #fbfcfa;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    16px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body,
+h1,
+h2,
+h3,
+p,
+fieldset,
+figure {
+  margin: 0;
+}
+a {
+  color: var(--teal);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.2px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+.scroller:focus-visible,
+input:focus-visible + span {
+  outline: 3px solid #0a72af;
+  outline-offset: 4px;
+}
+[hidden] {
+  display: none !important;
+}
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -64px;
+  background: white;
+  padding: 8px;
+  z-index: 5;
+}
+.skip:focus {
+  top: 8px;
+}
+.wrap {
+  width: min(1144px, 92%);
+  margin: auto;
+}
+header,
+footer {
+  background: white;
+}
+header {
+  border-bottom: 1px solid var(--line);
+}
+nav,
+footer .wrap,
+.brand,
+.paneltop,
+.readout,
+.extent,
+.legend,
+.legend span,
+.btns {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+nav {
+  min-height: 64px;
+  font-size: 0.9rem;
+  gap: 24px;
+}
+.brand {
+  font-size: 1.125rem;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  color: var(--ink);
+  margin-right: auto;
+  gap: 8px;
+}
+.intro {
+  padding: 36px 0 28px;
+}
+.kicker {
+  color: var(--teal);
+  font-weight: 690;
+  font-size: 0.84rem;
+  letter-spacing: 0.025em;
+}
+h1 {
+  font-size: clamp(2rem, 3.7vw, 3.15rem);
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+  margin: 8px 0 12px;
+}
+.intro > p:last-child {
+  font-size: 1.1rem;
+  color: var(--muted);
+  max-width: 864px;
+  line-height: 1.42;
+}
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.24;
+  letter-spacing: -0.03em;
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(280px, 30%) minmax(0, 1fr);
+  border: 1px solid #c5d5d2;
+  background: white;
+  border-radius: 8px;
+  overflow: clip;
+}
+#controls {
+  padding: 24px;
+  background: #f3f7f5;
+  border-right: 1px solid var(--line);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+}
+.paneltop,
+.readout,
+.extent,
+footer .wrap {
+  justify-content: space-between;
+}
+.paneltop {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.link,
+.btns button {
+  border: 0;
+  background: none;
+  color: var(--teal);
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 0.88rem;
+  min-height: 36px;
+  font-weight: 600;
+}
+fieldset {
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  margin-top: 20px;
+}
+legend,
+.budget label {
+  font-size: 0.92rem;
+  font-weight: 680;
+  padding: 0;
+}
+.unit {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 480;
+  margin-left: 2px;
+}
+.segments {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0;
+}
+.segments label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+.segments input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.segments span {
+  display: block;
+  font-weight: 630;
+  padding: 9px 0;
+  text-align: center;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #bececb;
+  border-radius: 5px;
+  font-size: 0.94rem;
+  line-height: 1.4;
+}
+.segments input:checked + span {
+  background: var(--teal);
+  color: #fff;
+  border-color: var(--teal);
+}
+.segments span:hover {
+  border-color: var(--teal);
+}
+.hint,
+.extent {
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.budget {
+  margin: 20px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.readout {
+  margin: 8px auto 2px;
+}
+input[type="number"] {
+  width: 55%;
+  min-width: 124px;
+  font: 620 1.12rem var(--mono);
+  border: 1px solid #94aaa8;
+  border-radius: 5px;
+  background: white;
+  padding: 10px;
+}
+output {
+  font-weight: 690;
+  font-size: 1.08rem;
+  color: var(--teal);
+}
+input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  height: 26px;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+.extent {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+#permalink,
+.csv {
+  font-size: 0.9rem;
+  font-weight: 620;
+}
+.stage {
+  min-width: 0;
+  padding: 28px 32px 20px;
+}
+.stage h2 {
+  font-size: clamp(1.42rem, 2.4vw, 2rem);
+  letter-spacing: -0.04em;
+  margin-top: 4px;
+}
+#interpret {
+  color: var(--muted);
+  min-height: 3.1em;
+  margin-top: 8px;
+  line-height: 1.45;
+}
+figure {
+  padding: 16px 0 20px;
+}
+figcaption {
+  font-size: 0.83rem;
+  font-weight: 640;
+  color: var(--muted);
+}
+#scale {
+  width: 100%;
+  display: block;
+  overflow: visible;
+  color: var(--ink);
+}
+svg text {
+  font-family: inherit;
+}
+.legend {
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  font-size: 0.79rem;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.legend span {
+  gap: 6px;
+}
+.legend i {
+  display: inline-block;
+  width: 16px;
+  height: 11px;
+}
+.fill {
+  background: #007467;
+}
+.hatch {
+  background: repeating-linear-gradient(135deg, #eff3f0 0 3px, #a4b9b4 3px 4px);
+  border: 1px solid #b7c6c1;
+}
+.hair {
+  border-left: 2px dashed var(--ink);
+  width: 1px !important;
+  margin-inline: 4px;
+}
+.witnesses,
+.notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.witnesses {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+h3 {
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.proof {
+  min-width: 0;
+}
+.proof + .proof {
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+}
+.proof h3 span {
+  font-size: 0.825rem;
+  margin-left: 4px;
+  color: var(--teal);
+}
+.proof h3 .risk {
+  color: var(--warn);
+}
+.proof .count {
+  font-size: 1.85rem;
+  font-weight: 735;
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+  margin-top: 5px;
+}
+.count span {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 580;
+  letter-spacing: normal;
+}
+.proof p:not(.count) {
+  font-size: 0.89rem;
+  color: var(--muted);
+  line-height: 1.45;
+  margin: 6px 0;
+}
+.btns {
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.btns button:hover,
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+.btns button:disabled {
+  color: var(--muted);
+  cursor: auto;
+  text-decoration: none;
+}
+.notes {
+  padding: 32px 0;
+  gap: 32px;
+}
+.notes p,
+details p {
+  margin-top: 10px;
+  color: var(--muted);
+  max-width: 72ch;
+}
+details {
+  border-block: 1px solid var(--line);
+  padding: 20px 0;
+}
+summary {
+  font-size: 1.14rem;
+  font-weight: 680;
+}
+.scroller {
+  overflow-x: auto;
+  margin: 20px 0 12px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  padding: 8px 16px;
+  white-space: nowrap;
+}
+thead th {
+  font-weight: 670;
+  background: #eaf1ed;
+}
+thead tr:first-child th {
+  text-align: center;
+  border-top: 1px solid var(--line);
+}
+tbody th {
+  font-weight: 520;
+}
+tbody tr:nth-child(5n) th,
+tbody tr:nth-child(5n) td {
+  border-bottom: 2px solid #9eb5b0;
+}
+tbody tr.current {
+  background: var(--light);
+  color: #00584f;
+  font-weight: 680;
+}
+footer {
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
+}
+footer .wrap {
+  padding-block: 20px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+@media (max-width: 940px) {
+  .stage {
+    padding: 24px;
+  }
+  #controls {
+    padding: 20px;
+  }
+  .proof + .proof {
+    padding-left: 14px;
+  }
+  .witnesses {
+    gap: 14px;
+  }
+  .legend {
+    gap: 8px 12px;
+  }
+}
+@media (max-width: 780px) {
+  .intro {
+    padding: 24px 0 20px;
+  }
+  .work {
+    display: flex;
+    flex-direction: column;
+  }
+  #controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 24px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .paneltop {
+    grid-column: 1/-1;
+    padding-bottom: 4px;
+  }
+  fieldset {
+    margin-top: 0;
+  }
+  .budget {
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .readout {
+    margin-block: 4px 0;
+  }
+  #permalink {
+    align-self: end;
+    justify-self: end;
+  }
+  #interpret {
+    min-height: 0;
+  }
+  .stage {
+    padding: 20px;
+  }
+  .notes {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  nav {
+    gap: 12px;
+    min-height: 56px;
+  }
+  .brand {
+    font-size: 1.03rem;
+  }
+  .back {
+    display: none;
+  }
+  .brand svg {
+    width: 28px;
+  }
+}
+@media (max-width: 560px) {
+  #controls {
+    display: block;
+    padding: 16px;
+  }
+  .paneltop {
+    padding: 0 0 6px;
+  }
+  fieldset {
+    margin-top: 12px;
+  }
+  .segments {
+    margin: 6px 0 0;
+  }
+  .segments span {
+    padding: 8px 0;
+  }
+  fieldset .hint {
+    display: none;
+  }
+  .budget {
+    margin: 12px 0;
+  }
+  .budget .hint {
+    margin: 0;
+  }
+  .stage {
+    padding: 16px;
+  }
+  .witnesses {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .proof + .proof {
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 12px 0 0;
+  }
+  .intro > p:last-child {
+    font-size: 1rem;
+  }
+  .legend {
+    gap: 8px 12px;
+    font-size: 0.76rem;
+  }
+  th,
+  td {
+    padding: 7px 10px;
+  }
+  nav {
+    font-size: 0.79rem;
+  }
+  .brand {
+    gap: 5px;
+  }
+  .wrap {
+    width: 92%;
+  }
+}
+@media (max-width: 350px) {
+  .brand svg {
+    display: none;
+  }
+  nav {
+    gap: 4px;
+  }
+  .stage {
+    padding: 12px;
+  }
+  .legend {
+    gap: 8px;
+  }
+}
+@media print {
+  header,
+  footer,
+  .link,
+  #permalink,
+  .btns,
+  input[type="range"],
+  .extent {
+    display: none;
+  }
+  .wrap {
+    width: 100%;
+  }
+  .work {
+    display: block;
+    break-inside: avoid;
+  }
+  #controls {
+    display: none;
+  }
+  .proof + .proof {
+    padding-left: 16px;
+    border-left: 1px solid var(--line);
+  }
+  details {
+    break-before: page;
+  }
+  .notes {
+    display: block;
+  }
+  * {
+    print-color-adjust: exact;
+  }
+}
+@media (forced-colors: active) {
+  .segments input:checked + span {
+    outline: 3px solid Highlight;
+  }
+  svg {
+    forced-color-adjust: none;
+  }
+}
+    </style>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to results</a>
+    <header>
+      <nav class="wrap" aria-label="Study links">
+        <a class="brand" href="../index.html"
+          ><svg viewBox="0 0 44 44" width="32" height="32" aria-hidden="true">
+            <path
+              d="M2 9h10l21 26h10M2 35h9l8-10M25 18l8-9h10"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="4"
+            />
+            <path fill="#007966" d="M0 5h8v8H0zM36 31h8v8h-8z" /></svg
+          >Silicon Verdict</a
+        >
+        <a class="back" href="../toggles/index.html">Fill map</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/manufacturing/toggles/mixture"
+          >Methods &amp; data ↗</a
+        >
+      </nav>
+    </header>
+    <main id="main" class="wrap">
+      <div class="intro">
+        <p class="kicker">Extracted capacitance · IHP SG13CMOS5L</p>
+        <h1>How many repeats change the choice?</h1>
+        <p>
+          Start with one pass through 65,536 byte pairs. West and East move the
+          same metal fill by 5&nbsp;nm in opposite directions. Choose the error
+          limits and see when repeating one input can make East score lower.
+        </p>
+      </div>
+      <noscript
+        ><p class="notice">
+          All thresholds are listed below. Enable JavaScript to adjust the
+          workload.
+        </p></noscript
+      >
+      <section
+        class="work enabled"
+        aria-label="Interactive workload model"
+        hidden
+      >
+        <form id="controls">
+          <div class="paneltop">
+            <h2>Assumptions</h2>
+            <button type="reset" class="link">Reset</button>
+          </div>
+          <fieldset>
+            <legend>Common error</legend>
+            <div class="segments">
+              <label
+                ><input type="radio" name="r" value="0" /><span>0%</span></label
+              >
+              <label
+                ><input type="radio" name="r" value="1000" /><span
+                  >0.1%</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="r" value="10000" checked /><span
+                  >1%</span
+                ></label
+              >
+            </div>
+            <p class="hint">
+              Same fractional change on matching edges in both layouts.
+            </p>
+          </fieldset>
+          <fieldset>
+            <legend>Separate error <span class="unit">ppm</span></legend>
+            <div class="segments">
+              <label
+                ><input type="radio" name="d" value="0" /><span>0</span></label
+              >
+              <label
+                ><input type="radio" name="d" value="25" checked /><span
+                  >25</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="d" value="50" /><span
+                  >50</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="d" value="75" /><span
+                  >75</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="d" value="100" /><span
+                  >100</span
+                ></label
+              >
+            </div>
+            <p class="hint">
+              Each layout can change in either direction, in parts per million.
+            </p>
+          </fieldset>
+          <div class="budget">
+            <label for="number">Maximum extra launches</label>
+            <div class="readout">
+              <input
+                type="number"
+                min="0"
+                max="262144"
+                step="1"
+                id="number"
+                value="16384"
+                inputmode="numeric"
+                aria-describedby="range-hint"
+              /><output id="percent" for="number repetitions"></output>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="262144"
+              step="1"
+              value="16384"
+              id="repetitions"
+              aria-label="Maximum extra launches"
+            />
+            <div class="extent"><span>0</span><span>262,144</span></div>
+            <p id="range-hint" class="hint">
+              Share of the final workload at the chosen limit. Each launch
+              starts from its original state.
+            </p>
+          </div>
+          <a id="permalink" href="./">Link to this setting ↗</a>
+        </form>
+        <div class="stage">
+          <p id="example" class="kicker"></p>
+          <h2 id="conclusion" aria-live="polite"></h2>
+          <p id="interpret"></p>
+          <figure>
+            <figcaption>Extra share of the final workload</figcaption>
+            <svg
+              id="scale"
+              viewBox="0 0 720 200"
+              role="img"
+              aria-labelledby="repeats-title repeats-desc"
+            >
+              <title id="repeats-title">
+                First possible reversal by assignment
+              </title>
+              <desc id="repeats-desc">
+                The two assignments tolerate different numbers of extra
+                launches.
+              </desc>
+              <defs>
+                <pattern
+                  id="slant"
+                  patternUnits="userSpaceOnUse"
+                  width="6"
+                  height="6"
+                >
+                  <rect width="6" height="6" fill="#ecefe9" />
+                  <path
+                    d="M-1 1L1 -1M0 6L6 0M5 7L7 5"
+                    stroke="#bac7c3"
+                    stroke-width="1.3"
+                  />
+                </pattern>
+              </defs>
+              <g id="marks"></g>
+            </svg>
+            <div class="legend">
+              <span><i class="fill"></i>West guaranteed</span>
+              <span><i class="hatch"></i>Reversal possible</span>
+              <span><i class="hair"></i>Your limit</span>
+            </div>
+          </figure>
+          <div class="witnesses" id="witnesses"></div>
+        </div>
+      </section>
+      <section class="notes">
+        <div>
+          <h2>What the boundary means</h2>
+          <p>
+            Mixed and Swapped exchange the placement of the same candidate
+            circuits. Lower aggregate score wins. The guarantee covers
+            <em>every</em> allocation of up to the limit. Crossing the boundary
+            means at least one workload and one fixed error pattern favor East.
+          </p>
+          <p>
+            The reported cost is a lower bound on West’s excess score in a
+            specific reversing example. The score sums capacitances times
+            squared, normalized voltage differences for simultaneous
+            transitions. No energy or speed has been measured.
+          </p>
+        </div>
+        <div>
+          <h2>Why a single repeated word?</h2>
+          <p>
+            At fixed errors, each extra launch contributes a fixed difference.
+            The most adverse allocation repeats one word or uses no extras. The
+            error vector stays fixed across the entire sweep.
+          </p>
+          <p>
+            The
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/2cd3263585e013da78fe43f900b3cde5506487ed/manufacturing/toggles/mixture/plan.md"
+              >registered comparison</a
+            >
+            left 659 integer counts undecided. The
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/3865ff75d76a47803588485687a534b5b584b16c/manufacturing/toggles/mixture/refinement.md"
+              >later voltage calculation</a
+            >
+            resolved all of them on the same data.
+          </p>
+        </div>
+      </section>
+      <details id="all" open>
+        <summary>All 30 thresholds</summary>
+        <p>
+          Counts give the first extra-launch budget admitting a reversal. Zero
+          means the complete sweep alone can favor East. Shares round up to four
+          decimal places.
+        </p>
+        <div
+          class="scroller"
+          tabindex="0"
+          role="region"
+          aria-label="All thresholds by model error"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th colspan="2" scope="colgroup">Error limit (ppm)</th>
+                <th colspan="2" scope="colgroup">Mixed</th>
+                <th colspan="2" scope="colgroup">Swapped</th>
+              </tr>
+              <tr>
+                <th scope="col">Common</th>
+                <th scope="col">Separate</th>
+                <th scope="col">Extra</th>
+                <th scope="col">Share</th>
+                <th scope="col">Extra</th>
+                <th scope="col">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-r="0" data-d="0"><th scope="row">0</th><td>0</td><td>132,125</td><td>66.8443%</td><td>91,681</td><td>58.3150%</td></tr>
+<tr data-r="0" data-d="25"><th scope="row">0</th><td>25</td><td>50,323</td><td>43.4347%</td><td>27,717</td><td>29.7224%</td></tr>
+<tr data-r="0" data-d="50"><th scope="row">0</th><td>50</td><td>18,029</td><td>21.5749%</td><td>1,178</td><td>1.7658%</td></tr>
+<tr data-r="0" data-d="75"><th scope="row">0</th><td>75</td><td>740</td><td>1.1166%</td><td>0</td><td>0.0000%</td></tr>
+<tr data-r="0" data-d="100"><th scope="row">0</th><td>100</td><td>0</td><td>0.0000%</td><td>0</td><td>0.0000%</td></tr>
+<tr data-r="1000" data-d="0"><th scope="row">1,000</th><td>0</td><td>131,081</td><td>66.6682%</td><td>90,749</td><td>58.0664%</td></tr>
+<tr data-r="1000" data-d="25"><th scope="row">1,000</th><td>25</td><td>49,922</td><td>43.2383%</td><td>27,363</td><td>29.4546%</td></tr>
+<tr data-r="1000" data-d="50"><th scope="row">1,000</th><td>50</td><td>17,801</td><td>21.3603%</td><td>997</td><td>1.4986%</td></tr>
+<tr data-r="1000" data-d="75"><th scope="row">1,000</th><td>75</td><td>585</td><td>0.8848%</td><td>0</td><td>0.0000%</td></tr>
+<tr data-r="1000" data-d="100"><th scope="row">1,000</th><td>100</td><td>0</td><td>0.0000%</td><td>0</td><td>0.0000%</td></tr>
+<tr data-r="10000" data-d="0"><th scope="row">10,000</th><td>0</td><td>122,130</td><td>65.0784%</td><td>82,848</td><td>55.8336%</td></tr>
+<tr data-r="10000" data-d="25"><th scope="row">10,000</th><td>25</td><td>46,427</td><td>41.4664%</td><td>24,301</td><td>27.0502%</td></tr>
+<tr data-r="10000" data-d="50"><th scope="row">10,000</th><td>50</td><td>15,792</td><td>19.4177%</td><td>0</td><td>0.0000%</td></tr>
+<tr data-r="10000" data-d="75"><th scope="row">10,000</th><td>75</td><td>0</td><td>0.0000%</td><td>0</td><td>0.0000%</td></tr>
+<tr data-r="10000" data-d="100"><th scope="row">10,000</th><td>100</td><td>0</td><td>0.0000%</td><td>0</td><td>0.0000%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <a
+          class="csv"
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/manufacturing/toggles/mixture/thresholds.csv"
+          >Thresholds and exact cost fractions (CSV) ↗</a
+        >
+      </details>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Pre-silicon study · Fabrication on hold</span
+        ><a href="../toggles/index.html">Explore individual words</a>
+      </div>
+    </footer>
+    <script id="records" type="application/json">
+      [{"advantage":"0.183302","d":0,"k":132125,"limit":132125,"m":"mixed","old":132124,"r":0,"share":"66.8443%","w":4794},{"advantage":"0.059815","d":0,"k":131081,"limit":131083,"m":"mixed","old":131079,"r":1000,"share":"66.6682%","w":4794},{"advantage":"0.019547","d":0,"k":122130,"limit":122249,"m":"mixed","old":122011,"r":10000,"share":"65.0784%","w":4794},{"advantage":"0.696763","d":25,"k":50323,"limit":50323,"m":"mixed","old":50322,"r":0,"share":"43.4347%","w":4794},{"advantage":"0.216085","d":25,"k":49922,"limit":49923,"m":"mixed","old":49921,"r":1000,"share":"43.2383%","w":4794},{"advantage":"0.179851","d":25,"k":46427,"limit":46468,"m":"mixed","old":46386,"r":10000,"share":"41.4664%","w":4794},{"advantage":"0.282936","d":50,"k":18029,"limit":18029,"m":"mixed","old":18028,"r":0,"share":"21.5749%","w":4794},{"advantage":"1.469346","d":50,"k":17801,"limit":17801,"m":"mixed","old":17799,"r":1000,"share":"21.3603%","w":4794},{"advantage":"1.336797","d":50,"k":15792,"limit":15812,"m":"mixed","old":15770,"r":10000,"share":"19.4177%","w":4794},{"advantage":"0.815601","d":75,"k":740,"limit":740,"m":"mixed","old":739,"r":0,"share":"1.1166%","w":4794},{"advantage":"0.614940","d":75,"k":585,"limit":585,"m":"mixed","old":584,"r":1000,"share":"0.8848%","w":4794},{"advantage":"1672.488450","d":75,"k":0,"limit":0,"m":"mixed","old":null,"r":10000,"share":"0.0000%","w":null},{"advantage":"26321.175173","d":100,"k":0,"limit":0,"m":"mixed","old":null,"r":0,"share":"0.0000%","w":null},{"advantage":"26674.185613","d":100,"k":0,"limit":0,"m":"mixed","old":null,"r":1000,"share":"0.0000%","w":null},{"advantage":"29826.437584","d":100,"k":0,"limit":0,"m":"mixed","old":null,"r":10000,"share":"0.0000%","w":null},{"advantage":"0.527326","d":0,"k":91681,"limit":91681,"m":"swapped","old":91680,"r":0,"share":"58.3150%","w":23709},{"advantage":"0.278831","d":0,"k":90749,"limit":90750,"m":"swapped","old":90747,"r":1000,"share":"58.0664%","w":23709},{"advantage":"0.300654","d":0,"k":82848,"limit":82956,"m":"swapped","old":82739,"r":10000,"share":"55.8336%","w":23709},{"advantage":"0.445292","d":25,"k":27717,"limit":27717,"m":"swapped","old":27716,"r":0,"share":"29.7224%","w":6558},{"advantage":"0.810193","d":25,"k":27363,"limit":27363,"m":"swapped","old":27361,"r":1000,"share":"29.4546%","w":6558},{"advantage":"1.021470","d":25,"k":24301,"limit":24338,"m":"swapped","old":24262,"r":10000,"share":"27.0502%","w":6558},{"advantage":"0.678279","d":50,"k":1178,"limit":1178,"m":"swapped","old":1177,"r":0,"share":"1.7658%","w":65357},{"advantage":"1.537460","d":50,"k":997,"limit":997,"m":"swapped","old":995,"r":1000,"share":"1.4986%","w":65357},{"advantage":"944.773078","d":50,"k":0,"limit":0,"m":"swapped","old":null,"r":10000,"share":"0.0000%","w":null},{"advantage":"26477.819491","d":75,"k":0,"limit":0,"m":"swapped","old":null,"r":0,"share":"0.0000%","w":null},{"advantage":"26791.519892","d":75,"k":0,"limit":0,"m":"swapped","old":null,"r":1000,"share":"0.0000%","w":null},{"advantage":"29587.561261","d":75,"k":0,"limit":0,"m":"swapped","old":null,"r":10000,"share":"0.0000%","w":null},{"advantage":"54866.634120","d":100,"k":0,"limit":0,"m":"swapped","old":null,"r":0,"share":"0.0000%","w":null},{"advantage":"55205.877349","d":100,"k":0,"limit":0,"m":"swapped","old":null,"r":1000,"share":"0.0000%","w":null},{"advantage":"58231.803481","d":100,"k":0,"limit":0,"m":"swapped","old":null,"r":10000,"share":"0.0000%","w":null}]
+    </script>
+    <script>
+      "use strict";
+(() => {
+  const N = 65536,
+    MAX = 4 * N;
+  const modes = ["mixed", "swapped"];
+  const caption = { mixed: "Mixed", swapped: "Swapped" };
+  const defaults = { r: 10000, d: 25, k: N / 4 };
+  const fmt = (n) => n.toLocaleString("en-US");
+  const ratio = (k) => k / (N + k);
+  const budget = (x) => Number.isSafeInteger(x) && x >= 0 && x <= MAX;
+  const setting = (s) => "?" + new URLSearchParams({ r: s.r, d: s.d, k: s.k });
+  function parse(query) {
+    const u = new URLSearchParams(query);
+    const int = (name, allowed) => {
+      const raw = u.get(name);
+      if (u.getAll(name).length !== 1 || !/^(0|[1-9][0-9]{0,5})$/.test(raw))
+        return defaults[name];
+      return allowed(Number(raw)) ? Number(raw) : defaults[name];
+    };
+    return {
+      r: int("r", (v) => [0, 1000, 10000].includes(v)),
+      d: int("d", (v) => [0, 25, 50, 75, 100].includes(v)),
+      k: int("k", budget),
+    };
+  }
+  function choose(records, s) {
+    if (!budget(s.k)) throw new Error("Invalid extra-launch limit");
+    const rows = modes.map((m) => {
+      const matches = records.filter(
+        (row) => row.m === m && row.r === s.r && row.d === s.d,
+      );
+      if (matches.length !== 1) throw new Error("Incomplete comparison");
+      const row = matches[0];
+      const rule = "?pair=" + m + "&mode=winner&word=" + row.w;
+      return {
+        ...row,
+        reversing: s.k >= row.k,
+        title: caption[m],
+        link: row.k ? "../toggles/index.html" + rule : null,
+      };
+    });
+    const risk = rows.filter((x) => x.reversing);
+    const title = [
+      "West stays ahead in both assignments",
+      risk.length ? "East can win in " + risk[0].title : "",
+      "East can win in both assignments",
+    ][risk.length];
+    const detail = [
+      "Every permitted mix keeps West’s score lower. The first possible reversal needs " +
+        fmt(Math.min(...rows.map((x) => x.k))) +
+        " extra launches.",
+      "One assignment admits a reversal within your limit. West keeps the lower score in " +
+        (rows.find((x) => !x.reversing)?.title || "") +
+        " for every permitted mix.",
+      "Each assignment has a reversing example within your limit. The examples can use different errors and different inputs.",
+    ][risk.length];
+    return { rows, title, detail };
+  }
+  function marks(width, rows, k) {
+    const widthPx = Math.max(240, Math.round(width));
+    const pad = 17,
+      span = widthPx - 2 * pad;
+    const pos = (f) => pad + (span * f) / ratio(MAX);
+    const marker = pos(ratio(k));
+    const ink = "#102b3e",
+      muted = "#4c6570";
+    const marks = [];
+    function label(x, y, txt, side, font, weight, fill) {
+      marks.push([
+        "text",
+        {
+          x,
+          y,
+          "text-anchor": side,
+          "font-size": font,
+          "font-weight": weight,
+          fill,
+        },
+        txt,
+      ]);
+    }
+    for (let i = 0; i <= 4; i++) {
+      const x = pos(i / 5);
+      label(x, 173, i * 20 + "%", "middle", 12, 500, muted);
+    }
+    rows.forEach((row, i) => {
+      const y = i * 76 + 36;
+      const x = pos(ratio(row.k));
+      label(0, y - 14, row.title, "start", 14, 680, ink);
+      label(
+        widthPx,
+        y - 14,
+        row.k ? row.share + " at " + fmt(row.k) : "Possible at zero",
+        "end",
+        13,
+        620,
+        muted,
+      );
+      marks.push([
+        "rect",
+        {
+          x: pad,
+          y,
+          width: span,
+          height: 27,
+          fill: "url(#slant)",
+          stroke: "#bacac4",
+          "stroke-width": 0.8,
+        },
+      ]);
+      marks.push([
+        "rect",
+        { x: pad, y, width: x - pad, height: 27, fill: "#007467" },
+      ]);
+      for (let n = 1; n <= 3; n++) {
+        const a = pos(n / 5);
+        marks.push([
+          "line",
+          {
+            x1: a,
+            x2: a,
+            y1: y,
+            y2: y + 27,
+            stroke: "white",
+            "stroke-width": 1,
+            "stroke-opacity": 0.65,
+          },
+        ]);
+      }
+      for (const [stroke, w] of [
+        ["white", 4],
+        [ink, 2.4],
+      ]) {
+        marks.push([
+          "line",
+          {
+            x1: marker,
+            x2: marker,
+            y1: y - 6,
+            y2: y + 33,
+            stroke,
+            "stroke-width": w,
+            "stroke-dasharray": "5 3",
+          },
+        ]);
+      }
+    });
+    return { width: widthPx, marks };
+  }
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { choose, parse, budget, marks, setting, ratio };
+    return;
+  }
+  const by = (id) => document.getElementById(id);
+  const records = JSON.parse(by("records").textContent);
+  const form = by("controls"),
+    slider = by("repetitions"),
+    num = by("number");
+  const svg = by("scale"),
+    root = by("marks");
+  const state = parse(location.search);
+  let current;
+  function paint() {
+    const g = marks(svg.getBoundingClientRect().width, current.rows, state.k);
+    svg.setAttribute("viewBox", "0 0 " + g.width + " 190");
+    root.replaceChildren(
+      ...g.marks.map(([tag, attrs, label]) => {
+        const node = document.createElementNS(svg.namespaceURI, tag);
+        for (const [name, value] of Object.entries(attrs))
+          node.setAttribute(name, value);
+        if (label) node.textContent = label;
+        return node;
+      }),
+    );
+  }
+  function append(parent, name, txt = "", cls = "") {
+    const n = document.createElement(name);
+    n.textContent = txt;
+    if (cls) n.className = cls;
+    parent.append(n);
+    return n;
+  }
+  const witnesses = modes.map((m, i) => {
+    const el = append(by("witnesses"), "article", "", "proof");
+    const heading = append(el, "h3", caption[m] + " ");
+    const status = append(heading, "span");
+    const count = append(el, "p", "", "count");
+    const example = append(el, "p");
+    const controls = append(el, "div", "", "btns");
+    function jump(title, delta) {
+      const b = append(controls, "button", title);
+      b.type = "button";
+      b.setAttribute("aria-label", title + " for " + caption[m]);
+      b.addEventListener("click", () => update(current.rows[i].k + delta));
+      return b;
+    }
+    const previous = jump("Last guarantee", -1);
+    jump("First reversal", 0);
+    return (row) => {
+      status.className = row.reversing ? "risk" : "";
+      status.textContent = row.reversing
+        ? "Reversal possible"
+        : "West guaranteed";
+      count.textContent = fmt(row.k) + " ";
+      append(
+        count,
+        "span",
+        row.k ? "extras to first reversal" : "extras needed",
+      );
+      example.replaceChildren();
+      if (row.link) {
+        append(example, "a", "Word " + fmt(row.w)).href = row.link;
+        example.append(" repeated at this boundary");
+      } else example.append("The uniform sweep alone");
+      example.append(
+        " can give East a lead of at least " + row.advantage + " summed fF.",
+      );
+      previous.disabled = row.k === 0;
+    };
+  });
+  function update(k, editing = false) {
+    if (!budget(k)) return;
+    state.k = k;
+    current = choose(records, state);
+    form.elements.r.value = state.r;
+    form.elements.d.value = state.d;
+    slider.value = k;
+    if (!editing) num.value = k;
+    const percent = (ratio(k) * 100).toFixed(2) + "%";
+    by("percent").value = percent;
+    const limit = fmt(k) + " extras (" + percent + ")";
+    by("example").textContent =
+      fmt(state.r) +
+      " ppm common · " +
+      state.d +
+      " ppm separate · " +
+      fmt(k) +
+      " extras";
+    by("conclusion").textContent = current.title;
+    by("interpret").textContent = current.detail;
+    by("repeats-desc").textContent =
+      "Your limit is " +
+      limit +
+      ". " +
+      current.rows
+        .map(
+          (r) =>
+            r.title + " first admits a reversal at " + fmt(r.k) + " extras.",
+        )
+        .join(" ");
+    slider.setAttribute("aria-valuetext", limit);
+    current.rows.forEach((r, i) => witnesses[i](r));
+    by("permalink").href = setting(state);
+    for (const tr of document.querySelectorAll("#all tbody tr")) {
+      const active = +tr.dataset.r === state.r && +tr.dataset.d === state.d;
+      tr.classList.toggle("current", active);
+      if (active) tr.setAttribute("aria-current", "true");
+      else tr.removeAttribute("aria-current");
+    }
+    paint();
+  }
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    update(state.k);
+  });
+  form.addEventListener("reset", (e) => {
+    e.preventDefault();
+    Object.assign(state, defaults);
+    update(state.k);
+  });
+  form.addEventListener("change", (e) => {
+    if (e.target.type === "radio") {
+      state[e.target.name] = Number(e.target.value);
+      update(state.k);
+    }
+  });
+  num.addEventListener("input", () => update(num.valueAsNumber, true));
+  num.addEventListener("blur", () => update(state.k));
+  slider.addEventListener("input", () => update(slider.valueAsNumber));
+  document.querySelector(".work").hidden = false;
+  update(state.k);
+  if ("ResizeObserver" in window) new ResizeObserver(paint).observe(svg);
+  else window.addEventListener("resize", paint);
+})();
+    </script>
+  </body>
+</html>

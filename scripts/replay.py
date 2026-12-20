@@ -304,6 +304,7 @@ AUDITS = (
     ("shared-overlap", "manufacturing/toggles/shared/verify.py"),
     ("mixture-budgets", "manufacturing/toggles/mixture/reader.py"),
     ("mixture-table", "-m manufacturing.toggles.mixture.table"),
+    ("mixture-matrix", "-m manufacturing.toggles.mixture.matrix"),
     ("mixture-mixed", "-m manufacturing.toggles.mixture.inspect_faces mixed"),
     ("mixture-swapped", "-m manufacturing.toggles.mixture.inspect_faces swapped"),
     ("cut-issue", "-m benchmark.cutmap.issue"),

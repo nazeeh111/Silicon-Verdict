@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Compare the first possible fill-ranking reversal across 30 extracted-model conditions and inspect a specific repeated input."
+    />
+    <title>Workload sensitivity · Silicon Verdict</title>
+    <style>
+      @@STYLE@@
+    </style>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to results</a>
+    <header>
+      <nav class="wrap" aria-label="Study links">
+        <a class="brand" href="../index.html"
+          ><svg viewBox="0 0 44 44" width="32" height="32" aria-hidden="true">
+            <path
+              d="M2 9h10l21 26h10M2 35h9l8-10M25 18l8-9h10"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="4"
+            />
+            <path fill="#007966" d="M0 5h8v8H0zM36 31h8v8h-8z" /></svg
+          >Silicon Verdict</a
+        >
+        <a class="back" href="../toggles/index.html">Fill map</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/manufacturing/toggles/mixture"
+          >Methods &amp; data ↗</a
+        >
+      </nav>
+    </header>
+    <main id="main" class="wrap">
+      <div class="intro">
+        <p class="kicker">Extracted capacitance · IHP SG13CMOS5L</p>
+        <h1>How many repeats change the choice?</h1>
+        <p>
+          Start with one pass through 65,536 byte pairs. West and East move the
+          same metal fill by 5&nbsp;nm in opposite directions. Choose the error
+          limits and see when repeating one input can make East score lower.
+        </p>
+      </div>
+      <noscript
+        ><p class="notice">
+          All thresholds are listed below. Enable JavaScript to adjust the
+          workload.
+        </p></noscript
+      >
+      <section
+        class="work enabled"
+        aria-label="Interactive workload model"
+        hidden
+      >
+        <form id="controls">
+          <div class="paneltop">
+            <h2>Assumptions</h2>
+            <button type="reset" class="link">Reset</button>
+          </div>
+          <fieldset>
+            <legend>Common error</legend>
+            <div class="segments">
+              <label
+                ><input type="radio" name="r" value="0" /><span>0%</span></label
+              >
+              <label
+                ><input type="radio" name="r" value="1000" /><span
+                  >0.1%</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="r" value="10000" checked /><span
+                  >1%</span
+                ></label
+              >
+            </div>
+            <p class="hint">
+              Same fractional change on matching edges in both layouts.
+            </p>
+          </fieldset>
+          <fieldset>
+            <legend>Separate error <span class="unit">ppm</span></legend>
+            <div class="segments">
+              <label
+                ><input type="radio" name="d" value="0" /><span>0</span></label
+              >
+              <label
+                ><input type="radio" name="d" value="25" checked /><span
+                  >25</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="d" value="50" /><span
+                  >50</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="d" value="75" /><span
+                  >75</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="d" value="100" /><span
+                  >100</span
+                ></label
+              >
+            </div>
+            <p class="hint">
+              Each layout can change in either direction, in parts per million.
+            </p>
+          </fieldset>
+          <div class="budget">
+            <label for="number">Maximum extra launches</label>
+            <div class="readout">
+              <input
+                type="number"
+                min="0"
+                max="262144"
+                step="1"
+                id="number"
+                value="16384"
+                inputmode="numeric"
+                aria-describedby="range-hint"
+              /><output id="percent" for="number repetitions"></output>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="262144"
+              step="1"
+              value="16384"
+              id="repetitions"
+              aria-label="Maximum extra launches"
+            />
+            <div class="extent"><span>0</span><span>262,144</span></div>
+            <p id="range-hint" class="hint">
+              Share of the final workload at the chosen limit. Each launch
+              starts from its original state.
+            </p>
+          </div>
+          <a id="permalink" href="./">Link to this setting ↗</a>
+        </form>
+        <div class="stage">
+          <p id="example" class="kicker"></p>
+          <h2 id="conclusion" aria-live="polite"></h2>
+          <p id="interpret"></p>
+          <figure>
+            <figcaption>Extra share of the final workload</figcaption>
+            <svg
+              id="scale"
+              viewBox="0 0 720 200"
+              role="img"
+              aria-labelledby="repeats-title repeats-desc"
+            >
+              <title id="repeats-title">
+                First possible reversal by assignment
+              </title>
+              <desc id="repeats-desc">
+                The two assignments tolerate different numbers of extra
+                launches.
+              </desc>
+              <defs>
+                <pattern
+                  id="slant"
+                  patternUnits="userSpaceOnUse"
+                  width="6"
+                  height="6"
+                >
+                  <rect width="6" height="6" fill="#ecefe9" />
+                  <path
+                    d="M-1 1L1 -1M0 6L6 0M5 7L7 5"
+                    stroke="#bac7c3"
+                    stroke-width="1.3"
+                  />
+                </pattern>
+              </defs>
+              <g id="marks"></g>
+            </svg>
+            <div class="legend">
+              <span><i class="fill"></i>West guaranteed</span>
+              <span><i class="hatch"></i>Reversal possible</span>
+              <span><i class="hair"></i>Your limit</span>
+            </div>
+          </figure>
+          <div class="witnesses" id="witnesses"></div>
+        </div>
+      </section>
+      <section class="notes">
+        <div>
+          <h2>What the boundary means</h2>
+          <p>
+            Mixed and Swapped exchange the placement of the same candidate
+            circuits. Lower aggregate score wins. The guarantee covers
+            <em>every</em> allocation of up to the limit. Crossing the boundary
+            means at least one workload and one fixed error pattern favor East.
+          </p>
+          <p>
+            The reported cost is a lower bound on West’s excess score in a
+            specific reversing example. The score sums capacitances times
+            squared, normalized voltage differences for simultaneous
+            transitions. No energy or speed has been measured.
+          </p>
+        </div>
+        <div>
+          <h2>Why a single repeated word?</h2>
+          <p>
+            At fixed errors, each extra launch contributes a fixed difference.
+            The most adverse allocation repeats one word or uses no extras. The
+            error vector stays fixed across the entire sweep.
+          </p>
+          <p>
+            The
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/2cd3263585e013da78fe43f900b3cde5506487ed/manufacturing/toggles/mixture/plan.md"
+              >registered comparison</a
+            >
+            left 659 integer counts undecided. The
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/blob/3865ff75d76a47803588485687a534b5b584b16c/manufacturing/toggles/mixture/refinement.md"
+              >later voltage calculation</a
+            >
+            resolved all of them on the same data.
+          </p>
+        </div>
+      </section>
+      <details id="all" open>
+        <summary>All 30 thresholds</summary>
+        <p>
+          Counts give the first extra-launch budget admitting a reversal. Zero
+          means the complete sweep alone can favor East. Shares round up to four
+          decimal places.
+        </p>
+        <div
+          class="scroller"
+          tabindex="0"
+          role="region"
+          aria-label="All thresholds by model error"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th colspan="2" scope="colgroup">Error limit (ppm)</th>
+                <th colspan="2" scope="colgroup">Mixed</th>
+                <th colspan="2" scope="colgroup">Swapped</th>
+              </tr>
+              <tr>
+                <th scope="col">Common</th>
+                <th scope="col">Separate</th>
+                <th scope="col">Extra</th>
+                <th scope="col">Share</th>
+                <th scope="col">Extra</th>
+                <th scope="col">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              @@TABLE@@
+            </tbody>
+          </table>
+        </div>
+        <a
+          class="csv"
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/manufacturing/toggles/mixture/thresholds.csv"
+          >Thresholds and exact cost fractions (CSV) ↗</a
+        >
+      </details>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Pre-silicon study · Fabrication on hold</span
+        ><a href="../toggles/index.html">Explore individual words</a>
+      </div>
+    </footer>
+    <script id="records" type="application/json">
+      @@RECORDS@@
+    </script>
+    <script>
+      @@SCRIPT@@
+    </script>
+  </body>
+</html>

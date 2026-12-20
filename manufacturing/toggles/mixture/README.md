@@ -2,7 +2,9 @@
 
 In both assignments West retains the lower modeled score when an arbitrary **20% of the final launches** are extras, at one percent shared error and 25 ppm of separate error. This is a result on [four isolated fill translations](../shift/inputs.md). The [advance plan](https://github.com/nazeeh111/Silicon-Verdict/blob/2cd3263585e013da78fe43f900b3cde5506487ed/manufacturing/toggles/mixture/plan.md) used previously analyzed hardware models. No chip was powered. No frequency, joules, process yield or readiness follows.
 
-[All 30 conditions and percentages](counts.md) · [Mixed](mixed.json) · [Swapped](swapped.json) · [Linux reproduction](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50566988201)
+[Interactive thresholds](https://nazeeh111.github.io/Silicon-Verdict/repeats/) · [Final integer bounds](turnover.md) · [Original 30 conditions](counts.md) · [Mixed](mixed.json) · [Swapped](swapped.json) · [Linux reproduction](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50566988201)
+
+The [follow-up](turnover.md) finds the first possible reversals at **46,427** repeats in Mixed and **24,301** in Swapped for the 1% and 25 ppm condition. It resolves every integer between the bounds below. Both calculations use the same launches and extracted networks.
 
 ## Choose the layout once
 
