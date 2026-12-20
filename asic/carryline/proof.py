@@ -141,7 +141,7 @@ class Network:
             return answer
 
         after = []
-        for idx in range(COUNT):
+        for idx in range(len(self.bybit)):
             cell = self.bybit[idx]
             pins = self.cells[cell][2]
             require(
