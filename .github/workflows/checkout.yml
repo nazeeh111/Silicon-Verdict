@@ -51,6 +51,31 @@ jobs:
           cmp "build/preload/$MODE-rtl/observed.bin" "build/preload/$MODE-gates/observed.bin"
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Rebuild all four repeated-word price and schedule sequences
+        if: matrix.mode == 'swapped'
+        run: |
+          set -euo pipefail
+          folder=build/preload/dispersed
+          code=bench/preload/spread
+          mkdir -p "$folder"
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic "$code/extend.cc" -o "$folder/extend"
+          "$folder/extend" bench/preload/cycle.bin "$folder"
+          for w in 4794 6558 23709 65357; do
+            for ext in bin txt; do
+              cmp "$folder/word-$w.$ext" "$code/word-$w.$ext"
+            done
+          done
+          python3 -B -m unittest -v bench.preload.spread.test_spread
+          python3 -B -m bench.preload.spread.streams
+      - name: Replay both separated boundary workloads on the Swapped gate model
+        if: matrix.mode == 'swapped'
+        run: |
+          set -euo pipefail
+          for w in fewest most; do
+            python3 -Bu -m bench.preload.spread.simulate "$w" "build/preload/boundary-$w" --attest
+          done
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
   cut-records:
     if: github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
