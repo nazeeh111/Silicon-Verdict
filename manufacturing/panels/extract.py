@@ -14,7 +14,7 @@ from manufacturing.extraction import full, macro, probe
 from manufacturing.records import REV, digest, formatted, require
 
 from . import diagnostic, pairing, repair
-from .bounds import BASE, GDS, GEOMETRIES, SINGLE, package
+from .bounds import BASE, DELAYED, GDS, GEOMETRIES, SINGLE, package
 
 STAGE = "dsp-extract"
 PREFIX = "audit/pex/dsp/reports/"
@@ -80,7 +80,7 @@ def stage(mode):
     if mode in REFINED:
         design = mode.removeprefix("fine-")
         return design, repair.ROOT / design, repair
-    require(mode in GEOMETRIES, "unknown copy")
+    require(mode in GEOMETRIES + DELAYED, "unknown copy")
     return mode, BASE / mode, diagnostic
 
 
@@ -244,7 +244,7 @@ def verify(mode, raw=False, fetch=False, admit=False):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("mode", choices=GEOMETRIES + REFINED + ("edge-four",))
+    cli.add_argument("mode", choices=GEOMETRIES + DELAYED + REFINED + ("edge-four",))
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")
     cli.add_argument("--raw", action="store_true")
