@@ -63,4 +63,6 @@ For an independent download add `--fetch` to `pin_archive`. With the [pinned too
 
 ## Manufacturing status
 
+[All six layouts were rechecked on the dated 27a PDK fork](../../manufacturing/panels/tile_edge/). The alternate exchanged baseline reached 35.047802% Metal2 coverage at 400 nm from the tile edge. All 19 identical-geometry extraction comparisons retained their exported SPICE text. These detached layout checks do not establish integrated timing or clearance to carrier routes.
+
 **HOLD.** Preserve the [preregistered design inputs](registered.json) and the original layout hashes in [records](records/). The [standalone device and metal tests](device-plan.md) are separate from the shuttle precheck. Generated diagnostic copies must stay out of the proposed delivery. Check the [updated carrier experiment](../../characterization/shuttle27/expanded/) before relying on the older placement snapshot in the plan. No project has been booked, submitted, fabricated or powered as part of these tests.
