@@ -128,7 +128,7 @@ def verify(mode, files):
         and result["physical"] is result["approved"] is False
         and result["units"] == "1e-24 F"
         and result["paths"] == 12 * (144 if "span" in mode else 272)
-        and result["diodes"] == 2 * carry.ANTENNAS[mode]
+        and result["diodes"] == 2 * carry.ANTENNAS[carry.original(mode)]
         and set(result["controls"]) == {"gate", "width", "swap"},
         "unexpected interpretation",
     )

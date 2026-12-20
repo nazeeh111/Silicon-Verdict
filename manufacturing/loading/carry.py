@@ -28,6 +28,8 @@ JOINT_PLAN = "e6f8dc2902de777c098487785667e948957120d7bd8049261b917b58334474ba"
 REPEATED = {m: density for density in trials.RUNS for m in trials.modes(density)}
 GROUP = {m: g for g, layouts in assay.LAYOUTS.items() for m in layouts}
 GROUP.update(dict.fromkeys(REPEATED, "joint"))
+STRICT_PLAN = "cf44400e960b32143f4d0d88de714f0bc4a366336fa30b6206b397828d9e965d"
+GROUP.update(dict.fromkeys(extract.STRICT, "joint"))
 ANTENNAS = {
     "carryspan": 0,
     "carryflipspan": 0,
@@ -44,16 +46,28 @@ PROTOCOL = "feedback-carry-load"
 PREFIX = "audit/carryline-reports/"
 
 
+def original(mode):
+    require(mode in GROUP, "unknown layout")
+    return mode.removeprefix("strict-") if mode in extract.STRICT else mode
+
+
 def protocol(mode):
     require(
         mode in GROUP and digest((collect.HERE / "carry-plan.md").read_bytes()) == PLAN,
         "base protocol",
     )
-    if mode in REPEATED:
+    if original(mode) in REPEATED:
         require(
             digest((collect.HERE / "joint-plan.md").read_bytes()) == JOINT_PLAN,
             "new protocol",
         )
+        if mode in extract.STRICT:
+            require(
+                digest((bounds.BASE / "strict-extraction.md").read_bytes())
+                == STRICT_PLAN,
+                "strict plan",
+            )
+            return STRICT_PLAN
         return JOINT_PLAN
     return PLAN
 
@@ -70,12 +84,12 @@ def repeated(mode, *, raw=False, fetch=False):
 def source(mode, fetch=False):
     protocol(mode)
     check_files(FIVE, fetch, CMOS)
-    files = bounds.package(mode, fetch)[0]
+    files = bounds.package(original(mode), fetch)[0]
     name, folder, _ = extract.stage(mode)
     receipt = json.loads((folder / (extract.STAGE + ".json")).read_bytes())
     response = extract.verify(mode)
     require(
-        name == mode
+        name == original(mode)
         and response["records"]["bare"]["gds"] == digest(files[bounds.GDS]),
         "bare stream",
     )
@@ -139,6 +153,7 @@ def split(text):
 
 
 def trace_packet(mode, fetch):
+    mode = original(mode)
     group = GROUP[mode]
     if mode in REPEATED:
         summaries, reports = repeated(mode, raw=True, fetch=fetch)
@@ -228,7 +243,7 @@ def physical(mode, source_bytes, refs):
         source_bytes, schematic.DEFAULT.read_bytes(), antennas=antennas
     )
     require(
-        len(antennas) == ANTENNAS[mode],
+        len(antennas) == ANTENNAS[original(mode)],
         "antenna count",
     )
     diodes = placed_diodes(antennas)
@@ -243,7 +258,7 @@ def physical(mode, source_bytes, refs):
 
 def build(mode, fetch):
     pnl, rcpt, response = source(mode, fetch)
-    if mode in REPEATED:
+    if original(mode) in REPEATED:
         require(
             extract.verify(mode, raw=True, fetch=fetch) == response,
             "different extraction",
@@ -329,6 +344,7 @@ def build(mode, fetch):
 
 def expand(mode, membership_record):
     """Authenticate the compact path index against all published endpoint hashes."""
+    mode = original(mode)
     tables, _ = repeated(mode) if mode in REPEATED else assay.receipt(GROUP[mode])
     records = []
     look = {}
