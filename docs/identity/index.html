@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Test how many masked challenges can protect a choice among four methods when their register labels may be wrong."
+    />
+    <title>Attributing the winning circuit · Silicon Verdict</title>
+    <style>
+      * {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #102b3e;
+  --muted: #4b626b;
+  --teal: #006d60;
+  --stroke: #cedcd8;
+  --line: #dce6e3;
+  --paper: #fafbf9;
+  --soft: #f2f6f4;
+  --change: #934110;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.48 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+[hidden] {
+  display: none !important;
+}
+body,
+h1,
+h2,
+h3,
+p,
+fieldset,
+figure,
+pre {
+  margin: 0;
+}
+a {
+  color: var(--teal);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.3px;
+}
+a:hover,
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid #a5bcb6;
+  border-radius: 5px;
+  min-height: 41px;
+}
+button,
+select,
+summary,
+input[type="range"] {
+  cursor: pointer;
+}
+button {
+  font-size: 0.9rem;
+  font-weight: 610;
+  color: var(--teal);
+}
+button:not(.link):enabled:hover {
+  background: #e1f1ea;
+  border-color: var(--teal);
+}
+button:disabled {
+  cursor: auto;
+  background: transparent;
+  color: #53656a;
+  border-color: var(--stroke);
+  text-decoration: line-through;
+}
+:focus-visible,
+input:focus-visible + span {
+  outline: 3px solid #176eae;
+  outline-offset: 3px;
+}
+.skip {
+  position: absolute;
+  top: -64px;
+  left: 15px;
+  background: white;
+  padding: 10px;
+}
+.skip:focus {
+  top: 5px;
+}
+.wrap {
+  width: min(1140px, 92%);
+  margin: auto;
+}
+header,
+footer {
+  background: white;
+}
+header {
+  border-bottom: 1px solid var(--line);
+}
+nav,
+.brand,
+footer .wrap,
+.head,
+.step,
+.quick,
+.download {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+nav {
+  font-size: 0.9rem;
+  min-height: 64px;
+}
+.brand {
+  font-size: 1.125rem;
+  letter-spacing: -0.04em;
+  gap: 8px;
+  font-weight: 760;
+  text-decoration: none;
+  color: var(--ink);
+  margin-right: auto;
+}
+.intro {
+  padding: 30px 0 23px;
+}
+.kicker {
+  font-size: 0.845rem;
+  color: var(--teal);
+  font-weight: 690;
+  letter-spacing: 0.018em;
+}
+h1 {
+  font-size: clamp(2rem, 3.74vw, 3.15rem);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+  margin: 7px 0 11px;
+}
+.intro > p:last-child {
+  font-size: 1.08rem;
+  color: var(--muted);
+  max-width: 846px;
+}
+h2 {
+  font-size: 1.3rem;
+  line-height: 1.23;
+  font-weight: 690;
+  letter-spacing: -0.035em;
+}
+h3 {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.hero,
+.action,
+.endnote {
+  display: grid;
+  grid-template-columns: minmax(282px, 31%) minmax(0, 1fr);
+  background: #fff;
+  border: 1px solid #c4d4d0;
+}
+.hero {
+  border-radius: 8px 8px 0 0;
+}
+.controls {
+  background: var(--soft);
+  padding: 21px 23px;
+}
+.controls label,
+.options label {
+  font-size: 0.93rem;
+  font-weight: 650;
+}
+.controls > label,
+.controls .head:not(:first-child) {
+  display: block;
+  margin-top: 18px;
+}
+.controls .head:not(:first-child) {
+  display: flex;
+}
+.controls p,
+.plot > p:not(.kicker),
+.action p,
+caption,
+.endnote p,
+.choice p,
+details p {
+  font-size: 0.97rem;
+  color: var(--muted);
+}
+.controls p {
+  font-size: 0.9rem;
+  margin: 11px 0 13px;
+}
+select {
+  display: block;
+  width: 100%;
+  font-weight: 450;
+  margin-top: 5px;
+}
+.head,
+.ends,
+footer .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ends {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+output {
+  font-weight: 690;
+  color: var(--teal);
+  font-size: 1.3rem;
+}
+input[type="range"] {
+  width: 100%;
+  margin: 0;
+  min-height: 26px;
+  accent-color: var(--teal);
+  padding: 0;
+  display: block;
+}
+.link {
+  background: none;
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 0.22rem;
+  border: 0;
+  padding: 3px;
+  min-height: 35px;
+}
+#share {
+  font-weight: 610;
+  font-size: 0.92rem;
+}
+.plot {
+  padding: 21px 27px;
+  min-width: 0;
+}
+#hero {
+  font-size: clamp(1.9rem, 3.3vw, 2.8rem);
+  letter-spacing: -0.055em;
+}
+#minimum {
+  color: var(--teal);
+  font-size: 1rem;
+}
+.plot .head {
+  margin: 1px 0 5px;
+}
+figure {
+  margin-top: 16px;
+}
+#chart {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+figcaption {
+  font-size: 0.88rem;
+  color: var(--muted);
+  max-width: 76ch;
+}
+.action {
+  border-top: 0;
+  grid-template-columns: minmax(0, 58%) minmax(0, 42%);
+  border-radius: 0 0 8px 8px;
+}
+.mask {
+  padding: 23px 27px 18px;
+}
+.action h2,
+.choice .head,
+.endnote h2 {
+  margin: 0 0 7px;
+}
+#board {
+  margin: 14px 0;
+}
+#board table {
+  width: max-content;
+  max-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+#board th:not(:first-child),
+#board td {
+  text-align: center;
+  padding: 2px 3px;
+}
+#board th:first-child {
+  min-width: 80px;
+  padding-left: 0;
+  text-align: left;
+  font-size: 0.92rem;
+}
+#board td span {
+  display: inline-flex;
+  width: 34px;
+  height: 22px;
+  background: #edf2f0;
+  color: #677a7b;
+  border-radius: 3px;
+  align-items: center;
+  justify-content: center;
+  font: 600 14px var(--mono);
+}
+#board td .lit {
+  background: var(--teal);
+  color: white;
+}
+#board td .removed {
+  color: #6f7781;
+  background: #fff;
+  border: 1px dashed #a0afb4;
+}
+#board button {
+  font: 700 16px var(--mono);
+  width: 38px;
+  min-height: 37px;
+  padding: 3px;
+}
+#board button[aria-pressed="true"] {
+  text-decoration: line-through;
+  background: #ffe9db;
+  color: var(--change);
+  border-color: #9a5e39;
+}
+#board td,
+#board th {
+  border: none;
+}
+#remainder {
+  font-size: 0.9rem;
+}
+.details {
+  border-radius: 0 0 8px 0;
+  padding: 26px 29px;
+  background: #163244;
+  align-self: stretch;
+  color: #fff;
+}
+.details h2 {
+  font-size: 1.9rem;
+  margin: 8px 0 13px;
+}
+.details p {
+  color: #e1ecee;
+}
+.details .kicker {
+  color: #a3e4d4;
+}
+.details #abstain {
+  border-top: 1px solid #55737d;
+  margin-top: 20px;
+  padding-top: 15px;
+  color: #cadee2;
+  font-size: 0.93rem;
+}
+.choice {
+  margin: 32px 0 21px;
+  padding: 0;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  max-width: 900px;
+  margin: 16px 0;
+}
+#left {
+  color: var(--teal);
+}
+#policy {
+  color: var(--ink);
+  font-weight: 610;
+}
+.choice table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+}
+caption {
+  text-align: left;
+  margin-bottom: 9px;
+  font-size: 0.925rem;
+}
+th,
+td {
+  text-align: right;
+  border-bottom: 1px solid var(--stroke);
+  padding: 8px 13px;
+}
+th:first-child {
+  text-align: left;
+}
+thead {
+  background: #e9f0ed;
+}
+#board thead {
+  background: transparent;
+}
+#payoffs .rank {
+  background: #d9f2e8;
+  color: #065c50;
+}
+#payoffs td {
+  font-variant-numeric: tabular-nums;
+}
+#payoffs td:last-child {
+  width: 50%;
+}
+.bar {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.track {
+  flex: 1;
+  display: block;
+  height: 9px;
+  border-radius: 2px;
+  background: #e0e7e5;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: #a65123;
+  border-radius: 2px;
+}
+.bar b {
+  width: 70px;
+}
+details {
+  padding: 4px 0;
+}
+details summary {
+  color: var(--teal);
+  font-weight: 650;
+}
+details p {
+  margin-top: 10px;
+}
+.scroll {
+  overflow: auto;
+}
+#labels td {
+  text-align: center;
+  font-family: var(--mono);
+}
+#wire th:not(:first-child) {
+  text-align: center;
+}
+#labels td.change {
+  color: var(--change);
+  font-weight: 650;
+  background: #fff0e4;
+}
+.endnote {
+  border: 0;
+  border-top: 1px solid var(--stroke);
+  padding: 24px 0 31px;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  background: none;
+}
+.endnote p {
+  margin: 8px 0;
+}
+footer {
+  border-top: 1px solid var(--stroke);
+  font-size: 0.93rem;
+}
+footer .wrap {
+  padding: 19px 0;
+}
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(256px, 35%) minmax(0, 1fr);
+  }
+  .plot,
+  .controls,
+  .mask,
+  .details {
+    padding: 17px;
+  }
+  #board button,
+  #board td span {
+    width: 31px;
+  }
+  #board th:not(:first-child),
+  #board td {
+    padding: 2px;
+  }
+  .plot .head {
+    align-items: flex-start;
+    gap: 4px;
+    flex-direction: column;
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .hero,
+  .action,
+  .endnote {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .controls .head {
+    align-items: center;
+  }
+  .controls > label,
+  .controls .head:not(:first-child) {
+    margin-top: 10px;
+  }
+  .controls p {
+    margin: 4px 0;
+  }
+  .details {
+    border-radius: 0 0 8px 8px;
+  }
+  .mask {
+    border-top: 1px solid var(--line);
+  }
+  nav {
+    padding: 10px 0;
+    gap: 8px 17px;
+  }
+  .brand {
+    width: 100%;
+  }
+  .options {
+    grid-template-columns: 1fr 1fr;
+  }
+  .options label:last-child {
+    grid-column: 1/-1;
+  }
+  .choice {
+    margin-top: 22px;
+  }
+  .endnote {
+    gap: 19px;
+  }
+  .intro {
+    padding: 21px 0;
+  }
+  th,
+  td {
+    padding: 7px;
+  }
+  select {
+    font-size: 16px;
+  }
+  #board th:first-child {
+    min-width: 60px;
+  }
+}
+@media (max-width: 492px) {
+  .wrap {
+    width: 93%;
+  }
+  .intro > p:last-child {
+    font-size: 1rem;
+  }
+  .mask,
+  .controls,
+  .details,
+  .plot {
+    padding: 14px;
+  }
+  .choice table {
+    font-size: 0.91rem;
+  }
+  #board table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  #board th:first-child {
+    width: 56px;
+    font-size: 0.86rem;
+  }
+  #board td span,
+  #board button {
+    width: 100%;
+    max-width: 35px;
+  }
+  #board td,
+  #board th:not(:first-child) {
+    padding: 2px 1px;
+  }
+  #board button {
+    font-size: 14px;
+    min-height: 38px;
+  }
+  #wire th,
+  #labels td,
+  #labels th {
+    padding: 6px 2px;
+    font-size: 0.83rem;
+  }
+  #payoffs td:last-child {
+    width: 40%;
+  }
+  .bar {
+    gap: 4px;
+  }
+  .bar b {
+    width: 56px;
+  }
+  .options {
+    gap: 10px 7px;
+  }
+  footer .wrap {
+    font-size: 0.86rem;
+  }
+}
+@media print {
+  header,
+  footer,
+  #restore,
+  #share,
+  .link {
+    display: none;
+  }
+  * {
+    print-color-adjust: exact;
+  }
+  .hero,
+  .action,
+  .choice {
+    break-inside: avoid;
+  }
+}
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the choices</a>
+    <header>
+      <nav class="wrap" aria-label="Study links">
+        <a class="brand" href="../index.html"
+          ><svg viewBox="0 0 44 44" width="32" height="32" aria-hidden="true">
+            <path
+              d="M2 9h10l21 26h10M2 35h9l8-10M25 18l8-9h10"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="4"
+            />
+            <path fill="#007966" d="M0 5h8v8H0zM36 31h8v8h-8z" /></svg
+          >Silicon Verdict</a
+        >
+        <a href="../preload/index.html">Launch order</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/fourway/identity"
+          >Code &amp; proofs ↗</a
+        >
+      </nav>
+    </header>
+    <main id="main" class="wrap">
+      <section class="intro">
+        <p class="kicker">Arithmetic test · Retrospective timing analysis</p>
+        <h1>Can a label error change the winner?</h1>
+        <p>
+          Four methods compute the same byte. A correct result alone can hide a
+          swap. Enable selected methods and read the registers to narrow down
+          which labels still fit.
+        </p>
+      </section>
+      <noscript
+        >Enable JavaScript to explore these calculations. Four challenges rule
+        out a swap between the two released layouts. Six protect the winning
+        method against all duplicated assignments, under the stated
+        model.</noscript
+      >
+      <section class="hero">
+        <div class="controls">
+          <div class="head">
+            <h2>Choose a test</h2>
+            <button type="button" id="reset" class="link">Reset</button>
+          </div>
+          <label for="family">Possible label maps</label>
+          <select id="family">
+            <option value="duplicated">All 2,520 assignments</option>
+            <option value="released">Two released assignments</option>
+          </select>
+          <label for="menu">Allowed masks</label>
+          <select id="menu">
+            <option value="any">Any four-bit mask</option>
+            <option value="balanced">Enable two methods</option>
+            <option value="issued">From the eight challenges</option>
+          </select>
+          <div class="head">
+            <label for="budget">Test packets</label
+            ><output for="budget" id="amount">4</output>
+          </div>
+          <input id="budget" type="range" min="0" max="6" value="4" step="1" />
+          <div class="ends"><span>0</span><span id="stop">6</span></div>
+          <p>
+            One mask per packet. Add one all-enabled reference to every count.
+          </p>
+          <a id="share" href="./">Link to this setting ↗</a>
+        </div>
+        <div class="plot">
+          <p class="kicker">Worst decision loss across both layouts</p>
+          <div class="head" aria-live="polite">
+            <h2 id="hero">—</h2>
+            <b id="minimum"></b>
+          </div>
+          <p id="why"></p>
+          <figure>
+            <svg id="chart" role="img" aria-labelledby="graph-title graph-desc">
+              <title id="graph-title">
+                Worst excess required period by number of packets
+              </title>
+              <desc id="graph-desc"></desc>
+              <g id="series"></g>
+            </svg>
+            <figcaption>
+              The bars use the best schedule at each budget. A shorter period is
+              better. This chart takes the largest possible loss across all
+              three corners and both error bounds.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="action">
+        <div class="mask">
+          <h2>Remove a packet</h2>
+          <p>
+            A filled square enables a method. Select a hexadecimal mask to skip
+            that packet. Select it again to restore it.
+          </p>
+          <div id="board"></div>
+          <div class="head">
+            <b id="remainder"></b
+            ><button id="restore" type="button" class="link">
+              Restore all
+            </button>
+          </div>
+        </div>
+        <div class="details" aria-live="polite">
+          <p class="kicker" id="comparison-label">Using the selected masks</p>
+          <h2 id="actual">—</h2>
+          <p id="cost"></p>
+          <p id="abstain">
+            A dropped challenge here models a shorter experiment. A damaged real
+            run always requires review.
+          </p>
+        </div>
+      </section>
+      <section class="choice">
+        <div class="head">
+          <h2>Which method would you choose?</h2>
+          <b id="left"></b>
+        </div>
+        <div class="options">
+          <label
+            >Layout<select id="layout">
+              <option value="four">Primary</option>
+              <option value="exchange4">Exchanged</option>
+            </select></label
+          >
+          <label
+            >Library corner<select id="corner">
+              <option value="ff">Fast</option>
+              <option value="tt">Typical</option>
+              <option value="ss">Slow</option>
+            </select></label
+          >
+          <label
+            >Lane error bound<select id="radius">
+              <option value="25000">±25 ps</option>
+              <option value="0">0 ps</option>
+            </select></label
+          >
+        </div>
+        <p id="policy"></p>
+        <table>
+          <caption>
+            Required period under the declared labels and worst loss if those
+            labels are ambiguous. Values in picoseconds.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Method</th>
+              <th scope="col">Period</th>
+              <th scope="col">Worst loss</th>
+            </tr>
+          </thead>
+          <tbody id="payoffs"></tbody>
+        </table>
+        <details>
+          <summary>Inspect a competing assignment</summary>
+          <p id="rival"></p>
+          <div class="scroll">
+            <table>
+              <caption>
+                Register addresses 6–13. Changes are marked with an asterisk. D
+                = Direct, S = Signed, B = Binary, K = Skew.
+              </caption>
+              <thead>
+                <tr id="wire"></tr>
+              </thead>
+              <tbody id="labels"></tbody>
+            </table>
+          </div>
+          <p id="channel"></p>
+        </details>
+      </section>
+      <section class="endnote">
+        <div>
+          <h2>What is at risk?</h2>
+          <p>
+            A method’s score is its slower copy’s required period. Loss is the
+            excess over the best available method under the same assignment and
+            perturbations. Pick a method before seeing the diagnostic record,
+            minimizing the worst loss consistent with the declared labels. Exact
+            ties favor Binary, then Skew, Direct and Signed.
+          </p>
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/fourway/identity/decisions.md"
+            >Read the proof and cost tables ↗</a
+          >
+        </div>
+        <div>
+          <h2>Why stop at six or eight?</h2>
+          <p>
+            This sensitivity test allows one erased symbol and one wrong symbol
+            per lane. Six challenges can protect the winner across all duplicate
+            assignments. Distinguishing an always-held or always-updating lane
+            as well takes eight. Functional checks cannot prove the arithmetic
+            implementation behind a fixed enable bit.
+          </p>
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/fourway/identity/schedule.json"
+            >Inspect all eight masks ↗</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Routed models only · Fabrication on hold</span
+        ><a href="../index.html">Results home</a>
+      </div>
+    </footer>
+    <script id="data" type="application/json">
+      {"curves":{"duplicated/any":{"rows":[{"seq":[],"sum":6335280,"worst":879800},{"seq":[0],"sum":6335280,"worst":879800},{"seq":[0,0],"sum":6335280,"worst":879800},{"seq":[0,0,0],"sum":6335280,"worst":879800},{"seq":[2,2,2,2],"sum":1396712,"worst":355550},{"seq":[0,2,2,2,2],"sum":1396712,"worst":355550},{"seq":[2,2,4,4,6,6],"sum":0,"worst":0}],"zero":6},"duplicated/balanced":{"rows":[{"seq":[],"sum":6335280,"worst":879800},{"seq":[3],"sum":6335280,"worst":879800},{"seq":[3,3],"sum":6335280,"worst":879800},{"seq":[3,3,3],"sum":6335280,"worst":879800},{"seq":[3,3,3,3],"sum":3632244,"worst":553571},{"seq":[3,3,3,3,3],"sum":3632244,"worst":553571},{"seq":[3,3,5,5,6,6],"sum":0,"worst":0}],"zero":6},"duplicated/issued":{"rows":[{"seq":[],"sum":6335280,"worst":879800},{"seq":[3],"sum":6335280,"worst":879800},{"seq":[3,3],"sum":6335280,"worst":879800},{"seq":[3,3,5],"sum":6335280,"worst":879800},{"seq":[3,3,12,12],"sum":3632244,"worst":553571},{"seq":[3,3,5,6,12],"sum":3632244,"worst":553571},{"seq":[3,3,5,10,6,9],"sum":0,"worst":0},{"seq":[3,3,5,10,6,9,12],"sum":0,"worst":0},{"seq":[3,3,12,5,10,6,9,12],"sum":0,"worst":0}],"zero":6},"released/any":{"rows":[{"seq":[],"sum":3632244,"worst":553571},{"seq":[0],"sum":3632244,"worst":553571},{"seq":[0,0],"sum":3632244,"worst":553571},{"seq":[0,0,0],"sum":3632244,"worst":553571},{"seq":[1,1,1,1],"sum":0,"worst":0},{"seq":[0,1,1,1,1],"sum":0,"worst":0},{"seq":[0,0,1,1,1,1],"sum":0,"worst":0}],"zero":4},"released/balanced":{"rows":[{"seq":[],"sum":3632244,"worst":553571},{"seq":[3],"sum":3632244,"worst":553571},{"seq":[3,3],"sum":3632244,"worst":553571},{"seq":[3,3,3],"sum":3632244,"worst":553571},{"seq":[5,5,5,5],"sum":0,"worst":0},{"seq":[3,5,5,5,5],"sum":0,"worst":0},{"seq":[3,3,5,5,5,5],"sum":0,"worst":0}],"zero":4},"released/issued":{"rows":[{"seq":[],"sum":3632244,"worst":553571},{"seq":[3],"sum":3632244,"worst":553571},{"seq":[3,3],"sum":3632244,"worst":553571},{"seq":[3,3,5],"sum":3632244,"worst":553571},{"seq":[5,10,6,9],"sum":0,"worst":0},{"seq":[3,5,10,6,9],"sum":0,"worst":0},{"seq":[3,3,5,10,6,9],"sum":0,"worst":0},{"seq":[3,3,5,10,6,9,12],"sum":0,"worst":0},{"seq":[3,3,12,5,10,6,9,12],"sum":0,"worst":0}],"zero":4}},"decision":"HOLD","physical":false,"vectors":{"exchange4/ff":[[1,0,0,1,3,2,2,3],[1924050,1848866,1984539,1875430,2125139,1792053,1691033,1950762]],"exchange4/ss":[[1,0,0,1,3,2,2,3],[4232860,4052924,4430881,4107907,4757110,3927310,3686706,4352090]],"exchange4/tt":[[1,0,0,1,3,2,2,3],[2770927,2659094,2892827,2701015,3111437,2585118,2439474,2837156]],"four/ff":[[0,1,1,0,2,3,3,2],[1855462,1605212,1833588,1964487,2021146,2068479,1983382,2104333]],"four/ss":[[0,1,1,0,2,3,3,2],[4092126,3500690,4026941,4374785,4483026,4635775,4428726,4692776]],"four/tt":[[0,1,1,0,2,3,3,2],[2680439,2315000,2663219,2846832,2915211,3025390,2888333,3055074]]}}
+    </script>
+    <script>
+      "use strict";
+(() => {
+  const names = ["Direct", "Signed", "Binary", "Skew"];
+  const short = ["D", "S", "B", "K"];
+  const pref = [2, 3, 0, 1];
+  const ensure = (q) => {
+    if (!q) throw Error("Invalid label study");
+  };
+  const fmt = (x) => x.toLocaleString("en-US");
+  const ps = (n) => (n / 1000).toFixed(3);
+  const label = (x) => x.toString(16).toUpperCase();
+  const initial = {
+    family: "duplicated",
+    menu: "any",
+    budget: 4,
+    off: 0,
+    layout: "exchange4",
+    corner: "ss",
+    radius: 25000,
+  };
+  const key = (s) => s.family + "/" + s.menu;
+  function state(doc, query) {
+    const p = new URLSearchParams(query);
+    const take = (k, set) => {
+      const v = set.find((x) => String(x) === p.get(k));
+      return v === undefined || p.getAll(k).length !== 1 ? initial[k] : v;
+    };
+    const family = take("family", ["duplicated", "released"]),
+      menu = take("menu", ["any", "balanced", "issued"]);
+    const budget = take(
+      "budget",
+      doc.curves[family + "/" + menu].rows.map((r) => r.seq.length),
+    );
+    const off = take(
+      "off",
+      Array.from({ length: 1 << budget }, (_, i) => i),
+    );
+    return {
+      family,
+      menu,
+      budget,
+      off,
+      layout: take("layout", ["four", "exchange4"]),
+      corner: take("corner", ["ff", "tt", "ss"]),
+      radius: take("radius", [0, 25000]),
+    };
+  }
+  const href = (s) => "?" + new URLSearchParams(s);
+  function enumerate() {
+    const counts = [2, 2, 2, 2],
+      out = [],
+      stack = [];
+    function step() {
+      if (stack.length === 8) {
+        out.push(stack.slice());
+        return;
+      }
+      for (let i = 0; i < 4; i++)
+        if (counts[i]) {
+          counts[i]--;
+          stack.push(i);
+          step();
+          stack.pop();
+          counts[i]++;
+        }
+    }
+    step();
+    ensure(out.length === 2520);
+    return out;
+  }
+  const all = enumerate();
+  function allowed(known, schedule, family, maps) {
+    const words = names.map((_, bit) => schedule.map((m) => (m >> bit) & 1));
+    const edge = words.map((x) =>
+      words.map((y) => x.reduce((k, u, i) => k + (u !== y[i]), 0)),
+    );
+    const options = family === "duplicated" ? all : maps;
+    return options.filter((a) => a.every((u, i) => edge[u][known[i]] <= 3));
+  }
+  function periods(t, mapping) {
+    const a = [0, 0, 0, 0];
+    for (let i = 0; i < 8; i++) a[mapping[i]] = Math.max(a[mapping[i]], t[i]);
+    return a;
+  }
+  function evaluate(doc, s, masks) {
+    const maps = [doc.vectors["four/tt"][0], doc.vectors["exchange4/tt"][0]];
+    const feasible = maps.map((m) => allowed(m, masks, s.family, maps));
+    let worst = 0,
+      sum = 0;
+    const rows = {};
+    for (const [name, [labels, t]] of Object.entries(doc.vectors)) {
+      const options = feasible[Number(name.startsWith("exchange4"))];
+      ensure(options.length > 0);
+      const values = [-Infinity, -Infinity, -Infinity, -Infinity],
+        witness = [null, null, null, null];
+      for (const alt of options) {
+        const times = periods(t, alt);
+        for (let i = 0; i < 4; i++) {
+          let rival = Infinity;
+          for (let j = 0; j < 4; j++)
+            if (i !== j) rival = Math.min(rival, times[j]);
+          if (times[i] - rival > values[i]) {
+            values[i] = times[i] - rival;
+            witness[i] = alt;
+          }
+        }
+      }
+      for (const r of [0, 25000]) {
+        const loss = values.map((x) => Math.max(0, x + 2 * r));
+        const price = Math.min(...loss),
+          pick = pref.find((i) => loss[i] === price);
+        const id = name + "/" + r;
+        rows[id] = {
+          price,
+          loss,
+          pick,
+          labels,
+          periods: periods(t, labels),
+          adverse: price ? witness[pick] : labels,
+          rivalPeriods: periods(t, price ? witness[pick] : labels),
+          count: options.length,
+        };
+        sum += price;
+        worst = Math.max(price, worst);
+      }
+    }
+    return { worst, sum, rows };
+  }
+  function solve(doc, s) {
+    ensure(
+      doc.physical === false &&
+        doc.decision === "HOLD" &&
+        Number.isSafeInteger(s.off) &&
+        s.off >= 0 &&
+        s.off < 1 << s.budget,
+    );
+    const curve = doc.curves[key(s)],
+      row = curve.rows[s.budget],
+      allMasks = row.seq;
+    const used = allMasks.filter((m, i) => !(s.off & (1 << i)));
+    const table = evaluate(doc, s, used);
+    const target = curve.rows[used.length].worst;
+    ensure(table.worst >= target);
+    if (!s.off) ensure(table.worst === row.worst && table.sum === row.sum);
+    const local = table.rows[s.layout + "/" + s.corner + "/" + s.radius];
+    ensure(local && local.price <= table.worst);
+    return { table, curve, allMasks, used, local, target };
+  }
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      state,
+      href,
+      enumerate,
+      allowed,
+      solve,
+      evaluate,
+      initial,
+    };
+    return;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const put = (id, v) => {
+    $(id).textContent = v;
+  };
+  const doc = JSON.parse($("data").textContent);
+  let s = state(doc, location.search),
+    last;
+  const palette = {
+    ink: "#102b3e",
+    muted: "#526974",
+    teal: "#006d60",
+    other: "#b5d7ce",
+  };
+  function chart() {
+    const svg = $("chart"),
+      group = $("series");
+    if (!last) return;
+    const width = Math.max(240, Math.round(svg.getBoundingClientRect().width));
+    const mobile = width < 406,
+      h = mobile ? 192 : 212;
+    const y0 = h - 41,
+      left = mobile ? 32 : 45,
+      dx = (width - left - 5) / last.curve.rows.length;
+    const y = (v) => y0 - ((y0 - 24) * v) / 900000;
+    svg.setAttribute("viewBox", "0 0 " + width + " " + h);
+    const make = (tag, props, text) => {
+      const a = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(props)) a.setAttribute(k, String(v));
+      if (text !== undefined) a.textContent = text;
+      group.append(a);
+    };
+    const line = (x1, y1, x2, y2, stroke, w) =>
+      make("line", { x1, y1, x2, y2, stroke, "stroke-width": w });
+    const text = (
+      x,
+      p,
+      str,
+      anchor = "middle",
+      fill = palette.muted,
+      size = 12,
+      weight = 530,
+    ) =>
+      make(
+        "text",
+        {
+          x,
+          y: p,
+          fill,
+          "text-anchor": anchor,
+          "font-size": size,
+          "font-weight": weight,
+        },
+        str,
+      );
+    group.replaceChildren();
+    for (let q = 0; q <= 900; q += 300) {
+      line(left, y(q * 1000), width - 4, y(q * 1000), "#d3dfdc", 1);
+      text(left - 5, y(q * 1000) + 4, q, "end");
+    }
+    text(left - 5, 10, "ps", "end", palette.ink, 12, 600);
+    const rows = last.curve.rows;
+    for (const [j, r] of rows.entries()) {
+      const x = left + (j + 0.5) * dx,
+        w = dx * 0.7,
+        value = r.worst,
+        z = y(value),
+        selected = s.budget === j;
+      const hue = selected ? palette.teal : palette.other;
+      make("rect", {
+        x: x - w / 2,
+        y: value ? z : y0 - 3,
+        width: w,
+        height: Math.max(3, y0 - z),
+        rx: 2,
+        fill: hue,
+      });
+      if (value === 0)
+        text(x, y0 - 7, "0", "middle", palette.teal, 12, selected ? 720 : 520);
+      if (selected) {
+        line(x - w / 2, y0 + 6, x + w / 2, y0 + 6, palette.teal, 2);
+        if (value)
+          text(
+            x,
+            z - 7,
+            ps(value),
+            x < 65 ? "start" : x > width - 60 ? "end" : "middle",
+            palette.teal,
+            mobile ? 11 : 13,
+            730,
+          );
+      }
+      text(
+        x,
+        y0 + 23,
+        j,
+        "middle",
+        selected ? palette.teal : palette.muted,
+        13,
+        selected ? 720 : 500,
+      );
+    }
+    text(
+      (width + left) / 2,
+      h - 1,
+      "Diagnostic packets",
+      "middle",
+      palette.ink,
+      12,
+      650,
+    );
+    put(
+      "graph-desc",
+      rows.map((v, i) => i + " packets, " + ps(v.worst) + " ps").join(". "),
+    );
+  }
+  function elem(name, txt, cls) {
+    const item = document.createElement(name);
+    if (txt !== undefined) item.textContent = txt;
+    if (cls) item.className = cls;
+    return item;
+  }
+  function showMasks() {
+    const box = $("board"),
+      table = elem("table"),
+      thead = elem("thead"),
+      tbody = elem("tbody"),
+      tr = elem("tr");
+    box.replaceChildren();
+    $("restore").disabled = s.off === 0;
+    put(
+      "remainder",
+      last.used.length + " of " + last.allMasks.length + " packets kept",
+    );
+    if (!s.budget) {
+      box.append(elem("p", "Only the all-enabled reference remains."));
+      return;
+    }
+    table.setAttribute("aria-label", "Enable masks by method");
+    tr.append(elem("th", "Mask"));
+    last.allMasks.forEach((mask, j) => {
+      const removed = Boolean(s.off & (1 << j));
+      const button = elem("button", label(mask));
+      button.setAttribute(
+        "aria-label",
+        "Skip packet " + (j + 1) + ", mask " + label(mask),
+      );
+      button.setAttribute("aria-pressed", String(removed));
+      button.id = "skip" + j;
+      button.onclick = () => {
+        s.off ^= 1 << j;
+        render();
+        $("skip" + j).focus({ preventScroll: true });
+      };
+      const cell = elem("th");
+      cell.scope = "col";
+      cell.append(button);
+      tr.append(cell);
+    });
+    thead.append(tr);
+    names.forEach((name, i) => {
+      const row = elem("tr"),
+        h = elem("th", name);
+      h.scope = "row";
+      row.append(h);
+      last.allMasks.forEach((m, j) => {
+        const removed = s.off & (1 << j),
+          lit = (m >> i) & 1;
+        const b = elem(
+          "span",
+          removed ? "–" : lit ? "1" : "0",
+          removed ? "removed" : lit ? "lit" : "",
+        );
+        b.setAttribute(
+          "aria-label",
+          removed ? "Removed" : lit ? "Update" : "Hold",
+        );
+        const td = elem("td");
+        td.append(b);
+        row.append(td);
+      });
+      tbody.append(row);
+    });
+    table.append(thead, tbody);
+    box.append(table);
+  }
+  function local() {
+    const row = last.local;
+    put(
+      "left",
+      fmt(row.count) + (row.count === 1 ? " possible map" : " possible maps"),
+    );
+    const pick = names[row.pick];
+    put(
+      "policy",
+      pick +
+        " minimizes the worst loss here at " +
+        ps(row.price) +
+        " ps. " +
+        (row.price === 0
+          ? "No other choice can beat it under the remaining assignments."
+          : "A different labeling can still make it lose."),
+    );
+    const body = $("payoffs");
+    body.replaceChildren();
+    names.forEach((name, i) => {
+      const tr = elem("tr", undefined, i === row.pick ? "rank" : ""),
+        h = elem("th", name);
+      h.scope = "row";
+      tr.append(h, elem("td", ps(row.periods[i])));
+      const td = elem("td"),
+        bar = elem("div", undefined, "bar"),
+        track = elem("span", undefined, "track"),
+        fill = elem("span", undefined, "fill");
+      fill.style.width = row.loss[i] / 9000 + "%";
+      track.append(fill);
+      bar.append(track, elem("b", ps(row.loss[i])));
+      td.append(bar);
+      tr.append(td);
+      body.append(tr);
+    });
+    const head = $("wire");
+    head.replaceChildren(elem("th", "Label"));
+    for (let j = 6; j <= 13; j++) head.append(elem("th", j));
+    const table = $("labels");
+    table.replaceChildren();
+    for (const [label, order] of [
+      ["Filed", row.labels],
+      ["Alternative", row.adverse],
+    ]) {
+      const tr = elem("tr");
+      tr.append(elem("th", label));
+      order.forEach((x, i) => {
+        const diff = x !== row.labels[i];
+        tr.append(
+          elem("td", short[x] + (diff ? "*" : ""), diff ? "change" : ""),
+        );
+      });
+      table.append(tr);
+    }
+    if (row.price) {
+      const alt = row.rivalPeriods.map(
+        (v, i) => v + (i === row.pick ? s.radius : -s.radius),
+      );
+      const winner = alt.indexOf(Math.min(...alt));
+      put(
+        "rival",
+        "One way to reach the worst loss is to shift " +
+          pick +
+          " later and the others earlier by " +
+          ps(s.radius) +
+          " ps each under this assignment. " +
+          names[winner] +
+          " needs " +
+          ps(alt[winner]) +
+          " ps and " +
+          pick +
+          " needs " +
+          ps(alt[row.pick]) +
+          " ps.",
+      );
+    } else
+      put(
+        "rival",
+        "No competing assignment in the selected model can produce a positive loss. The filed map is shown twice.",
+      );
+    put(
+      "channel",
+      "A label can change only if its enable patterns differ on at most three retained packets. One missing observation and one wrong symbol in each explanation can then hide all differences.",
+    );
+  }
+  function render() {
+    last = solve(doc, s);
+    for (const id of ["family", "menu", "layout", "corner", "radius"])
+      $(id).value = String(s[id]);
+    $("budget").max = last.curve.rows.length - 1;
+    $("budget").value = s.budget;
+    put("amount", s.budget);
+    put("stop", $("budget").max);
+    const best = last.curve.rows[s.budget].worst;
+    put("hero", ps(best) + " ps");
+    put("minimum", "Zero loss at " + last.curve.zero + " packets");
+    put(
+      "why",
+      s.budget >= last.curve.zero
+        ? "Every tested timing table has a protected choice. The actual circuit identity still needs a verified build record."
+        : "At this budget, at least one table still admits a costly labeling error.",
+    );
+    put("actual", ps(last.table.worst) + " ps worst loss");
+    const gap = last.table.worst - last.target;
+    put(
+      "cost",
+      s.off
+        ? "The best schedule with " +
+            last.used.length +
+            " packets reaches " +
+            ps(last.target) +
+            " ps. " +
+            (gap
+              ? "Changing to the best masks removes " +
+                ps(gap) +
+                " ps of worst loss."
+              : "The remaining masks are still optimal at this budget.")
+        : "These masks are optimal for the full set of tables. Including the reference, the test needs " +
+            fmt(256 * (s.budget + 1)) +
+            " stopped reads at one site.",
+    );
+    $("share").href = href(s);
+    showMasks();
+    chart();
+    local();
+    if (location.protocol === "https:" || location.protocol === "http:")
+      history.replaceState(null, "", href(s));
+  }
+  for (const id of ["family", "menu", "layout", "corner", "radius", "budget"]) {
+    $(id).addEventListener(id === "budget" ? "input" : "change", () => {
+      s[id] = ["radius", "budget"].includes(id)
+        ? Number($(id).value)
+        : $(id).value;
+      if (["family", "menu", "budget"].includes(id)) {
+        s.off = 0;
+        s.budget = Math.min(s.budget, doc.curves[key(s)].rows.length - 1);
+      }
+      render();
+    });
+  }
+  $("reset").onclick = () => {
+    s = { ...initial };
+    render();
+  };
+  $("restore").onclick = () => {
+    s.off = 0;
+    render();
+  };
+  window.addEventListener("resize", chart);
+  render();
+})();
+    </script>
+  </body>
+</html>
