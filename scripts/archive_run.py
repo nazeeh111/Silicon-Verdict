@@ -209,9 +209,23 @@ def archive_limit(name):
     return 2 * LIMIT if panel or full else LIMIT
 
 
+def compressed_limit(artifact):
+    # The two 334-register carry layouts exceed 64 MiB as downloaded.
+    # Only these exact reports qualify. Expanded and per-file bounds stay fixed.
+    carry = {
+        (17342050537, "sha256:527ff87075853c6ce0f1efccc5c0fb3af7a5aea9d3d963aebb27971bb2e71847"): 70310623,
+        (17342200110, "sha256:e4b747bd6a4657e8eb49915d384950e19be9810f9f6d9581d7e7a6f5e41f54f9"): 70312781,
+    }
+    name = artifact["name"]
+    pair = (artifact["id"], artifact["digest"])
+    if name == "GDS_logs" and carry.get(pair) == artifact["size_in_bytes"]:
+        return carry[pair]
+    return archive_limit(name)
+
+
 def collect(artifact, kit=False):
     name = artifact["name"]
-    if not 0 < artifact["size_in_bytes"] <= archive_limit(name) or artifact["expired"]:
+    if not 0 < artifact["size_in_bytes"] <= compressed_limit(artifact) or artifact["expired"]:
         raise ValueError("artifact unavailable")
     raw = api("artifacts/%d/zip" % artifact["id"])
     if ("sha256:" + hashlib.sha256(raw).hexdigest() != artifact["digest"]
