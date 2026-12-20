@@ -1,0 +1,19 @@
+# Can one common input witness the placement comparison?
+
+This is a follow-up on existing data. The [unrestricted scores](records/comparison.json), the [bus experiment](records/pins/findings.json) and the 48 cases without a strict arithmetic witness are known. They do not establish that the four maxima in a reversal can be observed together. Freeze this question before calculating their intersections.
+
+## What to compare
+
+Use the six two-lane layouts in the original three pairs. For each of the three library corners, compare a primary layout with its lane exchange. Match the initial carry, common A and a **single** initial Q word across both programs and both layouts. Consider both polarities, without pooling cell corners. Use only the original selected arithmetic paths, each paired with the bypass at the same result bit. Retain the initial transition direction of every pin in the archived path. Require the complete cofactor coverage identity and the all-input stable bypass before using a path class.
+
+For each lane score from the original comparison, keep every maximizing endpoint. Count how many of the 36 lane maxima have a strict arithmetic witness, a strict hit under the minimum-cost assignment and a cofactor hit under the assignment. Check all ties. Recalculate the 18 layout rankings after restricting to endpoints with a strict hit. Retain every change, missing score and shift in ps.
+
+For each matched pair of layouts and corner, test whether at least one common input witnesses **all four original maxima**, allowing a different tied endpoint at each position. Also test each layout's own two maxima. Keep the worst of the four losses in required period for each complete input class. Report the smallest and largest of these worst losses in ps. If no class covers all four lanes with at least one reported path, mark the comparison incomplete. Count all cofactor hits here. Report strict witnesses separately when full class membership can be deduced from exact counts. Otherwise mark the strict class result indeterminate.
+
+## Exhaustive comparison
+
+For a given polarity, partition A XOR Q by the number of low consecutive ones, from zero through 32. This gives 66 disjoint launch classes. At bit j below the first zero the two operands propagate carry. At that first zero they stop carry. No higher bit can respond to the carry input. The initial result on a transitioning bit is the initial carry XOR its propagate bit. Check this derivation by independent arithmetic and exact small-width enumeration. Every class represents an exact number of word pairs. Count each of the two polarities once per pair, giving a denominator of 2^65. Also count classes equally as a targeted stress screen. Both are design weights, not sampling estimates or measured workload frequencies.
+
+Within a class, keep the greatest required period of any eligible **selected path** per lane. Evaluate all four lanes at exactly that class. Record incomplete classes, unresolved differences at or below 50 ps, strict reversals larger than 50 ps on both layouts and their direction, and resolved same-order classes. Use the same thresholds at every corner. Give results for all nine comparisons. Summarize the most adverse resolved switching cost in each direction, preserving the associated carry and low-bit class. Distinguish the occurrence of a rank reversal on common inputs from joint attainment of all four maxima.
+
+This is an exploratory test of the selected paths. The single reported path for an endpoint can be ineligible even if a different path to that bit is active. Neither the class score nor its maximum certifies time of arrival, pass probability, delay under hazards, a lower bound on chip speed or an optimum circuit. Do not change the earlier timing predictions, the packet selection or any hardware decisions. No device has been tested.
