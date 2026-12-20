@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+from pathlib import Path
 
 from ..check import MODES, formatted, need, sha
 from . import oracle
@@ -60,8 +61,13 @@ if __name__ == "__main__":
         action="store_true",
         help="compare with the finished Verilator recordings",
     )
+    cli.add_argument("--mode", choices=MODES, help="verify one known configuration")
+    cli.add_argument(
+        "--root", type=Path, help="separate acquisition folder with --observed"
+    )
     args = cli.parse_args()
-    for mode in MODES:
+    need(not args.root or args.observed, "choose --observed for a recording root")
+    for mode in [args.mode] if args.mode else MODES:
         r = read(mode)
         if args.repeat:
             need(
@@ -71,6 +77,7 @@ if __name__ == "__main__":
         if args.observed:
             from . import archive
 
-            cols, rows, _, _ = archive.inputs(mode)
+            cols, rows, _, _ = archive.inputs(mode, args.root or archive.FOLDER)
             compare(mode, cols, rows)
+            print(mode, len(rows), "Verilator blocks match the predicted digests")
         print(mode, "predicted", r["concatenated"], r["total"], "digital bytes. HOLD")

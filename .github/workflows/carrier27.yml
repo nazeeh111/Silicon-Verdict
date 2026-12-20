@@ -181,6 +181,8 @@ jobs:
           python3 -Bu -m fpga.stopped.sites.pairs.archive "$MODE" --full --notice \
             --record "build/pairs/$MODE" --root build/pairs/records
           python3 -Bu -m fpga.stopped.sites.pairs.archive "$MODE" --root build/pairs/records
+          python3 -Bu -m fpga.stopped.sites.pairs.expected --mode "$MODE" --observed --root build/pairs/records
+          python3 -Bu -m unittest -v fpga.stopped.sites.pairs.test_transfer
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - name: Inspect incomplete jobs
