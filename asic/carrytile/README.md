@@ -57,6 +57,10 @@ python3 -B -m unittest discover -s asic/carrytile -t . -v
 
 For an independent download add `--fetch` to `pin_archive`. With the [pinned tools](../../.github/workflows/reproduce.yml), the `feedback-tile-pins` workflow runs a complete pair for each of `carrytile`, `carryrace` and `carrybase`. The jobs for [Direct and Neural](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50667235499), [Neural and Skip 8](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50667250733) and [Direct and Skip 8](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50667263279) contain the original Linux reproductions. Their logs can expire. The [manifests and compressed reports](records/pins/) retain the input and output hashes and archive commit IDs. The two Direct and Neural simulations were repeated locally. All eight report files matched the Linux bytes.
 
+## What changes under metal fill?
+
+[Pairing the two diagnostic fills](../../manufacturing/loading/tile-results.md) gives opposite signed changes on 303 of 2,801 result wires. Only 17 change by at least 0.01 fF in both directions. These numbers describe an extracted capacitance model. Run `python3 -IB asic/carrytile/read_loads.py` to recover the signs and magnitude sweep from raw columns.
+
 ## Manufacturing status
 
 **HOLD.** Preserve the [preregistered design inputs](registered.json) and the original layout hashes in [records](records/). The [standalone device and metal tests](device-plan.md) are separate from the shuttle precheck. Generated diagnostic copies must stay out of the proposed delivery. Check the [updated carrier experiment](../../characterization/shuttle27/expanded/) before relying on the older placement snapshot in the plan. No project has been booked, submitted, fabricated or powered as part of these tests.

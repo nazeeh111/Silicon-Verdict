@@ -4,6 +4,8 @@ The two equivalent-function layouts have lower *total* listed capacitance after 
 
 [Plan before per-wire calculation](https://github.com/nazeeh111/Silicon-Verdict/commit/46d03d354a2a488cb74aff57ded148eb4558ca6e) · [Geometry experiment](../panels/matched.md) · [Mixed inputs](../panels/mixed/response.json) · [Swapped inputs](../panels/swapped/response.json)
 
+For the six two-adder layouts, see [two fill policies on the same 2,801 data wires](tile-results.md). That study includes a magnitude sweep and a replay of two fixed operands.
+
 ## Registered calculation
 
 For each selected wire, raise only that terminal's incremental voltage by one. Hold every other transistor-connected net at zero. Impose zero incremental charge on the remaining capacitor-only nodes. This gives the effective load of a passive network with those particular boundary conditions. Compare filler minus bare on each layout. The separate drawing control is unsuitable for manufacturing.
