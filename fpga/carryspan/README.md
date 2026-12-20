@@ -34,6 +34,12 @@ python3 -B -m fpga.carryspan.check --fetch
 
 The build lints the RTL, plays 104 operand pairs at both carry polarities in arithmetic and bypass, then tests 128 combinations of private Q writes, masks, tags, held carries and bypass. It injects nine session faults or resets. At the pins it transmits nine selected requests at 102, 104 and 106 clock cycles per bit, checks malformed traffic and repeats a request after reset. Repacking must reproduce every bitstream byte. Decoding the routed image to Verilog and rerunning the pin test must reproduce all ten RTL replies. This is a functional check. It does not time the serial line or qualify oscillator tolerance.
 
+## Signed schedule replay
+
+The same frozen bitstreams were decoded again and driven with every request from the 32-bit [signed test schedules](../../asic/carryspan/signed.md). The [primary run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50609219688) returned 164 scheduled replies, and the [exchanged run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50609238102) returned 126. Each also repeated one command after reset and exercised five control cases. Every byte matched the ASIC register oracle. The UART prototype uses individual lane writes even when all words are identical. It cannot measure the speed of an ASIC broadcast.
+
+Run `python3 -B -m fpga.carryspan.read_signed` for the saved transcripts or add `--fetch` for the GitHub archives. To regenerate one trace from the exact stored image, use `python3 -B -m fpga.carryspan.signed carryspan --out build/signed-pins` with a fresh working directory. The [pin test](pins_tb.sv) runs against decoded Verilog. No physical UART or board supplies these results.
+
 ## Packet and status
 
 Use 115200 baud, eight data bits, no parity and one stop bit. Each word is little-endian. Send one 27-byte request, then wait for a complete 54-byte response. Byte positions below are zero based.
