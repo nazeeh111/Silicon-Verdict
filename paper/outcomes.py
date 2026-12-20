@@ -483,12 +483,163 @@ def placement(docs):
     return "\n".join(a + [r"\end{picture}\endgroup", ""])
 
 
+def common_inputs(study, macros):
+    """Verify the link from signed branch reports to the matched-input table."""
+    base = ROOT / "asic/carrytile/records"
+    raw = (base / "common-input.json.gz").read_bytes()
+    require(
+        hashlib.sha256(raw).hexdigest()
+        == "662a7c1861f9c8105b2ef2a59c0bc1c0e45ae3b1e1d61db693a7182d8da75905",
+        "conditional records",
+    )
+    common = json.loads(gzip.decompress(raw))
+    direct = read("asic/carrytile/records/direct/results.json")
+    for body in (common, direct):
+        require(
+            body["physical"] is body["approved"] is False
+            and body["decision"] == "HOLD",
+            "simulation evidence",
+        )
+    require(common["threshold_fs"] == 50000, "changed resolution")
+    total = 0
+    words = 0
+    simultaneous = 0
+    visible = 0
+    for name, rows in common["results"].items():
+        for corner, record in rows.items():
+            for p in record["peaks"]:
+                orig = study["layouts"][p["mode"]]["corners"][corner]["scores"]
+                require(
+                    p["score_fs"] == orig["period_fs"][p["method"]]
+                    and p["assignment_strict"]
+                    and p["loss_fs"] == 0,
+                    "a peak lost its stable witness",
+                )
+                visible += 1
+            cases = record["strict"]["classes"]
+            require(
+                {(i[0], i[1]) for i in cases}
+                == {(a, k) for a in range(2) for k in range(33)}
+                and len(cases) == 66
+                and all(i[2] == (1 << (64 - min(i[1] + 1, 32))) for i in cases)
+                and sum(i[2] for i in cases) == 1 << 65,
+                "launch space",
+            )
+            costs = [v[6] for v in cases if v[6] is not None]
+            require(
+                min(costs) == record["strict"]["closest"]["max_loss_fs"], "bad minimum"
+            )
+            simultaneous += int(min(costs) == 0)
+            total += 1
+            if (name, corner) == ("carrytile", "tt"):
+                words = sum(v[2] for v in cases if v[6] is None)
+                require(words == 2**64, "incomplete class weight")
+    require((total, simultaneous, visible) == (9, 5, 36), "conditioned census")
+    pair = common["results"]["carrytile"]["tt"]["strict"]
+    require(
+        pair["closest"]["carry"] == 1 and pair["closest"]["ones"] == 32, "closest class"
+    )
+    require(not pair["maxima"]["joint"]["classes"] and words == 2**64, "simultaneity")
+    pins = direct["totals"]
+    require(
+        all(
+            not body["differences"] and not body["missing"]
+            for body in direct["reports"].values()
+        )
+        and len(direct["examples"]) == 12
+        and pins["predicted"] == pins["matched"]
+        and pins["control_differences"] == pins["strict_violations"] == 0,
+        "port observation mismatch",
+    )
+    blocks = []
+    for k in (31, 32):
+        (obs,) = [r for r in pair["classes"] if r[:2] == [1, k]]
+        gaps = obs[4:6]
+        for m, value in zip(("carrytile", "carryfliptile"), gaps, strict=True):
+            check = [
+                (idx, g, ok)
+                for design, idx, count, g, ok in direct["examples"]
+                if m == design and count == k
+            ]
+            require(
+                sorted(check) == [(j, value, True) for j in range(3)], "port example"
+            )
+        require(all(len(b) == 1 for b in obs[8]), "unique matched maximizer")
+        bits = [v[0] for v in obs[8]]
+        blocks.append(
+            row(
+                r"\code{" + f"{(1 << k) - 1:08X}" + "}",
+                k,
+                f"{bits[0]}/{bits[1]}",
+                f"{bits[2]}/{bits[3]}",
+                *[f"${num(g)}$" for g in gaps],
+                f"${num(obs[6])}$",
+            )
+        )
+        if k == 32:
+            require(gaps[0] < -50000 and gaps[1] > 50000, "common reversal changed")
+            macros["commonLead"] = ps(abs(gaps[0]))
+            macros["commonLoss"] = ps(gaps[1])
+            macros["commonMiss"] = ps(obs[6])
+    macros["commonRows"] = "\n".join(blocks)
+    for key, attr in [
+        ("portTests", "paired_paths"),
+        ("rawBytes", "read_bytes"),
+        ("heldBits", "control_bits"),
+        ("inputHits", "predicted"),
+        ("strictHits", "strict"),
+    ]:
+        macros[key] = f"{pins[attr]:,}"
+    macros["classShort"] = pair["counts"]["incomplete"]
+    macros["jointClasses"] = simultaneous
+    macros["allExtrema"] = visible
+
+
+def density_check(macros):
+    """The routine shuttle precheck and the complete standalone deck are distinct."""
+    upper = []
+    nmos = []
+    for name in SINGLE:
+        prefix = f"asic/carryline/devices/{name}"
+        inv = read(prefix + "/inventory.json")
+        check = read(prefix + "/drc.json")
+        lvs = read(prefix + "/deep.json")
+        panel = read(f"manufacturing/panels/{name}/density.json")
+        require(
+            check["gds"] == inv["gds_sha256"] == panel["gds"]
+            and check["markers"] == 4
+            and set(check["violations"]) == {"M2.j", "M3.j", "M4.j", "TM1.c"}
+            and {k: r["match"] for k, r in lvs["results"].items()}
+            == {"reference": True, "width": False, "flipflop": False},
+            "separate deck checks",
+        )
+        b = panel["bounds"]["strict"]
+        w, h = panel["original"]["width_nm"], panel["original"]["height_nm"]
+        require(
+            b["decision"] == "insufficient"
+            and b["upper_nm2"] == b["drawn_nm2"] + min(b["columns_nm2"], b["rows_nm2"]),
+            "density bound",
+        )
+        upper.append(Fraction(b["upper_nm2"], w * h))
+        nmos.append(
+            sum(inv["devices_with_multiplicity"][f"sg13_lv_{t}mos"] for t in ("n", "p"))
+        )
+    macros.update(
+        lowCoverage=percent(min(upper), 2),
+        highCoverage=percent(max(upper), 2),
+        minDevices=f"{min(nmos):,}",
+        maxDevices=f"{max(nmos):,}",
+    )
+
+
 def products():
     study, joint, wire, trace = load_study()
     m = {}
     policies(trace, m)
     repeated(joint, m)
     docs = single(study, m)
+    common_inputs(study, m)
+    density_check(m)
     wires(wire, m)
     vals = "% Generated by paper/outcomes.py from the retained experimental records.\n"
     vals += "".join(command(k, v) for k, v in m.items())

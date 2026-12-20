@@ -1,8 +1,8 @@
 # Silicon Verdict · Do Circuit Rankings Survive Reimplementation?
 
-[Read the 14-page preprint](../output/pdf/silicon-verdict.pdf) · [Download the arXiv source archive](silicon-verdict-source.tar.gz) · [Read the LaTeX](main.tex) · [Reproduce the six layouts](../asic/carrytile/) · [Original engineering report](report/)
+[Read the 15-page preprint](../output/pdf/silicon-verdict.pdf) · [Download the arXiv source archive](silicon-verdict-source.tar.gz) · [Read the LaTeX](main.tex) · [Reproduce the six layouts](../asic/carrytile/) · [Original engineering report](report/)
 
-A learned adder and an inferred adder exchanged ranks when we exchanged their roles in a timing instrument. The conventional carry-skip design stayed ahead of both. The fitted model on held-out widths changed one net pairwise disagreement and left all twelve reference decisions unchanged. The paper measures the cost of those choices and derives a test of whether a single lane adjustment can explain the scores. **The evidence is pre-silicon.** The project has no FPGA board measurements or fabricated samples.
+A learned adder and an inferred adder exchanged ranks when we exchanged their roles in a timing instrument. The conventional carry-skip design stayed ahead of both. The fitted model on held-out widths changed one net pairwise disagreement and left all twelve reference decisions unchanged. The paper measures the cost of those choices and derives a test of whether a single lane adjustment can explain the scores. Table 5 gives two inputs that differ in one bit. On the selected paths, one preserves the ranking reversal and the other removes it. The [routed port data](../asic/carrytile/direct-observations.md) include the corresponding inhibited controls. **The evidence is pre-silicon.** The project has no FPGA board measurements or fabricated samples.
 
 ## Source submission
 
@@ -30,6 +30,8 @@ From the checkout root, the following commands use Python 3.12 or newer. They op
 python3 -B paper/outcomes.py
 python3 -B paper/tables.py --checkout
 python3 -B -m asic.carrytile.judge
+python3 -IB asic/carrytile/check_common.py
+python3 -B -m asic.carrytile.direct
 python3 -IB asic/carryjoint/independent.py
 python3 -B -m manufacturing.loading.compare_fills
 ~~~

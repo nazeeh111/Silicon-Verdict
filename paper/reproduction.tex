@@ -19,7 +19,7 @@ to specific public files and include earlier exclusions.}
 Record & Contents & Revision\\
 \midrule
 \repo{430f1699b764e878e717960e24d2eb1eefe2d31c/benchmark/trace}{Held-out prediction}
-& Per-program forecasts and choices before the 522 new layouts & \code{430f169}\\[3pt]
+& Forecasts and choices before 522 new layouts & \code{430f169}\\[3pt]
 \repo{52192e48b9ec0dc05940f85d252ae0ecc3c8b9f0/benchmark/trace}{Held-out scoring}
 & All numerical scores, task-level decisions and flagged cases & \code{52192e4}\\[3pt]
 \repo{37265484c038fd4146eafdba704b3af2861a9f0b/asic/carryjoint/plan.md}{Eight-lane plan}
@@ -28,6 +28,12 @@ Record & Contents & Revision\\
 & Six assignments and rank, range and block-check forecasts & \code{3695163}\\[3pt]
 \repo{2cc4ed29bf948685de56ddfea902ef9d75b8d785/asic/carrytile/position-model.md}{Position model}
 & Post-run diagnostic and independent vertex criterion & \code{2cc4ed2}\\[3pt]
+\repo{6fbe35afe41d532f531e31257c1398ea42c1cc76/asic/carrytile/common-results.md}{Common inputs}
+& Class weights, joint maxima and examples at each corner & \code{6fbe35a}\\[3pt]
+\repo{d03484e87a838a6421f9342cc831cac3fc439c35/asic/carrytile/direct-observations.md}{Gate observations}
+& Active and inhibited pins on six routed layouts & \code{d03484e}\\[3pt]
+\repo{dfd1bbd30657bf490399aa449a328184c67c1799/asic/carrytile/metal.py}{Density test}
+& Bare device comparisons and bounds for fixed interconnect & \code{dfd1bbd}\\[3pt]
 \repo{dc6cef3e63922b6c159154c1afe436110828a0eb/manufacturing/loading}{Fill control}
 & Exact passive reductions under two detached proposals & \code{dc6cef3}\\
 \bottomrule
@@ -38,7 +44,7 @@ Record & Contents & Revision\\
 In a checkout of the current paper revision, Python 3.12 or newer can
 verify the generated tables and figures from the retained data.
 The commands below require no device or proprietary PDK. The optional
-\code{--fetch} argument on the third and fourth commands also checks
+\code{--fetch} flag on commands three, four and six also checks
 the public archives and requires network access.
 \begin{quote}\small
 \begin{verbatim}
@@ -46,6 +52,8 @@ python3 -B paper/outcomes.py
 python3 -IB asic/carryjoint/independent.py
 python3 -B -m asic.carrytile.judge
 python3 -B -m manufacturing.loading.compare_fills
+python3 -IB asic/carrytile/check_common.py
+python3 -B -m asic.carrytile.direct
 \end{verbatim}
 \end{quote}
 
@@ -59,8 +67,7 @@ $-88.62075\ps$. This example uses the reported periods before rounding
 the derived quantities for the tables.
 
 \paragraph{Evidence boundary.}
-The reported block-level layout comparisons use standard cells as
-black boxes in the routine layout-versus-schematic test. The released
+The routine block checks use standard-cell black boxes. The released
 diagnostic copies and separate transistor correspondence tests have
 their own identifiers. No detached fill proposal replaces a reference
 timing layout. The original physical design files are review material.

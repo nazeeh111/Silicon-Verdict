@@ -6,7 +6,7 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **Pre-silicon pilot.** No chip has been submitted or fabricated. No board has been tested. The public challenge accepts entries for reproducible evaluation. Physical selection depends on signoff, funding, equipment and explicit approval.
 
-[Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Enter SV Open 01](benchmark/README.md) · [14-page preprint](output/pdf/silicon-verdict.pdf) · [arXiv LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
+[Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Enter SV Open 01](benchmark/README.md) · [15-page preprint](output/pdf/silicon-verdict.pdf) · [arXiv LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
 
 [Step through two FPGA simulations](https://nazeeh111.github.io/Silicon-Verdict/burst/) · [Inspect clock uncertainty](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Rehearse the lab handoff](docs/continuation.md)
 

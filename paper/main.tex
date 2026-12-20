@@ -38,6 +38,8 @@ In six smaller layouts covering every pair of three adders in
 both orders, the learned and inferred circuits reversed again, with
 the opposite direction of transfer. The carry-skip circuit won all twelve
 matched comparisons in which it appeared.
+With identical inputs at the typical corner, changing one operand bit
+removed the reversal in the selected two-lane paths.
 We give an exact test for whether a single lane adjustment can reconcile
 the observed scores. At the typical corner this model requires at least
 $175.4\ps$ of error in one score. These are routed timing estimates and
@@ -68,8 +70,7 @@ orders on the smallest instrument.
 adders. A negative value favors the learned design. Lines join assignments
 at the same library corner. The center band marks differences that can
 reach zero under the specified perturbation. The asterisk marks the pair
-with a fanout exclusion. The other pairs passed the reported block
-checks.}
+with a fanout exclusion. The other pairs passed the electrical screens.}
 \label{fig:contrast}
 \end{figure}
 
@@ -505,8 +506,7 @@ All six original layouts routed at the registered 76\% placement target.
 Final standard-cell utilization ranged from \lowUtil{} to \highUtil{}.
 The target is an input to placement. Utilization refers to the finished
 core, including physical repairs.
-All passed the reported block checks, including fanout, setup, hold and
-antenna checks. The smallest reported hold slack was \minHold{} after insertion of
+All passed the routine fanout, setup, hold and antenna checks. The smallest reported hold slack was \minHold{} after insertion of
 169--178 additional delay cells per layout for repair.
 The post-route logic comparison covered 142 registers and 24 outputs in
 each layout. Nine negative controls per layout produced counterexamples.
@@ -600,6 +600,80 @@ and \tileBypassMargin{} for bypass. This establishes bracketing in the
 static timing model. It does not guarantee that the references on a
 packaged device will individually resolve the gaps in Table~\ref{tab:pairs}.
 
+\subsection{Can the four maxima occur on the same input?}
+\label{sec:common}
+Equation~\eqref{eq:score} maximizes each program separately. We
+\repo{211ef3bb03086bdc90434cabbaf6c147320d4b27/asic/carrytile/common-input.md}{specified a follow-up}
+after seeing the scores. Can we reproduce the reversal with the same
+operands $A,Q$ and initial carry $c$ in both lanes and both layouts?
+
+Let $k$ be the number of low consecutive ones in $A\mathbin{\oplus}Q$.
+A change of the carry reaches bit $j$ exactly when $j\le k$. The
+initial sum bit there is $c\mathbin{\oplus}\mathbf{1}\{j<k\}$.
+Thus $(c,k)$ partitions all launches into 66 classes. For fixed $c$,
+each $k<32$ represents $2^{63-k}$ operand pairs and $k=32$ represents
+$2^{32}$. We retained a selected path only if the input produced its
+specified transition and the paired bypass and arithmetic paths passed
+the stable-side test. In this sample the exact strict support at each
+endpoint was either the whole direction-specific set or empty.
+
+Write $P_i(u)$ for the largest retained period in class $u$ at position
+$i$ among the four program--layout combinations, and $T_i$ for the
+original maximum. On classes with all four scores, define
+\begin{equation}
+ S(u)=\max_{i=1,\ldots,4}\{T_i-P_i(u)\}.
+ \label{eq:inputloss}
+\end{equation}
+A zero minimum means that a single input can attain all four maxima.
+All \allExtrema{} individual maxima had strict witnesses, but this
+simultaneous condition held in only \jointClasses{} of the nine
+pair--corner comparisons. Counts of classes are not input probabilities.
+At the typical corner, only \classShort{} Direct--Neural classes lacked
+a complete comparison. They account for half of all launches under
+independent uniform operands and balanced carry.
+
+\begin{table}[t]
+\centering
+\caption{Two common inputs at the typical corner with $A=0$ and a
+falling carry. Bit indices are Direct/Neural. Differences are Direct
+minus Neural in ps. $S$ is the largest shortfall from an individual
+maximum in ps. Each entry uses the original static path periods.}
+\label{tab:matched}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Selected bits} &
+ \multicolumn{2}{c}{Difference (ps)} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+$Q$ (hex) & $k$ & First & Exchange & First & Exchange & $S$ \\
+\midrule
+\commonRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+At this corner, the longest reported paths to bit 31 in Direct and
+Neural require opposite initial values of the same sum bit. They
+cannot both be witnessed on the same operands. The closest class,
+a falling carry with complementary operands, has a shortfall of \commonMiss.
+Direct leads by \commonLead{} in the first layout and trails by
+\commonLoss{} in the exchange. Changing only the high bit of $Q$
+in Table~\ref{tab:matched} makes Direct lead in both. The conclusion
+depends on the input and on which paths the timing report retains.
+An unreported alternative path could dominate an endpoint.
+
+\paragraph{Direct check of the selected pins.}
+We replayed three operand pairs per class on the unmodified routed cell
+models, with both branches and matching trials that inhibited the
+carry change. After launch, the inhibited samples agreed with the
+opposite launch ending at the same carry in all \heldBits{} port-bit
+comparisons. All \rawBytes{} returned bytes agreed with an integer
+reference. Across \portTests{} comparisons with the three
+corner-specific path lists, all \inputHits{} predicted directions
+matched, and \strictHits{} passed the strict check. The same settled
+samples serve all three corners. They cannot rule out intermediate
+glitches or determine the time at which a pin settled.
+
 \section{What would count as a physical result?}
 \label{sec:silicon}
 \subsection{An extraction control}
@@ -632,6 +706,29 @@ A direction for a diagonal load in~\eqref{eq:schur} does not imply a
 direction for a switching delay or a measured energy. We do not apply
 a timing annotation from one geometry to another.
 
+\paragraph{Standalone layout checks.}
+On the six original single-tile layouts, a separate hierarchical
+comparison against the powered schematics matched \minDevices{} to
+\maxDevices{} transistors per layout, counting device multiplicity.
+It rejected a register input error and a width mutation on every
+layout. The full standalone rule deck nevertheless reported four
+minimum-density violations on each original stream.
+
+For Metal2 we also bounded how much rectangular fill can fit without
+moving any conductor. We allowed axis-aligned islands on a 5\,nm grid,
+with sides from 2 to 5\,$\mu$m, a 420\,nm conductor clearance and
+600\,nm between islands. Any point covered by such a rectangle lies in
+a feasible minimum-size square inside it. We took the union of all
+individually feasible squares. On each horizontal or vertical slice we
+bounded the covered length by allowing intervals up to the maximum
+side length with the required gap. Taking the smaller of the two area
+bounds gave \lowCoverage{} to \highCoverage{} coverage including
+existing metal, below 35\% throughout. These bounds depend on the assumed
+shape and clearance rules. The layout manual specifies a
+1\,$\mu$m minimum width and 420\,nm spacing, whereas the KLayout
+parameter file specifies 2\,$\mu$m and 600\,nm~\cite{ihp}. No filled
+copy replaces a timing layout.
+
 \subsection{Measurement protocol and limitations}
 The macros remain on hold. Standalone block checks and hierarchical
 device checks do not establish compliance of a final integrated die.
@@ -656,16 +753,17 @@ through each paired comparison and keep ambiguous orderings visible.
 Repeated inputs on one die do not increase the number of dies. Use
 within-chip differences, then resample whole chips for any population
 intervals when there are enough independent units. An energy comparison
-would also require an attributable supply measurement and a matched
-baseline for switching in the shared logic. We provide no such estimates.
+would require an attributable supply measurement and a matched
+baseline for switching in the shared logic.
 A correction trained on these future observations would need a separate
 prediction freeze and unseen designs to establish improvement.
 
 \section{Conclusion}
 The same two 32-bit programs exchanged order in two different instruments.
-The conventional alternative remained the fastest across the reported
-matched comparisons. On the single-tile layouts, allowing an arbitrary
-common offset for each implementation and fitting one position cost
+Skip~8 had the smallest worst-case period whenever it was available
+in these instruments. The two-lane reversal survived a test on identical
+operands, but changing one input bit removed it for the selected paths. On the single-tile layouts, allowing a free offset
+for each layout and fitting one common position cost
 still left a worst-case error well above the stated sensitivity radius.
 The width experiment gives a complementary result. Changing pairwise
 accuracy did not change the reference choices, and the policy with more
@@ -679,7 +777,9 @@ The \href{https://github.com/nazeeh111/Silicon-Verdict}{public repository}
 contains the RTL, timing constraints, independent logic checks, original
 reports and rejected attempts. The
 \repo{b0285333c252ac0488189b07d98a2af1a8c5c83d/asic/carrytile}{paired data release}
-includes all six layouts and the exact regression witnesses.
+includes all six layouts and the exact regression witnesses. The
+\repo{d03484e87a838a6421f9342cc831cac3fc439c35/asic/carrytile/records/direct}{port records}
+preserve the settled values and control trials.
 The \href{https://nazeeh111.github.io/Silicon-Verdict/carryspan/}{interactive explorer}
 displays the separate eight-lane experiment. Appendix~\ref{app:reproduce}
 lists the checks needed to distinguish the evidence classes.
