@@ -103,10 +103,19 @@ class Strict:
 
 STRICT = tuple("strict-" + m for m in Strict.PINS if m not in scans.TILE_RUNS)
 TILE_STRICT = tuple("strict-" + m for m in scans.TILE_RUNS)
+TILE_MANUAL = tuple("manual-" + m for m in scans.TILE_RUNS)
 
 
 def stage(mode):
     """Resolve the geometrical experiment independently of the original design."""
+    if mode in TILE_MANUAL:
+        design = mode.removeprefix("manual-")
+        if design == "carrybase":
+            return design, BASE / design, diagnostic
+        if design == "carryflipbase":
+            return design, pairing.ROOT / design, pairing
+        require(design in repair.TILE_REPAIR, "missing manual search")
+        return design, repair.ROOT / design, repair
     if mode in STRICT + TILE_STRICT:
         design = mode.removeprefix("strict-")
         folder = scans.ROOT / "reflections" if design.endswith("60") else scans.ROOT
@@ -281,7 +290,7 @@ def verify(mode, raw=False, fetch=False, admit=False):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
-        "mode", choices=GEOMETRIES + DELAYED + REFINED + STRICT + TILE_STRICT + ("edge-four",)
+        "mode", choices=GEOMETRIES + DELAYED + REFINED + STRICT + TILE_STRICT + TILE_MANUAL + ("edge-four",)
     )
     cli.add_argument("--pdk", type=Path)
     cli.add_argument("--admit", action="store_true")
