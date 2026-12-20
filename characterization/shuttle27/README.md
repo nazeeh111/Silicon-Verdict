@@ -4,6 +4,8 @@ The public [IHP 27a source](https://github.com/TinyTapeout/tinytapeout-ihp-27a/t
 
 [Recheck layout and extraction under the carrier PDK](extraction.md) · [56-file lock](inputs.json) · [Technology comparison](comparison.json) · [DEF and GDS census](routes.json) · [Digital fixture](registration.json) · [Manual CI](../../.github/workflows/carrier27.yml)
 
+[Which outlines fit the open cells?](space/) On December 20 the 14 visibly open sites formed part of one outer row. The geometry allows 48 pairs of 1×1 blocks across two selector branches. The sites of the original digital rehearsal below were synthetic. The drawing does not assign a site to this project.
+
 ## Could the changed routing rule affect these layouts?
 
 Of nine files in the [macro PDK selection](../cmos5l.json), eight have the same bytes in the pinned [carrier PDK](https://github.com/TinyTapeout/IHP-Open-PDK/tree/04d45a1494e8f6d3337971e7105ee6b456ad9d38). They include the GDS, standard cell LEF, three timing libraries, transistor network and two Verilog models. The technology LEF differs at [line 432](https://github.com/TinyTapeout/IHP-Open-PDK/blob/04d45a1494e8f6d3337971e7105ee6b456ad9d38/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef/sg13cmos5l_tech.lef#L432). The left edge of Metal1 under Via1_DC2L changed from −105 to −100 nm. Undoing only that edit recovers the exact older LEF digest.
