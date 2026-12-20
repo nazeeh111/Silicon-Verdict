@@ -15,6 +15,18 @@ from manufacturing.records import digest, formatted, require
 from . import carry, collect, rational
 
 PINS = {
+    "carryjoint60": [
+        "50644851019",
+        "6c686f7ca1a31b1f638585b61abd0221292f1629",
+        "5cced90736bea066946d689156c43082ab8a49df00129a6d446b5837b88cc21d",
+        "86056c2c11c0bc77dc125918e4b0d912d77c9474",
+    ],
+    "carryflipjoint60": [
+        "50644865409",
+        "9af1441ddbcce546a3a15cd0abbe490e169f8034",
+        "a2081f330c2f7438bc67a65fa9d6c9588c2a40528712521ba3dd41e00b970440",
+        "86056c2c11c0bc77dc125918e4b0d912d77c9474",
+    ],
     "carryjoint": [
         "50642535953",
         "ea09e1b6568011f6f99b3e8ff04cc0f905a88677",
