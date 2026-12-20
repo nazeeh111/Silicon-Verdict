@@ -14,7 +14,10 @@ def locate(body, net, census, methods):
     (extent,) = re.findall(r"(?m)^DIEAREA \( 0 0 \) \( (\d+) (\d+) \) ;$", text)
     w, h = map(int, extent)
     require(
-        (w, h) == (202080 if len(methods) == 4 else 419520, 313740),
+        (w, h)
+        == {2: (202080, 154980), 4: (202080, 313740), 8: (419520, 313740)}.get(
+            len(methods)
+        ),
         "unexpected DEF outline",
     )
     (declared,) = re.findall(r"(?m)^COMPONENTS (\d+) ;$", text)
@@ -35,7 +38,7 @@ def locate(body, net, census, methods):
     extras = [*census["ordered_cells"], census["fork"], *sorted(census["branches"])]
     names = state + extras
     require(
-        len(methods) in (4, 8)
+        len(methods) in (2, 4, 8)
         and len(state) == 32 * len(methods) + 78
         and len(set(names)) == len(names) == len(state) + 143,
         "site inventory",

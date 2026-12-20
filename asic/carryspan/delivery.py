@@ -39,19 +39,21 @@ def inspect(mode, pin, fetch=False):
 
 
 def isolated(mode, pin, fetch, project_spec, registration, prove, *, fault_check=None):
-    """Apply identical electrical, archive and clock checks to the two sizes."""
+    """Apply identical electrical, archive and clock checks to all isolated sizes."""
     require(
         project_spec.LOCK.read_bytes() == project_spec.manifest()
         and digest(project_spec.LOCK.read_bytes()) == registration,
         "different study registration",
     )
-    repeated = project_spec is not stage
-    spec = json.loads(project_spec.LOCK.read_bytes())[
-        "designs" if repeated else "inputs"
-    ][mode]
-    target = spec["target_density"] if repeated else 64
-    count = 334 if repeated else 206
-    require(len(spec["methods"]) == (8 if repeated else 4), "wrong lane count")
+    locked = json.loads(project_spec.LOCK.read_bytes())
+    repeated = "designs" in locked
+    single = not repeated and project_spec is not stage
+    spec = locked["designs" if repeated else "inputs"][mode]
+    target = spec["target_density"] if repeated else (76 if single else 64)
+    lanes = 8 if repeated else (2 if single else 4)
+    count = 32 * lanes + 78
+    require(len(spec["methods"]) == lanes, "wrong lane count")
+    tiles = {2: "1x1", 4: "1x2", 8: "2x2"}[lanes]
     meta, files, archive = provenance(
         pin, tree(pin["evidence"], fetch), tree(pin["kit_tree"], fetch)
     )
@@ -80,7 +82,8 @@ def isolated(mode, pin, fetch, project_spec, registration, prove, *, fault_check
         expected_fanout_faults=fault["violations"],
         gate_trials=project_spec.CASES,
     )
-    area = (419.52 if repeated else 202.08) * 313.74
+    area = (419.52 if repeated else 202.08) * (154.98 if single else 313.74)
+    require(f'tiles: "{tiles}"' in project["info.yaml"], "wrong dimensions")
     require(abs(passed["area_um2"] - area) < 0.5, "die outline")
     net = files["submission/" + TOP + ".v"]
     spef = files["submission/" + TOP + ".nom.spef"]
@@ -131,9 +134,13 @@ def isolated(mode, pin, fetch, project_spec, registration, prove, *, fault_check
     )
     report = {
         **passed,
-        "schema": "sv-carryjoint-delivery-1" if repeated else "sv-carryspan-delivery-1",
+        "schema": {
+            2: "sv-carrytile-delivery-1",
+            4: "sv-carryspan-delivery-1",
+            8: "sv-carryjoint-delivery-1",
+        }[lanes],
         "pin": pin,
-        "tiles": "2x2" if repeated else "1x2",
+        "tiles": tiles,
         "qualified_for_hardware": False,
         "approved_for_submission": False,
         "physical": False,

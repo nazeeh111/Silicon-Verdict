@@ -36,7 +36,7 @@ GATES = {"arithmetic": "arithmetic_gate", "bypass": "bypass_gate"}
 
 
 def groups(width=128):
-    require(width in (128, 256), "bank width")
+    require(width in (64, 128, 256), "bank width")
     return [(f"lane_{j}", range(32 * j, 32 * j + 32)) for j in range(width // 32)] + [
         ("taps", range(width + 42, width + 58))
     ]
@@ -45,7 +45,7 @@ def groups(width=128):
 def size(census):
     width = len(census["state"]) - 78
     require(
-        width in (128, 256)
+        width in (64, 128, 256)
         and census["tap_indices"] == list(stage.TAPS)
         and set(census["branches"]) == set(GATES.values()),
         "isolated bank",

@@ -133,7 +133,7 @@ def fanout_row(line, adverse, repeated=False):
 def check_base(
     payload, census, expected_faults, *, width=256, adverse=False, repeated=False
 ):
-    require(width in (128, 256), "unexpected register bank")
+    require(width in (64, 128, 256), "unexpected register bank")
     source = width + 32
     necessary = {
         "reg_max.json",
