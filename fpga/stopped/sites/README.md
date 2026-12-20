@@ -2,7 +2,7 @@
 
 **Four transactions identify the storage sites in 19 bank edges on each of two decoded FPGA images.** This is a stopped-clock digital simulation. The test records the 144 bank registers internally after every sealed command. A board operator sees only the pin exchange. The extra probe cannot be obtained by reading the 16 output bytes.
 
-[Initial question](plan.md) · [Counting proof and commands](solution.md) · [Signals on both images](records/) · [Separate input probe](extension.md) · [Complete transition results](results/)
+[Initial question](plan.md) · [Counting proof and commands](solution.md) · [Signals on both images](records/) · [Separate input probe](extension.md) · [Complete transition results](results/) · [When eight outputs agree on a wrong result](shared.md)
 
 ## Why these inputs matter
 
@@ -16,6 +16,8 @@ Each image has two copies of each of four methods for computing `(21 A + 25 Q) m
 | Existing functional corpus | 52 | 223 | 263 | 44 |
 
 These are predictions from logical histories. The new program also ran against each image. The other tests have different objectives and the edge counts exclude transport. The reference test begins at power-on, compares 40 request and reply pairs totaling 1,480 bytes per image, and performs separate idle-fault and reset checks. The register stream is 20 samples × 18 bytes. Within each sample the first site in increasing (x, y, slot) order occupies the least significant bit of the first byte. Every arithmetic history is unique among all 144 sampled bits. The sites are [listed by address and bit](records/four/sites.json) for the original image and [again](records/exchange4/sites.json) for the exchange.
+
+A second simulator recorded the [original, removal and weaker programs](alternatives/) on both images. In all six runs the measurements at the originally assigned 64 locations matched the expected histories exactly. The weaker program separates all arithmetic bits from each other in 18 edges but only 40 from all 144 state bits. Removing the third capture from the original program leaves 32 unambiguous locations.
 
 The [lower bound](solution.md) requires equality of the logical and decoded update rules under the stipulated commands. In particular, the input echo at address 0 provides a fifth bit competing for four codes. It suffices to exhibit one such competing register. The [functional check of the echoes](echo-plan.md) witnesses this separately. It does not help assign any arithmetic bit. The same 19-edge optimum holds if every settled post-edge value is added. Two capture edges still create at most two varying observations. In contrast, if arithmetic bits have to differ only from each other, [18 suffice](solution.md#where-the-bound-changes). We have no optimum for serial time or for labeling with structural information.
 
