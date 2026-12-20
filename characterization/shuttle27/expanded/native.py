@@ -139,11 +139,11 @@ def example(table, combined):
     return assignments
 
 
-def modules(assignments):
+def modules(assignments, *, width=None):
     text = (s.CACHE / "shuttle/modules.test.yaml").read_text().rstrip()
     for address, size in assignments:
         mux, block = divmod(address, 32)
-        text += f"\n  - name: 'trial{address}'\n    mux_id: {mux}\n    blk_id: {block}\n    width: {size}\n    height: {size}\n    pg_vdd: true"
+        text += f"\n  - name: 'trial{address}'\n    mux_id: {mux}\n    blk_id: {block}\n    width: {size if width is None else width}\n    height: {size}\n    pg_vdd: true"
     return (text + "\n").encode("ascii")
 
 

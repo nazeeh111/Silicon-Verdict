@@ -20,15 +20,15 @@ CALL = ["vvp", "-i", "instrument.vvp"]
 OBSERVATIONS = ("receipt.json", "run.log", "captures.bin")
 
 
-def adapter(data):
-    """Install an explicit command adapter between wrapper and macro at both squares."""
-    require(digest(data) == CARRIER, "new carrier needs separate validation")
+def adapter(data, *, addresses=(291, 355), expected=CARRIER):
+    """Install an explicit command adapter between wrapper and macro at two selected macros."""
+    require(digest(data) == expected, "new carrier needs separate validation")
     body = data.decode()
     current = ".uio_in  (uio_in)"
     variant = """.uio_in  (shuttle_trial.changed ?
                     ((uio_in == 8'h84) ? 8'h8a :
                      (uio_in == 8'h8a) ? 8'h84 : uio_in) : uio_in)"""
-    for address in (291, 355):
+    for address in addresses:
         start = body.index("tt_um_trial" + str(address) + " tt_um_I (")
         end = body.index(");", start)
         part = body[start:end]
@@ -41,7 +41,7 @@ def adapter(data):
     return body.encode()
 
 
-def harness():
+def harness(addresses=panel.ADDRESSES):
     first = (d.ROOT.parent / "testbench.sv").read_bytes()
     require(
         digest(first)
@@ -49,8 +49,8 @@ def harness():
         "original testbench changed",
     )
     setup = first.split(b"  task row(")[0]
-    lines = ["  wire [7:0] receiver[0:7];"]
-    for i, addr in enumerate(panel.ADDRESSES):
+    lines = [f"  wire [7:0] receiver[0:{len(addresses) - 1}];"]
+    for i, addr in enumerate(addresses):
         mux, block = divmod(addr, 32)
         path = f"carrier.tt.top_I.branch[{mux}].check_mask.block[{block}].um_I.block_{mux}_{block}.tt_um_I"
         lines.append(f"  assign receiver[{i}]={path}.uio_in;")
@@ -59,9 +59,9 @@ def harness():
     )
 
 
-def order(kind):
+def order(kind, modes=panel.MODES):
     entries = []
-    for key in panel.sources(kind):
+    for key in panel.sources(kind, modes):
         path = Path(key)
         if path.is_absolute():
             rel = "external/" + path.relative_to(panel.s.CACHE).as_posix()
@@ -72,7 +72,7 @@ def order(kind):
     return entries
 
 
-def script(kind):
+def script(kind, modes=panel.MODES):
     return [
         "iverilog",
         "-g2012",
@@ -84,12 +84,12 @@ def script(kind):
         "shuttle_trial",
         "-o",
         "instrument.vvp",
-        *order(kind),
+        *order(kind, modes),
     ]
 
 
-def inventory(kind):
-    return order(kind) + [
+def inventory(kind, modes=panel.MODES):
+    return order(kind, modes) + [
         "tt_defs.vh",
         "probe.svh",
         "rom.vmem",
@@ -98,8 +98,8 @@ def inventory(kind):
     ]
 
 
-def source_hashes(kind, folder):
-    return {k: digest((folder / k).read_bytes()) for k in inventory(kind)}
+def source_hashes(kind, folder, modes=panel.MODES):
+    return {k: digest((folder / k).read_bytes()) for k in inventory(kind, modes)}
 
 
 def bind(kind, folder, fetch, native):

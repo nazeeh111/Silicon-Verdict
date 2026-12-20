@@ -6,13 +6,13 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, viewer, expanded, writes]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, viewer, expanded, writes, ordering]
         default: complete
 permissions:
   contents: read
 jobs:
   expanded:
-    if: (inputs.plan == 'expanded' || inputs.plan == 'writes') && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    if: (inputs.plan == 'expanded' || inputs.plan == 'writes' || inputs.plan == 'ordering') && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 140
     strategy:
@@ -59,11 +59,24 @@ jobs:
           cat "$dir/receipt.json"
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Replay the frozen address order on both carriers
+        if: inputs.plan == 'ordering'
+        run: |
+          set -euo pipefail
+          dir="build/tt560/$MODEL"
+          tools=characterization.shuttle27.expanded.ordering
+          python3 -Bu -m "$tools.search"
+          python3 -Bu -m "$tools.minimum"
+          python3 -Bu -m "$tools.project"
+          python3 -Bu -m "$tools.simulation" "$MODEL" "$dir" --fetch --native --notices
+          cat "$dir/panel/receipt.json" "$dir/strips/receipt.json"
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - name: Show failures on the mock panel
         if: failure()
         run: |
           dir="build/tt560/$MODEL"
-          for f in "$dir"/*.log; do
+          for f in "$dir"/*.log "$dir"/*/*.log; do
             if [ -f "$f" ]; then tail -n 30 "$f"; fi
           done
       - uses: actions/upload-artifact@v7
@@ -71,6 +84,12 @@ jobs:
         with:
           name: tt560-${{ matrix.model }}-${{ github.sha }}
           path: |
+            build/tt560/*/panel/receipt.json
+            build/tt560/*/strips/receipt.json
+            build/tt560/*/panel/captures.bin
+            build/tt560/*/strips/captures.bin
+            build/tt560/*/panel/run.log
+            build/tt560/*/strips/run.log
             build/tt560/*/receipt.json
             build/tt560/*/run.log
             build/tt560/*/captures.bin

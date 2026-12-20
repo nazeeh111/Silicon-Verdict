@@ -69,14 +69,14 @@ def local_defs():
     return (first + f"\x60define TT_MUX_MASK 28'h{disabled:X}\n").encode()
 
 
-def local_slots():
+def local_slots(selection=SELECTION):
     template = (s.CACHE / "mux/rtl/tt_user_module.v.mak").read_text()
     pre, body = template.split("% for (mux_id, blk_id), mod in grid.items():\n")
     text, post = body.split("% endfor\n")
     # The pinned placer sorts first on decreasing height and width,
     # stably retaining input order within a size.
     order = [(0, 0, "chip_rom"), (1, 0, "factory_test")] + [
-        (a, h, "trial" + str(a)) for a, h in SELECTION
+        (a, h, "trial" + str(a)) for a, h in selection
     ]
     output = [pre]
     for addr, size, name in sorted(order, key=lambda z: -max(z[1], 1)):
@@ -202,13 +202,14 @@ def routed(mode, pin, fetch):
     return logic
 
 
-def probes():
+def probes(addresses=ADDRESSES):
+    width = len(addresses) - 1
     lines = [
         "wire [1023:0] selects,power_up;",
-        "wire [7:0] clocks,requested,permitted;",
-        "wire [17:0] local_in [0:7];",
-        "wire [15:0] local_drive [0:7];",
-        "wire [9:0] location[0:7];",
+        f"wire [{width}:0] clocks,requested,permitted;",
+        f"wire [17:0] local_in [0:{width}];",
+        f"wire [15:0] local_drive [0:{width}];",
+        f"wire [9:0] location[0:{width}];",
     ]
     for j in range(32):
         for signal, field in (("selects", "ena"), ("power_up", "pg_ena")):
@@ -217,7 +218,7 @@ def probes():
                 "{12'd0," + path + "}" if j < 28 and j not in m.INACTIVE else "32'd0"
             )
             lines.append(f"assign {signal}[{32 * j}+:32]={value};")
-    for n, where in enumerate(ADDRESSES):
+    for n, where in enumerate(addresses):
         mux, block = divmod(where, 32)
         base = f"carrier.tt.top_I.branch[{mux}].check_mask.block[{block}].um_I"
         lines.extend(
@@ -233,7 +234,7 @@ def probes():
     return ("\n".join(lines) + "\n").encode()
 
 
-def sources(kind):
+def sources(kind, modes=MODES):
     require(kind in MODELS, "model")
     public = [
         old.IO,
@@ -257,7 +258,7 @@ def sources(kind):
     return (
         [str(s.CACHE / k) for k in public]
         + ["tt_user_module.v"]
-        + [prefix + "-" + name + ".v" for name in MODES]
+        + [prefix + "-" + name + ".v" for name in modes]
     )
 
 
