@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>What fits on the shuttle? · Silicon Verdict</title>
+    <meta
+      name="description"
+      content="Explore two dated IHP 27a drawings, compare the cost of five experiments and replay a write error that vanished at capture."
+    />
+    <meta name="color-scheme" content="light" />
+    <style>
+      @@STYLE@@
+    </style>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to experiments</a>
+    <header>
+      <nav class="wrap">
+        <a class="brand" href="../index.html"
+          ><svg viewBox="0 0 44 44" width="28" height="28" aria-hidden="true">
+            <path
+              d="M2 9h10l21 26h10M2 35h9l8-10M25 18l8-9h10"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="4"
+            />
+            <path fill="#007665" d="M0 5h8v8H0zM36 31h8v8h-8z" /></svg
+          >Silicon Verdict</a
+        >
+        <a class="optional" href="#write">Read the pins</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/shuttle27/expanded"
+          >Data &amp; code ↗</a
+        >
+      </nav>
+    </header>
+    <main class="wrap" id="main">
+      <div class="mast">
+        <div>
+          <p class="kicker">IHP 27a &nbsp; / &nbsp; December 20, 2026</p>
+          <h1>What fits on the shuttle?</h1>
+        </div>
+        <p>
+          Compare two public drawings of the same chip. Try a pair of layouts or
+          fit all eight blocks without moving another project.
+        </p>
+      </div>
+      <noscript
+        >The larger drawing has room for paired 1 × 2 and 2 × 2 blocks. The
+        earlier drawing has only one open row. Enable JavaScript for the offline
+        controls.</noscript
+      >
+      <div id="message" role="status">Checking the offline records…</div>
+      <section id="tool" class="sheet" hidden aria-label="Placement explorer">
+        <div class="controls">
+          <div class="row date">
+            <p class="label" id="snapshotLabel">Drawing · UTC</p>
+            <div class="segment" role="group" aria-labelledby="snapshotLabel">
+              <button id="early" aria-pressed="false">
+                12:19 <span>· 384 tiles</span>
+              </button>
+              <button id="late" aria-pressed="true">
+                18:58 <span>· 560 tiles</span>
+              </button>
+            </div>
+          </div>
+          <div class="row">
+            <label class="label" for="tiles">Experiment</label>
+            <select id="tiles">
+              <option value="2">2 tiles · One two-method comparison</option>
+              <option value="4">4 tiles · Four methods in two orders</option>
+              <option value="6">6 tiles · Every pair of three methods</option>
+              <option value="8">8 tiles · Two copies of four methods</option>
+              <option value="14" selected>14 tiles · All eight blocks</option>
+            </select>
+          </div>
+          <div class="facts">
+            <div>
+              <p class="caption" id="unit">Address sets</p>
+              <output id="count">—</output>
+            </div>
+            <div>
+              <p class="caption" id="priceLabel">Estimated cost</p>
+              <output id="price">—</output>
+            </div>
+          </div>
+          <p id="intent"></p>
+          <div class="filter">
+            <label class="toggle"
+              ><input type="checkbox" id="sym" checked />Reflected pairs</label
+            >
+            <label for="omit" class="omit"
+              >Remove a tile<select id="omit"></select
+            ></label>
+          </div>
+          <p id="filterNote" class="fine"></p>
+          <div class="pager">
+            <button id="prev" aria-label="Previous placement">←</button>
+            <input
+              id="step"
+              type="range"
+              min="1"
+              max="1"
+              value="1"
+              aria-label="Placement number"
+            />
+            <button id="next" aria-label="Next placement">→</button>
+            <button id="reset">Reset</button>
+          </div>
+          <p class="fine" id="position" role="status"></p>
+          <div class="addresses" id="addresses"></div>
+          <p class="fine" id="evidence"></p>
+        </div>
+        <figure class="die">
+          <div class="mapHeading">
+            <h2 id="mapTitle">Candidate layout</h2>
+            <span id="available"></span>
+          </div>
+          <svg
+            id="map"
+            viewBox="0 0 526 483"
+            role="img"
+            aria-labelledby="svgTitle svgDesc"
+          ></svg>
+          <div class="key">
+            <span><i class="chosen"></i>Selected</span
+            ><span><i class="free"></i>Free</span>
+            <span><i class="reserved"></i>Reserved</span
+            ><span><i class="held"></i>Other occupied</span
+            ><span id="removed" hidden><i class="gone"></i>Removed</span>
+          </div>
+          <figcaption>
+            Numbered blocks form pairs across selector branches. The drawing
+            shows cell indices, with the outer rows at top and bottom.
+          </figcaption>
+        </figure>
+      </section>
+      <div class="notes">
+        <p>
+          <strong>Proposed positions only.</strong> No area is assigned. Check
+          the
+          <a href="https://app.tinytapeout.com/shuttles/ttihp27a"
+            >live drawing</a
+          >
+          before any decision. No order or submission is approved.
+        </p>
+        <p>
+          The
+          <a
+            href="https://app.tinytapeout.com/calculator?shuttle=ihp&amp;tiles=4&amp;pcbs=3"
+            >calculator</a
+          >
+          used the academic or industry rate, three kits and €45 shipping. All
+          totals assume combined billing and shared chip access. The 14-tile
+          figure is extrapolated.
+        </p>
+      </div>
+      <details id="counting">
+        <summary>How are the options counted?</summary>
+        <p>
+          A pair uses disjoint cells and two different branches. A tall block
+          may have two addresses for one footprint. We count a physical pair
+          once and display its first valid addresses. Reflected pairs share the
+          same block index on opposite sides. The six- and eight-block
+          experiments count distinct reflected address sets, including different
+          anchor choices, and require a different branch for every block.
+        </p>
+        <p>
+          Removing one tile is hypothetical. The other projects stay where they
+          are. A geometric fit establishes no clock margin or electrical
+          qualification. See the
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/shuttle27/expanded/README.md"
+            >scope and methods</a
+          >.
+        </p>
+      </details>
+      <section id="write" aria-labelledby="wTitle">
+        <div class="mast lower">
+          <div>
+            <p class="kicker">
+              Routed gate simulation &nbsp; / &nbsp; Recorded bytes
+            </p>
+            <h2 id="wTitle">When does a wrong write disappear?</h2>
+          </div>
+          <p>
+            On the 14-tile example, swap private commands 84 and 8A in hex.
+            Compare the same two bytes before and after capture.
+          </p>
+        </div>
+        <div class="sheet replay">
+          <div class="replayTop">
+            <label for="trial"
+              >Original trial<select id="trial"></select
+            ></label>
+            <div class="segment" role="group" aria-label="Read point">
+              <button id="before" aria-pressed="false">Before capture</button
+              ><button id="after" aria-pressed="true">Final scan</button>
+            </div>
+            <p id="rx" class="mono"></p>
+          </div>
+          <div class="panels" id="reply"></div>
+          <div class="explain" id="issue" role="status"></div>
+        </div>
+        <p class="fine source">
+          The additional <strong>192 stopped reads</strong> cover every hidden
+          destination under the fixed write model. The planted swap is a
+          diagnostic. No device defect was observed.
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/shuttle27/expanded/writes"
+            >Check the proof and pin traces ↗</a
+          >
+        </p>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Silicon Verdict &nbsp; / &nbsp; Digital integration</span
+        ><a href="#main">Back to the drawing ↑</a>
+      </div>
+    </footer>
+    <script type="application/json" id="data">
+      @@DATA@@
+    </script>
+    <script>
+      @@CORE@@
+    </script>
+    <script>
+      @@PAGE@@
+    </script>
+  </body>
+</html>

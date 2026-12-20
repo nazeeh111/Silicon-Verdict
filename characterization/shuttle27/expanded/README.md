@@ -2,7 +2,7 @@
 
 **The larger drawing makes the paired 2×2 experiment geometrically possible. Fabrication remains on hold.** We tested one synthetic arrangement of six single-tile blocks and two square blocks. All three functional models returned the same 23,808 bytes each. This result says which circuits the selector can address and what they return after settling. It gives no wafer measurement, assignment, electrical signoff or approval.
 
-[Grid data](screen.json) · [Eight-block plan](panel-plan.md) · [Netlist identities](evidence/assembly.json) · [Raw responses](evidence/) · [Linux runs](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50680051133) · [Independent checker](independent.py)
+[Explore the placements and read the simulated pins](https://nazeeh111.github.io/Silicon-Verdict/shuttle/) · [Offline HTML](../../../docs/shuttle/index.html) · [Grid data](screen.json) · [Eight-block plan](panel-plan.md) · [Netlist identities](evidence/assembly.json) · [Raw responses](evidence/) · [Linux runs](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50680051133) · [Independent checker](independent.py)
 
 **What the scans can miss.** The 48 trials check the final state after capture. A [separate registered experiment](writes/) reproduced a silent private-address swap at 355 in all three representations. A minimum of 192 additional reads closes the specified destination-set gap for the fixed program. The original receipts bind a shared inventory and declared model to each job. The [new receipts](writes/records/) also identify the ordered inputs, compile flags and executable used by each run.
 
@@ -63,6 +63,8 @@ p=characterization.shuttle27.expanded
 python3 -B "$d/independent.py" "$d/evidence/routed/observed.bin"
 python3 -B -m "$p.layout"
 python3 -B -m "$p.checker"
+python3 -B -m "$p.export"
+node test/shuttle.cjs
 python3 -B -m unittest -v "$p.test_expanded"
 # Optional public job comparison with an authenticated GitHub CLI
 python3 -B -m "$p.checker" --fetch
