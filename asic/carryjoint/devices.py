@@ -9,6 +9,19 @@ from manufacturing.records import require
 from . import stage
 
 BATCHES = {
+    "60": {
+        "pins": {
+            "carryjoint60": ["50638517458", "8f509c6726d3f18a8a18fef1e48601913bb10f5c"],
+            "carryflipjoint60": [
+                "50637548153",
+                "7ff3e00f0a94205e4a26106164d2fb78a25df2fe",
+            ],
+        },
+        "revision": {
+            "carryjoint60": "9f2a5c9041cdc5cde17ece91df38152599a6fd30",
+            "carryflipjoint60": "f529c8c43debfa10785e136306a19e8ccf61035b",
+        },
+    },
     "64": {
         "pins": {
             "carryjoint": ["50635831338", "b42e39ae0840e5e2d87e6a931be31b8e3afec75e"],
@@ -18,7 +31,7 @@ BATCHES = {
             ],
         },
         "revision": "2c8aa2904dda273a457920f6ff52ff4fb4506051",
-    }
+    },
 }
 
 

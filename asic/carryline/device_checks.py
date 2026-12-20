@@ -44,6 +44,9 @@ def fetch_set(pins=PINS):
 def bind(mode, files, pins=PINS, revision=REVISION):
     manifest = json.loads(files["manifest.json"])
     run, h = pins[mode]
+    if isinstance(revision, dict):
+        require(set(pins) == set(revision), "incomplete device revisions")
+        revision = revision[mode]
     require(
         manifest["run_attempt"] == 1
         and manifest["conclusion"] == "success"
