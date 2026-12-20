@@ -429,20 +429,20 @@ jobs:
           python3 -B -u -m manufacturing.loading.single "$LAYOUT" --fetch --compute
           git diff --exit-code
       - name: Install SG13 feedback timing dependencies
-        if: startsWith(inputs.stage, 'feedback-')
+        if: startsWith(inputs.stage, 'feedback-') && inputs.stage != 'feedback-tile-ports'
         run: |
           python3 characterization/library.py --fetch
           sudo apt-get -o Acquire::Retries=3 update -q
           sudo apt-get install -y autoconf automake libtool flex libfl-dev bison swig tcl-dev libeigen3-dev libfmt-dev ninja-build libgtest-dev
       - name: Restore the pinned timing checker
-        if: startsWith(inputs.stage, 'feedback-')
+        if: startsWith(inputs.stage, 'feedback-') && inputs.stage != 'feedback-tile-ports'
         id: feedbacksta
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: build/timing-tools/bin
           key: sta-polarity-ubuntu-2404-${{ hashFiles('characterization/build_sta.sh','characterization/exercise/instrument.py') }}
       - name: Build OpenSTA and CUDD from fixed revisions
-        if: startsWith(inputs.stage, 'feedback-') && steps.feedbacksta.outputs.cache-hit != 'true'
+        if: startsWith(inputs.stage, 'feedback-') && inputs.stage != 'feedback-tile-ports' && steps.feedbacksta.outputs.cache-hit != 'true'
         run: python3 characterization/exercise/instrument.py
       - name: Test every common four-way path and both wrong-data and clock controls
         if: startsWith(inputs.stage, 'feedback-set-')
@@ -755,6 +755,7 @@ jobs:
           LAYOUT: ${{ inputs.panel }}
         run: |
           set -euo pipefail
+          python3 -B characterization/library.py --fetch
           python3 -B -m unittest -v firmware.test_carrytile asic.carrytile.test_probe asic.carrytile.test_common
           python3 -B -u -m asic.carrytile.probe "$LAYOUT" --fetch
           python3 -B -u -m asic.carrytile.probe_check "$LAYOUT"
