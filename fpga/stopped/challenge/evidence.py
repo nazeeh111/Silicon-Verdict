@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import re
 from pathlib import Path
 
 from bench.fourway.identity import reader as chip
@@ -12,6 +11,10 @@ from . import program as p
 from . import reader, run
 
 STORE = p.HERE / "records"
+DECODED = {
+    "four": "f829cd586fbea6faac5341769bd643e4e10efef6d1ce117b33447aa6052be916",
+    "exchange4": "a709f88fc87121a53221da03c374d75b890338fe4f67d9a41556742c7a28e3ab",
+}
 
 
 def compare(name, receipt, blob, folder=None):
@@ -25,8 +28,7 @@ def compare(name, receipt, blob, folder=None):
     input_hash = receipt["inputs"]
     if kind == "decoded":
         require(
-            set(input_hash) == {"post.v"}
-            and re.fullmatch("[a-f0-9]{64}", input_hash["post.v"]),
+            input_hash == {"post.v": DECODED[mode]},
             "decoded source",
         )
     else:
@@ -127,6 +129,11 @@ def inspect(root, fresh):
         meta, raw, row = read(root, name, fresh)
         cases[name] = row
         archive[name] = (meta, raw)
+    return combine(archive, cases)
+
+
+def combine(archive, cases):
+    require(set(archive) == set(cases) == set(run.RUNS), "missing case")
     for mode in p.MODES:
         actual = archive[mode + "-source"][1]
         require(archive[mode + "-decoded"][1] == actual, "RTL and bitstream differ")
@@ -158,17 +165,22 @@ def inspect(root, fresh):
     return archive, formatted(summary)
 
 
+def persist(files, summary, target):
+    require(set(files) == set(run.RUNS), "incomplete archive")
+    target.mkdir(exist_ok=False)
+    for name, (meta, raw) in files.items():
+        out = target / name
+        out.mkdir()
+        (out / "run.json").write_bytes(meta)
+        (out / "uart.bin").write_bytes(raw)
+    (target / "summary.json").write_bytes(summary)
+
+
 def verify(directory=None, record=False):
     files, summary = inspect(directory or STORE, directory is not None)
     if record:
         require(directory is not None, "raw Icarus folder required")
-        STORE.mkdir(exist_ok=False)
-        for name, (meta, raw) in files.items():
-            out = STORE / name
-            out.mkdir()
-            (out / "run.json").write_bytes(meta)
-            (out / "uart.bin").write_bytes(raw)
-        (STORE / "summary.json").write_bytes(summary)
+        persist(files, summary, STORE)
     require(
         (STORE / "summary.json").read_bytes() == summary, "different pin simulation"
     )

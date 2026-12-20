@@ -4,6 +4,8 @@ This prototype separates the external pulse input from the 12 MHz UART receiver.
 
 [Replay the two trials in your browser](https://nazeeh111.github.io/Silicon-Verdict/burst/) · [Results, full UART contract and offline demos](operator.md) · [Stage and witness verification](audit.py) · [Physical access status](../../characterization/access-and-cost.md)
 
+[Read the new wrong-bank test](challenge/). Both controllers echoed their own labels when the underlying bank was exchanged in simulation. The first arithmetic mismatch came at response 136. Download all six original UART byte streams, including both decoded images.
+
 ## A failure missed by the first two builds
 
 Both [original](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49999827494) and [exchanged](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/49999852281) images from [081b6c01](https://github.com/nazeeh111/Silicon-Verdict/commit/081b6c0176c51c8b5a8153ed59b0f049c5a17c2f) passed the first 13 controls, including excess edges during a measurement. We subsequently found a reset alias in simulation. Do not program those images.
