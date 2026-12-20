@@ -34,13 +34,19 @@ class Tables:
         self.keys = set()
         self.raw = {}
         self.count = Counter()
-        with tarfile.open(BASE / "silicon-verdict-source.tar.gz", "r:gz") as bundle:
+        with tarfile.open(
+            BASE / "report/silicon-verdict-report-source.tar.gz", "r:gz"
+        ) as bundle:
             for f in bundle:
                 if f.isfile() and re.fullmatch("[a-z0-9-]+[.]tex", f.name):
                     body = bundle.extractfile(f).read()
                     if full:
                         check(
-                            body == (BASE / f.name).read_bytes(),
+                            body
+                            == (
+                                (BASE / "report" if f.name == "main.tex" else BASE)
+                                / f.name
+                            ).read_bytes(),
                             "stale source " + f.name,
                         )
                     self.raw[f.name[:-4]] = body.decode()
@@ -903,4 +909,21 @@ class Tables:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkout", action="store_true")
-    Tables(parser.parse_args().checkout).audit()
+    args = parser.parse_args()
+    Tables(args.checkout).audit()
+    from outcomes import products
+
+    source = products()
+    with tarfile.open(BASE / "silicon-verdict-source.tar.gz", "r:gz") as bundle:
+        contents = {
+            item.name: bundle.extractfile(item).read()
+            for item in bundle
+            if item.isfile()
+        }
+    for name, text in source.items():
+        check(contents[name] == text.encode("ascii"), "preprint data " + name)
+    if args.checkout:
+        for name, body in contents.items():
+            if name != "main.bbl":
+                check((BASE / name).read_bytes() == body, "stale preprint " + name)
+    print("Matched the preprint's quantitative tables, contrasts and placement figure")

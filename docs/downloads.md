@@ -30,7 +30,7 @@ A [fresh Linux reconstruction](https://github.com/nazeeh111/Silicon-Verdict/acti
 | Goal | Files |
 |---|---|
 | Try the benchmark offline | [`silicon-verdict-carry.zip`](../output/replication/silicon-verdict-carry.zip) and its [guide](../benchmark/trace/bitproof.md). Python 3.12+ is sufficient. |
-| Read the main result | [`silicon-verdict.pdf`](../output/pdf/silicon-verdict.pdf) or [its LaTeX source](../paper/silicon-verdict-source.tar.gz). The [paper index](../paper/README.md) also covers the longer technical report and four focused studies. |
+| Read the main result | [`silicon-verdict.pdf`](../output/pdf/silicon-verdict.pdf) or [its LaTeX source](../paper/silicon-verdict-source.tar.gz). The [paper index](../paper/README.md) also covers the [preserved 71-page report](../paper/report/), the extended edition and six focused studies. |
 | Review one manufacturing candidate | One `silicon-verdict-…-review.zip`, or a practice archive. Review both `fourway-four` and `fourway-exchange4` to examine the position exchange. Start with the included checks. The hold must stay in force. |
 | Inspect software and hardware sources | `Silicon-Verdict.zip`. This is the single-commit source archive. It includes the [firmware](../firmware/), the benchmark and the explorers. |
 | Reproduce the raw history offline | Every numbered `Silicon-Verdict.bundle.0001` and subsequent part, `Silicon-Verdict.bundle.json`, `public-history.json` and `SHA256SUMS`. Keep room for the joined bundle and another Git object store. The [offline guide](replicate.md#portable-public-evidence) specifies the software prerequisites. |

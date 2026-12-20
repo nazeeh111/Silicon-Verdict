@@ -6,7 +6,7 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **Pre-silicon pilot.** No chip has been submitted or fabricated. No board has been tested. The public challenge accepts entries for reproducible evaluation. Physical selection depends on signoff, funding, equipment and explicit approval.
 
-[Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Enter SV Open 01](benchmark/README.md) · [Paper](output/pdf/silicon-verdict.pdf) · [LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
+[Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Enter SV Open 01](benchmark/README.md) · [14-page preprint](output/pdf/silicon-verdict.pdf) · [arXiv LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
 
 [Step through two FPGA simulations](https://nazeeh111.github.io/Silicon-Verdict/burst/) · [Inspect clock uncertainty](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Rehearse the lab handoff](docs/continuation.md)
 
@@ -29,6 +29,8 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 [Inspect a full test cycle](https://nazeeh111.github.io/Silicon-Verdict/preload/) or [replay the proof](bench/preload/). The 65,536-input sweep takes at least 98,739 data writes under the stopped-read protocol. One order meets that bound. It saves 24.89% of cyclic rising edges against reloading all three bytes. Both savings forecasts failed. RTL and routed simulations on both assignments returned the same 4,194,336 stopped bytes. No timing or energy gain has been measured. [Eight-page proof and limits](output/pdf/stopped-clock.pdf) · [Rebuild the note](paper/preload/).
 
 ## Can the chip test the prediction?
+
+**[A one-tile comparison](asic/carrytile/)** pairs three 32-bit adders in both orders. Direct led Neural by 672.827 ps at the typical library corner and fell behind by 206.129 ps on exchange. Conventional Skip 8 won all twelve matched comparisons in which it appeared. The [exact position test](asic/carrytile/position-model.md) puts the smallest possible worst-case residual after fitting one lane adjustment at 175.428625 ps. All six layouts passed the recorded block checks. These are timing estimates. [Read the derivation](output/pdf/silicon-verdict.pdf) or [inspect the scores](asic/carrytile/records/comparison.json).
 
 **[Explore a ranking reversal](https://nazeeh111.github.io/Silicon-Verdict/carryspan/).** After a lane exchange, the small Trace-RTL pilot's Neural adder went from a 503 ps lead over Direct to a 634 ps deficit at the typical corner of the placement retry. The conventional Skip 8 design ranked first in both. The [four layouts](asic/carryjoint/) include one disqualifying fanout failure. The explorer traces 6,144 arithmetic and bypass pairs through the timing model and the exact command sequences. [Verify the data offline](asic/carryjoint/independent.py).
 

@@ -1,12 +1,14 @@
 # What silicon can decide
 
+**December 20, 2026.** The [new preprint](../paper/README.md) uses 24 references. The author page for the historical Maris Stella Labs search comparison now displays a retirement notice. It remains in the archived report for provenance. The preprint does not rely on it. The study uses [Pilato’s flow analysis](https://arxiv.org/abs/2612.09567), [PrefixRL](https://arxiv.org/abs/2205.07000v1), [timing closure benchmarks](https://arxiv.org/abs/2609.23363v1) and the [actual arithmetic pilot model card](https://github.com/nazeeh111/Trace-RTL-1B/blob/4b6f5437986e57ada72abc386c2e08776866a7ef/MODEL.md) to frame the decision test. [Kurokawa et al.](https://globals.ieice.org/en_transactions/fundamentals/10.1093/ietfec/e88-a.11.3180/_p) and [the NIST pulse uncertainty record](https://www.nist.gov/publications/calculation-pulse-parameters-and-propagation-uncertainty) support separate checks on the extraction and proposed physical experiment.
+
 **Research question.** An optimizer picks a circuit because it looks faster. With identical arithmetic, stimulus and measurement conditions, does a different implementation turn out to be faster on a particular die? How much time did that decision cost, and can a decision rule trained on earlier discrepancies avoid the loss on a new task?
 
 The strongest contribution to pursue is a **prospective comparison of implementation choices**. Publish the candidate population, an ordinary draw and a separate disagreement-seeking draw. Commit predictions before seeing outcomes. Route independent copies, record their contexts and compare failure boundaries on the same dies. Finally, test a rule learned from earlier discrepancies on unseen designs. Each step has precedents. The scientific question concerns their joint result. This review establishes no priority claim.
 
 **Contribution supported so far.** The [functional audit](../characterization/exercise/) asks a question prior to ordering. Can the proposed experiment exercise its own timing predictions? Across the original eight layouts, four replicated clock comparisons cleared the static 25 ps sensitivity screen. None had stable-side witnesses for every limiting path. The [common-transition study](../characterization/paired/) shows how to carry the test to a narrower bit endpoint without substituting a different waveform or silently dropping a replica. These are pre-silicon results on this circuit family.
 
-[SV1 protocol](study.md) · [BibTeX records](../paper/references.bib) · [Search scope](#search-scope)
+[SV1 protocol](study.md) · [Preprint bibliography](../paper/references.bib) · [Full technical bibliography](../paper/report/references.bib) · [Search scope](#search-scope)
 
 ## Closest prior art
 

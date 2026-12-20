@@ -1,273 +1,704 @@
 \documentclass[11pt,letterpaper]{article}
-\usepackage[margin=1.02in,headheight=14pt,headsep=18pt,footskip=28pt]{geometry}
-\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor}
-\usepackage{hyperref}
-\definecolor{ink}{RGB}{24,31,42}
-\definecolor{blue}{RGB}{18,77,151}
-\definecolor{grayink}{RGB}{69,79,93}
-\definecolor{mist}{RGB}{237,243,250}
-\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue,
- pdftitle={Silicon Verdict: Testing circuit rankings before fabrication},pdfauthor={Silicon Verdict contributors}}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{5pt plus 0.6pt minus 0.4pt}
-\setlength{\abovedisplayskip}{5pt}
-\setlength{\belowdisplayskip}{5pt}
-\setlength{\textfloatsep}{12pt}
-\setlength{\intextsep}{9pt}
-\setlength{\emergencystretch}{1.6em}
-\renewcommand{\arraystretch}{1.13}
-\newcommand{\head}[1]{\vspace{7pt}\par{\rmfamily\large\bfseries #1}\par\nobreak}
-\newcommand{\topic}[1]{\par{\rmfamily\bfseries\color{blue}#1}\enspace}
-\newcommand{\page}[2]{\clearpage\noindent{\color{blue}\rmfamily\bfseries #1}\par
- {\rmfamily\bfseries\LARGE #2}\par\vspace{5pt}}
-\newcommand{\note}[1]{{\small\color{grayink}#1\par}}
-\newcommand{\pair}[2]{\ensuremath{(#1,#2)}}
-\newcommand{\svbar}[2]{\makebox[98pt][l]{\textcolor{#1}{\rule{#2pt}{6pt}}}}
-\makeatletter
-\def\ps@sv{\def\@oddhead{\small\rmfamily\color{grayink}Silicon Verdict\hfil Arithmetic and DSP\enspace / \enspace SV1--SV5 and mixed designs}
-\let\@evenhead\@oddhead
-\def\@oddfoot{\small\rmfamily\color{grayink}Pre-silicon study\hfil\thepage}
-\let\@evenfoot\@oddfoot}
-\makeatother
-\pagestyle{sv}
-\raggedbottom
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Silicon Verdict. Do Circuit Rankings Survive Reimplementation?},
+ pdfauthor={Silicon Verdict contributors},
+ pdfsubject={A pre-silicon study of equivalent arithmetic circuits}}
+\definecolor{navy}{RGB}{22,70,119}
+\definecolor{rust}{RGB}{172,68,28}
+\definecolor{rulegray}{RGB}{188,198,208}
+\setlength{\emergencystretch}{1.3em}
+\newcommand{\ps}{\,\mathrm{ps}}
+\newcommand{\ns}{\,\mathrm{ns}}
+\newcommand{\usq}{\,\mu\mathrm{m}^{2}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\SV}{\emph{Silicon Verdict}}
+\newcommand{\repo}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/#1}{#2}}
+\input{values.tex}
+\title{\textbf{Silicon Verdict}\\[3pt]
+Do Circuit Rankings Survive Reimplementation?}
+\author{Silicon Verdict contributors}
+\date{December 2026}
+
 \begin{document}
-\color{ink}
-\thispagestyle{plain}
-{\color{blue}\rmfamily\bfseries Open hardware research \enspace / \enspace Pre-silicon study}
-\par\vspace{9pt}
-{\rmfamily\bfseries\fontsize{31}{35}\selectfont Silicon Verdict\par}
-{\rmfamily\LARGE Testing circuit rankings before fabrication\par}
-\vspace{10pt}
-{\rmfamily Silicon Verdict contributors \hfill December 2026}\par
-\noindent{\color{ink}\rule{\linewidth}{0.7pt}}\par
-\head{Abstract}
-Which equivalent circuit should an optimizer choose, and what can a test chip reveal about a mistake? Silicon Verdict freezes choices before later evaluations and reports the cost of a wrong decision. Of 103 pairs strictly ordered by generic depth and a routed FPGA estimate, 39 reverse. A learned 32-bit carry proposal saves 0.066\% area over direct synthesis in an IHP model, yet three programs are smaller. A fitted area--period rule and its baseline make identical choices on twelve new reference tasks. A period-only rule wins less often but incurs less mean regret. On two one-tile layouts the winner by worst-copy static timing changes from Signed to Binary when programs exchange positions. A particular pair reverses in 49 of 49 matched isolated-path simulations, yet following that pair costs at least 194.999 ps across the two decisions. On three inputs transistor simulations match 48 bit forecasts. Only 15 full bytes are correct. A larger study finds 50 wrong bytes among 229 correct monitor bits. We bound what the clock reader can resolve and distinguish standalone metal coverage from whole-die density. No Silicon Verdict chip or FPGA board has been measured.
+\maketitle
+\begin{abstract}
+A circuit optimizer can predict the wrong order for two designs and still
+select the best implementation. We study this distinction using equivalent
+arithmetic circuits, public predictions and routed layouts. On 12 held-out
+reference tasks, a fitted correction reduced pairwise disagreements from
+32 to 31 among 613 pairs but left all 12 decisions unchanged.
+In a second experiment we placed two copies of each of four 32-bit adders
+in a common timing instrument. At the typical library corner, a learned
+carry network required \jointLead{} less time than direct synthesis in one
+assignment and \jointLoss{} more after exchanging roles. A conventional
+carry-skip circuit won both four-way comparisons.
+In six smaller layouts covering every pair of three adders in
+both orders, the learned and inferred circuits reversed again, with
+the opposite direction of transfer. The carry-skip circuit won all twelve
+matched comparisons in which it appeared.
+We give an exact test for whether a single lane adjustment can reconcile
+the observed scores. At the typical corner this model requires at least
+$175.4\ps$ of error in one score. These are routed timing estimates and
+logic tests. No FPGA board or fabricated chip
+has been measured for this study.
+\end{abstract}
 
-\head{1 \quad What is the decision?}
-Suppose a tool chooses implementation $\hat\imath$ using scores $s_i$, with smaller values preferred. For a fixed function, operating condition and evaluation endpoint, let $T_i>0$ denote the period required by implementation $i$. Two useful losses are
-\[
- R(\hat\imath)=\frac{T_{\hat\imath}}{\min_j T_j}-1,\qquad
- I_{ij}=\mathbf{1}\!\left[(s_i-s_j)(T_i-T_j)<0\right].
-\]
-We report the first as excess period and the second only over strict comparisons. A tie is a separate outcome. A measurement interval can make a sign unidentifiable. A claim of speedup requires an explicit baseline at the same endpoint.
+\section{Introduction}
+Suppose an optimizer must choose between a learned adder and the circuit
+inferred by synthesis. The first looks faster. Would it still win if the
+two circuits traded places in the test instrument? Would the answer
+matter if the designer could also choose a conventional carry-skip adder?
+These questions require different comparisons.
 
-\topic{Study design.} We retain a reference draw and a separate search for disagreements. The draw protects the denominator from an adversarial selection rule. The search puts difficult decisions into a small test-chip area. A prospective split tests the selector without access to the held-out router outputs. The physical design adds two locations per recipe and independent checks on the delivered transition.
+We investigate them in \SV{}, an open benchmark that records the proposed
+circuits, the decision rule, the timing endpoint and the intervention that
+will test the decision. First, we predict the cost of independently
+implemented arithmetic and digital signal processing blocks at held-out
+widths. Second, we put four equivalent adders into one instrument,
+duplicate the lanes and exchange their roles before repeating physical
+design. Third, we pair every two members of a three-adder subset in both
+orders on the smallest instrument.
 
-\topic{Scope.} This is an instrument and benchmark report. The library includes synthesized arithmetic, model proposals and textbook constructions. It does not estimate a causal effect of using AI. We specify in advance what observation would contradict a silicon ranking.
+\begin{figure}[t]
+\centering
+\input{contrasts.tex}
+\caption{Differences in required period for the same learned and inferred
+adders. A negative value favors the learned design. Lines join assignments
+at the same library corner. The center band marks differences that can
+reach zero under the specified perturbation. The asterisk marks the pair
+with a fanout exclusion. The other pairs passed the reported block
+checks.}
+\label{fig:contrast}
+\end{figure}
 
-\page{02 \quad Research context}{What earlier experiments already establish}
-\topic{Generation and search.} PrefixRL searches legal arithmetic structures with implementation feedback \cite{prefixrl}. RTLScout and RTL-OPT address rewriting and optimization of RTL \cite{rtlscout,rtlopt}. VerilogEval measures code generation against functional tasks \cite{verilogeval}. EPFL, OpenABC-D and TicTacBench cover complementary stages \cite{epfl,openabc,tictacbench}. Ouyang et al. study joint RTL and synthesis optimization \cite{ouyang2026}.
+The third design lets us test a simple explanation for the reversals
+in Figure~\ref{fig:contrast}. If a position always costs the same amount
+of time, exchanging two programs could reverse their ranking even when
+their underlying difference remains constant. We derive the smallest
+departure from this model needed to explain all twelve observations at a
+corner. The derivation also gives a way to reproduce the test from a small
+table of scores.
 
-\topic{From generated RTL to chips.} Conversational chip design, learned placement and public AI hardware programs provide precedents for model-assisted design and fabrication \cite{chipchat,alphachip,aihdl,sganalog}. The IHP INT8 project compares arithmetic families \cite{int8npu}. OpenAI reports production use of model proposals and confirmation during chip bring-up \cite{jalapeno}. We ask which paired alternative a public evaluator would have chosen.
+\section{Related work}
+\paragraph{Hardware optimization.}
+The EPFL suite supplies fixed Boolean functions for comparison, and
+OpenABC-D records logic synthesis trajectories~\cite{epfl,openabc}.
+VerilogEval tests generated hardware descriptions for functional
+correctness~\cite{verilogeval}. Recent work studies RTL optimization,
+joint optimization of code and synthesis, and timing closure by coding
+agents~\cite{rtlopt,rtlscout,tictacbench}. PrefixRL learns parallel prefix
+circuits with synthesis in the loop~\cite{prefixrl}. Chip-Chat studies
+conversational hardware design through a physical chip project~\cite{chipchat}.
+Our unit of comparison is a particular implementation of a fixed function.
+The programs have different origins and search budgets. Their relative
+performance cannot identify an average effect of using an AI system.
 
-\topic{Silicon correlation.} Work on post-layout versus measured delay, switching activity, spatial variability and process monitors motivates recording slew, environment and location \cite{wang2007,nim,pang,islam}. Statistical timing yield and pre-route prediction address different uncertainty sources \cite{lanuzza,guo}. Layout-aware selection can reduce the number of sampled paths in a simulated variation study \cite{laps}. Razor relates detection to workload \cite{razor}. Calibration can absorb modeling error that is indistinguishable from an omitted variable \cite{discrepancy}. The objective here follows decision-focused prediction \cite{spo}.
+\paragraph{Prediction and implementation.}
+Decision-focused prediction evaluates a model through its effect on a
+downstream choice~\cite{spo}. Pilato examines the robustness of open
+RTL-to-layout flows under implementation changes~\cite{pilatorepro}.
+We join these questions by measuring the cost of transferring a choice
+across layouts. Exchanging roles changes the physical implementation of
+the surrounding circuit as well as the location of the adder. We use
+actual register origins to check the extent of that change.
 
-\topic{Closest open vehicle.} The Timing-Prediction Test Vehicle already specifies a segmented adder, tunable delay, independent checking and predeclared calibration on a Tiny Tapeout project \cite{tpv}. BINNER and a timing-margin design also target related physical questions \cite{binner,margin}. We propose to evaluate \emph{selection} among equivalent alternatives, retain separate sampling arms and test corrections on unseen functions. This combination is a research hypothesis. We have no evidence of priority or of its success in silicon.
+\paragraph{The remaining gap to silicon.}
+Process variation has been measured on dedicated integrated circuits
+and studied for adder design~\cite{pang,lanuzza}. Delay discrepancies
+between silicon and simulation may also reflect noise~\cite{nim}.
+Path-delay testing distinguishes the propagation of a logical change
+from the conditions needed to detect a delay defect~\cite{chengchen1994}.
+Open test structures such as BINNER illustrate the use of a small
+multiproject substrate for process monitoring~\cite{binner}. A static
+timing report, an input that enables a transition and a measured failure
+threshold provide different evidence. This study reaches the first two
+stages.
 
-\head{Endpoint ledger}
-\begin{center}\small
-\begin{tabular}{@{}p{.27\linewidth}p{.65\linewidth}@{}}
-\toprule
-Observation & Permitted inference\\
-\midrule
-SAT and simulation & Correctness under a specified two-state or transaction model.\\
-Primitive gate ticks & Settling under a unit-delay transport model and fixed inputs.\\
-Depth and FPGA route & Structural and device-model scores for isolated circuits.\\
-Integrated ASIC mapping & Logic realization, footprint and zero-delay cell behavior.\\
-Experimental routing & Geometry and targeted connectivity checks under the study flow.\\
-SV board and silicon & No observations. No physical speed, power or yield estimate.\\
-\bottomrule
-\end{tabular}
-\end{center}
+\section{Decisions and uncertainty}
+Let $C_i(e)$ denote the positive cost of program $i$ in environment $e$.
+Smaller values are preferred. A pair reverses when the product of its
+two cost differences in $e$ and $e'$ is strictly negative. We retain
+exact ties separately. For a choice $\hat\imath$ made before seeing $e'$,
+we report absolute and relative regret
+\begin{equation}
+ L(\hat\imath,e')= C_{\hat\imath}(e')-\min_{i\in\mathcal A}C_i(e'),
+ \qquad
+ R(\hat\imath,e')=\frac{L(\hat\imath,e')}{\min_{i\in\mathcal A} C_i(e')}.
+ \label{eq:regret}
+\end{equation}
+The available set $\mathcal A$ belongs to the decision. In a pairwise
+transfer we select the strict winner in the first layout and charge its
+excess in the second. An exact tie in the first layout leaves that
+choice undefined. For the independent blocks we use the program identity
+recorded before routing, including any tie break.
 
-\input{benchmarks.tex}
+For the timing instrument we allow each score to change independently
+within $\pm25\ps$. A difference is resolved if its magnitude exceeds
+$50\ps$. Both sides of a reversal must meet this criterion. The
+perturbation is an engineering sensitivity calculation with no assigned
+probability. The separate $250\ps$ clock uncertainty in the timing
+constraints already enters the instrument scores. The three cell corners
+share one nominal wire extraction. Designs, copies, corners and bits do
+not constitute independent samples from a manufacturing process.
 
-\page{03 \quad Protocol}{An auditable frame of 56 candidates}
-Each task has two unsigned byte inputs $a,b$ and output $y=(ua+vb)\bmod 256$. This models a combinational arithmetic kernel, or one weighted sum of two samples. No streaming state, saturation, rounding, or signed overflow policy is inferred. The development pairs are \pair{1}{1}, \pair{1}{-1}, \pair{3}{5}, \pair{5}{7}, \pair{9}{3} and \pair{11}{7}. We withheld the routing outcomes of \pair{13}{11} and \pair{19}{7} for the first decision test.
+\section{A prospective test on held-out widths}
+\label{sec:widths}
+\subsection{Population and selection}
+We replayed a public arithmetic pilot from the Trace-RTL project~\cite{tracecarry}.
+Its prefix predictor has five small networks with 2,410 trained parameters
+in total. A separate ridge baseline has 36 coefficients. The release name
+includes 1B but no billion-parameter model is used here. The pilot and
+\SV{} share a repository owner.
 
-\begin{center}\small
-\begin{tabular}{@{}llp{.54\linewidth}@{}}
-\toprule
-Strategy & Family & Construction\\
-\midrule
-Direct & Synthesis & Operators and constants, allowing native inference.\\
-Ripple & Textbook & Explicit bitwise carry recurrence.\\
-Prefix & Textbook & Parallel prefix spans one, two and four.\\
-Select & Textbook & Four low bits and two upper carry hypotheses.\\
-Skew & Model & Nonuniform blocks or factor a shared $a+b$.\\
-Compress & Model & Three-to-two reduction with OR-propagate finish.\\
-Split & Model & Asymmetric carry-select partitions.\\
-\bottomrule
-\end{tabular}
-\end{center}
-\topic{Equivalence.} A Yosys miter compares each output with a direct specification \cite{yosys}. The proof asks whether any of $2^{16}$ two-state inputs makes the XOR reduction nonzero. Self-comparison of the direct operator is a weak control. We additionally evaluate independent modular integer oracles on both primitive and mapped graphs and check the integrated core against the testbench. We do not interpret the source proof as a proof of manufactured correctness.
+We compared twelve proposal rules on 14 calibration tasks and 24 tasks at
+held-out widths. The six operation families are addition, subtraction,
+addition with carry, selectable addition or subtraction, and two fixed
+filters $A+3B$ and $A+5B$, all modulo $2^n$. Each family contributes four
+new widths. A hash selects two as reference tasks. The other two form a
+stress task and a remainder task. We assign the larger count of conflicting
+pairwise predictions to stress, breaking ties by hash. The screens use
+unit-delay settling on tested inputs, logic depth, mapped period and the
+inverse median frequency estimated from three FPGA routes.
+The stress selection therefore uses available predictors only. The
+reference arm samples a fixed set of widths within each family. Its
+results have no population weighting outside that set.
 
-\topic{Three estimators.} First, every gate in a pre-ABC primitive graph has one tick of transport delay. All inputs transition together. Starting from a settled state, the last output change over all paths and all 346 transitions determines the score. The corpus contains 90 directed pairs among ten endpoints and 256 digest-derived pairs. Final outputs are checked. Second, generic ABC mapping yields the longest scalar gate depth. The structural path may never be sensitized. Third, registered wrappers use Yosys \textnormal{synth\_ice40} targeting UP5K and nextpnr for SG48 with a fixed pin map. We convert each reported maximum clock estimate to a period, round to picoseconds and take the median over seeds 11, 29 and 47. The nominal target is 12 MHz. These estimates do not identify the failure frequency of a board.
+The 456 proposals reduce to 420 distinct program instances after
+deduplication. We require two-state equivalence to independent arithmetic
+and rejection of an altered low bit. The screen also uses 55,023 vector
+words. The downstream flow adds matched launch and capture registers
+with two mirrored pin assignments. We check logic after mapping and routing.
+For program $i$ and orientation $o$, let $A_{io}$ be the placed-cell
+area and $T_{io}$ the largest required period over three cell corners.
+We charge $C_i=\max_o(A_{io}T_{io})$. Both factors refer to the same layout.
+This experiment uses a $20\ns$ reference clock with $100\ps$ setup and
+$30\ps$ hold allowances. Its absolute periods do not transfer to the
+instrument in Section~\ref{sec:instrument}.
 
-\topic{Sampling.} A public hash of the task and method selects one alternative to Direct per task from six equally eligible recipes. The salt is fixed before scores are used. The second slot uses the other source family, maximizing opposite strict stage signs versus Direct and breaking ties by the range of relative differences, then ID. Only addition and \pair{3}{5} enter the chip. This purposive choice limits inference to those tasks.
+\subsection{Prediction rule}
+Let $P_i$ be mapped area times mapped period and $d$ direct synthesis.
+We fit a linear correction to the discrepancy
+\begin{equation}
+ z_i=C_i/C_d-P_i/P_d, \qquad
+ \widehat C_i^{\,\mathrm{rel}}=P_i/P_d+x_i^\top\widehat\beta .
+ \label{eq:discrepancy}
+\end{equation}
+The four features are changes relative to $d$ in mapped area, mapped
+period, logic depth and inverse FPGA frequency. The regression has no
+intercept and gives each task equal total weight divided among its distinct
+programs. Leaving all tasks of a width out together selected a ridge
+penalty of $1/4096$ by mean regret. The
+\repo{430f1699b764e878e717960e24d2eb1eefe2d31c/benchmark/trace}{prediction record}
+fixed 261 new scores and 19 policies per task before the 522 held-out
+layouts. The discrepancy in~\eqref{eq:discrepancy} is between two
+computational stages. Fitting a discrepancy against measured hardware
+requires a separate experiment.
 
-\page{04 \quad Results}{When the ordering changes}
-There are $\binom{7}{2}=21$ unordered comparisons per function. For each score pair we first count exact ties in either score. A pair contributes once per function even when all placement seeds give identical estimates. The counts are a census of the specified library. They are dependent because pairs reuse designs.
-
-\begin{center}\small
+\begin{table}[t]
+\centering
+\caption{Mean relative regret (\%) for held-out area--period decisions.
+The final column counts reference tasks with a minimum-cost choice.
+The reference, stress and remainder groups have 12, 6 and 6 tasks.}
+\label{tab:transfer}
+\small
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Score comparison & Ties & Strict & Reversed & Fraction\\
+Decision rule & Reference & Stress & Remainder & Minima \\
 \midrule
-Unit ticks and mapped depth &87&81&23&28.4\%\\
-Unit ticks and FPGA route &40&128&49&38.3\%\\
-Mapped depth and FPGA route &65&103&39&37.9\%\\
+\policyRows
 \bottomrule
 \end{tabular}
-\end{center}
-\note{Table 1. Each row begins with 168 pairs. A reversal requires strictly opposite signs. These counts describe software models.}
+\end{table}
 
-In the macOS pilot, 38 of 39 depth-to-route reversals have the same strict routed sign in all three seed comparisons. Restricting the whole frame to consistent seed signs leaves 38 reversals among 100 strict comparisons. Removing six pairs with matching generic output-cone fingerprints leaves 39 among 103. A fingerprint match does not imply identical FPGA implementations. Generic ABC and FPGA carry mapping use different primitives.
+\subsection{What changed}
+The fitted and uncorrected product rules made identical choices on all
+12 reference tasks (Table~\ref{tab:transfer}). This identity was visible
+at prediction time. Fitting removed one strict pairwise disagreement on
+net and reduced the number of ties from eleven to eight. Both rules
+incurred \mappedMean{} mean regret. A period-only rule attained fewer minima
+and lower mean regret, \periodMean. On the 23-bit controlled adder,
+the product rules paid \exceptionCost{} excess for Skip~8. The period
+rule selected the learned proposal at \exceptionPeriod{} excess.
+This one decision accounts for the entire reference loss of the product
+rules.
 
-\head{Two examples selected for the chip}
-\begin{center}\small
-\begin{tabular}{@{}llrrrl@{}}
-\toprule
-Function & Method & Ticks & Depth & Period (ns) & Routed period\\
-\midrule
-Add & Direct & 10 & 14 & 6.980 & \svbar{grayink}{38}\\
-    & Select & 8 & 11 & 9.496 & \svbar{blue}{52}\\
-\addlinespace
-$3a+5b$ & Direct & 14 & 15 & 16.778 & \svbar{grayink}{92}\\
-        & Split & 12 & 13 & 17.255 & \svbar{blue}{95}\\
-\bottomrule
-\end{tabular}
-\end{center}
-\note{Figure 1. Horizontal lengths are proportional to median modeled periods on a shared zero-based scale. A smaller score wins at every stage. The two challengers have lower depth yet longer modeled FPGA periods.}
+The numerical table includes every completed route. Of 522 held-out
+implementations, 503 cleared all registered engineering checks, 18 had
+antenna flags and one missed setup. Requiring all candidates and both
+orientations to pass leaves ten reference tasks. The product rules still
+tie, at \eligibleMean{} mean regret. The period rule has \eligiblePeriod{}
+mean regret on this subset. Repairs made after observing the failures
+remain separate from the original evaluation.
 
-On macOS the median gap is 2.516 ns for addition and 0.477 ns for the weighted sum. The paired seed gaps range from 2.516 to 2.688 ns and from 0.477 to 1.020 ns, respectively. Increased score disagreement is a selection criterion in this arm. The fact that both cases reverse cannot estimate a population reversal rate.
+\section{A timing instrument with exchangeable lanes}
+\label{sec:instrument}
+\subsection{Circuits and intervention}
+We selected the 32-bit carry-in task because the learned proposal had
+previously won an area comparison in a different library. It is a
+deliberately chosen case. In the independent IHP comparison its area
+advantage over direct synthesis was only $0.066\%$, and three distinct
+programs were smaller. We compare four implementations. Direct uses
+inferred addition. Neural is the small pilot's carry graph. Skip~8 is a
+conventional carry-skip design. Stagger is a Codex-assisted construction.
+The repository retains each source and its provenance.
 
-In the eight reference draws, five comparisons resolve under depth and route. Three reverse and three others in the original eight tie. A Linux rerun preserved all median orders. Only 37 of the 39 reversals retained strict signs across all seeds. On seed 11, Split beat Direct by 66 ps on the weighted sum. On the chip, the reference adder has equal median FPGA time to Direct. Its inclusion preserves a null result that an enrichment-only screen could suppress.
+Let $A$ be a common 32-bit word, $Q_\ell$ the private word for lane
+$\ell$, and $c$ a launched bit. On capture an enabled lane updates as
+\begin{equation}
+ Q_\ell' =
+ \begin{cases}
+   (A+Q_\ell+c)\bmod 2^{32} & \mbox{arithmetic},\\
+   (2^{32}-1)c & \mbox{bypass}.
+ \end{cases}
+ \label{eq:operation}
+\end{equation}
+Disabled lanes retain their words. Both branches terminate at the same
+result registers. A serial command sequence loads private or common words,
+arms the controller and then holds a firing opcode for the launch and
+capture edges. The controller records a token, counts excess edges up to
+saturation and invalidates interrupted captures. The host can read all
+bytes with the clock stopped. A valid token checks part of the transaction.
+It cannot establish the actual spacing of the two delivered clock edges.
 
-\page{05 \quad Prospective decision test}{A correction that lost to direct inference}
-The pilot model estimates the log period ratio to Direct. Write $d_i$ for depth and $z_i$ for differences in $\log(1+x)$ relative to Direct for ticks, depth, gate count, LUT count and carry count, concatenated with six alternative indicators. On six training functions we fit
-\[
- \widehat{q}_i=\log(d_i/d_0)+z_i^\top w,\qquad
- \min_w \sum_{i\ne0}\left[\log(T_i/T_0)-\widehat{q}_i\right]^2+\|w\|_2^2.
-\]
-The sum runs over alternatives within each training task. The coefficient on $\log(d_i/d_0)$ in the prior is fixed to one. Direct has ratio one. The minimum predicted ratio determines the choice. Ties follow a fixed method order. We recorded weights, selections, feature digests and all ratios locally before starting the two held-out routing jobs. A local digest establishes identity and cannot independently timestamp this chronology.
+\begin{figure}[t]
+\centering
+\input{instrument.tex}
+\caption{Data paths in the instrument. The common clock drives launch,
+capture and reference registers. The delay line is on the data path.
+A bypass shares the prefix and destination with the addition. Its separate
+gate and routes prevent a direct interpretation of the difference as an
+isolated adder delay.}
+\label{fig:instrument}
+\end{figure}
 
-\begin{center}\small
-\begin{tabular}{@{}llrlrr@{}}
-\toprule
-Selector & \multicolumn{2}{c}{\pair{13}{11}} & \multicolumn{2}{c}{\pair{19}{7}} & Mean\\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-& Choice & Regret & Choice & Regret & Regret\\
-\midrule
-Direct & Direct & 0.00\% & Direct & 0.00\% & 0.00\%\\
-Ticks & Direct & 0.00\% & Compress & 8.17\% & 4.09\%\\
-Depth & Direct & 0.00\% & Skew & 16.27\% & 8.14\%\\
-LUT count & Skew & 24.65\% & Split & 32.87\% & 28.76\%\\
-Residual model & Skew & 24.65\% & Direct & 0.00\% & 12.32\%\\
-\bottomrule
-\end{tabular}
-\end{center}
-\note{Table 2. Regret is relative to the fastest of seven methods under the median FPGA period estimate. Choosing the shallowest conventional implementation also selected Direct twice.}
+Figure~\ref{fig:instrument} shows the deliberate overhead. The carry bit
+drives a chain of 140 delay cells. A buffer after stage 112 feeds the
+separately gated arithmetic and bypass branches. Sixteen reference
+registers sample stages
+$104,107,110,112,115,117,119,121,123,125,127,129,131,133,136,140$.
+These irregular spacings target the interval around the comparison.
+We retain the complete reference word, including any nonmonotonic pattern.
+No assumption about a fixed number of picoseconds per changed tap enters
+our comparison.
 
-For \pair{13}{11}, the selector estimated a Skew-to-Direct ratio of 0.949. The median periods were 21.358 and 17.135 ns, giving a realized ratio of 1.246. Across matched seeds the excess was 24.45--24.67\%. For \pair{19}{7}, Direct was both predicted and observed to be best in this model at 16.514 ns. The negative result illustrates the danger of acting on a small predicted advantage. Function-level generalization cannot be estimated precisely from two related tasks.
+\subsection{Two experiments on the same clocking scheme}
+The larger macro has eight lanes in the order Direct, Neural, Neural,
+Direct, Skip~8, Stagger, Stagger, Skip~8. Its partner exchanges the first
+pair of identities and the second pair. The two copies of each method
+share a clock, operands and physical environment. A
+\repo{37265484c038fd4146eafdba704b3af2861a9f0b/asic/carryjoint/plan.md}{predefined rule}
+requires repeating \emph{both} assignments at a 60\% placement density
+target if either initial 64\% layout fails a listed engineering check.
+We report the initial failure and both reruns.
 
-\topic{Follow-up.} We specified a further 24 coefficient pairs and a rule that switches away from Direct only if its estimated advantage exceeds a margin learned from leave-one-task-out errors. The initial holdout becomes development data for that study. Its observations must never be relabeled as a second independent holdout.
-\input{extension.tex}
-\input{supplement.tex}
-\input{shortlist.tex}
-\input{split-test.tex}
-\input{representation.tex}
+The smaller design keeps the delay line, reference bank and 32-bit
+interface but has two lanes. A
+\repo{3695163559b899dbd83d15b49314aa8edc56f119/asic/carrytile/plan.md}{second protocol}
+specifies all pairs of Direct, Neural and Skip~8 in both orders, for
+six single-tile layouts. Each program occurs twice at each address.
+The screen that motivated this choice estimated \twoArea{} and
+\threeArea{} of gross tile area for two and three lanes respectively,
+before clock insertion and physical repairs. We retained all six
+assignments regardless of their rank.
 
-\page{06 \quad Test vehicle}{An independently readable paired macro}
-The target is the digital Tiny Tapeout IHP SG13CMOS5L interface \cite{ihp,tinytapeout}. Each candidate has private launch registers and an eight-bit capture register. A replicated XOR control brackets the logical bank order. An input echo and modulo-256 active-edge counter complete the 16 addresses. An output mux follows the observation registers, keeping the comparator and serial control outside the candidate path.
+\subsection{Correctness and timing endpoints}
+We used Yosys, the OpenROAD physical design infrastructure, OpenSTA and
+the IHP open process kit~\cite{yosys,openroad,opensta,ihp}, with the
+Tiny Tapeout SG13CMOS5L block interface~\cite{tt27a}. For each mapped
+and routed netlist, a two-state decision diagram compares the next
+register values and outputs with an independent column-wise carry
+recurrence and command interpreter. The comparison covers arbitrary
+register contents, reset, input data, enabled and disabled cycles and
+all commands. We also trace physical cell connectivity from the source
+through the common prefix to each register, since Boolean equivalence
+alone could preserve function while losing a deliberate delay.
 
-\begin{center}\small
-\begin{tabular}{@{}llp{.49\linewidth}@{}}
-\toprule
-Enabled rising edge & Operation & Interpretation after the edge\\
-\midrule
-1--4 & Load four bytes & Store the two operand pairs.\\
-5--6 & Prime twice & Hold the first pair and capture its result.\\
-7 & Launch & Change to the second pair, capture old result.\\
-8 & Capture & Sample the response, then stop the clock.\\
-No clock & Read 16 bytes & Check observations, controls and count.\\
-\bottomrule
-\end{tabular}
-\end{center}
-\note{Table 5. Apply synchronous reset before edge 1. Keep the launch command stable across edges 7 and 8. Read the entire bus without additional rising edges.}
+The two-lane design has 142 registers and 24 output bits. Each full
+functional replay checks 544 trials, 15,776 byte observations and 18
+protocol guards. For eight lanes these counts are 334 registers, 24
+output bits, 544 trials, 41,888 byte observations and 12 guards. Each
+replay uses 32 reference input pairs, 72 carry-stress pairs, both signs
+and both branches, plus 128 private-load and control trials.
+We test a logical alias of the delay chain, functional cell models,
+mapped gates and routed gates. The functional tests do not exercise
+analog failure.
 
-\topic{Functional checks.} A ten-step symbolic proof covers the final read for unconstrained operands, addressing and broadcast control after reset. The integrated testbench checks all 65,536 final byte pairs and 20 directed trials. It performs 3,605,580 byte checks, including readback and controls. A deliberate one-bit counter mutation fails at the first trial. An initial zero-delay mapped test passes 15,180 checks. Formal and functional models do not capture metastability.
+For the timing queries, we retain the $125\ns$ integration constraint and
+nominal extracted wires. At each library corner we first check
+unrestricted paths, including the controller, hold times and pulse
+widths. We then hold the command and control state corresponding to
+capture. Let $s_{i\ell b\sigma}$ be reported setup slack from the
+carry source to result bit $b$ of a copy in lane $\ell$ for launch
+polarity $\sigma$. The arithmetic score is
+\begin{equation}
+ T_i=\max_{\ell,b,\sigma}\left(125\ns-s_{i\ell b\sigma}\right).
+ \label{eq:score}
+\end{equation}
+We verify the ordered cell prefix, branch identity and launch sign
+on each path. The measured quantity in a future experiment would be
+an error boundary under a defined set of inputs. Equation~\eqref{eq:score}
+is a constrained static timing estimate that includes clocking, routing
+and instrumentation costs.
 
-\topic{FPGA prototype.} A UART wrapper targets an iCEBreaker UP5K SG48. The design uses 1,239 of 5,280 logic cells. Nextpnr and IceTime estimate 43.34 and 41.20 MHz, respectively, for the wrapper. The nextpnr limiting path involves the controller. Two macOS builds reproduced the 104,090-byte image. A Linux build produced a different image with estimates of 42.38 and 40.84 MHz. Both builds agreed on 19 simulated serial replies. The expanded 387-vector replay checked 6,192 returned bytes in each simulation. A separate one-bit probe image passed 12 functional requests.
+\section{A reversal and a control}
+\label{sec:repeated}
+\subsection{The electrical exclusion matters}
+The primary exchange passed its gate-level test. One buffer nevertheless
+drove nine loads, exceeding a library limit of eight. An antenna diode
+added the ninth load to eight logic inputs. The top-level constraint
+of ten did not remove the tighter cell limit. We exclude this assignment
+from engineering eligibility. It triggered the predefined retry at the
+lower density target. Both members of that pair passed the recorded
+block-level electrical checks.
 
-\topic{Area and instrumentation.} The integrated mapping has 392 registers among 2,139 cells. Liberty reports $35{,}955.36\,\mu\mathrm{m}^2$, including 53.4\% sequential area. LEF geometry gives $35{,}957.78\,\mu\mathrm{m}^2$. The difference traces to 64 instances of one compound gate. A separate variant steers preloaded data with an external select edge and maps to $38{,}868.42\,\mu\mathrm{m}^2$ in Liberty. Its signed select-to-clock boundary includes different pad and mux delays. It cannot replace the period endpoint.
-
-\page{07 \quad Physical design}{Where the experiment can fail}
-\input{layout.tex}
-
-\topic{Timing budget.} Let $s=t_{\rm capture}-t_{\rm launch}$ be clock skew. A lane's modeled minimum setup period is
-\[
- T_{\min}=t_{\rm cq,max}+t_{\rm logic,max}+t_{\rm wire,max}
-          +t_{\rm setup}+U_{\rm setup}-s.
-\]
-The hold inequality is $t_{\rm cq,min}+t_{\rm data,min}\geq s+t_{\rm hold}+U_{\rm hold}$. A favorable setup skew can hurt hold. The required checks include corners, clock propagation and duty cycle, all I/O assumptions, test command stability, load, crosstalk sensitivity, congestion and supply drop. A passing global constraint can still leave the lane order unresolved.
-
-\topic{Decision gate.} Before selecting any manufacturing artifact, verify the target process and die interface, check placement balance and independent cones, extract interconnect, compare timing across physical contexts and close all signoff gaps. The standard OpenROAD and Yosys toolchain provides an independent route to compare implementations \cite{openroad,orfs,yosys}. An experimental routing screen cannot substitute for the shuttle checks, process DRC or transistor-level LVS.
-
-\input{routed.tex}
-\input{measurement.tex}
-\input{exercise.tex}
-\input{paired.tex}
-\input{toggle.tex}
-\input{activation.tex}
-\input{coupled.tex}
-\input{word-grid.tex}
-\input{engineering.tex}
-\input{charges.tex}
-\input{fourway.tex}
-\input{carrier27.tex}
-\input{transport.tex}
-\input{process.tex}
-\input{sampling.tex}
-\input{perimeter.tex}
-\input{fill-cost.tex}
-\input{stopped.tex}
-\input{probes.tex}
-\input{carrier-bounds.tex}
-\input{carry-transfer.tex}
-\input{transfer.tex}
-
-\page{08 \quad Post-silicon protocol}{A failed sweep is an outcome}
-\topic{Precommitment.} Before physical testing, bind the workload, prediction and decision rule to the process revision, final GDS hash, lane map and extracted timing report. Publish these hashes independently. Fix each trial count, stimulus grid, condition, control criterion and instrument calibration. Characterize the delivered waveform at the chip. Board limits can prevent a valid failure even when the device functions. Do not overdrive an interface to complete a curve.
-
-\topic{Boundaries.} Use the same transitions on both implementations. Randomize within each die and condition and bracket each run with slow controls. One trial failure marks the corresponding level as failed. A passing level requires all specified vectors and repetitions to pass. From the shortest passing level and adjacent faster failing level, form an interval widened by measurement uncertainty. Retain trace identity and invalid, nonmonotone and censored outcomes. A pass over a finite workload does not certify worst-case timing.
-
-For intervals $[L_i,H_i]$ and $[L_j,H_j]$, call $i$ faster only when $H_i<L_j$. Require the same strict ordering in both physical copies, and separately in both predictions. Otherwise publish the reason the sign was unresolved. If the choice was $i$, bound its pairwise regret on each copy by
-\[
- \left[\max(0,L_i/H_j-1),\quad\max(0,H_i/L_j-1)\right].
-\]
-Cluster uncertainty calculations by physical die and retain the lab, lot and condition structure. Report sensitivity to removing each die. Measure matched active and quiet rail energy only with a calibrated separable supply and enough resolution. The difference includes switched measurement circuitry.
-
-\topic{Learning.} A future model predicts $\log T_i=\log T_{i,\rm extracted}+w^\top z_i$. The penalty is squared distance to each measured log interval with ridge regularization. This permits zero residual penalty anywhere within an uncertain bracket. Inputs include stage count, wire fraction, fanout and relative skew. Complete paired banks carry equal weight within a die. Missing boundaries can induce selection bias. Freeze the fitted model before acquiring a later run with new functions, designs and layout. There is no trained silicon model.
-
-\topic{Implications.} A design decision can reverse between software stages even when both competitors are correct. A learned correction made a worse choice than direct inference in the first held-out test. Control state and measurement overhead can limit the test. Even a corrected clock that passes the interval screen can leave a closer comparison undecidable. Whether any ordering survives manufacturing remains open.
-
-\input{crossover.tex}
-\input{historical.tex}
-
-\input{power.tex}
-\input{bias.tex}
-\input{thermal.tex}
-\input{repro.tex}
-
-\clearpage
-\begingroup
+\begin{table}[t]
+\centering
+\caption{Required periods in ns in the repeated-lane instrument, using
+the slower copy of each method. The final column subtracts unrounded
+Direct from Neural in ps. An asterisk denotes the
+electrically excluded exchange.}
+\label{tab:repeated}
 \small
-\setlength{\parskip}{0pt}
-\let\svoldbib\thebibliography
-\renewcommand{\thebibliography}[1]{\svoldbib{#1}\setlength{\itemsep}{3.2pt}\setlength{\parsep}{0pt}}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Assignment & Corner & Direct & Neural & Skip 8 & Stagger & $\Delta$ (ps)\\
+\midrule
+\jointRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:repeated} shows the choice faced by a designer restricted
+to Direct and Neural. On the 60\% retry, Neural required \jointLead{}
+less time at the typical corner. Carrying that choice to the exchange
+cost \jointLoss. The comparison reversed at the fast and slow corners
+as well. Every gap in those three reversals exceeded $50\ps$.
+With all four designs available, Skip~8 had the smallest required period
+in each of the six retry comparisons. Transferring the four-way choice
+therefore cost zero in this experiment.
+
+Across the six possible program pairs and three corners, four of eighteen
+comparisons reversed on the retry. The fourth, Neural versus Stagger at
+the slow corner, had an initial gap of only \closeGap. This is a
+numerical reversal but remains unresolved under the perturbation.
+The original 64\% pair had three reversals in eighteen comparisons.
+Those observations remain diagnostic because of the fanout violation.
+
+\subsection{What moved}
+The program exchange moved all 256 result-register origins when
+compared by lane address and bit. At the lower density target the largest
+gap between timing maxima of copies of the same program in one view was
+\copySpread. That gap exceeds the typical-corner cost of transferring the
+two-way decision. It is a comparison within an implemented circuit and
+gives no estimate of chip-to-chip variance.
+Across the retry, the 16 tap periods increased in all twelve combinations
+of layout, corner and launch sign. All 48 program maxima fell inside the
+reference span with more than $50\ps$ clearance. The smallest clearance
+was \refGuard. This check establishes a useful range in the model.
+
+\subsection{Timing paths and input conditions}
+A long static path can be irrelevant for a particular input. To examine
+this issue we pair arithmetic and bypass paths at the same endpoint with
+the same initial words. For each selected gate arc a conservative test
+keeps the nonpath inputs stable. A second, exploratory check considers
+the Boolean cofactors of the gate as the selected input changes.
+It admits a side-input change only if the specified arc still controls
+the output under the allowed assignments. Both tests are logical
+conditions. Neither reconstructs the internal transition waveform.
+
+For an unsigned sum, an increment of the incoming carry changes bit $j$
+when the lower $j$ bits of $A+Q$ are all ones. Requiring a particular
+transition direction at bit $j$ fixes one additional bit. Each residue of
+$A+Q$ modulo $2^{j+1}$ has $2^{63-j}$ preimages among the $2^{64}$ input
+pairs. Thus a direction-specific arithmetic condition permits $2^{63-j}$
+pairs. Reconvergence can impose further constraints along a selected
+gate path. We checked the predicted cardinality against symbolic
+propagation on the actual gates.
+
+On the two retry layouts, the cofactor counts for arithmetic and for
+the joint arithmetic--bypass condition both matched the prediction in
+all 3,072 endpoint comparisons. The stable-side test had no arithmetic
+witness for \retryMissing{} comparisons. Only \refWitness{} had a stable
+paired witness among the 32 reference inputs. The 72 constructed stress
+inputs raised the union to \allWitness. The two panels answer different
+questions. Combining their hit rates as if all inputs had been sampled
+uniformly would obscure this distinction.
+
+\section{Can a common lane adjustment explain the scores?}
+\label{sec:position}
+The two-lane experiment produces six layouts of three programs, each
+observed with two neighbors and in two roles. The original plan fixes
+the rank and calibration tests. We specified the following diagnostic
+\repo{2cc4ed29bf948685de56ddfea902ef9d75b8d785/asic/carrytile/position-model.md}{after the timing runs}
+and before examining their score tables. We report it as exploratory.
+
+At a fixed corner, write $y_{i\ell}$ for the period of program $i$ in
+layout $\ell$, and $p_{i\ell}=1$ if it occupies the first lane. Consider
+\begin{equation}
+ y_{i\ell}=\theta_i+b_\ell+s p_{i\ell}+\epsilon_{i\ell},
+ \qquad |\epsilon_{i\ell}|\le z .
+ \label{eq:model}
+\end{equation}
+The intercept $b_\ell$ is free for each layout. It absorbs, for example,
+a change in a delay prefix shared by both programs. The unknown $s$ is
+the first-lane penalty. We ask for the smallest $z$ compatible with all
+twelve scores. A sign change alone cannot reject this model. For instance, a $20\ps$
+first-lane penalty reverses the order of two programs with a $10\ps$
+intrinsic gap even with $\epsilon_{i\ell}=0$ throughout.
+
+\paragraph{A necessary and sufficient criterion.}
+Label Direct, Neural and Skip~8 by $1,2,3$. Orient the three pairs as
+$12,23,13$. Let $d_e^+$ and $d_e^-$ be first program minus second in
+this fixed orientation, with the first program in lane zero and lane one,
+respectively. Set
+\[
+ m_e=(d_e^++d_e^-)/2,\quad r_e=(d_e^+-d_e^-)/2,\quad
+ C=m_{12}+m_{23}-m_{13}.
+\]
+Then the minimum possible error per score is
+\begin{equation}
+ z^\star = \min_s\max\left\{
+ \frac{\max_e |r_e-s|}{2},\
+ \frac{|C|+\sum_e|r_e-s|}{6}\right\}.
+ \label{eq:bound}
+\end{equation}
+
+\emph{Proof.}
+For edge $ij$ let $u_{ij}=\theta_i-\theta_j$.
+Subtracting the two scores in each layout eliminates its free intercept.
+The difference error may have magnitude at most $2z$. Conversely, any
+such error can be split equally and oppositely by choosing the intercept
+at the midpoint of the two residuals. The two orientations together give
+\[
+ \max\{|m_e-u_e+(r_e-s)|,\ |m_e-u_e-(r_e-s)|\}
+ =|m_e-u_e|+|r_e-s|\le 2z.
+\]
+Hence $u_e$ must lie in an interval centered at $m_e$ with radius
+$q_e=2z-|r_e-s|$. All radii must be nonnegative. The signed sum of the
+three intervals has center $C$ and radius $\sum_e q_e$. It contains
+zero exactly when $|C|\le\sum_e q_e$. This is equivalent to the existence
+of a consistent choice $u_{12}+u_{23}=u_{13}$ and therefore of the
+three program scores, up to a common additive constant. The two
+conditions give~\eqref{eq:bound}.\hfill\rule{0.5em}{0.5em}
+
+\paragraph{Evaluation without a numerical tolerance.}
+Let $M$ be the midpoint of the extreme $r_e$, $H$ their half-range,
+and $L$ the distance from $M$ to the median. Projecting $s$ onto the
+segment from $M$ to the median cannot worsen either term. At distance
+$x\in[0,L]$ from $M$ along this segment, the terms are $(H+x)/2$ and
+$(|C|+2H+L-x)/6$. The minimizing distance is therefore
+\[
+ x^\star=\min\{L,\max\{0,(|C|-H+L)/4\}\}.
+\]
+The expression includes tied positions and zero spread. We construct
+a feasible set of offsets and all twelve residuals in exact rational
+femtoseconds. A second program enumerates vertices of the original
+oriented inequalities with and without the lane term. These two checks
+protect against a sign error when the programs exchange roles.
+
+\section{Results on one tile}
+\label{sec:tile}
+\subsection{The position effect changes with the pair}
+All six original layouts routed at the registered 76\% placement target.
+Final standard-cell utilization ranged from \lowUtil{} to \highUtil{}.
+The target is an input to placement. Utilization refers to the finished
+core, including physical repairs.
+All passed the reported block checks, including fanout, setup, hold and
+antenna checks. The smallest reported hold slack was \minHold{} after insertion of
+169--178 additional delay cells per layout for repair.
+The post-route logic comparison covered 142 registers and 24 outputs in
+each layout. Nine negative controls per layout produced counterexamples.
+The same 544-trial scoreboard passed at each functional stage.
+
+\begin{table}[t]
+\centering
+\caption{Arithmetic period differences in ps on one tile.
+The sign convention is row label order in both columns. For example,
+D--N is Direct minus Neural even when Neural occupies lane zero.
+D, N and S stand for Direct, Neural and Skip~8.
+A negative difference favors the first named method. The final two
+columns are the half-sum and half-difference.}
+\label{tab:pairs}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Corner & Pair & $d^+$ & $d^-$ & $m$ & $r$\\
+\midrule
+\tileRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the typical corner the Direct--Neural comparison changes sign from
+$\tileFirst$ to $\tileSecond$ (Table~\ref{tab:pairs}). Thus starting
+from the primary choice and transferring it to the exchange costs
+\tileLoss. Starting in the opposite direction costs \tileReverseLoss.
+This reversal occurs at all three corners. Its direction differs from
+the repeated-lane comparison. For example, at the typical corner Neural
+won in the first eight-lane assignment but lost in the first two-lane
+assignment. The second experiment changed the number of copies,
+the available area, neighbors and density together. It cannot attribute
+the difference to one of those changes.
+
+Skip~8 won all twelve matched comparisons in which it appeared. All
+nine pair-by-corner decisions had nonzero gaps in both assignments,
+and three reversed under the $25\ps$ sensitivity rule. The order of the
+pair means had no strict cycle at any corner. The absence of a cycle in
+the signs is weaker than consistency of the differences in magnitude.
+
+\begin{figure}[t]
+\centering
+\input{placement.tex}
+\caption{Register origins for the Direct--Neural pair from the two DEF
+files. Each panel covers $202.08\times154.98\usq$. Each symbol marks one origin. The gray points give the shared logic and
+calibration context. Read addresses alone do not specify coordinates.}
+\label{fig:positions}
+\end{figure}
+
+The three typical-corner estimates of a putative first-lane penalty are
+$\roleDN$, $\roleNS$ and $\roleDS$. The first two have opposite signs.
+Their range alone requires a per-score error of at least one quarter
+of the range. Indeed, $|r_e-s|\le 2z$ on each edge implies
+$|r_e-r_f|\le4z$. This bound is tight here.
+The exact solution gives \tileResidual{} at the typical corner.
+Figure~\ref{fig:positions} shows why the lane identity needs care in
+interpreting that result.
+
+\begin{table}[t]
+\centering
+\caption{Smallest worst-case residual in ps per program score.
+Both fits allow a separate common offset per layout. The cycle column
+is the signed difference $m_{12}+m_{23}-m_{13}$. Values are rounded
+after comparing exact rational bounds.}
+\label{tab:fit}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Corner & Cycle $C$ & No lane cost & Fitted lane cost & $z^\star$\\
+\midrule
+\modelRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+A common lane cost reduces the maximum residual in each corner
+(Table~\ref{tab:fit}), yet every minimum exceeds $25\ps$.
+All three cases attain the range bound. The cycle constraint alone
+would give the much weaker bound $|C|/6$. The observed spread of the
+role contrasts is therefore decisive in this example. The residual is neither a measured error nor an estimate
+of fabrication variability. It includes any scoring effect that the
+common intercept and common lane term cannot absorb.
+
+\subsection{Range of the stimulus}
+Each of the 36 layout, corner and polarity combinations had a strictly
+increasing sequence of tap periods. All 72 arithmetic maxima and all 72
+bypass maxima fell strictly inside the corresponding interval. The
+smallest endpoint clearance was \tileArithmeticMargin{} for arithmetic
+and \tileBypassMargin{} for bypass. This establishes bracketing in the
+static timing model. It does not guarantee that the references on a
+packaged device will individually resolve the gaps in Table~\ref{tab:pairs}.
+
+\section{What would count as a physical result?}
+\label{sec:silicon}
+\subsection{An extraction control}
+A change introduced after placement can matter even when the logic
+and register locations are fixed. We compared two detached metal-fill
+proposals on each of the four repeated-lane layouts.
+Floating conductors affect inferred loads~\cite{kurokawa2005}.
+For a capacitive network partitioned into terminals $T$ and floating
+nodes $F$, eliminating the zero-charge nodes gives the reduced matrix
+\begin{equation}
+ K_{\mathrm{eff}}=K_{TT}-K_{TF}K_{FF}^{-1}K_{FT}
+ \label{eq:schur}
+\end{equation}
+on components connected to a fixed boundary~\cite{kron2011}.
+We compare diagonal loads for the same terminal with other fixed
+potentials held constant. Exact rational elimination applies to the
+printed values. It cannot recover discarded precision in extraction.
+
+The controls pair the original GDS, powered netlist, technology,
+terminal map, timing paths and bare SPICE export. The intermediate
+extraction files differed slightly in capacitor row counts, although
+the bare SPICE text matched byte for byte. The sum of listed capacitor
+values decreased from bare for both isolated-fill choices on every
+layout. Yet \wireOpposite{} of \wireCount{} result wires switched from
+an increase to a decrease or conversely, and \wireTies{} moved into or
+out of a tie. Removing the electrically excluded exchange leaves
+\wireEligibleOpposite{} such sign changes on \wireEligibleCount{} wires.
+This comparison is exploratory and uses overlapping data paths.
+A direction for a diagonal load in~\eqref{eq:schur} does not imply a
+direction for a switching delay or a measured energy. We do not apply
+a timing annotation from one geometry to another.
+
+\subsection{Measurement protocol and limitations}
+The macros remain on hold. Standalone block checks and hierarchical
+device checks do not establish compliance of a final integrated die.
+Organizer review, a supported extraction of final geometry, and checks
+of the clock path through the package and carrier remain necessary.
+A clock source and a scope must establish the received waveform and
+its uncertainty~\cite{halewang}. The instrument alone cannot distinguish
+all missed, extra or distorted edges.
+
+Before testing, the protocol must bind the exact manufactured geometry
+and its build records to the selected methods, per-condition predictions,
+stimuli, acquisition order and stopping rule. For each chip, use matched
+lane inputs, both launch signs, the arithmetic and bypass paths, and
+no-transition controls. Preserve the raw command stream, all returned
+words, the full reference bitmap and all invalid attempts. Record supply
+voltage and temperature at the time of each sweep. Report a transition
+region or a censored interval when no bound is observed. If pass and
+failure interleave, retain the individual trials and their frequencies.
+
+Rank programs only at matched conditions. Carry waveform uncertainty
+through each paired comparison and keep ambiguous orderings visible.
+Repeated inputs on one die do not increase the number of dies. Use
+within-chip differences, then resample whole chips for any population
+intervals when there are enough independent units. An energy comparison
+would also require an attributable supply measurement and a matched
+baseline for switching in the shared logic. We provide no such estimates.
+A correction trained on these future observations would need a separate
+prediction freeze and unseen designs to establish improvement.
+
+\section{Conclusion}
+The same two 32-bit programs exchanged order in two different instruments.
+The conventional alternative remained the fastest across the reported
+matched comparisons. On the single-tile layouts, allowing an arbitrary
+common offset for each implementation and fitting one position cost
+still left a worst-case error well above the stated sensitivity radius.
+The width experiment gives a complementary result. Changing pairwise
+accuracy did not change the reference choices, and the policy with more
+minima incurred greater average loss. These results motivate reporting
+the available alternatives, implementation changes and decision loss
+together. Whether these estimated rankings persist after manufacture
+remains open.
+
+\section*{Data and reproducibility}
+The \href{https://github.com/nazeeh111/Silicon-Verdict}{public repository}
+contains the RTL, timing constraints, independent logic checks, original
+reports and rejected attempts. The
+\repo{b0285333c252ac0488189b07d98a2af1a8c5c83d/asic/carrytile}{paired data release}
+includes all six layouts and the exact regression witnesses.
+The \href{https://nazeeh111.github.io/Silicon-Verdict/carryspan/}{interactive explorer}
+displays the separate eight-lane experiment. Appendix~\ref{app:reproduce}
+lists the checks needed to distinguish the evidence classes.
+
+\paragraph{Use of automated tools.}
+Codex assisted in circuit construction, software implementation, analysis
+and manuscript drafting. Formal checks and replay procedures are specified
+for the computational claims. The project byline identifies the public
+artifact and implies no institutional endorsement.
+
+\begingroup
+\small\raggedright
 \bibliographystyle{plain}
 \bibliography{references}
 \endgroup
+
+\clearpage
+\appendix
+\section{Reproduction and scope}
+\label{app:reproduce}
+\input{reproduction.tex}
 \end{document}

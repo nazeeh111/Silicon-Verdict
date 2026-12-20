@@ -1,24 +1,54 @@
-# Paper and upload archive
+# Silicon Verdict · Do Circuit Rankings Survive Reimplementation?
 
-The [cut transfer study](cutmap/), [floating metal study](toggles/), [workload boundaries](mixture/) and [stopped-clock experiments](preload/) each include a separate compact manuscript, reproducible source archive and checks on the published tables.
+[Read the 14-page preprint](../output/pdf/silicon-verdict.pdf) · [Download the arXiv source archive](silicon-verdict-source.tar.gz) · [Read the LaTeX](main.tex) · [Reproduce the six layouts](../asic/carrytile/) · [Original engineering report](report/)
 
-[Read the compiled paper](../output/pdf/silicon-verdict.pdf) or unpack [the TeX bundle](silicon-verdict-source.tar.gz). The source archive contains the LaTeX, placed-cell plots for four layouts, bibliography database and matching precompiled bibliography. It excludes build logs, the rendered PDF, trial records and intermediate files.
+A learned adder and an inferred adder exchanged ranks when we exchanged their roles in a timing instrument. The conventional carry-skip design stayed ahead of both. The fitted model on held-out widths changed one net pairwise disagreement and left all twelve reference decisions unchanged. The paper measures the cost of those choices and derives a test of whether a single lane adjustment can explain the scores. **The evidence is pre-silicon.** The project has no FPGA board measurements or fabricated samples.
 
-From the repository root, with Tectonic and Poppler installed, use
+## Source submission
 
-```sh
+Use [silicon-verdict-source.tar.gz](silicon-verdict-source.tar.gz) as the TeX package. It contains a single root `main.tex` using the standard LaTeX `article` class, four table and figure inputs, the appendix, `references.bib` and the matching `main.bbl`. The three figures use LaTeX vector drawing commands. All 24 cited entries appear in the compiled bibliography. No external class, shell escape, network call, Python interpreter, repository checkout or generated data is required to typeset the article with a provisioned TeX distribution.
+
+To reproduce the upload from an empty working directory, use the following commands with the archive in the current directory.
+
+~~~sh
+mkdir article
+tar -xzf silicon-verdict-source.tar.gz -C article
+cd article
+pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode main.tex
+pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode main.tex
+~~~
+
+Use one further pass if the engine reports changed references. To regenerate the supplied bibliography, run `bibtex main` after the first pass and rerun pdfLaTeX twice. The [arXiv TeX guide](https://info.arxiv.org/help/submit_tex.html) describes the root file and bibliography conventions.
+
+The byline is the collective project credit. Human author names, affiliations, rights, license choice and any endorsement remain for the responsible authors to confirm before a public submission. Check the arXiv conversion preview at that time. This repository has no automatic submission step. No arXiv identifier is claimed.
+
+## Check the results against the data
+
+From the checkout root, the following commands use Python 3.12 or newer. They open the retained quantitative records without downloading the large implementation archives.
+
+~~~sh
+python3 -B paper/outcomes.py
 python3 -B paper/tables.py --checkout
-python3 paper/figures.py --check
-python3 -m asic.mixed.floorplan
-python3 paper/build.py --from-package --render --strict
-```
+python3 -B -m asic.carrytile.judge
+python3 -IB asic/carryjoint/independent.py
+python3 -B -m manufacturing.loading.compare_fills
+~~~
 
-With the same Tectonic version and resources, `python3 paper/build.py --check --strict` compares the PDF bytes from an independent extraction with the checked-in PDF and compares every source file. It leaves the tracked files alone. The build time in PDF metadata is fixed at 2026-12-15 00:00 UTC to stabilize document IDs. Use the public Git commits to date each experiment. TeX Live is checked separately for successful typesetting and font embedding. Different engines can produce different bytes and line breaks.
+The first command recomputes the quantitative inputs and two data figures. The second checks the article archive, previous technical tables and source identities. The lane analysis compares a closed form with independent exact vertex enumeration. For all underlying implementation files and gate checks, see [two lanes](../asic/carrytile/), [eight lanes](../asic/carryjoint/) and the [paired fill comparison](../manufacturing/loading/paired-fill.md). The [literature review](../docs/literature.md) includes the broader search. The [preprint bibliography](references.bib) records links and revisions.
 
-Omit `--from-package` to regenerate the archive first. Add `--offline` if the Tectonic cache already holds the required resources. The resulting PDF is compiled from the extracted package in a fresh directory. Logs and rendered pages are in `build/paper/`. Tectonic 0.17.0 was used locally. For the independent build, install pdfLaTeX, BibTeX, pdffonts and pdftotext and run `python3 paper/check_texlive.py`. It unpacks the exact archive, rebuilds the bibliography and performs two additional typesetting passes. The isolated result is written to `build/paper/texlive.pdf`. Figures are portable PNGs.
+## Rebuild and inspect
 
-The quantitative check compares the printed table rows and selected statements directly with retained records. It also checks every TeX file in the upload archive against the checkout. Run `python3 -B paper/tables.py --checkout` after making a new archive. The check covers the named tables in the command output and leaves other prose for review.
+With Tectonic 0.17.0 and Poppler available, run
 
-The [reference ledger](../docs/literature.md) links source records. The manuscript uses a collective project byline so it does not assign an institutional affiliation or human authorship without confirmation. Before uploading, the responsible authors must review the claims, identify themselves, settle license and endorsement requirements and check the [arXiv TeX preview](https://info.arxiv.org/help/submit_tex.html). No paper submission is automated.
+~~~sh
+python3 -B paper/build.py --from-package --strict --render
+python3 -B paper/build.py --check --strict
+~~~
 
-The manuscript covers pre-silicon predictions, matched mapping budgets, feedback circuits, minimum acquisition schedules, transistor simulation, external datasets and a proposed physical protocol. All 70 cited works are in the source bibliography. The source package contains all figures, inputs and the compiled bibliography, without the PDF itself. To use a local Tectonic resource bundle with no remote discovery, set `SV_TEX_BUNDLE` to its absolute path and pass `--offline`.
+The first command compiles only the extracted sources and renders each page. The second checks for identical PDF bytes and source contents in a second fresh directory. The typesetting timestamp is fixed to December 20, 2026 at 00:00 UTC. The public commits identify the dates of predictions and runs. Set `SV_TEX_BUNDLE` to a local Tectonic resource directory and add `--offline` for an offline build. PDF bytes and line breaks can change between TeX engines and font releases.
+
+For an independent engine, `python3 -B paper/check_texlive.py` checks every packaged source, runs pdfLaTeX with shell escape disabled, regenerates the bibliography using BibTeX, and checks the log, page text and embedded fonts. The [public Linux workflow](../.github/workflows/paper.yml) performs these checks from a clean checkout. Run `python3 -B paper/outcomes.py --record` only to refresh derived tables and figures after reviewing a source change. Then run `python3 -B paper/build.py --strict --render` to create the new archive first and compile it from extraction.
+
+## Other manuscripts
+
+The earlier [71-page report](report/) and the separate [extended edition](technical/) preserve their own source archives. Focused studies cover [placement queries](queries/), [calibration](anchors/), [cut transfer](cutmap/), [floating metal](toggles/), [workload boundaries](mixture/) and [stopped-clock experiments](preload/).

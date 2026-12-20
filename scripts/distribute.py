@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXED = (
     "output/pdf/silicon-verdict.pdf",
     "paper/silicon-verdict-source.tar.gz",
+    "output/pdf/silicon-verdict-report.pdf",
+    "paper/report/silicon-verdict-report-source.tar.gz",
     "output/pdf/silicon-verdict-full.pdf",
     "paper/technical/silicon-verdict-full.tar.gz",
     "output/pdf/layout-queries.pdf",

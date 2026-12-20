@@ -13,16 +13,13 @@ import tempfile
 
 HERE=Path(__file__).resolve().parent
 BASE=HERE.parent
-FILES=("main.tex","references.bib","paired.png","swapped.png","layout.tex","supplement.tex","extension.tex","routed.tex","historical.tex","measurement.tex","exercise.tex","paired.tex","toggle.tex","power.tex","repro.tex",
-       "benchmarks.tex","shortlist.tex","activation.tex","coupled.tex","engineering.tex","charges.tex","crossover.tex","bias.tex",
-       "split-test.tex","word-grid.tex","fourway.tex","carrier27.tex","transport.tex","process.tex","sampling.tex","perimeter.tex","fill-cost.tex","stopped.tex","probes.tex","carrier-bounds.tex","carry-transfer.tex","transfer.tex","thermal.tex","representation.tex",
-       "mixed-cells.png","swapped-cells.png")
+FILES=("main.tex", "references.bib", "values.tex", "contrasts.tex", "instrument.tex", "placement.tex", "reproduction.tex")
 ARCHIVE=HERE/"silicon-verdict-source.tar.gz"
 REPORT=BASE/"output"/"pdf"/"silicon-verdict.pdf"
 
 
 # The typesetting clock is a file format choice. Prediction times are in Git.
-TEX_ENV={**os.environ,"SOURCE_DATE_EPOCH":"1797292800",
+TEX_ENV={**os.environ,"SOURCE_DATE_EPOCH":"1797724800",
          "FORCE_SOURCE_DATE":"1","TZ":"UTC"}
 
 
@@ -40,7 +37,7 @@ def build(folder,offline):
     run(opts+["main.tex"],folder)
     log=(folder/"main.log").read_text(errors="replace")
     bad=[s for s in log.splitlines() if any(p in s for p in (
-        "undefined references","undefined citations","Overfull","Missing character:","LaTeX Error:"))]
+        "undefined references","undefined citations","Overfull","Missing character:","LaTeX Error:","multiply defined","Rerun to get","LaTeX Warning:"))]
     if bad:
         print("Audit",bad,flush=True)
     return bad
@@ -74,8 +71,8 @@ def verify(folder):
     cited={k for group in re.findall(r"\\cite\{([^}]+)\}",src) for k in group.split(",")}
     records=set(re.findall(r"@\w+\{([^,]+),",(folder/"references.bib").read_text()))
     printed=set(re.findall(r"\\bibitem\{([^}]+)\}",(folder/"main.bbl").read_text()))
-    if not cited or cited!=printed or cited-records:
-        raise ValueError((cited-printed,printed-cited,cited-records))
+    if not cited or cited!=printed or cited!=records:
+        raise ValueError((cited-printed,printed-cited,cited-records,records-cited))
     print(f"{len(cited)} cited references verified against the BBL and BibTeX source",flush=True)
 
 
