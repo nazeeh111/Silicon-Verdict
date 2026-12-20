@@ -20,6 +20,11 @@ class TestTargets(unittest.TestCase):
             "panel_offsetwide",
             "panel_offsetswapwide",
             "panel_exchange4",
+            "panel_carrybase",
+            "panel_carryrace",
+            "panel_carryfliprace",
+            "panel_carrytile",
+            "panel_carryfliptile",
             "panel_carryspan",
             "offset",
         ):

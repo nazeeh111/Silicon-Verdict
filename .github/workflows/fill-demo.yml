@@ -20,7 +20,7 @@ on:
         type: boolean
         default: false
       local:
-        description: Repack neighbors for panel_four or panel_offset, or test splits on design all
+        description: Repack neighbors for panel_four, panel_offset or panel_carryflipbase, or test splits on design all
         type: boolean
         default: false
       check:
@@ -103,7 +103,7 @@ jobs:
             build/db-reader/bin/python -B -m unittest manufacturing.panels.test_strict manufacturing.panels.test_reflections
           fi
           if [ "$PAIR" = true ]; then
-            case "$DESIGN" in panel_four|panel_offset) : ;; *) exit 1 ;; esac
+            case "$DESIGN" in panel_four|panel_offset|panel_carryflipbase) : ;; *) exit 1 ;; esac
             test "$REFINE" = false
             entry=pairing
           fi

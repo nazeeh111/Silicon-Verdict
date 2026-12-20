@@ -20,7 +20,7 @@ PINS = {
 }
 
 
-ELIGIBLE = ("four", "offset")
+ELIGIBLE = ("four", "offset", "carryflipbase")
 
 
 def check_target(key, fine=None, solver=None):
@@ -32,6 +32,8 @@ def check_target(key, fine=None, solver=None):
 
 def plan(mode):
     require(mode in ELIGIBLE, "unresolved single tile")
+    if mode == "carryflipbase":
+        return bounds.BASE / "tile-neighbors.md"
     return bounds.BASE / ("pairing.md" if mode == "four" else "filter-pairs.md")
 
 

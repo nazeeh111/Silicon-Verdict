@@ -1,0 +1,7 @@
+# Can a local move close the last density gap?
+
+This adaptive test starts with the [34.732501% Metal2 proposal](refined/carryflipbase/density.json) for Skip 8 and Direct, the only remaining standalone marker among the six diagnostic layouts after the [manual-rule search](tile-repair.md). This was selected for its deficit. It supplies no independent estimate of success frequency.
+
+Use the original [two-neighbor search](pairing.md) without changing island width, conductor separation, material, the underlying placement, routing or the three other fill layers. First require 420 nm of internal clearance to the block boundary, then only if insufficient allow 210 nm, then 105 nm, retaining all intermediate areas, traces and shapes. Use the first proposal reaching 35% or the last if none reaches it. Independent checks must preserve the distinction between a 420 nm perimeter and a result that depends on altered spacing to the boundary. Never interpret narrowing this margin as safe for an adjacent block.
+
+Reconstruct the exact copy, check the complete deck, compare the transistor hierarchy, and reject both faulty controls. Preserve any remaining error. The alternative strict side-length model already rules out fixed-routing closure for these six blocks under its assumptions. A zero-marker copy in this separate experiment cannot resolve the rule interpretation, clean up an original stream, or qualify a shuttle archive.
