@@ -70,10 +70,24 @@ def run(mode, folder, output):
     raw = {k: (root / k).read_bytes() for k in build.ARTIFACTS}
     check.audit(mode, raw)
     cases = vectors(mode)
+    actual = replay_image(mode, folder, cases, raw["controller.bin"])
+    record = expected(mode, cases, actual)
+    output.mkdir(parents=True, exist_ok=True)
+    with (output / (mode + "-uart.json")).open("xb") as f:
+        f.write(formatted(record))
+    print(
+        "::notice title=Decoded scheduled frames::",
+        mode,
+        len(actual),
+        digest(formatted(record)),
+    )
+
+
+def replay_image(mode, folder, cases, image):
     folder.mkdir(parents=True, exist_ok=False)
     (folder / "pins.txt").write_text("".join(" ".join(x) + "\n" for x in cases))
     (folder / "pins_tb.sv").write_bytes(testbench(len(cases)))
-    (folder / "frozen.bin").write_bytes(raw["controller.bin"])
+    (folder / "frozen.bin").write_bytes(image)
     (folder / "offset.pcf").write_bytes(build.sources(mode)["offset.pcf"])
 
     def start(*args):
@@ -86,7 +100,7 @@ def run(mode, folder, output):
     start("iceunpack", "frozen.bin", "decoded.asc")
     start("icepack", "decoded.asc", "check.bin")
     require(
-        (folder / "check.bin").read_bytes() == raw["controller.bin"],
+        (folder / "check.bin").read_bytes() == image,
         "changed bitstream",
     )
     decoded = start(
@@ -115,16 +129,7 @@ def run(mode, folder, output):
     actual = build.parsed(
         log, [*cases, cases[-1]], f"PASS pins={len(cases) + 1} controls=5"
     )
-    record = expected(mode, cases, actual)
-    output.mkdir(parents=True, exist_ok=True)
-    with (output / (mode + "-uart.json")).open("xb") as f:
-        f.write(formatted(record))
-    print(
-        "::notice title=Decoded scheduled frames::",
-        mode,
-        len(actual),
-        digest(formatted(record)),
-    )
+    return actual
 
 
 if __name__ == "__main__":
