@@ -4,7 +4,7 @@
 
 [Grid data](screen.json) · [Eight-block plan](panel-plan.md) · [Netlist identities](evidence/assembly.json) · [Raw responses](evidence/) · [Linux runs](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50680051133) · [Independent checker](independent.py)
 
-**What the scans can miss.** The 48 trials check the final state after capture. Bypass can overwrite a private byte before that check. A [separate registered test](writes/plan.md) examines private decoding before capture, including a suspected silent swap at selector 355. The original receipts bind a shared source inventory, a declared model, the job and its outputs. They do not independently identify a compiled executable.
+**What the scans can miss.** The 48 trials check the final state after capture. A [separate registered experiment](writes/) reproduced a silent private-address swap at 355 in all three representations. A minimum of 192 additional reads closes the specified destination-set gap for the fixed program. The original receipts bind a shared inventory and declared model to each job. The [new receipts](writes/records/) also identify the ordered inputs, compile flags and executable used by each run.
 
 ## What fits
 
