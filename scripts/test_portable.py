@@ -1,5 +1,9 @@
+import io
+import os
 import subprocess
+import time
 import unittest
+import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -18,6 +22,27 @@ from portable import (
 
 
 class IndexControls(unittest.TestCase):
+    def test_archive_timezone(self):
+        # Compare real project bytes through the same Git operation used for release.
+        root = Path(__file__).resolve().parents[1]
+        if not (root / ".git").exists():
+            self.skipTest("a source ZIP alone has no Git timestamp")
+        head = git("rev-parse", "HEAD").decode().strip()
+        stamp = int(git("show", "-s", "--format=%ct", head))
+        wanted = list(time.gmtime(stamp)[:6])
+        wanted[-1] -= wanted[-1] % 2
+        payloads = []
+        for zone in ("UTC0", "EST5", "JST-9"):
+            with patch.dict(os.environ, {"TZ": zone}):
+                payloads.append(git("archive", "--format=zip", head, "paper/main.tex"))
+        self.assertEqual(len(set(payloads)), 1)
+        with zipfile.ZipFile(io.BytesIO(payloads[0])) as z:
+            self.assertEqual(z.comment.decode(), head)
+            self.assertEqual(z.getinfo("paper/main.tex").date_time, tuple(wanted))
+            self.assertEqual(
+                z.read("paper/main.tex"), git("show", head + ":paper/main.tex")
+            )
+
     def test_pinned_batches(self):
         names = {
             MAIN: "b" * 40,

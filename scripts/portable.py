@@ -29,7 +29,12 @@ def require(v, why):
 
 
 def git(*args, cwd=ROOT):
-    return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=cwd)
+    # ZIP directory entries contain wall-clock DOS timestamps in addition to
+    # the Unix timestamp. Use the same zone as the Linux release builder.
+    env = {**os.environ, "TZ": "UTC"} if args and args[0] == "archive" else None
+    return subprocess.check_output(
+        ["git", "--no-replace-objects", *args], cwd=cwd, env=env
+    )
 
 
 def digest(path):
