@@ -4,6 +4,8 @@
 
 [Grid data](screen.json) · [Eight-block plan](panel-plan.md) · [Netlist identities](evidence/assembly.json) · [Raw responses](evidence/) · [Linux runs](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50680051133) · [Independent checker](independent.py)
 
+**What the scans can miss.** The 48 trials check the final state after capture. Bypass can overwrite a private byte before that check. A [separate registered test](writes/plan.md) examines private decoding before capture, including a suspected silent swap at selector 355. The original receipts bind a shared source inventory, a declared model, the job and its outputs. They do not independently identify a compiled executable.
+
 ## What fits
 
 At 18:58 UTC on December 20, 2026, the [public display](https://app.tinytapeout.com/shuttles/ttihp27a) showed 186 of 560 free, 374 allocated, 85 subsidized boards available and 11 analog positions available. The [earlier drawing](../space/) had just fourteen free tiles on one row. The [carrier change](https://github.com/TinyTapeout/tinytapeout-ihp-27a/commit/73ee85b216df5b258818d6c47f979b5ff3204c77) replaced the old configuration. Its ordinary block pitch is still 217.44 μm. The 20 × 28 drawn positions contain 480 digital addresses and other positions with no digital branch. Availability and addressability are separate tests.

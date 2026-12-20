@@ -1,0 +1,24 @@
+# When can capture hide a wrong private write?
+
+## Known observations and predictions
+
+The [three public jobs](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50680051133) are development data. The original test looked at completion status and final readout. It did not inspect every private word before capture. An independent packet review reports a candidate silent error. At selector 355 a receiver that exchanges the destinations of private commands 84 and 8A (hex) could pass the final reads, because some bypasses replace loaded words. It predicts a visible difference at 291. Keep the original data and report whether real functional simulations reproduce those two predictions.
+
+Freeze this follow-up before computing the complete error inventory. It is a test of the diagnostic procedure on the same models. It is not a new held-out hardware result. Expect the unchanged final scans to leave at least one undetected local write defect. Expect a stopped read of selected bytes before capture, plus a dedicated contrast if needed, to close the specified gap. Preserve contrary cases and incomplete runs.
+
+## Scope and optimization
+
+Use the same eight addresses, method order and 48 ordered reset trials per address. In one two-lane block there are eight writable private Q bytes. An eight-lane block has 32. Model the effect of each valid private write as replacing an arbitrary fixed subset of those bytes with its one data byte, leaving the others unchanged. Distinct commands may share a destination. The correct subset is just the byte indexed by the command. No other state may change.
+
+This tests dropped, redirected and duplicated writes, including simultaneous defects in this family. Assume correct reset, broadcast, carry, arithmetic, settings, capture, read addresses and stopped byte reads. Treat bypass as overwriting exactly the enabled lanes. Exclude transient faults, changes to another block, write data corruption, timing assumptions, common failures of the write and read decoders and defects of the instrumentation. The real chips may violate these assumptions.
+
+For every block, source command and destination byte, compare one flipped membership against the full final readout, using every original trial. Independently derive when that difference must persist. Count visible and hidden changes, distinguishing omitted intended writes and unintended extra writes. Report reductions in bytes per block and in total. Compare with reading every Q byte after loading on every original trial.
+
+Minimize the number of **additional stopped byte observations** that guarantee detection of any nonidentity subset map. Keep the original stimuli, clock edges and final scans fixed. The only additional queries in those trials are ordinary individual Q-byte reads after loading and before the first launch. One read returns one addressed byte. If the write data and a destination's prior byte coincide in every occurrence, report that impossibility. For only those exceptional sources, allow one supplementary reset and all-zero broadcast followed by a private write of FF, then ordinary stopped byte reads. Count these added trials, reads and edges separately. Use the first effective opportunity, in trial order, to break ties. Require an explicit lower bound and independent verification. Do not extend a minimum to a different set of permitted interventions.
+
+## Test of the repair
+
+1. Read every private Q before arming on all 384 unchanged trials. Preserve all 5,376 Q bytes and all 23,808 final bytes for each of the three implementations. Keep the original clock pulses, guards, selector census and reference checks. Exercise any necessary supplemental inputs. Also replay the minimum list of pre-reads as actual commanded reads. Require equality with the corresponding projection of the full checks and independently computed data.
+2. Run the two-direction alias 84 ↔ 8A just before the selected project input, independently at 355 and 291. Make the intervention explicit and distinguish the main unmodified carrier from this experimental wrapper. Keep the actual input evidence. Verify the old final-only result on both addresses, including mismatch counts. Require both the full and the minimum diagnostic to reject each seeded alias at a predicted read. Do not infer a successful control from a crash.
+3. Bind the model-specific compile options, selected ordered source content, actual compiled simulator and invocations to the new records. Require the nominal official generator comparison on Linux and a separate offline replay. Document what the provenance can establish. Record any different build IDs across hosts separately.
+4. Keep the original frozen placement, historical outputs and their limitations. Do not infer device timing, fault rates, site assignment, fabrication readiness or physical validation. No fabrication, spending, reservation or programming is approved.
