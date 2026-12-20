@@ -24,7 +24,7 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **[Compare all four designs](https://nazeeh111.github.io/Silicon-Verdict/probes/#path).** The [path study](characterization/variation/results.md) used 612 simulations. The predicted Skew–Binary reversal held across all 49 primary comparisons. On the exchanged placement Binary always beat Skew and always lost to a third design. Restricting selection to that pair cost at least 194.999 ps summed across the two placements in each comparison. This follow-up measures modeled propagation to D, before capture.
 
-[How many writes does a complete pass need?](bench/preload/) The 65,536-input sweep takes at least 98,739 data writes under the stopped-read protocol. One order meets that bound. It saves 24.89% of cyclic rising edges against reloading all three bytes. Both savings forecasts failed. RTL and routed simulations on both assignments returned the same 4,194,336 stopped bytes. No timing or energy gain has been measured.
+[Inspect a full test cycle](https://nazeeh111.github.io/Silicon-Verdict/preload/) or [replay the proof](bench/preload/). The 65,536-input sweep takes at least 98,739 data writes under the stopped-read protocol. One order meets that bound. It saves 24.89% of cyclic rising edges against reloading all three bytes. Both savings forecasts failed. RTL and routed simulations on both assignments returned the same 4,194,336 stopped bytes. No timing or energy gain has been measured.
 
 ## Can the chip test the prediction?
 

@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Inspect 65,536 arithmetic test inputs, reuse unchanged register bytes, and compare optimal schedules when one input is repeated."
+    />
+    <title>Inside a test cycle · Silicon Verdict</title>
+    <style>
+      @@STYLE@@
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the schedule</a>
+    <header>
+      <nav class="wrap" aria-label="Study links">
+        <a class="brand" href="../index.html"
+          ><svg viewBox="0 0 44 44" width="32" height="32" aria-hidden="true">
+            <path
+              d="M2 9h10l21 26h10M2 35h9l8-10M25 18l8-9h10"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="4"
+            />
+            <path fill="#007966" d="M0 5h8v8H0zM36 31h8v8h-8z" /></svg
+          >Silicon Verdict</a
+        >
+        <a href="../repeats/index.html">Workload sensitivity</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/preload"
+          >Code &amp; proofs ↗</a
+        >
+      </nav>
+    </header>
+    <main id="main" class="wrap">
+      <section class="intro">
+        <p class="kicker">Stopped-clock test · Mixed and Swapped</p>
+        <h1>Which writes can we skip?</h1>
+        <p>
+          Every test leaves three bytes in the registers. If the next input
+          needs the same value, keep it. One verified order cuts setup from
+          196,608 data writes to 98,739 across all 65,536 inputs.
+        </p>
+      </section>
+      <noscript
+        >Enable JavaScript to step through the commands. The complete comparison
+        is available below.</noscript
+      >
+      <section id="demo" hidden>
+        <div class="program">
+          <div class="controls">
+            <div class="head">
+              <h2>Choose a pass</h2>
+              <button type="button" id="reset" class="link">Reset</button>
+            </div>
+            <label for="example">Simulated workloads</label>
+            <select id="example">
+              <option value="uniform">Complete sweep</option>
+              <option value="most">Largest saving · 996 extras</option>
+              <option value="fewest">Smallest saving · 24,300 extras</option>
+              <option value="custom" disabled>Custom workload</option>
+            </select>
+            <div class="pair">
+              <label
+                >Repeated input<select id="repeat">
+                  <option value="4794">4,794</option>
+                  <option value="6558">6,558</option>
+                  <option value="23709">23,709</option>
+                  <option value="65357" selected>65,357</option>
+                </select></label
+              >
+              <label
+                >Extra copies<input
+                  id="extra"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="262144"
+                  step="1"
+                  value="0"
+              /></label>
+            </div>
+            <fieldset>
+              <legend>Copy order</legend>
+              <div class="seg">
+                <label
+                  ><input
+                    name="mode"
+                    type="radio"
+                    value="spread"
+                    checked
+                  /><span>Interleaved</span></label
+                ><label
+                  ><input name="mode" type="radio" value="group" /><span
+                    >Grouped</span
+                  ></label
+                >
+              </div>
+            </fieldset>
+            <p id="evidence" class="note"></p>
+            <a id="share" href="./">Link to this step ↗</a>
+          </div>
+          <div class="panel">
+            <div class="head">
+              <p class="kicker" id="position"></p>
+              <div class="step">
+                <button id="back" type="button" aria-label="Previous launch">
+                  ←</button
+                ><button id="forward" type="button" aria-label="Next launch">
+                  →
+                </button>
+              </div>
+            </div>
+            <h2 id="heading" aria-live="polite"></h2>
+            <p id="pairs"></p>
+            <figure>
+              <svg
+                id="bytes"
+                viewBox="0 0 650 214"
+                role="img"
+                aria-labelledby="byte-title byte-desc"
+              >
+                <title id="byte-title">
+                  Three register bytes between launches
+                </title>
+                <desc id="byte-desc">
+                  Follow each byte from the launch result into the next test.
+                </desc>
+                <g id="lanes"></g>
+              </svg>
+              <figcaption>
+                Bytes in hexadecimal. A write updates all four copies in that
+                bank.
+              </figcaption>
+            </figure>
+            <div class="jump">
+              <label for="index"
+                >Launch<input
+                  id="index"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="65536"
+                  value="1"
+              /></label>
+              <label class="rail"
+                >Move through the cycle<input
+                  type="range"
+                  id="seek"
+                  min="1"
+                  max="65536"
+                  value="1"
+                  aria-label="Launch position"
+              /></label>
+              <button id="find" type="button">Next repeat</button>
+            </div>
+            <div class="quick">
+              <span>Find a move with</span
+              ><button data-count="0">0 writes</button
+              ><button data-count="1">1 write</button
+              ><button data-count="2">2 writes</button
+              ><button data-count="3">3 writes</button>
+            </div>
+          </div>
+        </div>
+        <div class="metric">
+          <div><span>Data writes</span><b id="writes"></b></div>
+          <div><span>Cyclic clock edges</span><b id="edges"></b></div>
+          <div><span>Stopped read bytes</span><b id="reads"></b></div>
+          <div><span>Gap to lower bound</span><b id="gap">0</b></div>
+        </div>
+        <details id="trace">
+          <summary>Read the exact commands for this step</summary>
+          <p id="commands" class="mono"></p>
+          <div class="readout">
+            <div>
+              <h3>Before launch</h3>
+              <pre id="before"></pre>
+            </div>
+            <div>
+              <h3>After launch</h3>
+              <pre id="after"></pre>
+            </div>
+          </div>
+          <p>
+            Read slots 0 through 15 twice while the clock is stopped, both
+            before and after launch. Any mismatch ends the pass. The row above
+            shows the command and input pairs for rising edges only. Four
+            startup edges are outside the cycle. The final two scans verify
+            closure.
+          </p>
+          <div class="download">
+            <button id="export" type="button">Save input order</button
+            ><span>Little-endian 16-bit words · Passive data only</span>
+          </div>
+        </details>
+        <section class="compare">
+          <div class="curve">
+            <h2>When do the savings run out?</h2>
+            <p>
+              Compare the minimum cost when copies may be separated with the
+              minimum when identical copies stay together.
+            </p>
+            <svg
+              id="gain"
+              viewBox="0 0 560 244"
+              role="img"
+              aria-labelledby="gain-title gain-desc"
+            >
+              <title id="gain-title">Data writes saved by interleaving</title>
+              <desc id="gain-desc">
+                The extra benefit reaches a plateau. Beyond the last jump, extra
+                copies still cost three writes each.
+              </desc>
+              <g id="gain-marks"></g>
+            </svg>
+            <label class="zoom"
+              >Extra copies on this chart<input
+                type="range"
+                id="low"
+                min="0"
+                max="500"
+                value="0"
+                aria-describedby="chart-note"
+            /></label>
+            <p class="note" id="chart-note">
+              The chart shows the first 500 copies. Type up to 262,144 above for
+              exact totals.
+            </p>
+          </div>
+          <div class="takeaway">
+            <p id="gained" class="kicker"></p>
+            <h2 id="saturated"></h2>
+            <p id="detail"></p>
+            <p>
+              In the original 38 boundary comparisons, separating copies saved
+              228 to 440 writes. The largest reduction in cyclic edges was
+              0.146%. All stopped scans remain mandatory.
+            </p>
+            <a href="../repeats/index.html">Why these four inputs?</a>
+          </div>
+        </section>
+      </section>
+      <section id="choices" class="compare">
+        <div>
+          <h2>One sweep, seven schedules</h2>
+          <div
+            class="scroll"
+            role="region"
+            aria-label="Control schedules"
+            tabindex="0"
+          >
+            <table>
+              <caption>
+                65,536 inputs, no extra launches
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Schedule</th>
+                  <th scope="col">Writes</th>
+                  <th scope="col">Edges</th>
+                </tr>
+              </thead>
+              <tbody>
+                @@TABLE@@
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h2>What the proof covers</h2>
+          <p>
+            Each move may reuse the low product byte, high product byte or
+            filter byte. Every trial still takes one launch, one control clear
+            and one arm. Both the last move to zero and all 4,194,336 read bytes
+            are included in a complete sweep.
+          </p>
+          <p>
+            The best order saves 24.89% of cyclic edges against writing all
+            three bytes every time. The predicted 40% saving failed. Two
+            source-level and two routed simulations returned the same bytes. No
+            physical speed, energy or yield gain follows.
+          </p>
+          <p>
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/preload/spread"
+              >Verify the repeated workloads ↗</a
+            >
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Functional simulation · Fabrication on hold</span
+        ><a href="../index.html">Results home</a>
+      </div>
+    </footer>
+    <script id="data" type="application/json">
+      @@DATA@@
+    </script>
+    <script>
+      @@SCRIPT@@
+    </script>
+  </body>
+</html>

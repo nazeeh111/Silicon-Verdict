@@ -6,6 +6,10 @@
 
 The work concerns the [Mixed and Swapped](../../asic/mixed/protocol.md) control interface. Each register is read and checked before reuse. Logic timing, analog history, retries, wall-clock throughput, power and error rates remain unmeasured. **No board or chip was connected.** The program is a passive functional test. It has no hardware driver or fabrication authority.
 
+[Explore the order at any launch](https://nazeeh111.github.io/Silicon-Verdict/preload/) · [Separate the repeated visits](spread/) · [Download this page for offline inspection](../../docs/preload/index.html)
+
+Allowing each of four words to repeat anywhere saves at most 440 further broadcasts over grouping. The [follow-up](spread/) proves the exact count for every multiplicity in the registered range and explains the scope of the six simulations. Run `python3 -B -m bench.preload.readback --recover build/preload/derived` for byte files reconstructed independently of the compiler in a fresh directory. To compare an actual simulator output and its run receipt use `python3 -B -m bench.preload.readback --compare mixed-rtl build/preload/mixed-rtl`.
+
 ## Comparison
 
 Each algorithm starts at zero and restores zero after the final launch. Each trial still has one launch, one control clear and one arm, with two 16-byte scans before launch and two more afterward. There are another four warm-up edges outside the cycle and two closing scans. All approaches need 4,194,336 stopped read bytes.
