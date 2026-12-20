@@ -99,15 +99,12 @@ def verify(mode, files):
         digest(receipt) == extract.PINS[mode]
         and result["source"] == json.loads(receipt)["pin"]["commit"]
         and result["mode"] == mode
-        and result["plan"] == carry.PLAN
+        and result["plan"] == carry.protocol(mode)
         and digest((collect.HERE / "carry-plan.md").read_bytes()) == carry.PLAN
         and result["physical"] is result["approved"] is False
         and result["units"] == "1e-24 F"
         and result["paths"] == 12 * (144 if "span" in mode else 272)
-        and result["diodes"]
-        == {"carryspan": 0, "carryflipspan": 0, "carryspace": 4, "carryflipspace": 12}[
-            mode
-        ]
+        and result["diodes"] == 2 * carry.ANTENNAS[mode]
         and set(result["controls"]) == {"gate", "width", "swap"},
         "unexpected interpretation",
     )

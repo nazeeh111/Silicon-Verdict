@@ -8,10 +8,11 @@ import json
 from collections import Counter
 from itertools import product
 
+from asic.carryjoint import trials
 from asic.carryline import timing as large
 from asic.carryspan import assay, timing
 from asic.recurrence import archives
-from characterization.library import CMOS, FIVE, check_files
+from characterization.library import CMOS, FIVE, check_files, verify
 from manufacturing import dsp_pex
 from manufacturing.comparison import CORNERS
 from manufacturing.devices import schematic
@@ -23,18 +24,51 @@ from manufacturing.records import digest, formatted, require
 from . import collect, passive, rational, recount
 
 PLAN = "66e0249f181c00668bd69636783e44849befd576b0dfc9058ba514819bb6eb4d"
+JOINT_PLAN = "e6f8dc2902de777c098487785667e948957120d7bd8049261b917b58334474ba"
+REPEATED = {m: density for density in trials.RUNS for m in trials.modes(density)}
 GROUP = {m: g for g, layouts in assay.LAYOUTS.items() for m in layouts}
+GROUP.update(dict.fromkeys(REPEATED, "joint"))
+ANTENNAS = {
+    "carryspan": 0,
+    "carryflipspan": 0,
+    "carryspace": 2,
+    "carryflipspace": 6,
+    "carryjoint": 5,
+    "carryflipjoint": 12,
+    "carryjoint60": 9,
+    "carryflipjoint60": 7,
+}
 OUT = timing.REPORTS
 MODELS = network.CASES
 PROTOCOL = "feedback-carry-load"
 PREFIX = "audit/carryline-reports/"
 
 
-def source(mode, fetch=False):
+def protocol(mode):
     require(
         mode in GROUP and digest((collect.HERE / "carry-plan.md").read_bytes()) == PLAN,
-        "load protocol",
+        "base protocol",
     )
+    if mode in REPEATED:
+        require(
+            digest((collect.HERE / "joint-plan.md").read_bytes()) == JOINT_PLAN,
+            "new protocol",
+        )
+        return JOINT_PLAN
+    return PLAN
+
+
+def repeated(mode, *, raw=False, fetch=False):
+    if raw:
+        verify(fetch)
+    samples, reports = trials.summaries(
+        REPEATED[mode], record=False, raw=raw, fetch=fetch
+    )
+    return {mode + "-" + c + ".rpt": v for c, v in samples[mode].items()}, reports
+
+
+def source(mode, fetch=False):
+    protocol(mode)
     check_files(FIVE, fetch, CMOS)
     files = bounds.package(mode, fetch)[0]
     name, folder, _ = extract.stage(mode)
@@ -106,10 +140,14 @@ def split(text):
 
 def trace_packet(mode, fetch):
     group = GROUP[mode]
-    summaries, pin = assay.receipt(group)
-    job = "feedback-carry-" + group
-    reports = archives.raw(pin, job, fetch)
-    info = assay.document(group, mode)
+    if mode in REPEATED:
+        summaries, reports = repeated(mode, raw=True, fetch=fetch)
+        info = trials.doc(mode)
+    else:
+        summaries, pin = assay.receipt(group)
+        job = "feedback-carry-" + group
+        reports = archives.raw(pin, job, fetch)
+        info = assay.document(group, mode)
     census = info["registers"]
     model = timing if group == "span" else large
     refs = []
@@ -190,10 +228,7 @@ def physical(mode, source_bytes, refs):
         source_bytes, schematic.DEFAULT.read_bytes(), antennas=antennas
     )
     require(
-        len(antennas)
-        == {"carryspan": 0, "carryflipspan": 0, "carryspace": 2, "carryflipspace": 6}[
-            mode
-        ],
+        len(antennas) == ANTENNAS[mode],
         "antenna count",
     )
     diodes = placed_diodes(antennas)
@@ -208,6 +243,11 @@ def physical(mode, source_bytes, refs):
 
 def build(mode, fetch):
     pnl, rcpt, response = source(mode, fetch)
+    if mode in REPEATED:
+        require(
+            extract.verify(mode, raw=True, fetch=fetch) == response,
+            "different extraction",
+        )
     refs = trace_packet(mode, fetch)
     left, pins, desc, diodes, index, groups, table = physical(mode, pnl, refs)
     signals = set.union(*groups.values())
@@ -270,7 +310,7 @@ def build(mode, fetch):
         del cur, text, cleaned
     return {
         "schema": "sv-carry-loads-1",
-        "plan": PLAN,
+        "plan": protocol(mode),
         "source": rcpt["pin"]["commit"],
         "mode": mode,
         "physical": False,
@@ -289,7 +329,7 @@ def build(mode, fetch):
 
 def expand(mode, membership_record):
     """Authenticate the compact path index against all published endpoint hashes."""
-    tables, _ = assay.receipt(GROUP[mode])
+    tables, _ = repeated(mode) if mode in REPEATED else assay.receipt(GROUP[mode])
     records = []
     look = {}
     for c, view, sign in product(CORNERS, large.OBSERVATIONS, large.DIRECTIONS):
@@ -319,7 +359,7 @@ def solve(mode, cert, pnl, response, receipt, rematch=True):
     require(
         cert["schema"] == "sv-carry-loads-1"
         and cert["mode"] == mode
-        and cert["plan"] == PLAN
+        and cert["plan"] == protocol(mode)
         and cert["physical"] is cert["approved"] is False
         and cert["pnl"] == digest(pnl)
         and cert["source"] == receipt["pin"]["commit"],
@@ -424,7 +464,7 @@ def solve(mode, cert, pnl, response, receipt, rematch=True):
     summary = {
         "mode": mode,
         "source": cert["source"],
-        "plan": PLAN,
+        "plan": protocol(mode),
         "units": "1e-24 F",
         "physical": False,
         "approved": False,
