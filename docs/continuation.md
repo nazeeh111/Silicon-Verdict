@@ -43,6 +43,8 @@ A different [preload schedule](../asic/controlpreload/) writes the control byte 
 
 The [common data launch](../asic/offset/) is a separate option for a slower clock. It holds a command over successive external rising edges and moves the intentional delay into a shared data path. It tests a different stimulus. The complete matched pair occupies two 1×2 blocks. For that pair, archive all 16 tap bits as well as every lane, both operands, control, token, extra-edge count and status. Calibrate the raw and bypass conditions within the same lane before comparing copies. The order of the tap thresholds cannot be presumed. The model's 20–100 ns research window is not an operating specification.
 
+[The full transition test](../asic/offset/switching.md) found no shared stimulus for all eight specified arithmetic bit-7 paths. A static setup threshold must not be treated as a witnessed boundary. Use the [one-clock FPGA controller](../fpga/offset/) to rehearse the protocol and keep its functional evidence separate. Select and preregister realizable paths before any application for physical access.
+
 ### 1. Check instrument feasibility first
 
 The [Virginia Tech inventory and price ledger](../characterization/access-and-cost.md) records candidate facilities and source links. No board, sponsor, reservation, compatible pulse generator or energy rail is confirmed. Use [the GitHub call](https://github.com/nazeeh111/Silicon-Verdict/issues/1) for public offers. Do not post personal details or restricted lab files.

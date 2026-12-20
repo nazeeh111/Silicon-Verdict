@@ -4,6 +4,8 @@
 
 [Plan published before layout](https://github.com/nazeeh111/Silicon-Verdict/commit/489237b5dd697adb664e134e93bf7c636e3a762a) · [Hardware registration](projects.json) · [Protocol](operator.md) · [1,152 matched endpoints](records/endpoint_pairs.csv) · [Results](records/assessment.json) · [Independent scorer](independent.py)
 
+**[Transition follow-up](switching.md).** Only 440 of 1,152 reported arithmetic paths have a single-switch witness under the registered rule. In no view can a single common input exercise the eight chosen bit-7 paths simultaneously. The [FPGA controller](../../fpga/offset/) independently rehearses the serial transaction with all physical delays collapsed.
+
 ## What changed
 
 The earlier [two-edge panel](../fourway/) needed a short clock interval at the test circuit. Here, the first edge changes the low bit of a stored A. The line delays that change through 112 cells **before** fanout to the arithmetic. Eight registers hold separate Q inputs. Each method has two copies. The next rising edge records `21A + 25Q` modulo 256. Further cycles count extra edges while preserving all sampled bytes. A copy mode sends the delayed bit to all positions of the selected lanes. Sixteen taps on the same data line supply a reference word. Only the ordinary clock reaches flip-flops.
