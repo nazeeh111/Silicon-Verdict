@@ -10,6 +10,22 @@ from . import bounds, diagnostic, strict
 
 ROOT = bounds.BASE / "scans"
 PINS = {
+    "carryjoint60": {
+        "run": "50641181473",
+        "commit": "ec3afe17c1b089ebf0df4524be01a01840048882",
+        "source": "5e535b8ecb51dc9d2ecea76921f989bf0a133c48",
+        "manifest_sha256": "1600abf8e0c56e33ee0b4d099dfe3af35fe78806a2ed978b88370c556fc72a46",
+        "count": 3,
+        "size": 46855,
+    },
+    "carryflipjoint60": {
+        "run": "50641192189",
+        "commit": "bda4dd91146bb163e8abea3f282126b1ad049bf7",
+        "source": "5e535b8ecb51dc9d2ecea76921f989bf0a133c48",
+        "manifest_sha256": "b884b65bcf333b800f7939cc5fdb32c160d4d5fa2bd618c8fbca1a213afa16f9",
+        "count": 3,
+        "size": 47501,
+    },
     "carryjoint": {
         "run": "50639909978",
         "commit": "aa6c3707ead78773ae827a99e2c2b11fdd90b02f",
