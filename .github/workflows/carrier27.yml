@@ -5,12 +5,61 @@ on:
       plan:
         type: choice
         required: true
-        description: Run the carrier, address challenge or FPGA pin simulations
-        options: [complete, quick, identity, uart]
+        description: Run the carrier, challenge, FPGA serial or register-site tests
+        options: [complete, quick, identity, uart, sites]
         default: complete
 permissions:
   contents: read
 jobs:
+  sites:
+    if: inputs.plan == 'sites' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Independently verify the edge budget and programs
+        run: |
+          set -euo pipefail
+          python3 -B -m fpga.stopped.sites.program
+          python3 -B -m fpga.stopped.sites.check --program
+          python3 -B -m unittest -v fpga.stopped.sites.test_sites
+          bash scripts/ci-toolchain.sh
+      - name: Map all arithmetic state bits on both published images
+        run: |
+          set -euo pipefail
+          for mode in four exchange4; do
+            folder="build/site-replay/$mode"
+            python3 -B -u -m fpga.stopped.sites.simulate "$mode" "$folder"
+            python3 -B -u -m fpga.stopped.sites.check --one "$mode" "$folder"
+            python3 - "$folder" "$mode" <<'PY'
+          import base64, sys, zlib
+          from pathlib import Path
+          content=Path(sys.argv[1], "observe.log").read_bytes()
+          if len(content) > 5200:
+              raise ValueError("unexpected size")
+          log=base64.b64encode(zlib.compress(content,9)).decode()
+          if len(log)>3500:
+              raise ValueError("oversized log")
+          print(f"::notice title=Pin and storage readings {sys.argv[2]}::{log}")
+          PY
+          done
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: register-sites-${{ github.sha }}
+          path: |
+            build/site-replay/*/observe.log
+            build/site-replay/*/held.bin
+            build/site-replay/*/serial.bin
+            build/site-replay/*/run.json
+          if-no-files-found: error
+          retention-days: 30
   uart:
     if: inputs.plan == 'uart' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
