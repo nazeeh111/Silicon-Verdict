@@ -165,13 +165,13 @@ def example(lanes, point):
     return {"broadcast": {"q": common}, "private": {"q": private}}
 
 
-def solve(mode, spec):
+def solve(mode, spec, *, construct=frontier):
     signs = {}
     summary = {}
     total = 0
     for sign, cols in spec["signs"].items():
         lanes = required(cols)
-        points = frontier(lanes)
+        points = construct(lanes)
         ranges = envelope(points)
         # The present scalar costs give exactly one optimum at every overhead.
         require(

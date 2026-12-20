@@ -58,7 +58,7 @@ def classes(sample, sign, slots):
     return result
 
 
-def certify(lanes, record):
+def certify(lanes, record, *, extended=False):
     require([sorted(s) for s in lanes] == record["lanes"], "lane masks")
     universe = set.union(*lanes)
     size = max(map(len, lanes))
@@ -69,6 +69,11 @@ def certify(lanes, record):
         k = entry["broadcast"]
         selected = set(entry["chosen"])
         prices = entry["prices"]
+        unit = entry.get("unit", 2)
+        require(
+            type(unit) is int and (unit == 2 or (extended and unit == 3)),
+            "unknown certificate",
+        )
         require(
             k == len(entry["chosen"]) == len(selected) and selected <= universe,
             "invalid words",
@@ -80,17 +85,17 @@ def certify(lanes, record):
             "infeasible schedule",
         )
         require(
-            len(prices) == n and all(type(w) is int and 0 <= w <= 2 for w in prices),
+            len(prices) == n and all(type(w) is int and 0 <= w <= unit for w in prices),
             "invalid prices",
         )
         # Each unbroadcast word must occupy one private slot in every
-        # demanding lane. A broadcast pays at most two capped credits.
+        # demanding lane. Each broadcast can pay at most one capped charge.
         cap = sum(
-            min(2, sum(prices[i] for i, row in enumerate(lanes) if c in row))
+            min(unit, sum(prices[i] for i, row in enumerate(lanes) if c in row))
             for c in universe
         )
         require(
-            2 * (k - 1) + p * sum(prices) < cap <= 2 * k + p * sum(prices),
+            unit * (k - 1) + p * sum(prices) < cap <= unit * k + p * sum(prices),
             "unsupported lower bound",
         )
         require(
@@ -180,7 +185,7 @@ def verify_case(layout, original):
     return verify_sample((mode, record), original, sample)
 
 
-def verify_sample(layout, original, sample):
+def verify_sample(layout, original, sample, *, extended=False):
     _, record = layout
     group = original["group"]
     require(
@@ -194,7 +199,7 @@ def verify_sample(layout, original, sample):
     for sign in ("fall", "rise"):
         lanes = classes(sample, sign, n)
         analysis = record["analysis"][sign]
-        best = certify(lanes, analysis)
+        best = certify(lanes, analysis, extended=extended)
         points += len(analysis["frontier"])
         carry = record["signs"][sign]
         require(
