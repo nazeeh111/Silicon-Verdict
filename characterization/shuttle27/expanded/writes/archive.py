@@ -32,14 +32,14 @@ JOBS = {
 }
 
 
-def unpack(entries):
+def unpack(entries, *, prefix="WriteCapture", members=run.OBSERVATIONS):
     chunks = {}
     n = None
     for e in entries:
         label = e.get("title") or ""
-        if not label.startswith("WriteCapture"):
+        if not label.startswith(prefix):
             continue
-        m = re.fullmatch(r"WriteCapture ([1-9][0-9]?) of ([1-9][0-9]?)", label)
+        m = re.fullmatch(re.escape(prefix) + r" ([1-9][0-9]?) of ([1-9][0-9]?)", label)
         require(
             m and int(m[2]) <= 16 and e["annotation_level"] == "notice",
             "invalid fragment",
@@ -60,7 +60,7 @@ def unpack(entries):
         "damaged bundle",
     )
     items = {}
-    for key in run.OBSERVATIONS:
+    for key in members:
         size = int.from_bytes(content[:4], "big")
         require(0 < size <= len(content) - 4, "invalid member length")
         items[key] = content[4 : 4 + size]

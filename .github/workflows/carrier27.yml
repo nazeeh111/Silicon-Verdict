@@ -60,7 +60,7 @@ jobs:
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - name: Replay the frozen address order on both carriers
-        if: inputs.plan == 'ordering'
+        if: inputs.plan == 'ordering' || inputs.plan == 'expanded'
         run: |
           set -euo pipefail
           dir="build/tt560/$MODEL"
@@ -72,6 +72,9 @@ jobs:
           cat "$dir/panel/receipt.json" "$dir/strips/receipt.json"
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Contrast both experiments with the original carrier commands
+        if: inputs.plan == 'expanded'
+        run: python3 -Bu -m characterization.shuttle27.expanded.ordering.contrast "build/tt560/$MODEL"
       - name: Show failures on the mock panel
         if: failure()
         run: |
