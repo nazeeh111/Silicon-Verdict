@@ -27,7 +27,11 @@ SIGNS = ("lower", "equal", "higher")
 def headers(a, b):
     """Check the experimental controls before reading any result-wire deltas."""
     require(
-        a["design"] in ORDER and b["design"] == "strict-" + a["design"],
+        (a["design"] in ORDER and b["design"] == "strict-" + a["design"])
+        or (
+            a["design"] in extract.TILE_MANUAL
+            and b["design"] == "strict-" + a["design"].removeprefix("manual-")
+        ),
         "mismatched placements",
     )
     for key in ("extractor", "method", "pdk", "script", "technology"):
