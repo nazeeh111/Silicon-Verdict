@@ -1,10 +1,12 @@
 # IHP 27a integration rehearsal
 
+**[Expanded carrier and eight-block test](expanded/)** · At 18:58 UTC on December 20, the revised 560-tile drawing had 186 free positions. Two 2×2 designs on separate branches can fit without moving earlier reservations. Three digital models agreed on 23,808 stopped bytes each. All positions remain hypothetical. The rest of this page describes the earlier 384-tile carrier.
+
 The public [IHP 27a source](https://github.com/TinyTapeout/tinytapeout-ihp-27a/tree/88a5cfc766908ef0233e8604ca15846eebb116c0) specifies [ihp-sg13cmos5l](https://github.com/TinyTapeout/tinytapeout-ihp-27a/blob/88a5cfc766908ef0233e8604ca15846eebb116c0/config.yaml). We pinned that snapshot and its three submodules. A historical [TT0004 waveform](../carrier/) remains a separate diagnostic. Neither source describes our own assigned site. There is no reservation, order, submission or physical observation.
 
 [Recheck layout and extraction under the carrier PDK](extraction.md) · [56-file lock](inputs.json) · [Technology comparison](comparison.json) · [DEF and GDS census](routes.json) · [Digital fixture](registration.json) · [Manual CI](../../.github/workflows/carrier27.yml)
 
-[Which outlines fit the open cells?](space/) On December 20 the 14 visibly open sites formed part of one outer row. The geometry allows 48 pairs of 1×1 blocks across two selector branches. The sites of the original digital rehearsal below were synthetic. The drawing does not assign a site to this project.
+[Which outlines fit the open cells?](space/) At 12:19 UTC on December 20 the 14 visibly open sites formed part of one outer row. The geometry allows 48 pairs of 1×1 blocks across two selector branches. The sites of the original digital rehearsal below were synthetic. The drawing does not assign a site to this project.
 
 ## Could the changed routing rule affect these layouts?
 

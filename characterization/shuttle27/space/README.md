@@ -1,4 +1,6 @@
-# What fits the displayed IHP 27a map?
+# What fit the 384-tile IHP 27a map?
+
+**Historical snapshot at 12:19 UTC.** The [later 560-tile configuration](../expanded/) changes the answer for tall blocks. This page preserves the first measurement and the original placement controls.
 
 **No two-row design fits the fourteen visible free cells without moving existing allocations.** The [status display](https://app.tinytapeout.com/shuttles/ttihp27a) loaded at about 12:19 UTC on December 20, 2026. The positions describe that snapshot only. The organizer may rearrange projects or allocate space differently. This calculation confers no booking, integration approval or authority to spend.
 
