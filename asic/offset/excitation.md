@@ -1,0 +1,21 @@
+# Which reported paths can a shared operand actually exercise?
+
+This follow-up starts after the [static comparison](README.md). The winners, the fork and the reference threshold inversions are already known. Gate connectivity and OpenSTA path traces have been inspected. No claim of blindness applies to those observations. Freeze this analysis before counting transition support or computing a delay-file comparison.
+
+## Population
+
+Use the exact three delivered netlists and their published source-path records. The registered pair is `offsetwide` and `offsetswapwide`. The single `offset` is diagnostic. Select all 64 arithmetic endpoints, all 16 reference endpoints, both source directions, both functional and bypass controls and all three library corners. Keep the timing reports’ chosen paths without a replacement search.
+
+Broadcast one Q and hold A[7:1]. Change A[0] once in each direction. This gives 32,768 inputs per direction and 65,536 in total. The reference exercise uses the earlier 32 pairs with A[0] cleared and the two polarities of A = 204 at Q = 2 as the separate example. Keep the original multiplicities. While the transition travels through the delay line, assume the capture command is already settled with `ena` and `rst_n` asserted, all methods selected, `pending` high, control tag and unchanged-input flag low, token 0xAD, and the prior reference register cleared. This is a static side-input assumption. Inspect the real control ceiling separately. Every simulation or future experiment must establish stable operands and a settled initial line before launch.
+
+## Three questions
+
+1. For each reported polarity and endpoint path, compute the set of inputs under which each successive pin has the reported direction between settled states. Also compute the subset where every off-path gate input can be certified stable throughout the transition by ternary Boolean propagation. Report both counts. A missing robust witness does not establish an electrical impossibility. A static maximum may include impossible combinations of side inputs. Neither count includes a hidden transient that returns to its starting logic value.
+2. For each layout, polarity, corner and control mode, compare single-lane support with simultaneous support. Start with bit 7 across all eight lanes, then the maximum over all the method's bits and copies at that polarity. Require an input to support **all tied paths** to claim a common witness. Confirm the old and new whole words independently. Count separately where the byte changes and where the selected bit changes in the expected direction. Report the reference panel and example whether or not they support a route. Do not choose a new test word retrospectively and call it a prediction.
+3. For every reference tap read the corresponding delay-file path including the clock tree, launch arc, wires, gates, setup, clock uncertainty and capture clock. Use the envelope of all specified arc triplets of that polarity. Compare the order of adjacent stage thresholds with the [known setup result](records/assessment.json). The copied threshold at 113 was below 112 in 13 of 18 views. Report strict agreement, opposition and inconclusive intervals separately. Keep all taps in the readout. Check forward and reverse directions against the same physical line.
+
+## Forecasts and boundaries
+
+The preregistered bit-7 static comparison was affirmative. For this follow-up, predict at least one missing all-lane robust bit-7 witness in the matched functional layouts and no missing bypass witness. Predict a strictly earlier delay-file threshold for tap 113 than 112 on both directions in the **wide primary** at all three corners. No direction prediction is made for the exchanged layout. All predictions are conditional on the models. They do not imply path speed, device operation or measured calibration.
+
+Use a separate implementation or truth table for the single-gate checks, negative controls for wrong signals, polarities and duplicated evidence, and independent Verilog tests of examples where possible. Keep scenarios distinct from independent device samples. Never infer a physical pulse position from a threshold table alone. A hardware reader needs a calibrated error budget, evidence that a single valid transition arrived and an independently committed operator protocol.

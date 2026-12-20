@@ -41,6 +41,8 @@ The proposed first paired test asks whether a winner changes when the same four 
 
 A different [preload schedule](../asic/controlpreload/) writes the control byte separately. Five probes meet a 50 ps separation requirement in a conditional digital model with just 0.157 ps to spare. Replay the logic and decoded FPGA images before considering a physical run. [Transistor simulation](../characterization/monitor/) also showed that a correct selected bit can hide an incorrect byte. Keep the complete data word and a terminal-edge witness. No result from the [isolated carry comparison](../benchmark/trace/) substitutes for a test of these macros.
 
+The [common data launch](../asic/offset/) is a separate option for a slower clock. It holds a command over successive external rising edges and moves the intentional delay into a shared data path. It tests a different stimulus. The complete matched pair occupies two 1×2 blocks. For that pair, archive all 16 tap bits as well as every lane, both operands, control, token, extra-edge count and status. Calibrate the raw and bypass conditions within the same lane before comparing copies. The order of the tap thresholds cannot be presumed. The model's 20–100 ns research window is not an operating specification.
+
 ### 1. Check instrument feasibility first
 
 The [Virginia Tech inventory and price ledger](../characterization/access-and-cost.md) records candidate facilities and source links. No board, sponsor, reservation, compatible pulse generator or energy rail is confirmed. Use [the GitHub call](https://github.com/nazeeh111/Silicon-Verdict/issues/1) for public offers. Do not post personal details or restricted lab files.

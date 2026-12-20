@@ -23,6 +23,8 @@ python3 -B scripts/public_replay.py build/downloads --rebuild build/public-recov
 
 The tool checks all file bytes against a pinned inventory, reconstructs the bundle from the ten pieces, verifies the Git graph, rechecks the 722 evidence branches, runs the operator rehearsal, replays the project and compares the regenerated files with the release. The [16 kits](replicate.md#build-the-review-packages) include 507,352 standalone byte checks. Individual checks share components and stimuli. The total counts test assertions rather than independent experiments.
 
+A [fresh Linux reconstruction](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50555367770) verified all 63 public attachments and reproduced the same 47 kit and companion files. The handoff receipt SHA-256 was `82a60e2912d98bf75790eb5c9ff1981e1a9e42b19a2e87ecb52744c8fe1e1ca3` on that run and in a separate clean macOS checkout. This checks the project’s own software in two environments. External replication remains open.
+
 ## Choose the smallest useful download
 
 | Goal | Files |
