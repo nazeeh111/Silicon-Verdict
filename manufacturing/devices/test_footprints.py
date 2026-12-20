@@ -24,6 +24,12 @@ class Footprint(unittest.TestCase):
                 "four",
                 "exchange4",
                 "offset",
+                "carrytile",
+                "carryfliptile",
+                "carryrace",
+                "carryfliprace",
+                "carrybase",
+                "carryflipbase",
             ),
             "1x2": (
                 "two",
@@ -87,9 +93,9 @@ class Footprint(unittest.TestCase):
                     self.check(body, value == tile)
 
     def test_repeated_carry(self):
-        from asic.carryline.devices import JOINT, record
+        from asic.carryline.devices import JOINT, TILES, record
 
-        for mode in JOINT:
+        for mode in (*JOINT, *TILES):
             doc, _ = record(mode)
             with self.subTest(mode=mode):
                 with patch.object(drc, "digest", return_value=doc["gds_sha256"]):

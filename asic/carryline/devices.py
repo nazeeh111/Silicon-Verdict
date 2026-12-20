@@ -29,7 +29,15 @@ JOINT = {
     "carryjoint": ("carryjoint/records", "50631351008", "2x2"),
     "carryflipjoint": ("carryjoint/records", "50631355039", "2x2"),
 }
-LAYOUTS = {**MODES, **JOINT}
+TILES = {
+    "carrytile": ("carrytile/records", "50653741708", "1x1"),
+    "carryfliptile": ("carrytile/records", "50653750178", "1x1"),
+    "carryrace": ("carrytile/records", "50653758263", "1x1"),
+    "carryfliprace": ("carrytile/records", "50653766008", "1x1"),
+    "carrybase": ("carrytile/records", "50653773418", "1x1"),
+    "carryflipbase": ("carrytile/records", "50653782478", "1x1"),
+}
+LAYOUTS = {**MODES, **JOINT, **TILES}
 AREA = {"1x1": 31318.4, "1x2": 63400.6, "2x2": 131620.0}
 
 

@@ -2,16 +2,18 @@
 
 import argparse
 import json
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
-from manufacturing.devices import drc, run, schematic as sc
-from manufacturing.devices.sources import GDS, GATES, PNL, compare_logic
+from manufacturing.devices import drc, run
+from manufacturing.devices import schematic as sc
+from manufacturing.devices.sources import GATES, GDS, PNL, compare_logic
 from manufacturing.records import REV, digest, formatted, require
+
 from .evidence import inputs, record
-from .stage import BASE, OUT
 from .policies import STRATEGY
+from .stage import BASE, OUT
 
 
 def sources(mode):
@@ -57,16 +59,16 @@ def view(mode, fetch=False, initial=False):
         total = Counter()
         for kind, _ in instances.values():
             total.update(cells[kind][1])
-        info = dict(
-            gds=digest(g),
-            pnl=digest(p),
-            gates=digest(objects[GATES]),
-            instances=count,
-            devices=dict(total),
-            opens=sorted(opens),
-            run=source["run"],
-            physical=False,
-        )
+        info = {
+            "gds": digest(g),
+            "pnl": digest(p),
+            "gates": digest(objects[GATES]),
+            "instances": count,
+            "devices": dict(total),
+            "opens": sorted(opens),
+            "run": source["run"],
+            "physical": False,
+        }
         root.mkdir(exist_ok=True)
         with path.open("xb") as out:
             out.write(formatted(info))
@@ -194,7 +196,7 @@ def audit(mode, folder=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=[*STRATEGY, "two", "base", "exchange", "mask", "maskwide", "mixed", "swapped", "four", "exchange4", "fourwide", "exchange4wide", "carryspan", "carryflipspan", "carryjoint", "carryflipjoint", "carryjoint60", "carryflipjoint60", "carryspace", "carryflipspace", "carrysquare", "carryflipsquare", "carryseven", "carryflipseven", "offset", "offsetwide", "offsetswapwide"])
+    p.add_argument("mode", choices=[*STRATEGY, "two", "base", "exchange", "mask", "maskwide", "mixed", "swapped", "four", "exchange4", "fourwide", "exchange4wide", "carryspan", "carryflipspan", "carryjoint", "carryflipjoint", "carryjoint60", "carryflipjoint60", "carryspace", "carryflipspace", "carrysquare", "carryflipsquare", "carryseven", "carryflipseven", "offset", "offsetwide", "offsetswapwide", "carrytile", "carryfliptile", "carryrace", "carryfliprace", "carrybase", "carryflipbase"])
     group = p.add_mutually_exclusive_group()
     group.add_argument("--pin", action="store_true")
     group.add_argument("--pdk", type=Path)
