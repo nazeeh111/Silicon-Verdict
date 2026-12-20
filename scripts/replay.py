@@ -288,6 +288,7 @@ AUDITS = (
     ("offset-support", "-m asic.offset.support"),
     ("offset-image", "-m fpga.offset.check"),
     ("two-lane-images", "-m fpga.carrytile.check"),
+    ("two-lane-viewer", "-m asic.carrytile.viewer.data"),
     ("two-lane-fill", "-m manufacturing.loading.tile_compare"),
     ("two-lane-signs", "-I asic/carrytile/read_loads.py"),
     ("carry-recount", "benchmark/trace/crosscheck.py"),

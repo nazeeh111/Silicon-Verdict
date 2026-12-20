@@ -2,7 +2,7 @@
 
 **Direct led Neural by 672.827 ps at the typical corner. After exchanging the lane assignments, Direct trailed by 206.129 ps.** Both comparisons cleared the same block electrical screens. Conventional Skip 8 was faster at all twelve opportunities. These are required setup periods from routed IHP models including the instrument. They do not measure chip speed.
 
-[Study plan](plan.md) · [Source and pin protocol](interface.md) · [Scores](records/comparison.json) · [Stimulus study](packet-plan.md) · [FPGA replay](../../fpga/carrytile/) · [Reproduction](#reproduce-the-evidence) · [Paper](../../paper/)
+[Interactive one-tile lab](https://nazeeh111.github.io/Silicon-Verdict/one-tile/) · [Offline viewer and data checks](viewer/) · [Study plan](plan.md) · [Source and pin protocol](interface.md) · [Scores](records/comparison.json) · [Stimulus study](packet-plan.md) · [FPGA replay](../../fpga/carrytile/) · [Reproduction](#reproduce-the-evidence) · [Paper](../../paper/)
 
 ## The cost of carrying a choice across placements
 

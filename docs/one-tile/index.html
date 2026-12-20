@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="Change one bit and follow selected timing paths across two physical layouts of the same adders. Routed estimates and simulated serial replies."
+    />
+    <title>One-tile lab · Silicon Verdict</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="layouts.js"></script>
+    <script defer src="experiment.js"></script>
+    <script defer src="engine.js"></script>
+    <script defer src="drawing.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#results">Skip to comparison</a>
+    <header class="mast">
+      <a class="brand" href="../index.html"
+        ><img src="../mark.svg" width="26" height="26" alt="" /> Silicon
+        Verdict</a
+      >
+      <span class="crumb">One-tile lab</span>
+      <nav aria-label="Project">
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/output/pdf/silicon-verdict.pdf"
+          >Paper</a
+        >
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/asic/carrytile"
+          >Study files</a
+        >
+        <a href="https://github.com/nazeeh111/Silicon-Verdict/issues/1"
+          >Replicate</a
+        >
+      </nav>
+    </header>
+    <noscript
+      >Enable JavaScript to inspect the archived paths. The study files contain
+      the same comparisons in tables.</noscript
+    >
+    <div class="frame">
+      <aside aria-label="Experiment controls">
+        <div class="aside-title">
+          <h2>Experiment</h2>
+          <button type="button" id="reset" class="link">Reset</button>
+        </div>
+        <div class="fields">
+          <label class="field"
+            >Adders
+            <select id="pair">
+              <option value="carrytile">Direct and Neural</option>
+              <option value="carryrace">Neural and Skip 8</option>
+              <option value="carrybase">Direct and Skip 8</option>
+            </select>
+          </label>
+          <fieldset class="field" id="corner-control">
+            <legend>Library corner</legend>
+            <div class="choices" id="corner">
+              <button type="button" data-value="ff">Fast</button>
+              <button type="button" data-value="tt">Typical</button>
+              <button type="button" data-value="ss">Slow</button>
+            </div>
+            <small id="pvt"></small>
+          </fieldset>
+          <fieldset class="field">
+            <legend>Carry transition</legend>
+            <div class="choices" id="carry">
+              <button type="button" data-value="0">0 → 1</button>
+              <button type="button" data-value="1">1 → 0</button>
+            </div>
+          </fieldset>
+          <label class="field" id="rule-control"
+            >Path eligibility
+            <select id="rule">
+              <option value="strict">Stable side inputs</option>
+              <option value="cofactor">Boolean cofactors</option>
+            </select>
+          </label>
+        </div>
+        <section class="operands">
+          <div class="flex">
+            <h2>Common input</h2>
+            <output for="ones" id="bit-count"></output>
+          </div>
+          <div class="word"><span>A</span><code>00000000</code></div>
+          <div class="word"><span>Q</span><code id="q"></code></div>
+          <div class="slider">
+            <button type="button" id="minus" aria-label="One fewer low one">
+              −
+            </button>
+            <input
+              id="ones"
+              type="range"
+              min="0"
+              max="32"
+              step="1"
+              value="32"
+              aria-label="Number of consecutive low ones"
+            />
+            <button type="button" id="plus" aria-label="One more low one">
+              +
+            </button>
+          </div>
+          <button type="button" class="go" id="toggle">Change bit 31</button>
+          <p class="hint">
+            Compare the paper’s two inputs. Only the high bit of Q changes.
+          </p>
+        </section>
+        <div class="side-links">
+          <button type="button" id="closest" class="link">
+            Closest to all four maxima
+          </button>
+          <button type="button" id="csv" class="link">
+            Download 66 classes (CSV)
+          </button>
+          <button type="button" id="share" class="link">
+            Copy link to this view
+          </button>
+          <input id="address" aria-label="Link to this view" readonly hidden />
+          <span role="status" id="copy-status"></span>
+        </div>
+      </aside>
+      <main class="sheet" id="results" tabindex="-1">
+        <div class="top">
+          <nav class="pages" aria-label="Comparison view">
+            <button type="button" data-value="paths">Timing paths</button>
+            <button type="button" data-value="loads">Wire loads</button>
+            <button type="button" data-value="serial">FPGA replay</button>
+          </nav>
+          <span class="status">Pre-silicon · Fabrication on hold</span>
+        </div>
+        <section class="summary" aria-live="polite" aria-atomic="true">
+          <h1 id="headline">One-tile timing comparison</h1>
+          <p id="lead">Loading the archived routing and timing reports…</p>
+        </section>
+        <div id="board-view">
+          <div id="show-loads" hidden>
+            <label
+              >Minimum change on each side
+              <select id="threshold">
+                <option value="0">Sign only</option>
+                <option value="1">0.00001 fF</option>
+                <option value="2">0.0001 fF</option>
+                <option value="3">0.001 fF</option>
+                <option value="4">0.01 fF</option>
+                <option value="5">0.1 fF</option>
+              </select>
+            </label>
+            <span id="whole"></span>
+          </div>
+          <div class="legend" id="legend" aria-label="Highlight wires"></div>
+          <div class="boards" id="boards"></div>
+          <p class="map-caption" id="caption"></p>
+          <section class="class-panel" id="classes">
+            <div class="flex">
+              <h2>All 66 input classes</h2>
+              <output id="flips"></output>
+            </div>
+            <div id="strips"></div>
+            <div class="class-foot">
+              <div id="class-key"></div>
+              <p id="weighted"></p>
+            </div>
+            <p id="frequency"></p>
+          </section>
+          <section id="load-panel" class="class-panel" hidden>
+            <h2>Which changes survive a larger cutoff?</h2>
+            <div id="scales"></div>
+            <p>
+              Each row counts distinct result wires across all six layouts. A
+              sign reversal requires an increase under one fill and a decrease
+              under the other. The cutoffs are exploratory. They say nothing
+              about measurement resolution.
+            </p>
+            <p>
+              <a
+                href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/manufacturing/loading/tile-results.md"
+                >See all counts, methods and limitations</a
+              >
+            </p>
+          </section>
+        </div>
+        <section id="serial-view" hidden>
+          <fieldset class="faults">
+            <legend>Change a copy of the reply</legend>
+            <div class="choices" id="fault">
+              <button type="button" data-value="none">Original</button>
+              <button type="button" data-value="crc">Flip one bit</button>
+              <button type="button" data-value="bank">
+                Flip bit and repair CRC
+              </button>
+            </div>
+          </fieldset>
+          <div id="serials" class="boards"></div>
+          <p>
+            Each request loads A and Q, launches one carry transition and
+            returns a 19-byte bank inside a 39-byte reply. The recorded frames
+            come from controller simulation. Faults are introduced only in this
+            viewer.
+          </p>
+          <p>
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/fpga/carrytile"
+              >Verify the packed images and serial protocol</a
+            >
+          </p>
+        </section>
+        <details class="notes">
+          <summary>How to read this experiment</summary>
+          <div class="note-body">
+            <section>
+              <h3>Selected paths</h3>
+              <p>
+                Each layout contains the same two adders. The second layout
+                exchanges their lane assignments and repeats physical design. A
+                smaller required setup period wins. The gaps subtract the second
+                named method from the first, in both layouts. A gap within ±50
+                ps is unresolved.
+              </p>
+              <p>
+                The two columns compare the longest reported arithmetic paths
+                eligible for this input. Another unreported path could be
+                slower. The modeled period includes the common launch line and
+                the measurement logic.
+              </p>
+            </section>
+            <section>
+              <h3>Inputs and controls</h3>
+              <p>
+                With A set to zero, the slider sets the number of low ones in Q.
+                Every input in the same class has the same carry direction and
+                count of consecutive low ones in A XOR Q. Count the 66 classes
+                equally for stress testing, or weight them by the number of
+                launches they represent.
+              </p>
+              <p>
+                The strict rule holds every side input stable. The cofactor rule
+                permits changes if both Boolean cofactors still pass the
+                transition. A missing lane has no eligible reported path.
+              </p>
+            </section>
+            <section>
+              <h3>What the map shows</h3>
+              <p>
+                The maps draw Metal1–4 centerlines from the original DEF
+                layouts, including fanout on the selected nets. The strokes use
+                display widths. Power rails, vias and patch rectangles are
+                omitted. Dots mark register placement origins. The diagnostic
+                fills leave the original timing predictions unchanged.
+              </p>
+              <div id="archives"></div>
+            </section>
+            <section>
+              <h3>Evidence boundary</h3>
+              <p>
+                Direct uses inferred arithmetic. Neural comes from a small
+                Trace-RTL pilot. Skip 8 is a conventional carry-skip adder. The
+                layouts are 202.08 × 154.98 µm each. All results here are
+                computed or simulated. Board timing, silicon speed and energy
+                remain unmeasured.
+              </p>
+              <p>
+                <a
+                  href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/common-results.md"
+                  >Input accounting</a
+                >
+                · <a href="../carryspan/index.html">Eight-lane experiment</a>
+              </p>
+            </section>
+          </div>
+        </details>
+      </main>
+    </div>
+    <dialog id="detail" aria-labelledby="detail-title">
+      <div class="flex">
+        <h2 id="detail-title">Inspect a route</h2>
+        <form method="dialog">
+          <button type="submit" aria-label="Close inspection">Close</button>
+        </form>
+      </div>
+      <div id="magnified"></div>
+      <div class="inspect">
+        <label
+          >Selected net
+          <select id="net"></select
+        ></label>
+        <button id="prev-net" type="button" aria-label="Previous net">←</button>
+        <button id="next-net" type="button" aria-label="Next net">→</button>
+        <button id="export" type="button">Save SVG</button>
+      </div>
+      <p id="net-details" aria-live="polite"></p>
+    </dialog>
+  </body>
+</html>
