@@ -15,6 +15,30 @@ from manufacturing.records import digest, formatted, require
 from . import carry, collect, rational
 
 PINS = {
+    "strict-carryjoint": [
+        "50653359508",
+        "bf1b697484e9e49af0722b66f912d793d34f270e",
+        "e0feb422413afb663c9ed72becfa5cf43bf25f4a018fbf69e544d96d37da887a",
+        "3c70553815b282dca021cb1d7f7e2134798f95bd",
+    ],
+    "strict-carryflipjoint": [
+        "50653364733",
+        "6bc6472e31d789d3e2af12ac6e626439df23a256",
+        "d9a5b735519af96ec07818d07611f2c206acf4a60cd8dea3a7d44104a1f162f4",
+        "3c70553815b282dca021cb1d7f7e2134798f95bd",
+    ],
+    "strict-carryjoint60": [
+        "50653368208",
+        "9cf33527152c4a5068cd9df4fac92d8f867bfb5b",
+        "1b41c373a31898588be1216c24305b8ddec555cea65e42190d1dee5f3fc7a6ea",
+        "3c70553815b282dca021cb1d7f7e2134798f95bd",
+    ],
+    "strict-carryflipjoint60": [
+        "50653373578",
+        "cc5b3b67b3b61b69abbda300237339dbb17f4d6b",
+        "eb7e2be0c611c322e7595b860873494e20b8f1bb86782355a7d728442e1fbe6c",
+        "3c70553815b282dca021cb1d7f7e2134798f95bd",
+    ],
     "carryjoint60": [
         "50644851019",
         "6c686f7ca1a31b1f638585b61abd0221292f1629",
