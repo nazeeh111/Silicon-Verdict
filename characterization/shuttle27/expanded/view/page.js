@@ -119,6 +119,7 @@
               (x + 5) +
               " " +
               (y + height - 3),
+            "pointer-events": "none",
             stroke: "#4a2220",
             "stroke-width": 1.7,
           });
