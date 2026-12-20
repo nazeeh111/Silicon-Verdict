@@ -99,6 +99,10 @@ def schematic_library(spice, cdl):
 # the whitespace terminator and keep each hierarchy segment in the name.
 INSTANCE = r"(?:\w+|\\[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)+(?=\s))"
 
+# The offset bank also emits escaped two-index names such as \result[12][0].
+# Keep both indices, including the literal brackets, in the comparison.
+WIRE = r"(?:\\[a-zA-Z_]\w*\[\d+\]\[\d+\]|\\?[.\w]+(?:\[\d+\])?)"
+
 
 def netlist(raw, cells):
     """Accept only the exact statement types found in the published powered netlist."""
@@ -134,8 +138,13 @@ def netlist(raw, cells):
     for entry in statements:
         stmt = entry.strip()
         if decl := re.fullmatch(
-            r"(input|output|inout|wire) (\[7:0\] )?(\\?[.\w]+(?:\[\d+\])?)", stmt
+            rf"(input|output|inout|wire) (\[7:0\] )?({WIRE})", stmt
         ):
+            if "][" in decl[3]:
+                require(
+                    decl[1] == "wire" and not decl[2] and entry[-1].isspace(),
+                    "malformed array wire",
+                )
             bank = wires if decl[1] == "wire" else ports
             name = decl[3].removeprefix("\\")
             names = [f"{name}[{i}]" for i in range(8)] if decl[2] else [name]
@@ -165,11 +174,13 @@ def netlist(raw, cells):
             )
             pins = {}
             for item in connections.split(","):
-                field = re.fullmatch(
-                    r"\.(\w+)\((\\?[.\w]+(?:\[\d+\])?)\s*\)", item.strip()
-                )
+                field = re.fullmatch(rf"\.(\w+)\(({WIRE})\s*\)", item.strip())
                 require(field and field[1] not in pins, "invalid pin " + item[:48])
                 pin, wire = field.groups()
+                if "][" in wire:
+                    require(
+                        item.strip()[field.end(2)].isspace(), "unterminated array wire"
+                    )
                 name = wire.removeprefix("\\")
                 require(name in ports or name in wires, "undeclared wire " + name)
                 pins[pin] = name
@@ -242,6 +253,20 @@ def serialize(cells, instances, names, variant):
     return "\n".join(lines).encode(), fault
 
 
+def check_device_counts(expected, placed, antenna_cells):
+    """Account separately for the diode pair in each pinned antenna cell."""
+    types = {"sg13_lv_nmos", "sg13_lv_pmos"}
+    if antenna_cells:
+        types.update(("dantenna", "dpantenna"))
+    require(
+        set(expected) == types
+        and all(type(q) is int and q > 0 for q in expected.values())
+        and expected.get("dantenna", 0) == expected.get("dpantenna", 0) == antenna_cells
+        and dict(placed) == expected,
+        "unexpected device inventory",
+    )
+
+
 def stage(pnl, gds, spice, cdl, dest, *, expected_counts=None):
     require(digest((HERE / "protocol.md").read_bytes()) == PLAN, "protocol changed")
     dest.mkdir(exist_ok=True, parents=True)
@@ -259,13 +284,7 @@ def stage(pnl, gds, spice, cdl, dest, *, expected_counts=None):
             "too few MOS devices",
         )
     else:
-        # Smaller projects bind the two counts to their source inventories.
-        require(
-            set(expected_counts) == {"sg13_lv_nmos", "sg13_lv_pmos"}
-            and all(type(q) is int and q > 0 for q in expected_counts.values())
-            and dict(placed) == expected_counts,
-            "unexpected device inventory",
-        )
+        check_device_counts(expected_counts, placed, types["sg13cmos5l_antennanp"])
     inventory = {
         "schema": "sv-internal-devices-v1",
         "physical": False,

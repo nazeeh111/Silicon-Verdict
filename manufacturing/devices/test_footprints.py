@@ -23,6 +23,7 @@ class Footprint(unittest.TestCase):
                 "delay",
                 "four",
                 "exchange4",
+                "offset",
             ),
             "1x2": (
                 "two",
@@ -33,8 +34,20 @@ class Footprint(unittest.TestCase):
                 "swapped",
                 "fourwide",
                 "exchange4wide",
+                "carryspan",
+                "carryflipspan",
+                "offsetwide",
+                "offsetswapwide",
             ),
-            "2x2": ("maskwide",),
+            "2x2": (
+                "maskwide",
+                "carrysquare",
+                "carryflipsquare",
+                "carryseven",
+                "carryflipseven",
+                "carryspace",
+                "carryflipspace",
+            ),
         }
 
     def check(self, body, expect, label=None, data=b"example"):

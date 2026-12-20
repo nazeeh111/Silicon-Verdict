@@ -25,6 +25,9 @@ FOOTPRINTS = {
     "exchange4": "1x1",
     "fourwide": "1x2",
     "exchange4wide": "1x2",
+    "offset": "1x1",
+    **dict.fromkeys(("offsetwide", "offsetswapwide", "carryspan", "carryflipspan"), "1x2"),
+    **dict.fromkeys(("carrysquare", "carryflipsquare", "carryseven", "carryflipseven", "carryspace", "carryflipspace"), "2x2"),
 }
 
 
