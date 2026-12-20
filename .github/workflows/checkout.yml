@@ -1,8 +1,56 @@
 name: Clean evidence and controls
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      full_preload:
+        description: Replay every stopped byte on RTL and the two mixed gate netlists
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
+  preload:
+    if: inputs.full_preload && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [mixed, swapped]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Reconstruct the cycle with independent integer verification
+        run: |
+          set -euo pipefail
+          mkdir -p build/preload
+          g++ -std=c++17 -O2 -Wall -Wextra -pedantic -Werror bench/preload/solve.cc -o build/preload/solve
+          build/preload/solve > build/preload/cycle.bin
+          cmp bench/preload/cycle.bin build/preload/cycle.bin
+          python3 -B bench/preload/verify.py
+          python3 -B -m unittest -v bench.preload.test_preload
+          python3 -B -m bench.preload.baselines
+          python3 -B -m bench.preload.program
+      - name: Install checksum-verified Icarus
+        run: bash scripts/ci-toolchain.sh
+      - name: Test identical byte scans and planted faults at both implementation stages
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          for kind in rtl gates; do
+            out="build/preload/$MODE-$kind"
+            python3 -Bu -m bench.preload.simulate "$MODE" "$out" --kind "$kind" --attest
+            python3 -Bu -m bench.preload.oracle "$out"
+          done
+          cmp "build/preload/$MODE-rtl/observed.bin" "build/preload/$MODE-gates/observed.bin"
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
   cut-records:
     if: github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
