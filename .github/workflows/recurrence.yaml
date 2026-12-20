@@ -6,7 +6,7 @@ on:
         required: true
         type: choice
         description: DSP footprint, compiler assignment or programmable product macro
-        options: [one, two, base, exchange, mask, maskwide, mixed, swapped, four, exchange4, fourwide, exchange4wide, offset, offsetswap, offsetwide, offsetswapwide, carryline, carryflip, carrysquare, carryflipsquare, carryseven, carryflipseven, carryspace, carryflipspace, carryspan, carryflipspan, carryspan72, carryflipspan72]
+        options: [one, two, base, exchange, mask, maskwide, mixed, swapped, four, exchange4, fourwide, exchange4wide, offset, offsetswap, offsetwide, offsetswapwide, carryline, carryflip, carrysquare, carryflipsquare, carryseven, carryflipseven, carryspace, carryflipspace, carryspan, carryflipspan, carryspan72, carryflipspan72, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60]
 permissions:
   contents: read
 concurrency:
@@ -33,6 +33,10 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            carryjoint|carryflipjoint|carryjoint60|carryflipjoint60)
+              python3 -B -m asic.carryjoint.stage --stage "$DESIGN"
+              root="build/carryjoint/$DESIGN"
+              cp "$root/test/Makefile" test/Makefile ;;
             carryspan|carryflipspan|carryspan72|carryflipspan72)
               python3 -B -m asic.carryspan.stage --stage "$DESIGN"
               root="build/carryspan/$DESIGN"
@@ -126,6 +130,10 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            carryjoint|carryflipjoint|carryjoint60|carryflipjoint60)
+              python3 -B -m asic.carryjoint.stage --stage "$DESIGN"
+              root="build/carryjoint/$DESIGN"
+              cp "$root/test/Makefile" test/Makefile ;;
             carryspan|carryflipspan|carryspan72|carryflipspan72)
               python3 -B -m asic.carryspan.stage --stage "$DESIGN"
               root="build/carryspan/$DESIGN"
