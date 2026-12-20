@@ -15,11 +15,32 @@ MATCHED = ("mixed", "swapped")
 ALL_MODES = MODES + MATCHED
 SINGLE = ("four", "exchange4")
 GEOMETRIES = ALL_MODES + SINGLE
+DELAYED = (
+    "carryspan",
+    "carryflipspan",
+    "carryspace",
+    "carryflipspace",
+    "carrysquare",
+    "carryflipsquare",
+    "carryseven",
+    "carryflipseven",
+    "offset",
+    "offsetwide",
+    "offsetswapwide",
+)
+DELAYED_PLAN = "824e65a2449a8edf3d2e68e591dec09702df96e410683b82bf0be4c7956b9d93"
+LINE_DATA = BASE / "delayed.json"
 SIZE = (202080, 313740)
 AREAS = BASE / "bounds.json"
 
 
 def size(mode):
+    if mode in DELAYED:
+        from asic.carryline.devices import MODES as records
+
+        return {"1x1": (202080, 154980), "1x2": SIZE, "2x2": (419520, 313740)}[
+            records[mode][2]
+        ]
     require(mode in GEOMETRIES, "unknown block")
     return (202080, 154980) if mode in SINGLE else SIZE
 
@@ -32,6 +53,11 @@ def table(mode):
 
 
 def locations(mode):
+    if mode in DELAYED:
+        from asic.carryline.devices import MODES as records
+        from asic.carryline.devices import RECORDS as device
+
+        return device, compute.ROOT / "asic" / records[mode][0]
     require(mode in GEOMETRIES, "design")
     name = (
         "mixed" if mode in MATCHED else ("product" if mode == "mask" else "deployment")
@@ -45,6 +71,19 @@ def locations(mode):
 
 
 def package(mode, fetch=False):
+    if mode in DELAYED:
+        from asic.carryline import devices
+
+        source, _ = devices.record(mode, fetch)
+        files = devices.inputs(mode)[2]
+        baseline = json.loads((devices.RECORDS / (mode + ".json")).read_bytes())
+        require(
+            source["gds_sha256"] == baseline["gds"] == digest(files[GDS])
+            and source["run"] == baseline["run"]
+            and baseline["physical"] is False,
+            "delayed-data layout",
+        )
+        return files, baseline["run"], baseline["devices"]
     device, files = locations(mode)
     report = json.loads((files / (mode + "-report.json")).read_bytes())
     lock = json.loads((files / (mode + ".json")).read_bytes())
@@ -111,6 +150,52 @@ def evaluate(mode, work, fetch=False):
         "approved": False,
         "physical": False,
     }
+
+
+def drawing(mode, fetch=False):
+    """An independent stream sweep with no placement or KLayout input."""
+    require(
+        mode in DELAYED and digest((BASE / "delayed.md").read_bytes()) == DELAYED_PLAN,
+        "study scope",
+    )
+    raw = package(mode, fetch)[0][GDS]
+    metal = sorted(stream.boxes(raw))
+    pieces = list(strips.strips(metal))
+    width, height = size(mode)
+    require(
+        metal
+        and pieces
+        and all(0 <= x < X <= width and 0 <= y < Y <= height for x, y, X, Y in pieces),
+        "outside block",
+    )
+    return {
+        "design": mode,
+        "gds": digest(raw),
+        "width_nm": width,
+        "height_nm": height,
+        "raw": len(metal),
+        "pieces": len(pieces),
+        "geometry": digest(formatted(metal)),
+        "union": digest(formatted(pieces)),
+        "drawn_nm2": sum(map(place.square_area, pieces)),
+        "physical": False,
+        "approved": False,
+    }
+
+
+def check_lines(fetch=False, record=False):
+    table = {m: drawing(m, fetch) for m in DELAYED}
+    if record:
+        with LINE_DATA.open("xb") as stream:
+            stream.write(formatted(table))
+    require(formatted(table) == LINE_DATA.read_bytes(), "changed metal drawings")
+    for m, b in table.items():
+        print(
+            m,
+            b["raw"],
+            round(100 * b["drawn_nm2"] / (b["width_nm"] * b["height_nm"]), 4),
+            flush=True,
+        )
 
 
 def verify(fetch=False, record=False, matched=False, single=False):

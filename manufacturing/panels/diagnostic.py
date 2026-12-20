@@ -47,7 +47,53 @@ def recover(raw, data, info):
     return levels
 
 
+def protocol(mode):
+    return bounds.DELAYED_PLAN if mode in bounds.DELAYED else PLAN
+
+
+def independent(mode, doc):
+    table = json.loads(bounds.LINE_DATA.read_bytes())
+    require(set(table) == set(bounds.DELAYED), "missing delayed-data layout")
+    line = table[mode]
+    raw = doc["original"]
+    w, h = bounds.size(mode)
+    require(
+        digest((bounds.BASE / "delayed.md").read_bytes())
+        == bounds.DELAYED_PLAN
+        == doc["protocol"]
+        and mode == doc["mode"] == line["design"]
+        and doc["gds"] == line["gds"]
+        and line["geometry"] == raw["geometry_sha256"]
+        and line["raw"] == raw["rectangles"]
+        and (w, h)
+        == (raw["width_nm"], raw["height_nm"])
+        == (line["width_nm"], line["height_nm"])
+        and raw["metals_nm2"]["M2"] == line["drawn_nm2"]
+        and doc["decision"] == "HOLD"
+        and doc["physical"]
+        is doc["approved"]
+        is line["physical"]
+        is line["approved"]
+        is False,
+        "different geometry or protocol",
+    )
+    require(set(doc["bounds"]) == {"manual", "strict"}, "missing envelope")
+    for b in doc["bounds"].values():
+        require(
+            b["drawn_nm2"] == line["drawn_nm2"]
+            and b["drawn_nm2"] + min(b["rows_nm2"], b["columns_nm2"]) == b["upper_nm2"]
+            and 0 < b["drawn_nm2"] <= b["upper_nm2"] <= w * h
+            and b["decision"]
+            == (
+                "insufficient" if 100 * b["upper_nm2"] < 35 * w * h else "inconclusive"
+            ),
+            "invalid conditional envelope",
+        )
+
+
 def identity(mode, doc):
+    if mode in bounds.DELAYED:
+        return independent(mode, doc)
     bound = json.loads(bounds.table(mode).read_bytes())[mode]
     model = doc["original"]
     width, height = bounds.size(mode)
@@ -197,7 +243,7 @@ def build(mode, pdk, fetch, *, refined=False, paired=False):
     key = "panel_" + mode
     geometry, rect = compute.project(key, raw, work)
     report = {
-        "protocol": PLAN,
+        "protocol": protocol(mode),
         "original": geometry,
         "mode": mode,
         "gds": digest(raw),
@@ -262,7 +308,7 @@ def verify(mode, fetch=False, admit=False):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=bounds.GEOMETRIES)
+    p.add_argument("mode", choices=bounds.GEOMETRIES + bounds.DELAYED)
     p.add_argument("--pdk", type=Path)
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--admit", action="store_true")
