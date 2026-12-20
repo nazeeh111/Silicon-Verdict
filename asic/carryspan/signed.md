@@ -29,7 +29,7 @@ At bit 31 each layout admitted a common paired broadcast in three of its six sig
 
 One case fixes the lane, result bit, direction and corner. Each trial costs one arithmetic and one bypass transaction. The simulator tested both trial lists, for twice the sum of those columns. Across all layouts 1,112 transactions checked 43,176 readout bytes on each of two implementations. The functional alias and actual routed gate netlists returned the same bytes. There is no ASIC delay in this functional test. The [separate Linux replay](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50605188453) also repeated the earlier 5,327 gate examples.
 
-The private schedule requires more writes. Even on the held-out pair alone, the 57 private trials require **10,032 modeled bus clocks** at 88 clocks per transaction. The 83 broadcasts use **9,960** at 60. The three reset edges, all writes, four held edges and every read byte count. The [next optimization](mix-plan.md) addresses this tradeoff. Wall time and energy remain unknown.
+The private schedule requires more writes. Even on the held-out pair alone, the 57 private trials require **10,032 modeled bus clocks** at 88 clocks per transaction. The 83 broadcasts use **9,960** at 60. The three reset edges, all writes, four held edges and every read byte count. The [mixed schedule](hybrid.md) addresses this tradeoff and checks the lower bounds. Wall time and energy remain unknown.
 
 ## Reproduction
 
