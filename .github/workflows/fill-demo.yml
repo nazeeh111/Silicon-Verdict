@@ -8,7 +8,7 @@ on:
         options: [sv1, all, counter_two, dual, toggle_area, toggle_delay, practice, plain, ring, phase_two, phase_four_area, phase_four, accumulator_area, accumulator_two, panel_base, panel_exchange, panel_mask, panel_mixed, panel_swapped, panel_four, panel_exchange4, panel_carryspan, panel_carryflipspan, panel_carryspace, panel_carryflipspace, panel_carryjoint, panel_carryflipjoint, panel_carryjoint60, panel_carryflipjoint60, panel_carrysquare, panel_carryflipsquare, panel_carryseven, panel_carryflipseven, panel_offset, panel_offsetwide, panel_offsetswapwide]
         default: sv1
       refine:
-        description: Combine M2 scans on design all or repair a one-tile panel with an M2 marker
+        description: Combine M2 scans for a repeated layout or design all, or repair a one-tile panel
         type: boolean
         default: false
       local:
@@ -83,8 +83,16 @@ jobs:
             entry=pairing
           fi
           if [ "$REFINE" = true ]; then
-            entry=repair
-            build/db-reader/bin/python -m manufacturing.density.local_tests
+            case "$DESIGN" in
+              panel_carryjoint|panel_carryflipjoint|panel_carryjoint60|panel_carryflipjoint60)
+                entry=strict
+                build/db-reader/bin/python -B -m unittest manufacturing.panels.test_strict
+                ;;
+              *)
+                entry=repair
+                build/db-reader/bin/python -m manufacturing.density.local_tests
+                ;;
+            esac
           fi
           build/db-reader/bin/python -u -m "manufacturing.panels.$entry" "${DESIGN#panel_}" --fetch --pdk build/ihp
           git diff --exit-code

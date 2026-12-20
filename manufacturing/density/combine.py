@@ -26,14 +26,24 @@ def buckets(r, pad):
             yield i, j
 
 
-def edges(left, right):
+def edges(left, right, *, square_gap=None):
+    require(square_gap in (None, 425, 600), "unrecognized halo")
     index = defaultdict(list)
     for j, b in enumerate(right):
         for bin_ in buckets(b, 0):
             index[bin_].append(j)
     for i, a in enumerate(left):
-        for j in sorted({v for key in buckets(a, 420) for v in index.get(key, ())}):
-            if conflict(a, right[j]):
+        for j in sorted(
+            {v for key in buckets(a, square_gap or 420) for v in index.get(key, ())}
+        ):
+            b = right[j]
+            if square_gap is None:
+                blocked = conflict(a, b)
+            else:
+                blocked = (
+                    max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3]) < square_gap
+                )
+            if blocked:
                 yield i, j
 
 
@@ -54,7 +64,7 @@ def verify(boxes, metal, w, h, *, setback=420):
     require(next(edges(boxes, metal), None) is None, "wire separation")
 
 
-def merge(a, b):
+def merge(a, b, *, square_gap=None):
     # A conflict edge costs more than throwing away both complete fills.
     total = measure(a) + measure(b)
     graph = [{} for _ in range(len(a) + len(b) + 2)]
@@ -69,7 +79,7 @@ def merge(a, b):
         add(src, i, area(r))
     for j, r in enumerate(b):
         add(j + len(a), sink, area(r))
-    links = list(edges(a, b))
+    links = list(edges(a, b, square_gap=square_gap))
     for i, j in links:
         add(i, j + len(a), total + 1)
     flow = 0

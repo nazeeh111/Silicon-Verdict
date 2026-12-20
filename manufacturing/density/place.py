@@ -297,7 +297,17 @@ def source(key, fetch):
 
 
 def attempt(
-    key, pdk, fetch, exe, expected, do_tools, fine=None, solver=None, *, pair=None
+    key,
+    pdk,
+    fetch,
+    exe,
+    expected,
+    do_tools,
+    fine=None,
+    solver=None,
+    *,
+    pair=None,
+    strict_pair=False,
 ):
     from klayout import db
 
@@ -327,7 +337,17 @@ def attempt(
     groups = {}
     checks = {}
     for level in LEVELS:
-        if pair is not None and level == "M2":
+        if strict_pair and level == "M2":
+            from manufacturing.panels.strict import select as select_strict
+
+            require(
+                key.startswith("panel_") and pair is fine is solver is None,
+                "controlled strict scan",
+            )
+            groups[level], checks[level] = select_strict(
+                key.removeprefix("panel_"), raw, exe
+            )
+        elif pair is not None and level == "M2":
             from manufacturing.panels.pairing import check_target
 
             check_target(key, fine, solver)
