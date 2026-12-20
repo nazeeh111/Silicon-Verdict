@@ -190,7 +190,7 @@ class Network(proof.Network):
         return cell + "." + self.out[cell]
 
     def evaluate(self, space, sign, copy, *, width=256):
-        require(width in (128, 256), "unknown lane bank")
+        require(width in (64, 128, 256), "unknown lane bank")
         launch = DIRECTION[sign]
         model = Logic(space)
         signals = {}

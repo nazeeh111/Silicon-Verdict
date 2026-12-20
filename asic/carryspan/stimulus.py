@@ -42,11 +42,12 @@ def timings(group, fetch):
 
 
 def paths_for(net, census, raw, sign, table, width):
-    model = timing if width == 128 else large
+    model = timing if width in (64, 128) else large
+    groups = model.groups(width) if width < 256 else model.groups()
     result = {}
     for view in large.OBSERVATIONS:
         selected = []
-        for key, indices in model.groups()[:-1]:
+        for key, indices in groups[:-1]:
             item = raw["views"][view]["files"][key + "_" + sign + ".json"]
             rows = model.rows(model.unpack(item), census)
             require(set(rows) == set(indices), "endpoint set")
@@ -88,7 +89,7 @@ def exact(net, paths, sign, classes):
     d = path.Space()
     roots = {}
     for view, rows in paths.items():
-        signals = net.evaluate(d, sign, view == "bypass", width=256)
+        signals = net.evaluate(d, sign, view == "bypass", width=len(rows))
         outcomes = []
         for j, row in enumerate(rows):
             trace, hops = net.trace(d, row, j, sign, signals)
@@ -126,14 +127,14 @@ def exact(net, paths, sign, classes):
     }
 
 
-def probe(net, width, sign, commands):
+def probe(net, width, sign, commands, *, policies=POLICIES):
     """Independent packed evaluation. Hold the selected gate pin at both values.
 
     For every other pin propagate its full interval through the Liberty
     expression, comparing both ends to the target. This is conservative
     for expressions with repeated variables.
     """
-    bank = [q for policy in POLICIES for q in commands[policy]["q"]]
+    bank = [q for policy in policies for q in commands[policy]["q"]]
     samples = sidepins.Simulation([(commands["a"], q[0]) for q in bank])
     valid = samples.full
     levels = {

@@ -1,7 +1,7 @@
 """Re-evaluate arithmetic and bypass on the very same initial words.
 
-Reuse the carry truth functions. The lane data are numbered 0..127 in the
-smaller design. Make control IDs consistent with the original 0..333 model
+Reuse the carry truth functions. The first 64 or 128 data bits belong to the
+smaller designs. Make control IDs consistent with the original 0..333 model
 while keeping all actual instance names, connected pins and path records.
 """
 
@@ -24,7 +24,7 @@ SIZE = {
 
 
 def canonical(index, width):
-    require(width in (128, 256) and 0 <= index < width + 78, "physical state index")
+    require(width in (64, 128, 256) and 0 <= index < width + 78, "physical state index")
     return index if index < width else index + 256 - width
 
 
@@ -34,7 +34,7 @@ class Network(sy.Network):
             super().__init__(net)
             return
         text = net.decode()
-        bank = proof.Network(text)
+        bank = proof.Network(text, width=width)
         self.cells, self.drivers = bank.cells, bank.drivers
         self.registers = {
             n: (canonical(j, width), p) for n, (j, p) in bank.registers.items()
@@ -42,7 +42,7 @@ class Network(sy.Network):
         self.state = {j: n for n, (j, _) in self.registers.items()}
         self.index_cells(text)
         require(
-            len(self.state) == 206 and self.state[288] == bank.bybit[160],
+            len(self.state) == width + 78 and self.state[288] == bank.bybit[width + 32],
             "register projection",
         )
 
@@ -102,7 +102,8 @@ def decode(net, model, doc, table, edge, traces, summary):
         delays[name] = {}
         samples[name] = summary[name][edge]
         raw = traces["views"][name]["files"]
-        for prefix, indices in model.groups():
+        groups = model.groups(width) if width < 256 else model.groups()
+        for prefix, indices in groups:
             report = model.rows(
                 model.unpack(raw[prefix + "_" + edge + ".json"]), doc["registers"]
             )
@@ -192,6 +193,8 @@ def decode(net, model, doc, table, edge, traces, summary):
     top = list(range(31, width, 32))
     extremes = []
     for method in stage.PROGRAMS:
+        if method not in doc["methods"]:
+            continue
         maximum = max(v["arithmetic_fs"] for v in rows if v["method"] == method)
         extremes.extend(
             j
