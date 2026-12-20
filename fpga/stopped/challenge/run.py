@@ -139,6 +139,29 @@ def run(name, path):
     return receipt
 
 
+def notices(receipt, data):
+    require(len(data) == 10656 and digest(data) == receipt["uart"], "serial length")
+    packet = base64.b64encode(zlib.compress(data, 9)).decode("ascii")
+    split = len(packet) // 2
+    rows = [("Arithmetic pin challenge", receipt)]
+    for i, part in enumerate((packet[:split], packet[split:])):
+        rows.append(
+            (
+                "Arithmetic pin bytes",
+                {
+                    "case": receipt["case"],
+                    "uart": receipt["uart"],
+                    "part": i,
+                    "text": part,
+                },
+            )
+        )
+    for title, record in rows:
+        msg = json.dumps(record, sort_keys=True, separators=(",", ":"))
+        require(len(msg.encode("ascii")) <= 3500, "oversized notice")
+        yield f"::notice title={title}::{msg}"
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("case", choices=RUNS)
@@ -150,16 +173,8 @@ def main():
         # This is a short, fixed-size, public simulation record. Emit no filenames
         # or logs. Future readers can reopen it after the workflow artifacts expire.
         data = (args.directory / "uart.bin").read_bytes()
-        require(len(data) == 10656 and digest(data) == receipt["uart"], "serial length")
-        packet = base64.b64encode(zlib.compress(data, 9)).decode("ascii")
-        print(
-            "::notice title=Arithmetic pin challenge::"
-            + json.dumps(
-                {"receipt": receipt, "pin_data": packet},
-                sort_keys=True,
-                separators=(",", ":"),
-            )
-        )
+        for line in notices(receipt, data):
+            print(line)
 
 
 if __name__ == "__main__":

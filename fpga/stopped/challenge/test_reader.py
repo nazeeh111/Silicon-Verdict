@@ -1,6 +1,9 @@
 """Exercise transport rejection independently of the slow pin replays."""
 
+import base64
+import json
 import unittest
+import zlib
 
 from .. import protocol
 from . import program as p
@@ -102,6 +105,23 @@ class Pins(unittest.TestCase):
         self.assertEqual(reader.parity(b"123456789"), 244)
         for x in range(256):
             self.assertEqual(reader.parity(bytes([x])), protocol.crc8(bytes([x])))
+
+    def test_public_envelope(self):
+        for (a, b), data in self.corpora.items():
+            receipt = {
+                "case": a + ("-source" if a == b else "-crossed"),
+                "uart": p.digest(data),
+            }
+            notes = list(run.notices(receipt, data))
+            self.assertEqual(len(notes), 3)
+            self.assertTrue(all(len(n) < 4096 for n in notes))
+            saved, *parts = [json.loads(n.split("::")[-1]) for n in notes]
+            self.assertEqual(saved, receipt)
+            self.assertEqual([x["part"] for x in parts], [0, 1])
+            packet = base64.b64decode("".join(x["text"] for x in parts), validate=True)
+            self.assertEqual(zlib.decompress(packet), data)
+            with self.assertRaises(ValueError):
+                list(run.notices({**receipt, "extra": "a" * 4096}, data))
 
     def test_unfinished_simulation(self):
         for s in (
