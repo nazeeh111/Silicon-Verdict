@@ -5,14 +5,57 @@ on:
       plan:
         type: choice
         required: true
-        description: Run all packets or the first two per layout
-        options: [complete, quick]
+        description: Run all packets, two per layout, or the separate 14-address test
+        options: [complete, quick, identity]
         default: complete
 permissions:
   contents: read
 jobs:
+  identity:
+    if: inputs.plan == 'identity' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Rebuild the slot screen and check all masks
+        run: |
+          set -euo pipefail
+          python3 -B -m characterization.shuttle27.inputs --fetch
+          python3 -m pip install --disable-pip-version-check -r build/carrier27/sources/mux/py/requirements.txt
+          python3 -B -m characterization.shuttle27.space.native
+          python3 -B -m bench.fourway.identity.signatures
+          python3 -B -m unittest -v bench.fourway.identity.test_identity
+          bash scripts/ci-toolchain.sh
+      - name: Prove the function and the indistinguishable arithmetic change
+        run: python3 -Bu -m bench.fourway.identity.formal build/logic-identity
+      - name: Replay the earlier two-project fixture
+        run: python3 -Bu -m characterization.shuttle27.simulation build/old-identity --small --native
+      - name: Exercise every candidate address and verify the raw observations
+        run: |
+          set -euo pipefail
+          python3 -Bu -m bench.fourway.identity.carrier build/selector --native
+          python3 -Bu -m bench.fourway.identity.evidence --native build/selector
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Retain only digital observations and formal proof transcripts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: digital-role-check
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            build/logic-identity/*.log
+            build/logic-identity/result.json
+            build/selector/*/fault-*.bin
+            build/selector/*/fault-*.log
+            build/selector/*/trial.json
   shuttle:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    if: inputs.plan != 'identity' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:

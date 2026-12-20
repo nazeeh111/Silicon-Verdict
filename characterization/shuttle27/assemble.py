@@ -36,9 +36,9 @@ def slot(mux, block):
     return {"mux": mux, "block": block, "x": x, "y": y, "address": 32 * mux + block}
 
 
-def occupancy():
+def occupancy(grid=GRID):
     lines = (i.DATA / "shuttle/modules.test.yaml").read_text().rstrip()
-    for m, k, name in GRID[2:]:
+    for m, k, name in grid[2:]:
         lines += (
             f"\n  - name: '{name}'\n    mux_id: {m}\n    blk_id: {k}\n    pg_vdd: true"
         )
@@ -65,13 +65,13 @@ def expand_defs():
     return (a + "`define TT_MUX_MASK 24'h524\n").encode()
 
 
-def expand_slots():
+def expand_slots(grid=GRID):
     # No analog cases. Reproduce the selected Mako branches as plain text.
     text = (i.DATA / (PREFIX + "tt_user_module.v.mak")).read_text()
     pre, body = text.split("% for (mux_id, blk_id), mod in grid.items():\n")
     body, post = body.split("% endfor\n")
     tiles = []
-    for m, k, name in GRID:
+    for m, k, name in grid:
         powered = (m, k) not in ((0, 0), (0, 1))
         active = [True]
         chosen = []
