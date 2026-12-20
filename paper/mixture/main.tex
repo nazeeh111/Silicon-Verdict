@@ -1,0 +1,376 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=28pt,headheight=14pt,headsep=14pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{23,39,54}
+\definecolor{accent}{RGB}{9,91,94}
+\definecolor{muted}{RGB}{64,82,101}
+\definecolor{warm}{RGB}{165,70,32}
+\hypersetup{colorlinks=true,urlcolor=accent,citecolor=accent,linkcolor=accent,pdfauthor={}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.2pt plus .4pt minus .8pt}
+\setlength{\emergencystretch}{1.3em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\lead}[1]{\par\textbf{\color{accent}#1}\enspace}
+\newcommand{\pagepart}[2]{\clearpage{\small\bfseries\color{accent}#1\par}{\Large\bfseries #2\par}\vspace{2pt}}
+\newcommand{\aside}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\newcommand{\RR}{\mathbb R}
+\input{values}
+
+\hypersetup{pdftitle={When can one repeated input reverse a layout decision?}}
+\newcommand{\ff}{\,\mathrm{fF}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\deltae}{\Delta_e}
+\begin{document}
+\color{ink}
+\begin{center}
+{\LARGE\bfseries When can one repeated input\\[3pt] reverse a layout decision?\par}
+\vspace{5pt}
+{\large Integer thresholds under shared extraction errors\par}
+\end{center}
+
+\begin{abstract}
+A designer chooses one metal fill for many inputs. We ask for the fewest
+extra launches of existing inputs that can reverse the order of two
+extracted capacitance scores. The same uncertain edge weights apply throughout the
+workload. On two placements of an arithmetic and filter test block, the
+nominal choice survives every allocation of 16,384 extra launches after a
+complete 65,536-launch sweep, even with a one percent common error and
+25 parts per million of separate error. A later calculation identifies
+the first possible reversals at \MixedFirst{} and \SwappedFirst{}
+extra launches. It combines terminal second moments with bounds on how
+two sets of floating voltages move together. An independent rational
+calculation checks both sides of each refined threshold. These results
+apply to specified simultaneous transitions in four archived models.
+They give no estimate of error probabilities or measured chip performance.
+\end{abstract}
+
+\lead{What has to change?}
+A switch from low to high on a pair of nets can leave their coupling
+voltage unchanged. Other launches drive those nets in opposite directions.
+The most frequently used input can therefore matter to a layout choice
+even when every candidate implements exactly the same logic.
+Our unit of work is an isolated launch, repeated from the same initial state.
+West and East move the same metal fill in opposite directions. West has
+the lower total score on the unperturbed sweep in both placements.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Placement & Last guarantee & First reversal & Input word & Excess (fF)\\
+\midrule
+Mixed & \MixedLast & \MixedFirst & \MixedWord & \MixedMargin\\
+Swapped & \SwappedLast & \SwappedFirst & \SwappedWord & \SwappedMargin\\
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{At 1\% common and 25 ppm separate error. The first two numeric columns
+count extra launches. The last gives a lower bound on the summed excess
+of the original choice for one admissible example at the first reversal.}
+
+\lead{How to read the count}
+With $k$ extras, their share of the workload is $k/(65{,}536+k)$.
+For Swapped, every allocation of up to \SwappedLast{} extras preserves
+the choice of West. Adding one more permits a specific input mix and
+one fixed error pattern favoring East. Other admissible workloads at
+that budget can still favor West.
+
+\lead{Scope of the result}
+The original test asked whether a 20\% share of extra launches was safe.
+It also predicted reversals within 262,144 repeats in the absence of
+error. Both tests passed on both placements. The initial comparison
+left \GapCount{} integer counts unresolved across \Unsettled{} conditions.
+We report the follow-up on the same inputs separately. Neither placement
+is a random draw from a population of circuits.
+
+\pagepart{1 \quad Launch model}{Two choices for each placement}
+
+The block contains replicated byte multipliers and linear filters.
+Mixed and Swapped exchange the assignment of implementations to lanes
+and have separate routes. Within each placement, the West and East
+versions translate every Metal2 filler rectangle by $-5$ or $+5$ nm
+along the horizontal axis from a common origin. The 1,642 shapes in
+Mixed and 1,531 in Swapped preserve area. Device placement and signal
+routing stay fixed within each pair. Each comparison is internal to
+one placement.
+
+\lead{Input census}
+Let $A,B$ be bytes and $w=A+256B$. Start each multiplier register at
+$w$ and each filter register at $B$. The product feedback mask is 53,257.
+A single enabled launch writes
+\[
+   w'=(AB)\mathbin{\mathrm{xor}}53{,}257,\qquad
+   B'=(37A+45B)\bmod 256 .
+\]
+Use the change between two settled Boolean states on each changing
+signal in the data cones. The routed gate checks covered all 96 data
+bits on either side of the launch. The same input drives every replica.
+A complete sweep weights each word once. The terminals of its projected
+capacitor network have changes in $\{-1,0,1\}$, with zero assigned to
+other device-connected nodes.
+
+\lead{Floating metal}
+The geometric extraction of capacitances and the approximation of
+floating fill are distinct questions \cite{yu,kim}. We begin with the
+printed weights, combine parallel edges, and align edges by endpoint.
+An absent edge has zero weight. For layout $j\in\{E,W\}$ and signed
+terminal vector $x$, define
+\begin{equation}
+ S_j(x;u,v)=\min_{p|_{\mathcal T}=x}
+ \sum_{e=(s,t)} c_{je}(1+u_e)(1+v_{je})(p_s-p_t)^2 .
+\end{equation}
+Only nodes connected exclusively to capacitors are free. Anchoring them gives a Laplacian
+system equivalent to Kron reduction \cite{kron}. We use normalized
+voltage changes and report the resulting quadratic score in fF.
+
+\lead{Uncertainty}
+On every projected edge $|u_e|\le r$ is shared between layouts and
+$|v_{je}|\le d$ is particular to one layout. Both vectors are fixed across
+launches. The factors multiply. Increasing any weight cannot lower a
+minimum of nonnegative weighted terms. Thus the smallest East-minus-West
+difference at fixed $u$ uses $v_{Ee}=-d$ and $v_{We}=d$ simultaneously.
+These uniform scalings preserve the floating voltages within each layout.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & Active signals & Groups & Terminals & Edges & Checks\\
+\midrule
+\GraphRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Groups are differing floating components. The terminal count
+is their union. Checks compare each branch contraction to prior bounds
+at zero and one extra occurrence for each distinct retained word.}
+
+\pagepart{2 \quad Uniform screen}{One adverse direction is sufficient}
+
+Write $m_w(u)$ for East minus West after the separate factors take these
+extremes. West is guaranteed through integer budget $k$ exactly when
+\begin{equation}
+ \min_{|u_e|\le r}\left[
+   \sum_w m_w(u)+k\min\{0,\min_w m_w(u)\}\right]>0 .
+\end{equation}
+Indeed, at fixed $u$ each extra launch has constant marginal cost. The
+simplex of nonnegative extra counts with sum at most $k$ has only the
+zero vector and $k$ copies of a single launch as vertices. All vertices
+are integral. A strictly negative value proves that East can win.
+Equality supports neither strict conclusion.
+
+\lead{A quick test on each direction}
+Fix a workload. Let $S_j$ denote its summed unperturbed score, and
+$g_{je}$ the sum of the nominal edge terms over all launches. Define
+\[
+ m=(1-d)S_E-(1+d)S_W,\qquad
+ J_e=(1-d)g_{Ee}-(1+d)g_{We}, \qquad D=\sum_e |J_e|.
+\]
+Sum within an edge before taking its absolute value. Choosing a different
+error for each launch can give a spurious reversal. For example, two
+opposite derivatives of equal size on one edge cancel in the sweep.
+
+Let $T_j$ be the portion of $S_j$ on differing floating components.
+For $r<1$ put $\rho=r^2/(1-r)$. The minimum margin $M$ over the
+common box for this workload satisfies
+\begin{equation}
+ m-rD-\rho(1-d)T_E \ \le\ M\ \le\
+ m-rD+\rho(1+d)T_W .
+\end{equation}
+To see this, evaluate the displaced quadratic at the nominal optimizer.
+On a changed component of score $T$, the decrease obtained by
+reoptimizing is at most $\rho T$. For displacement with nominal edge
+norm $t$, stationarity removes the nominal cross term. The remaining
+quadratic is bounded below by $(1-r)t^2-2r\sqrt{T}\,t$.
+On identical components, taking $u_e=r$ everywhere maximizes the common
+score multiplied by $-2d$, attaining its minimum contribution.
+Elsewhere, choose the opposing signs of $J_e$ for the upper test.
+
+\lead{Which words remain?}
+For a sweep and $k$ copies of $w$, the triangle inequality gives
+\[
+ D\le D_{\rm sweep} + k \left(\sum_e |g_{Ee}(w)-g_{We}(w)|
+                  +d[S_E(w)+S_W(w)]\right).
+\]
+Substitute this in the lower bound (3). The result is affine in $k$.
+If positive at zero and at an already feasible reversal count,
+it screens out that direction throughout this interval. In every
+unresolved condition exactly one word survived. We need a tighter
+test for that word at two adjacent counts.
+
+\pagepart{3 \quad Common displacement}{How the two voltage solutions move}
+
+For one component let $x_w$ contain its terminal changes. For $k$
+repeats of word $*$ form
+\[
+ H=\sum_w x_w x_w^\top+k x_* x_*^\top,\qquad
+ \ip{z}{t}_H=zHt^\top,\qquad \norm{z}_H^2=\ip{z}{z}_H .
+\]
+A row $z$ maps terminal values linearly to a branch drop. Its squared
+seminorm equals the summed squared drop, including all cross terms.
+Each independent component may be minimized separately because shared
+terminals are clamped and common factors belong to edges.
+
+\lead{Two coupled bounds}
+On a face of the box solve at a feasible reference $h$. Suppress the
+subscript $H$. Write $a_e=(1-d)c_{Ee}$, $b_e=(1+d)c_{We}$,
+$q_e=a_e-b_e$, and let $z_E,z_W$ be the reference drops on edge $e$.
+Define
+\[
+ J_e=a_e\norm{z_E}^2-b_e\norm{z_W}^2,\qquad
+ \alpha_e=a_e z_E-b_e z_W .
+\]
+At a candidate $u$, write the two drops as $z_E+x_e$ and $z_W+x_e+y_e$.
+Put $s_e=\max |u_e-h_e|$ and $t_e=\max (1+u_e)$ on the face.
+Let $B$ map oriented edge terms to signed sums at free nodes.
+The two balance equations, with products taken edge by edge, imply
+\begin{align*}
+ B[(1+u)a x]&=-B[(u-h)a z_E],\\
+ B[(1+u)b y]&=\phantom{-}B[(u-h)\alpha+(1+u)q x].
+\end{align*}
+The second identity subtracts the East change from the West change
+before bounding either one. Respective edge forcing norms are at most
+\[
+ F_e=a_e s_e\norm{z_E},\qquad
+ G_e=s_e\norm{\alpha_e}+|q_e|t_e X_e ,
+\]
+where $X_e$ bounds $\norm{x_e}$. To obtain such a bound, let $f_i$ sum
+incident $F_e$ and $l_i>0$ be the lower total anchored weight at node
+$i$. At a node of maximal displacement norm, the triangle inequality
+bounds that norm by $\max_i f_i/l_i$. Given current upper
+bounds $P_j$, each update uses the tighter of $P_i$ and
+$(f_i+\sum_{j\ \rm free}\overline{w}_{ij}P_j)/\underline{w}_{ii}$,
+with upper edge weights and a lower diagonal sum. Sum endpoint bounds
+to give $X_e$. Repeat for West with $G_e$ to bound $\norm{y_e}$ by $Y_e$.
+
+\lead{Restrict the face}
+By stationarity, differentiating the minimized margin in $u_e$ requires
+only the current squared drops. Its deviation from $J_e$ is at most
+\[
+ 2\norm{\alpha_e}X_e+|q_e|X_e^2+
+ b_eY_e\bigl[2(\norm{z_W}+X_e)+Y_e\bigr].
+\]
+A derivative with fixed weak sign lets us retain its minimizing endpoint.
+This step preserves a minimizer even if other derivatives change sign.
+
+\pagepart{4 \quad Boundary tests}{A lower enclosure and a feasible example}
+
+For the East solution at $u$, use its displacement as a trial change
+to West at the same $u$. West's optimum is at most that trial score.
+Expand the difference. The terms linear in the displacement cancel
+at the reference weights by stationarity, leaving a lower bound
+\begin{equation}
+ \sum_e\bigl[(1+u_e)(J_e+q_e\norm{x_e}^2)
+       +2(u_e-h_e)\ip{\alpha_e}{x_e}\bigr].
+\end{equation}
+Replace $q_e\norm{x_e}^2$ by $\min(0,q_e)X_e^2$ and the inner-product
+term by $-2|u_e-h_e|\norm{\alpha_e}X_e$. Each resulting concave term
+takes its minimum at an endpoint. The exact margin at a feasible
+reference supplies the opposing bound. After every reduction we can
+solve again and keep the best proven bounds, including residual error
+on unfixed edges.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{5.2pt}
+\begin{tabular}{@{}crrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Radius (ppm)} &&\multicolumn{2}{c}{Last guarantee}&
+ \multicolumn{2}{c}{First reversal}\\
+\cmidrule(lr){2-3}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+ & $r$ & $d$ & Gap & $k-1$ & $L$ & $k$ & $-U$\\
+\midrule
+\EndpointRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{M and S denote Mixed and Swapped. Gap counts the initially
+unresolved integers. For the remaining word, $L$ bounds the minimum
+from below at $k-1$. The negative upper bound $U$ at $k$ comes from
+a feasible fixed example. Positive numbers in the margin columns
+round down to six decimals in summed fF.}
+
+The old screen covers the other words. Positivity at both zero and
+$k-1$ suffices for all smaller budgets by the vertex argument. The
+reversing workload stays feasible as the budget grows. These adjacent
+signs therefore locate the first possible reversal exactly. A zero
+endpoint would have left an unresolved count.
+
+The primary reader uses fraction-free elimination \cite{bareiss} and
+outward integer bounds. A second reader eliminates stars using rational
+arithmetic. It verifies the face sequence at \ReferenceCount{}
+component references with \FixedCount{} fixed coordinates counted
+over endpoint calculations, including repeated components.
+
+\pagepart{5 \quad Results}{All first reversing budgets}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& Common & \multicolumn{5}{c}{Separate radius $d$ (ppm)}\\
+\cmidrule(l){3-7}
+Placement & $r$ (ppm) & 0 & 25 & 50 & 75 & 100\\
+\midrule
+\ThresholdRows
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Each number is a count of extra launches. At zero, even a
+complete sweep with no repeats can favor East. At a positive count
+$k$, West wins for every workload and perturbation up to $k-1$.}
+
+The initial comparison resolved \Immediate{} immediate reversals and
+\OldExact{} positive thresholds. The follow-up closes the other
+\Unsettled{}. Mixed always admits word \MixedWord{} at its positive
+thresholds. Swapped uses 23,709 without separate error, \SwappedWord{}
+at 25 ppm and 65,357 for the two positive thresholds at 50 ppm.
+Thus selecting the worst nominal launch in advance could miss
+a limiting word.
+
+\lead{What the comparison changes}
+At 50 ppm of separate error with no common error, Swapped needs 1,178
+repeats. With one percent common error the original sweep can reverse.
+By contrast, even at one percent common error alone, both placements
+keep their original choice through 82,847 extra launches. These results
+depend on which errors are shared. The sampled radii are stress tests,
+with no interpolation or probability assigned between them.
+
+\lead{Limits and reproduction}
+The isolated designs used the SG13CMOS5L preview kit \cite{ihp}.
+No surrounding carrier, transition order, glitch, resistive delay,
+driver energy, operating temperature or fitted process law enters
+the score. Agreement across numerical readers cannot establish a
+measurement or validate the extraction model.
+The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/a1e8311d05a0552b3339334036bd9cf1e0534d71/manufacturing/toggles/mixture}{versioned data and two readers}
+include both plans, the original intervals, signed input digests,
+face records, and commands for replay.
+
+\begingroup
+\footnotesize
+\setlength{\parskip}{1pt}
+\renewcommand{\refname}{\large References}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1.5pt}
+\bibitem{yu} W. Yu, M. Zhang and Z. Wang.
+Efficient 3-D extraction of interconnect capacitance considering floating metal fills with boundary element method.
+\emph{IEEE TCAD} 25(1), 12--18, 2006. \doi{10.1109/TCAD.2005.853690}.
+\bibitem{kim} Y. Kim, D. Petranovic and D. Sylvester.
+Simple and accurate models for capacitance considering floating metal fill insertion.
+\emph{IEEE Trans. VLSI Syst.} 17(8), 1166--1170, 2009. \doi{10.1109/TVLSI.2009.2020392}.
+\bibitem{kron} F. D\"orfler and F. Bullo.
+Kron reduction of graphs with applications to electrical networks.
+\emph{IEEE Trans. Circuits Syst. I} 60(1), 150--163, 2013. \doi{10.1109/TCSI.2012.2215780}.
+\bibitem{bareiss} E. H. Bareiss.
+Sylvester's identity and multistep integer-preserving Gaussian elimination.
+\emph{Math. Comput.} 22(103), 565--578, 1968. \doi{10.1090/S0025-5718-1968-0226829-0}.
+\bibitem{ihp} IHP GmbH.
+\href{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open PDK}.
+Process documentation and preview status, accessed December 20, 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

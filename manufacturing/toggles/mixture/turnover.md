@@ -1,6 +1,6 @@
 # First workload that can change the mask choice
 
-[Adjust the workload](https://nazeeh111.github.io/Silicon-Verdict/repeats/) · [Exact fractions](thresholds.csv) · [Initial results](counts.md) · [Precalculation plan for the refinement](https://github.com/nazeeh111/Silicon-Verdict/blob/89cae4268155dd60dc0e2307bbd5efb97e61cea2/manufacturing/toggles/mixture/refinement.md) · [Linux rerun](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50574245032)
+[Adjust the workload](https://nazeeh111.github.io/Silicon-Verdict/repeats/) · [Six-page proof](../../../output/pdf/workload-boundaries.pdf) · [LaTeX](../../../paper/mixture/workload-boundaries-source.tar.gz) · [Exact fractions](thresholds.csv) · [Initial results](counts.md) · [Precalculation plan for the refinement](https://github.com/nazeeh111/Silicon-Verdict/blob/89cae4268155dd60dc0e2307bbd5efb97e61cea2/manufacturing/toggles/mixture/refinement.md) · [Linux rerun](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50574245032)
 
 These are conditional comparisons on extracted models. Each layout is fixed for one workload. Start once from each of 65,536 prescribed initial states. Add **up to** $k$ isolated replays, in any proportions. Apply a common fractional change of up to 1% on each matched edge and a separate multiplier within 25 ppm on each edge of each layout. Hold all multipliers fixed across the entire workload. The [registered test](plan.md) at 16,384 extra launches favored West on both assignments. The later analysis asked how far that guarantee extends.
 

@@ -38,10 +38,10 @@ jobs:
       - name: Compile exactly the two files in the archive and check every page
         run: |
           python3 paper/anchors/build.py --from-package --texlive --render
-      - name: Compile the mapping and fill studies and verify both inventories
+      - name: Verify the mapping, fill and workload papers from their archives
         run: |
           set -euo pipefail
-          for study in cutmap toggles; do
+          for study in cutmap toggles mixture; do
             python3 -B paper/paired_build.py "$study" --check
             python3 -B paper/paired_build.py "$study" --from-package --texlive --render
           done
@@ -57,5 +57,7 @@ jobs:
             build/paper-cutmap/*/page-*.png
             build/paper-toggles/*/main.pdf
             build/paper-toggles/*/page-*.png
+            build/paper-mixture/*/main.pdf
+            build/paper-mixture/*/page-*.png
           if-no-files-found: error
           retention-days: 5

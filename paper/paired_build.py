@@ -28,7 +28,7 @@ def sha(buf):
     return hashlib.sha256(buf).hexdigest()
 
 
-def bundle(files):
+def bundle(files, stamp=DATE):
     buf = io.BytesIO()
     with (
         gzip.GzipFile(
@@ -39,7 +39,7 @@ def bundle(files):
         for name, raw in files.items():
             entry = tarfile.TarInfo(name)
             entry.size = len(raw)
-            entry.mtime = DATE
+            entry.mtime = stamp
             entry.mode = 0o644
             tar.addfile(entry, io.BytesIO(raw))
     return buf.getvalue()
@@ -60,7 +60,9 @@ def read(blob):
 def included(spec, path):
     text = (path / "main.tex").read_text("ascii")
     label_list = re.findall(
-        r"\\bibitem\{(\w+)\}(.+?)(?=\\bibitem|\\end\{thebibliography\})", text, re.DOTALL
+        r"\\bibitem\{(\w+)\}(.+?)(?=\\bibitem|\\end\{thebibliography\})",
+        text,
+        re.DOTALL,
     )
     citations = {
         k for block in re.findall(r"\\cite\{([^{}]+)\}", text) for k in block.split(",")
@@ -77,7 +79,7 @@ def included(spec, path):
     return {"main.tex": text.encode("ascii"), "values.tex": spec["generate"]()}
 
 
-def build(files, opts, spec):
+def build(files, opts, spec, stamp=DATE):
     location = ROOT / "build" / ("paper-" + opts.study)
     location.mkdir(parents=True, exist_ok=True)
     path = Path(tempfile.mkdtemp(dir=location, prefix="submission-"))
@@ -86,7 +88,7 @@ def build(files, opts, spec):
         (path / name).write_bytes(buf)
     env = {
         **os.environ,
-        "SOURCE_DATE_EPOCH": str(DATE),
+        "SOURCE_DATE_EPOCH": str(stamp),
         "FORCE_SOURCE_DATE": "1",
         "TZ": "UTC",
     }
@@ -183,10 +185,11 @@ def main(opt):
             )
             check(original == payload, "changed studies " + name)
         sources[name] = sha(payload)
-    raw = bundle(files) if opt.publish else archive.read_bytes()
+    stamp = DATE + (86400 if opt.study == "mixture" else 0)
+    raw = bundle(files, stamp) if opt.publish else archive.read_bytes()
     extracted = read(raw)
     check(extracted == files, "paper changed since compilation")
-    product = pdf.read_bytes() if opt.check else build(extracted, opt, spec)
+    product = pdf.read_bytes() if opt.check else build(extracted, opt, spec, stamp)
     if opt.publish:
         pdf.parent.mkdir(exist_ok=True, parents=True)
         archive.write_bytes(raw)
@@ -200,7 +203,7 @@ def main(opt):
         "files": {k: sha(v) for k, v in files.items()},
         "published_pdf_sha256": sha(pdf.read_bytes()),
         "references": spec["REFS"],
-        "source_date_epoch": DATE,
+        "source_date_epoch": stamp,
         "pages": len(spec["ANCHORS"]),
     }
     if opt.publish:
@@ -213,7 +216,7 @@ def main(opt):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("study", choices=("cutmap", "toggles"))
+    cli.add_argument("study", choices=("cutmap", "toggles", "mixture"))
     how = cli.add_mutually_exclusive_group(required=True)
     how.add_argument("--publish", action="store_true")
     how.add_argument("--from-package", action="store_true")
