@@ -6,11 +6,40 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, viewer]
         default: complete
 permissions:
   contents: read
 jobs:
+  viewer:
+    if: inputs.plan == 'viewer' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check raw data, render the offline page and compare it with GitHub Pages
+        run: |
+          set -euo pipefail
+          python3 -B -m fpga.stopped.sites.export
+          node test/shared.cjs
+          npm install --prefix "$RUNNER_TEMP/viewer" --ignore-scripts --no-package-lock --no-save playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/viewer/node_modules"
+          export SV_CHROMIUM="$(command -v google-chrome)"
+          node test/shared.browser.cjs
+          node test/shared.browser.cjs --live
+          git diff --exit-code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shared-explorer-${{ github.sha }}
+          path: build/ui/shared-*.png
+          if-no-files-found: warn
+          retention-days: 7
   shared:
     if: inputs.plan == 'shared' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

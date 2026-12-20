@@ -2,7 +2,7 @@
 
 A shared control can prevent every arithmetic lane from updating. We saw this in two decoded iCE40 UP5K configurations. **Checking agreement alone missed every such error. Checking the operand and its complement caught them all in this experiment.** This is an exact result for a specified digital change to the logic. It does not estimate how often a manufactured device fails.
 
-[Question fixed before inversions](shared-plan.md) · [Separate echo prediction](echo-plan.md) · [Recorded outputs](inversions/) · [Selection](inversions/selection.json) · [Pin prediction](wire-plan.md) · [Serial recordings](serial/)
+[Interactive logic explorer](https://nazeeh111.github.io/Silicon-Verdict/shared/) · [Question fixed before inversions](shared-plan.md) · [Separate echo prediction](echo-plan.md) · [Recorded outputs](inversions/) · [Selection](inversions/selection.json) · [Pin prediction](wire-plan.md) · [Serial recordings](serial/)
 
 ## Experiment
 

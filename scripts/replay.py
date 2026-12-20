@@ -241,6 +241,7 @@ AUDITS = (
     ("register-boundaries", "-m fpga.stopped.sites.comparison"),
     ("shared-logic", "-m fpga.stopped.sites.storage"),
     ("shared-wire", "-m fpga.stopped.sites.responses"),
+    ("shared-viewer", "-m fpga.stopped.sites.export"),
     ("shared-independent", "fpga/stopped/sites/crosscheck.py"),
     ("fourway-original", "-m asic.fourway.score"),
     ("fourway-decomposition", "-m asic.fourway.accounting"),

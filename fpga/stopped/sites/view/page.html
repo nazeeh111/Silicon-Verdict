@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Test shared FPGA logic with 56 million simulated bytes. See where the registers sit and why eight equal answers can be wrong."
+    />
+    <meta name="color-scheme" content="light" />
+    <title>When eight circuits agree · Silicon Verdict</title>
+    <style>
+      @@STYLE@@
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the test</a>
+    <header>
+      <nav class="wrap">
+        <a class="brand" href="../index.html"
+          ><svg viewBox="0 0 44 44" width="30" height="30" aria-hidden="true">
+            <path
+              d="M2 9h10l21 26h10M2 35h9l8-10M25 18l8-9h10"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="4"
+            />
+            <path fill="#007665" d="M0 5h8v8H0zM36 31h8v8h-8z" /></svg
+          >Silicon Verdict</a
+        >
+        <a class="optional" href="../identity/index.html">Circuit labels</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/fpga/stopped/sites"
+          >Data &amp; code ↗</a
+        >
+      </nav>
+    </header>
+    <main class="wrap" id="main">
+      <div class="mast">
+        <div>
+          <p class="kicker">FPGA study &nbsp; / &nbsp; Simulated data</p>
+          <h1>Can eight circuits agree on a wrong answer?</h1>
+        </div>
+        <p>
+          Four methods, two copies each. Invert the output of one shared gate
+          and see what every register stores. Each result comes from a recorded
+          simulation.
+        </p>
+      </div>
+      <noscript
+        >Eight arithmetic lanes can hold a stale byte together. Checking the
+        operand and its complement caught all such errors in these two models.
+        Enable JavaScript to inspect the recorded simulations.</noscript
+      >
+      <p id="progress" role="status">Opening the offline data…</p>
+      <div id="tool" hidden>
+        <section aria-label="Inspect a capture" id="capture">
+          <div class="inputs">
+            <div>
+              <span class="caption" id="imageText">Configuration</span>
+              <div
+                class="switch"
+                id="images"
+                role="group"
+                aria-labelledby="imageText"
+              >
+                <button type="button" data-mode="four" aria-pressed="true">
+                  Original
+                </button>
+                <button
+                  type="button"
+                  data-mode="exchange4"
+                  aria-pressed="false"
+                >
+                  Exchange
+                </button>
+              </div>
+            </div>
+            <label>Gate output to invert<select id="site"></select></label>
+            <label
+              >Input A<input
+                id="a"
+                type="number"
+                min="0"
+                max="255"
+                step="1"
+                value="19"
+                inputmode="numeric"
+                required
+            /></label>
+            <label
+              >Old Q<input
+                id="q"
+                type="number"
+                min="0"
+                max="255"
+                step="1"
+                value="0"
+                inputmode="numeric"
+                required
+            /></label>
+            <button class="reset" type="button" id="reset">Reset</button>
+          </div>
+          <p class="validation" id="invalid" role="alert" hidden>
+            Use whole numbers from 0 through 255. The last valid reading stays
+            visible.
+          </p>
+          <div class="split">
+            <article class="scope">
+              <div class="result">
+                <div>
+                  <h2 id="headline">Arithmetic capture</h2>
+                  <p id="explain"></p>
+                </div>
+                <div class="answer">
+                  <span>Expected</span><strong id="expected"></strong>
+                </div>
+              </div>
+              <div class="lanes" id="lanes"></div>
+              <div class="legend">
+                <span><i class="high"></i>1</span
+                ><span><i class="low"></i>0</span
+                ><span><i class="flip"></i>Wrong bit</span
+                ><span>Decimal bytes</span>
+              </div>
+              <div class="echo">
+                <div>
+                  <p>Input echo</p>
+                  <strong id="direct"></strong>
+                </div>
+                <div>
+                  <p>Inverted echo</p>
+                  <strong id="inverse"></strong>
+                </div>
+                <div>
+                  <p>Serial status</p>
+                  <strong id="status"></strong>
+                </div>
+              </div>
+              <div id="verdict" class="verdict" aria-live="polite"></div>
+            </article>
+            <figure class="map">
+              <div class="maptitle">
+                <h2>Inside the FPGA</h2>
+                <span>iCE40 UP5K</span>
+              </div>
+              <div id="graphic"></div>
+              <figcaption>
+                <div class="key">
+                  <span><i></i>Logic</span><span><i></i>Selected lane</span
+                  ><span><i></i>Inversion</span>
+                </div>
+                <p id="selected"></p>
+                <p>
+                  Tile coordinates from the decoded image. Slots are arranged
+                  for legibility. Wires and delays are omitted.
+                </p>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="examples">
+            <span>Try a capture</span>
+            <button id="missed">All eight wrong</button>
+            <button id="mask">An error hidden by the input</button>
+            <button id="isolated">One isolated bit</button>
+            <button id="healthy">No fault</button>
+          </div>
+          <p id="observation"></p>
+        </section>
+        <section class="detail" aria-labelledby="traceTitle">
+          <div class="lead">
+            <p class="kicker">Storage histories</p>
+            <h2 id="traceTitle">Where is this bit stored?</h2>
+            <p>
+              Pick a lane above, then compare its sealed values with every one
+              of the 144 bank registers. A unique match identifies a storage
+              location using the history alone.
+            </p>
+          </div>
+          <div class="choices">
+            <label>Lane<select id="lane"></select></label>
+            <label>Bit<select id="bit"></select></label>
+            <label
+              >Command sequence<select id="series">
+                <option value="original">19 edges · Full test</option>
+                <option value="remove">18 edges · Omit one pulse</option>
+                <option value="weaker">
+                  18 edges · Separate arithmetic only
+                </option>
+              </select></label
+            >
+          </div>
+          <div class="hist">
+            <div id="word"></div>
+            <div class="stats">
+              <div>
+                <strong id="identified"></strong
+                ><span>Unique against all 144</span>
+              </div>
+              <div>
+                <strong id="distinct"></strong><span>Distinct among 64</span>
+              </div>
+            </div>
+          </div>
+          <p id="found" aria-live="polite"></p>
+          <p class="fine">
+            Each group shows reset, broadcast, private write, arm and capture,
+            in order. These are separate tests of the unmodified image. Only
+            simulation exposes the individual registers.
+          </p>
+        </section>
+        <section class="detail" aria-labelledby="solveTitle">
+          <div class="lead">
+            <p class="kicker">Diagnosis across both images</p>
+            <h2 id="solveTitle">Which tests tell the faults apart?</h2>
+            <p>
+              Toggle the recorded challenges. Each starts from zero and uses all
+              eight arithmetic outputs. The known image selects the correct
+              response table.
+            </p>
+          </div>
+          <div class="solver">
+            <div>
+              <h3>Choose operands</h3>
+              <div
+                class="challenge"
+                role="group"
+                aria-label="Include an input in diagnosis"
+              ></div>
+              <div class="actions">
+                <button id="detect">Detection set</button
+                ><button id="diagnose">Minimum diagnosis set</button
+                ><button id="none">Clear</button>
+              </div>
+              <div class="score" aria-live="polite">
+                <strong id="distances"></strong>
+                <p id="foundCount"></p>
+              </div>
+              <div id="counts"></div>
+            </div>
+            <div class="pairings">
+              <h3>Why three are necessary</h3>
+              <p>
+                These three pairs can only be separated by disjoint sets of
+                inputs. Each test covers at most one pair, even with a different
+                starting byte.
+              </p>
+              <div id="pairs"></div>
+              <a
+                href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/fpga/stopped/sites/shared.md"
+                >See the full proof and baselines ↗</a
+              >
+            </div>
+          </div>
+          <p class="fine">
+            The 42 scenarios per configuration include the healthy case. The
+            eight arithmetic bytes can distinguish 33 groups on the original
+            image and 31 on the exchange. Cases within a group remain tied for
+            all 65,536 inputs. The isolated control and the serial status byte
+            are excluded from this objective.
+          </p>
+        </section>
+        <div class="out">
+          <button id="save">Download this result</button
+          ><span>JSON · evidence hashes included</span>
+        </div>
+      </div>
+      <footer>
+        <h2>What this test establishes</h2>
+        <p>
+          Two simulators agreed on 56,360,960 bytes for one all-enabled update,
+          including controls. The 344 serial captures use only A = 6, 19, 30 or
+          47 and Q = 0. The model changes one primitive output for a capture.
+          The results cannot establish hardware failure rates, operating
+          frequency or energy.
+        </p>
+        <p>
+          <a href="../burst/index.html">Serial interface</a
+          ><a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/fpga/stopped/sites/inversions"
+            >Raw simulation files ↗</a
+          ><a
+            href="https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50662078523"
+            >Linux replay ↗</a
+          >
+        </p>
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      @@DATA@@
+    </script>
+    <script>
+      @@CORE@@
+    </script>
+    <script>
+      @@TOOL@@
+    </script>
+  </body>
+</html>
