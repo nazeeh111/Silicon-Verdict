@@ -6,11 +6,65 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared]
         default: complete
 permissions:
   contents: read
 jobs:
+  shared:
+    if: inputs.plan == 'shared' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [four, exchange4]
+    env:
+      MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check saved measurements and minimum inputs
+        run: |
+          set -euo pipefail
+          python3 -B -m fpga.stopped.sites.solver
+          python3 -B -m fpga.stopped.sites.comparison
+          python3 -B -m fpga.stopped.sites.storage
+          python3 -B fpga/stopped/sites/crosscheck.py
+          python3 -B -m unittest -v fpga.stopped.sites.test_shared fpga.stopped.sites.test_review
+          bash scripts/ci-toolchain.sh
+      - name: Compare all arithmetic interventions with Verilator
+        run: |
+          set -euo pipefail
+          dir="build/shared/$MODE"
+          verilator --version
+          python3 -Bu -m fpga.stopped.sites.sequential "$MODE" "$dir/logic"
+          python3 -Bu -m fpga.stopped.sites.intervene "$MODE" --compare "$dir/logic"
+          python3 -Bu -m fpga.stopped.sites.comparison --run "$MODE" build/shared/control
+          python3 -Bu -m fpga.stopped.sites.traces logic "$MODE" build/shared
+      - name: Test the four frozen inputs through the serial controller
+        run: |
+          set -euo pipefail
+          python3 -Bu -m fpga.stopped.sites.transport "$MODE" "build/shared/$MODE/wire"
+          python3 -Bu -m fpga.stopped.sites.traces wire "$MODE" build/shared
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shared-${{ matrix.mode }}-${{ github.sha }}
+          path: |
+            build/shared/*/logic/run.log
+            build/shared/*/logic/responses-*.bin
+            build/shared/*/wire/trial-*.log
+            build/shared/*/wire/serial.bin
+            build/shared/control/*/*.log
+          if-no-files-found: warn
+          retention-days: 30
   proof:
     if: inputs.plan == 'proof' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
