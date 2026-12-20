@@ -20,6 +20,8 @@ STAGE = "dsp-extract"
 PREFIX = "audit/pex/dsp/reports/"
 PROTOCOL = "7f42cd11ae6ba6585de8d5da1e98021ccaa90d370cd04e2a4e5fa358b0bc1930"
 PINS = {
+    "carryjoint": "ddfe4c0be02b96b7bdb8018d421fd8fe1640547991d816db38f82580f80dde25",
+    "carryflipjoint": "58ac702d0856ab05127494456f14a82eb8c970dd45309dc848ccf5162cb5ca94",
     "carryspan": "bc9f99b22b393ae3e86fa27375643b5dfb298d94536c12a49901770bbead58de",
     "carryflipspan": "6f8c83f1ea2cc1ad80acd65f397908339bbdeb6b64dba3edc360bc644dec6319",
     "carryspace": "fd0666dbdbc2a06ae3d0be5163e3f04d893072b34de65b2d895385a44c974f79",
