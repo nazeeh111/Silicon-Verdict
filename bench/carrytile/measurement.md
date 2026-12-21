@@ -1,0 +1,62 @@
+# Rehearse a two-lane measurement without a device
+
+**HOLD.** This protocol records a future comparison of two circuits on one chip at one condition. There is no hardware driver enabled by default. The supplied fixture creates artificial waveforms and deliberately flips bits. Its answers exercise the analysis. There are no hardware measurements in the fixture or in the [one-tile release](https://github.com/nazeeh111/Silicon-Verdict/releases/tag/one-tile-v1).
+
+## Reproduce the exercise
+
+Use a new directory from a fresh checkout, with Python 3.12 or later. No dependencies beyond the standard library are needed.
+
+~~~sh
+python3 -B -m bench.carrytile.fixture build/tile-rehearsal
+python3 -B -m bench.carrytile.collect \
+  build/tile-rehearsal/plan.json build/tile-rehearsal/raw \
+  --plan-sha256 bcad66193568134d2b661e7fc6407d1b3f0fd53b702259ff57a3e4d5375d3f60 \
+  --receipt a6f0ade1784704cd8a622c9ef6cf3fce7c08cdb450fce2180cf805eb4432d1e1 \
+  --out build/tile-rehearsal/replayed.json --rows build/tile-rehearsal/rows.jsonl
+cmp build/tile-rehearsal/report.json build/tile-rehearsal/replayed.json
+python3 -B -m unittest -v bench.carrytile.test_capture
+~~~
+
+The default run includes two reference captures, 40 slow controls and 160 sweep events. The 202 events give two planted agreements and two reversals among the four targeted settings. One reference comparison remains unresolved. Every synthetic outcome is known to the author of the fixture. File hashes identify the uncompressed data and schedule. Compression headers can differ by host.
+
+## What is predicted
+
+Use [the planner](protocol.py) to choose a layout and one timing library corner. For the two lanes, it reconstructs the slowest strictly supported result bit or tied set in the original [common-input data](../../asic/carrytile/common-results.md). Read address follows physical lane order. The signed forecast always subtracts the second named method from the first in the primary pair, including on the exchange layout. Times in this record are integer femtoseconds. Gaps within 50 ps receive no directional prediction. A missing strict path remains missing. No measured boundary is used to select the predicted bit.
+
+Four targeted trials use the all-zero A family, both launch directions and 31 or 32 propagating low bits. The remaining 194 active addition settings in the finite panel have a deterministic hash order independent of their scores. Select the first `sample_count` entries before testing. This order samples the designed panel. It has no population weight for random chips, other processes or arbitrary operands. At its largest the panel covers all 792 control settings. Preserve the targeted and reference groups separately.
+
+Every active addition is paired with bypass and two inhibited controls. An inhibited control keeps the initial carry. Each repetition shuffles blocks of input and period, then shuffles the four commands inside the block. The seed fixes both orders. The sweep is bracketed by guard runs over every command and independent timing references. A new run uses a new directory. There is no deletion or selective retry of invalid attempts.
+
+## Freeze before acquisition
+
+1. Obtain the actual integrated design, signoff reports, device and laboratory access, reviewed operating limits and a calibrated instrument. The example settings and the library corners provide no safe voltage, temperature or pulse specification. The project requires explicit approval before any purchase or submission.
+2. Prepare a settings document using the keys in `build/tile-rehearsal/config.json`. Replace all example values and use `operator_declaration` as the source. Supply separate, reviewed files named `integrated.gds`, `interface.md`, `calibration.pdf`, `timing.rpt`, `signoff.md` and `procedure.md` in a private evidence directory. Include package, carrier, board and die identifiers, source clock and independent witness, bandwidth and timebase uncertainty, threshold and bus latency, full supply and temperature envelopes, grounding, shutdown and recovery procedures. If energy is included, document the measured rail, time alignment, current probe, integration window and uncertainty budget. Otherwise use JSON null for energy.
+3. Run `python3 -B -m bench.carrytile.protocol settings.json pretest.json --documents evidence`. The program binds the hashes, registered block, estimand, commands and stopping rule. It cannot check the contents of a signoff or calibration report. Obtain human review of the linkage between the integrated and reference layouts. Predictions from a changed implementation require a new protocol. Do not expose confidential fabrication files.
+4. Publish the exact allowed pretest bytes and digest on GitHub before observing any device output. Keep a dated independent record of the public revision and authorization. Compare that digest at capture and replay. File dates, a self-declared UTC timestamp and a digest alone do not prove publication or sequence.
+5. A laboratory adapter can implement `isolated()`, `isolate()` and `record(ordinal, action)` for [the recorder](collect.py). Review and qualify it on a safe surrogate first. Set its `source` to `operator_declaration`. Pass the published plan path and digest, a fresh output folder, the adapter and evidence directory to `collect.collect`. No such adapter is invoked by the command-line reader. Stop on the first invalid observation. The recorder requests isolation in a cleanup handler even on failure. The operator must verify physical shutdown. Retain the raw folder, returned receipt digest and native instrument files. Publish an appropriate redacted record after review.
+6. Repeat replay with `--documents evidence` and the externally recorded digests. Repeat for every declared device and operating condition. This reader labels even correctly formed operator data as unauthenticated. Require independent inspection of calibration, publication, native files and provenance before any physical claim.
+
+## Adapter and acquisition contract
+
+Each action is either a separate reference pair or a numbered trial. Trial `steps` encode [the driver](../../firmware/tile_capture.py) as lines of five hexadecimal digits. The high digit is twice reset-n plus an edge flag. The other four digits are command and data. Hold the clock low for read steps. Apply the reset and preload at the qualified slow rate. Arm twice. Then capture a single aligned trace spanning the entire first scan, both pulses at the requested spacing and the entire second scan. Do not convert a generator setpoint into an observation. The independent scope must resolve unwanted clock excursions over that entire window.
+
+The adapter returns `(csv_bytes, environment)` for the current ordinal. The environment has exactly `time` (UTC in `YYYY-MM-DDTHH:MM:SSZ` form), `voltage_mv` and `temperature_c`. Source-specific acquisition records stay with the raw traces. The replay rejects a broken hash chain, changed prediction, out-of-range environment, stale calibration, missing attempt or surplus record.
+
+The [scope reader](scope.py) expects ASCII CSV on one clock and bus timebase. Each sample contains the following columns in order.
+
+~~~text
+time_ps,clk_mv,ena,rst_n,op_hex,data_hex,sample,out_hex
+~~~
+
+* A reference has only the first two columns. With energy enabled, append `vdd_mv,current_ua` on every non-reference sample. Times must increase without a gap exceeding the declared resolution. Preserve the actual decimal timestamps.
+* The enabled and reset-n signals remain one. Record command, input and output as two uppercase hexadecimal digits. Record the physical read strobe as `1` only at the sampled instant and `0` otherwise. There is one marker at each read position, including two distinct markers at the turnaround address 1A. Do not fill this column from the expected answers.
+* Each scan visits 00 through 1A and back. Check settling and hold margins. Require a continuously qualified low clock during the scans and a single C1 interval carrying AD in between. The common [waveform reducer](../trace.py) checks voltage, spacing, threshold ambiguity, four crossings, plateau durations and the measured period interval. It integrates rail power with interpolated boundaries if requested.
+* The pre-bank checks the preload and arm state. Both scans must repeat exactly. The post-bank checks the reserved addresses, operand, carry history, settings, token, surplus count and status. For guards and inhibited controls, require the entire bank. At active levels preserve every lane error mask and every bit of the possibly nonuniform reference. A reference bitmap has no independent time scale.
+
+## Reading the analysis
+
+A lower period is better. For a given endpoint, a failure at a period inside `[L,U]` gives a conservative lower limit L on the minimum passing period, under a deterministic monotone threshold assumption. A success gives an upper limit U. The intersection across levels gives an enclosure. All-pass and all-fail sweeps remain one-sided. Mixed repeats, contradictory levels, overlapping periods and unsupported target bits preclude a fitted threshold. The original trials and their per-level frequencies remain available.
+
+For bounds `[L1,U1]` and `[L2,U2]` the signed difference lies in `[L1−U2,U1−L2]`. Declare an order only when the interval excludes zero. For the chosen method, subtract the alternative and clamp each end below at zero. This gives a bound on the period penalty of the choice. A missing upper bound stays open. The primary endpoint fails if any preselected bit is wrong. Assess the entire word and the bypass separately. The intervals bound instrument uncertainty under the stated model. They are not confidence intervals for the chip population.
+
+Rail energy is integrated in a fixed time window anchored at the measured first edge. Subtract the matched inhibited observation within each block and retain both success and failure counts. The mean carries an instrument allowance of twice the declared per-window uncertainty, without a reduction for repeat count. This is a whole-instrument contrast that includes the control and storage circuits. No per-lane or isolated-adder attribution is possible from the shared rail.

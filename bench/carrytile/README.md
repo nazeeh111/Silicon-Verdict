@@ -59,3 +59,20 @@ python3 -B -m bench.carrytile.simulate carrytile --fetch --out build/stopped-car
 ```
 
 The earlier [FPGA protocol](../../fpga/carrytile/) uses **four** C1 edges, reads 19 addresses and expects an extra count of two. Its transcripts cannot be substituted here. This stopped protocol fixes the command and token at C1 and AD on launch and capture. An event at a different command, a short pulse, clock skew or a control path violation can invalidate the inference. Any physical use needs a separately reviewed device, approval, clock witness and pretest freeze.
+
+## An extra edge the entire register file cannot see
+
+We then [specified a symbolic follow-up](symbolic-plan.md) after examining the first five histories. An extra edge with a read address held leaves all 142 state bits unchanged immediately after arming or immediately after capture. The same edge between the launch and capture invalidates the transaction. This holds for all 27 read addresses on all six routed networks under the ideal two-state clock and the prescribed protocol. A lab must record the received clock continuously through the scans. Neither a done flag nor the whole bank can count these edges.
+
+The [bounded proof](symbolic.py) starts with arbitrary values of all 142 registers, applies reset and the fixed preload order and propagates all 67 stimulus bits through the gate graph using reduced ordered binary decision diagrams. It compares all internal state bits and readout bytes against separate arithmetic and control formulas. An omitted capture is invisible to both result words exactly when A plus the final carry is zero modulo 2³² in addition, or Q equals the final broadcast word in bypass. For each fixed control choice exactly one of the two words is fixed by that condition. Under independent uniform operands the fraction is 2⁻³². This does not describe the frequency of physical clock faults.
+
+An [independent Icarus check](edges.py) used eight concrete settings with 81 injected read-edge locations and five controls each. It compared 688 histories and 74,304 observed bytes per layout. The [Linux run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50698284622) includes four register mutations, all detected. The [raw observations](https://github.com/nazeeh111/Silicon-Verdict/tree/4e46e6b41cc69074fd080fc70b9534a9a49cb074/audit/carryline-reports) are distinct from the earlier five-history files.
+
+~~~sh
+python3 -B -m bench.carrytile.injections
+python3 -B -m bench.carrytile.injections --fetch
+python3 -B -m bench.carrytile.symbolic --fetch
+python3 -B -m unittest -v bench.carrytile.test_symbolic
+~~~
+
+The first check uses the compact retained files. The following checks require network access for evidence and cell models. The [measurement protocol](measurement.md) includes a synthetic, hardware-free rehearsal and a reader for future mixed-signal traces.
