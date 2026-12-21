@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, viewer, expanded, writes, ordering]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, pairproof, viewer, expanded, writes, ordering]
         default: complete
 permissions:
   contents: read
@@ -148,6 +148,42 @@ jobs:
             build/ui/shuttle-*.png
           if-no-files-found: warn
           retention-days: 7
+  pairproof:
+    if: inputs.plan == 'pairproof' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Reconstruct logical inputs and replay the frozen transfer
+        run: |
+          set -euo pipefail
+          p=fpga.stopped.sites.pairs
+          python3 -Bu -m "$p.public" --local
+          python3 -Bu -m "$p.transfer"
+          python3 -Bu -m "$p.cohort"
+      - name: Fit all class constraints and verify the archived decoder
+        run: |
+          set -euo pipefail
+          p=fpga.stopped.sites.pairs
+          python3 -Bu -m "$p.fit"
+          python3 -Bu -m "$p.decode"
+          python3 -Bu -m unittest -v "$p.test_minimum" "$p.test_transfer" "$p.test_wire"
+      - name: Independently scan raw records and verify all stopping points
+        run: |
+          set -euo pipefail
+          f=fpga/stopped/sites/pairs
+          python3 -IBu "$f/minimum.py" --raw build/scan-pairs
+          python3 -IBu "$f/prefix.py" --verify
+          python3 -IBu "$f/prefix.py" --policy diagnose --count 32768 --csv build/early.csv
+          python3 -IBu "$f/prefix.py" --policy detect --count 32768 --csv build/fast.csv
+          sha256sum build/scan-pairs/*.csv build/scan-pairs/*.txt build/early.csv build/fast.csv
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
   pairedwire:
     if: inputs.plan == 'pairedwire' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
