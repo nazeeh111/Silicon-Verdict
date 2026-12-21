@@ -340,6 +340,7 @@ AUDITS = (
     ("repeated-optimum", "-m bench.preload.spread.streams"),
     ("repeated-gates", "-m bench.preload.spread.evidence"),
     ("broadcast-readers", "-m bench.preload.readback"),
+    ("stopped-simulations", "-m bench.preload.observations"),
     ("broadcast-view", "-m bench.preload.export"),
     ("fourway-checks", "-m manufacturing.fourway"),
     ("fourway-voltages", "-m characterization.aliases.verify"),
@@ -481,6 +482,7 @@ SUITES = (
     ("broadcast-controls", "-m unittest -v bench.preload.test_preload"),
     ("repeated-controls", "-m unittest -v bench.preload.spread.test_spread"),
     ("stopped-byte-tests", "-m unittest -v bench.preload.test_readback"),
+    ("stopped-simulation-tests", "-m unittest -v bench.preload.test_observations"),
     ("one-tile-tests", "-m unittest asic.accumulator.test_accumulator -v"),
     ("offset-controls", "-m unittest asic.offset.test_offset -v"),
     ("offset-switching", "-m unittest asic.offset.test_excite asic.offset.test_support -v"),
@@ -589,7 +591,7 @@ def execute(name, task, out):
             log.write(f"\n{name} stopped ({detail})\n")
         print(f"::error title=Offline reproduction::Failed check {name} ({detail})", flush=True)
         # Keep the names of failing controls visible even when a CI log expires.
-        for test in re.findall(r"^(?:FAIL|ERROR): ([\w.]+) \(([\w.]+)\)$", failure, re.M)[:8]:
+        for test in re.findall(r"^(?:FAIL|ERROR): ([\w.]+) \(([\w.]+)\)$", failure, re.MULTILINE)[:8]:
             print(f"::error title=Failed unit test::{test[1]}", flush=True)
         print(failure[-1500:], file=sys.stderr)
         raise RuntimeError(f"{name} failed, see {path.relative_to(ROOT)}")

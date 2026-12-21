@@ -66,6 +66,22 @@ The [compiler](program.py) emits passive records of four unsigned bytes each. By
 python3 -B -m bench.preload.program --case swapped/10000/25/first_possible --emit build/preload/reversal
 ~~~
 
+## Recover the simulator output
+
+The [six original local runs](simulations/index.json) retain **26,784,960 bytes** of stopped reads. The two source and two gate models produced identical 4,194,336-byte streams for the common tour. Each run retains its own device and command digests and the logs of the four planted errors. A single gzip member stores the exact common bytes. Two other streams retain 5,749,536 and 4,258,080 bytes from separate repeated-input tours on the Swapped gate model. Partial runs are ineligible.
+
+[The public Linux rerun](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50626708006) reported the same six output digests. Compare these independently of downloading a build artifact. The compressed data here came from local Icarus runs. No FPGA or silicon was measured.
+
+```sh
+python3 -B -m bench.preload.observations
+python3 -B -m unittest -v bench.preload.test_observations
+python3 -B -m bench.preload.observations --extract build/preload/unpacked
+python3 -B -m bench.preload.observations --compare mixed-rtl build/preload/mixed-rtl
+python3 -B -m bench.preload.observations --fetch
+```
+
+Use a new output directory for extraction. The comparison needs the simulated directory from the loop below. Only the last command requires GitHub CLI and network access. The [reader](observations.py) checks the stop position of every injected failure, the payload lengths and the headers and trailers of the compressed data. It also compares the expanded files to an [independent arithmetic replay](readback.py). The output contains the actual returned bytes, including repeats in acquisition order.
+
 ### Simulated command checks
 
 Install Icarus Verilog on the executable path. The checks use the archived SG13CMOS5L primitive and standard-cell files after checking both digests. The first development build omitted these dependencies and did not elaborate. No outcome is credited to that attempt.
