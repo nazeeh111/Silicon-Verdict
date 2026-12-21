@@ -126,6 +126,19 @@ class Checks(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     public.verify(public.formatted(item))
 
+    def test_missing_repeat_or_misassigned_jobs(self):
+        one = public.TRANSCRIPT.read_bytes()
+        two = public.OTHER.read_bytes()
+        self.assertEqual(public.sha(two), public.OTHER_PIN)
+        with self.assertRaisesRegex(ValueError, "wrong job"):
+            public.verify(one, public.REPEAT)
+        with self.assertRaisesRegex(ValueError, "wrong job"):
+            public.verify(two)
+        for m, obs in public.verify(two, public.REPEAT).items():
+            primary = public.verify(one)[m]
+            public.comparison(primary, obs)
+            self.assertEqual(primary["tools"], obs["tools"])
+
     def test_disabled_output(self):
         samples = a.controls("four")
         with self.assertRaisesRegex(ValueError, "expected"):

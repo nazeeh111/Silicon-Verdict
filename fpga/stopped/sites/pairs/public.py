@@ -1,4 +1,4 @@
-"""Bind two original Linux job notices to the public revision and the local samples."""
+"""Bind four original Linux job notices to the public revision and the local samples."""
 
 import argparse
 import json
@@ -23,20 +23,33 @@ PIN = "3ef34e8aaf7fea9b0f28af002a054e3cbbe4b4fdbaa54a314ead8baf992868bc"
 TRANSCRIPT = s.HERE / "linux.json"
 
 
-def job(mode):
-    i = JOBS[mode]
+REPEAT = 50695105196
+OTHER = s.HERE / "repeat.json"
+OTHER_PIN = "275bd24e628dcb6822c910a9f6042cc2bce3f6f63e9930bd718169d72f7e2b73"
+REGISTRY = {
+    RUN: (REV, JOBS),
+    REPEAT: (
+        "52a46f55a3e9b01331bd9f5b4885c6b03902aef7",
+        {"four": 156443796320, "exchange4": 156443796673},
+    ),
+}
+
+
+def job(mode, run=RUN):
+    rev, jobs = REGISTRY[run]
+    i = jobs[mode]
     return {
         "id": i,
         "name": f"pairs ({mode})",
-        "run_id": RUN,
-        "head_sha": REV,
+        "run_id": run,
+        "head_sha": rev,
         "status": "completed",
         "conclusion": "success",
-        "html_url": f"https://github.com/{REPO}/actions/runs/{RUN}/job/{i}",
+        "html_url": f"https://github.com/{REPO}/actions/runs/{run}/job/{i}",
     }
 
 
-def fetch(cache=None):
+def fetch(cache=None, run=RUN):
     def take(k, path):
         if cache:
             return json.loads((cache / (str(k) + ".json")).read_bytes())
@@ -44,9 +57,9 @@ def fetch(cache=None):
             subprocess.check_output(["gh", "api", f"repos/{REPO}/" + path], timeout=120)
         )
 
-    tasks = take("jobs", f"actions/runs/{RUN}/jobs")["jobs"]
+    tasks = take("jobs", f"actions/runs/{run}/jobs")["jobs"]
     docs = {}
-    for mode, number in JOBS.items():
+    for mode, number in REGISTRY[run][1].items():
         (case,) = [row for row in tasks if row["id"] == number]
         steps = []
         for head in STEPS:
@@ -55,7 +68,7 @@ def fetch(cache=None):
         notes = take(number, f"check-runs/{number}/annotations")
         (obs,) = [n for n in notes if n["title"] == "PairExecution"]
         docs[mode] = {
-            "job": {key: case[key] for key in job(mode)},
+            "job": {key: case[key] for key in job(mode, run)},
             "steps": steps,
             "notice": {
                 key: obs[key] for key in ("annotation_level", "title", "message")
@@ -64,7 +77,7 @@ def fetch(cache=None):
     return formatted(docs)
 
 
-def verify(data):
+def verify(data, run=RUN):
     docs = json.loads(data)
     need(set(docs) == set(MODES) and data == formatted(docs), "missing capture")
     results = {}
@@ -74,7 +87,7 @@ def verify(data):
             formatted(d)
             == formatted(
                 {
-                    "job": job(m),
+                    "job": job(m, run),
                     "steps": [
                         {"name": name, "conclusion": "success"} for name in STEPS
                     ],
@@ -146,22 +159,43 @@ if __name__ == "__main__":
     cli.add_argument(
         "--local", action="store_true", help="replay and compare local sample streams"
     )
+    cli.add_argument(
+        "--repeat",
+        action="store_true",
+        help="select the second pair of jobs for cache/export",
+    )
     args = cli.parse_args()
+    run = REPEAT if args.repeat else RUN
+    path = OTHER if args.repeat else TRANSCRIPT
     if args.fetch or args.cache:
-        data = fetch(args.cache)
-        verify(data)
+        data = fetch(args.cache, run)
+        verify(data, run)
         if args.export:
             with args.export.open("xb") as f:
                 f.write(data)
             print("Extract", sha(data))
         else:
-            need(TRANSCRIPT.read_bytes() == data, "different job records")
+            need(path.read_bytes() == data, "different job records")
     else:
         need(not args.export, "export needs a source")
-        data = TRANSCRIPT.read_bytes()
+        data = path.read_bytes()
     if not args.export:
-        need(sha(data) == PIN, "different notice digest")
-    linux = verify(data)
+        need(
+            sha(data) == (OTHER_PIN if args.repeat else PIN), "different notice digest"
+        )
+    linux = verify(data, run)
+    if not args.export and not args.repeat:
+        other = OTHER.read_bytes()
+        need(sha(other) == OTHER_PIN, "different repeat receipt")
+        if args.fetch:
+            need(other == fetch(run=REPEAT), "changed second job")
+        repeated = verify(other, REPEAT)
+        for m, d in repeated.items():
+            comparison(linux[m], d)
+            need(d["tools"] == linux[m]["tools"], "different Linux executable")
+        print(
+            "Both Linux executions agree on compiled hashes, samples and execution logs."
+        )
     for m, doc in linux.items():
         if args.local:
             comparison(archive.check(m, archive.FOLDER), doc)
