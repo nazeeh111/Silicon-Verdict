@@ -4,6 +4,26 @@
 
 A review package contains programs, predicted and modeled quantities, reports and **zero Silicon Verdict device measurements**. A filename, passing test or release tag cannot authorize a board run, purchase or fabrication. The original hardening outputs are distinct from the diagnostic geometry.
 
+## Replay the one-tile experiment
+
+Download the [one-tile ZIP](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-one-tile.zip) for offline use without a repository clone. It contains 5,258,913 bytes. Check the SHA-256 before extraction. On macOS use `shasum -a 256` in place of `sha256sum`.
+
+~~~sh
+sha256sum silicon-verdict-one-tile.zip
+~~~
+
+The expected digest for this edition is `06e47433d3874114d1fbf1b5ac25901e5b2da0984497580ea19d8a3b1c4ca2ef`. In an empty folder, with Python 3.12 or newer, run the following after checking the digest.
+
+~~~sh
+unzip silicon-verdict-one-tile.zip
+cd silicon-verdict-one-tile
+python3 -IB run.py --example 253
+python3 -IB run.py --example 261
+python3 -IB run.py
+~~~
+
+Open `docs/one-tile/index.html` from the extraction for the interactive comparison. The [kit instructions](../scripts/one_tile/README.md) include optional simulation and FPGA rebuilds. The kit preserves the two-lane experiment, selected source and evidence, a paper and its TeX bundle. Use the full repository for other studies and for the original routed archives. To rebuild the kit, run `python3 -B -m scripts.one_tile.pack --check --exercise` in a clean source checkout. Add `--viewer --rtl all --rebuild all` with Node.js and the [pinned open EDA tools](../scripts/ci-toolchain.sh) to exercise all layouts from fresh extractions.
+
 ## Recover the first replication package
 
 The [v1.1.0-rc.1 prerelease](https://github.com/nazeeh111/Silicon-Verdict/releases/tag/v1.1.0-rc.1) is pinned to `e74186f3bc77d7c0ae327cb2b3c9b1f5395fa1ac`. Its [build record](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50550444183) covers 8,331,844,146 bytes in 63 attachments including ten numbered parts. The older stable tag is a different snapshot. Experiments added to main after the tagged commit are outside this package.
