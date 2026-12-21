@@ -150,13 +150,33 @@ def estimates(mode, corner, indices):
     }
 
 
+def paired(cfg):
+    if "preload_comparison" not in cfg:
+        return False
+    from .paired import SETTING
+
+    require(cfg["preload_comparison"] == SETTING, "preload comparison")
+    return True
+
+
+def trial(event):
+    if event[2] in BRANCHES:
+        return controls(event[1])[event[2]], "original"
+    from .paired import identify
+
+    policy, branch = identify(event[2])
+    return controls(event[1])[branch], policy
+
+
 def validate(cfg):
-    names(cfg, FIELDS)
+    names(cfg, FIELDS + (" preload_comparison" if paired(cfg) else ""))
     require(
         cfg["source"] in (SIM, DECLARED) and label(cfg["carrier_id"]), "evidence class"
     )
     active = select(cfg["sample_count"])
-    shared.validate_conditions(cfg, len(active) * len(BRANCHES))
+    shared.validate_conditions(
+        cfg, len(active) * len(BRANCHES) * (3 if paired(cfg) else 1)
+    )
     c = cfg["calibration"]
     require(
         utc(c["valid_from"]) <= utc(cfg["registered_utc"]) < utc(c["valid_until"]),
@@ -188,6 +208,11 @@ def validate(cfg):
 
 def schedule(cfg, active):
     """Keep paired branches together. Randomize blocks and order within each block."""
+    if paired(cfg):
+        from .paired import schedule as schedule_matched
+
+        yield from schedule_matched(cfg, active)
+        return
     ref = cfg["calibration"]["reference_ps"]
     yield ["before", None, None, 0, ref]
     for side in (0, 1):
@@ -213,8 +238,13 @@ def schedule(cfg, active):
 def action(event):
     if event[0] in ("before", "after"):
         return {"reference_ps": event[4]}
-    i = controls(event[1])[event[2]]
-    steps = tile_capture.sequence(TRIALS[i])
+    i, policy = trial(event)
+    if policy == "original":
+        steps = tile_capture.sequence(TRIALS[i])
+    else:
+        from .targets.stimulus import program
+
+        steps = program(i, policy)
     require(len(steps) == 124 and sum(s.edge for s in steps) == 16, "driver shape")
     return {
         "trial": i,
@@ -255,7 +285,7 @@ def plan(cfg, documents=None):
         for i in controls(j).values()
     }
     require(len(programs) == 4 * len(active), "stimulus coverage")
-    return {
+    record = {
         "schema": "sv-tile-pretest-1",
         "approved": False,
         "device_verified": False,
@@ -267,6 +297,11 @@ def plan(cfg, documents=None):
         "events": events,
         "decision": "HOLD",
     }
+    if paired(cfg):
+        from .paired import forecasts
+
+        return forecasts(record)
+    return record
 
 
 def open_plan(path, stamp, documents=None):

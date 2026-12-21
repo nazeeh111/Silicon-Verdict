@@ -67,7 +67,7 @@ def settings(mode="carrytile", energy=True, sample_count=1):
     }
 
 
-def shifted(pre, post, index, period, kind):
+def shifted(pre, post, index, period, kind, policy="original"):
     """Inject a known error in a selected bit. Inhibited and guard runs remain correct."""
     case = p.TRIALS[index]
     if kind != "sample" or case.inhibit:
@@ -78,6 +78,10 @@ def shifted(pre, post, index, period, kind):
         if case.bypass
         else ((44000, 56000) if case.ones == 31 else (56000, 44000))
     )
+    if policy == "applied":
+        faults = faults[::-1]
+    elif policy == "coupled" and not case.bypass:
+        faults = (50000, 50000)
     for lane, boundary in enumerate(faults):
         if period < boundary:
             # Corrupt the two most significant bits and deliberately one off-target bit.
@@ -90,7 +94,7 @@ def shifted(pre, post, index, period, kind):
 
 
 def make_trace(cfg, event):
-    kind, base, branch, _, period = event
+    kind, _, _, _, period = event
     reference = kind in ("before", "after")
     energy = not reference and cfg["calibration"]["energy"] is not None
     header = ",".join(scope.header(reference, energy)) + "\n"
@@ -98,15 +102,26 @@ def make_trace(cfg, event):
     start = 0
     unit = 500
     if not reference:
-        index = p.controls(base)[branch]
-        pre, post = shifted(
-            read.truth(index, "omitted"),
-            read.truth(index, "complete"),
-            index,
-            period,
-            kind,
+        index, policy = p.trial(event)
+        if policy == "original":
+            pre, post = read.truth(index, "omitted"), read.truth(index, "complete")
+        else:
+            from .targets.observe import truth
+
+            steps = p.action(event)["steps"].splitlines()
+            a, q = (
+                int.from_bytes(
+                    bytes(int(cmd[3:], 16) for cmd in steps[j : j + 4]), "little"
+                )
+                for j in (3, 7)
+            )
+            pre, post, _ = truth(index, a, q)
+        pre, post = shifted(pre, post, index, period, kind, policy)
+        current = (
+            {"original": 110, "coupled": 112, "applied": 105}[policy]
+            if not p.TRIALS[index].inhibit
+            else 100
         )
-        current = 110 if not p.TRIALS[index].inhibit else 100
         rail = f",1000,{current}" if energy else ""
 
         def add_scan(bank):
@@ -181,9 +196,17 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--layout", choices=p.MODES, default="carrytile")
     parser.add_argument("--no-energy", action="store_true")
+    parser.add_argument(
+        "--paired", action="store_true", help="exercise three preloads per control"
+    )
     args = parser.parse_args()
     directory = args.folder
-    stamp, receipt = run(directory, settings(args.layout, not args.no_energy))
+    config = settings(args.layout, not args.no_energy)
+    if args.paired:
+        from .paired import SETTING
+
+        config["preload_comparison"] = SETTING
+    stamp, receipt = run(directory, config)
     plan, rows = collect.replay(
         directory / "plan.json", stamp, directory / "raw", receipt
     )

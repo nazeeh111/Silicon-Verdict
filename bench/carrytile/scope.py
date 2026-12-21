@@ -17,7 +17,7 @@ from bench.trace import pair
 from firmware import tile_capture
 
 from . import read
-from .protocol import controls
+from .protocol import trial
 
 CLOCK = ["time_ps", "clk_mv"]
 BUS = ["ena", "rst_n", "op_hex", "data_hex", "sample", "out_hex"]
@@ -165,12 +165,17 @@ def parse(data, cfg, event):
 
 def digital(raw, event, forecast):
     """Classify storage, witness bitmap and protocol errors separately."""
-    kind, base, branch, _, _ = event
+    kind, _, branch, _, _ = event
     require(kind in ("guard", "sample"), "not a device event")
-    index = controls(base)[branch]
+    index, policy = trial(event)
     before, after = tile_capture.banks(raw)
-    require(before == read.truth(index, "omitted"), "wrong preload")
-    want = read.truth(index, "complete")
+    if policy == "original":
+        preload, want = read.truth(index, "omitted"), read.truth(index, "complete")
+    else:
+        from .targets.stimulus import expected as registered_banks
+
+        preload, want = registered_banks(index, policy)
+    require(before == preload, "wrong preload")
     require(
         after[8:22] == want[8:22] and after[24:] == want[24:],
         "invalid capture or control bytes",

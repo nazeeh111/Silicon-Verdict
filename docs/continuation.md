@@ -6,7 +6,7 @@
 
 ## Do this first, without equipment
 
-Start with the [compact one-tile prerelease](https://github.com/nazeeh111/Silicon-Verdict/releases/tag/one-tile-v1) or reproduce a [202-event rehearsal](../bench/carrytile/measurement.md) from the current checkout. The new two-lane protocol requires a continuous clock record through both scans. The [routed gate checks](../bench/carrytile/) identify read pulses that are invisible in all 142 stored bits.
+Start with the [compact one-tile prerelease](https://github.com/nazeeh111/Silicon-Verdict/releases/tag/one-tile-v1) or reproduce a [202-event rehearsal](../bench/carrytile/measurement.md) from the current checkout. A separate [602-event exercise](../bench/carrytile/measurement.md#compare-three-preloads-on-the-same-device) counterbalances the three frozen preload choices. It marks identical inputs and any timing targets that could pass on a retained bit. The two-lane protocol requires a continuous clock record through both scans. The [routed gate checks](../bench/carrytile/) identify read pulses that are invisible in all 142 stored bits.
 
 For the [placement lab](https://nazeeh111.github.io/Silicon-Verdict/carryspan/), run `python3 -IB asic/carryjoint/independent.py` and `python3 -IB asic/carryjoint/certify.py 60`. Expect four ranking reversals on the retry with three robust to the specified perturbation. The registered schedule solver stopped on one budget. The separate enumeration in [the diagnostic](../asic/carryjoint/after-stop.md) does not change that result. Use the [dated shuttle drawing](../characterization/shuttle27/space/) before assuming any rectangular footprint can fit.
 

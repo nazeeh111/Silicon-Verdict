@@ -19,6 +19,28 @@ python3 -B -m unittest -v bench.carrytile.test_capture
 
 The default run includes two reference captures, 40 slow controls and 160 sweep events. The 202 events give two planted agreements and two reversals among the four targeted settings. One reference comparison remains unresolved. Every synthetic outcome is known to the author of the fixture. File hashes identify the uncompressed data and schedule. Compression headers can differ by host.
 
+## Compare three preloads on the same device
+
+An optional matched protocol compares the original inputs, the [byte optimizer](preload/) and the [selected-bit optimizer](targets/). To reproduce the synthetic comparison, use a fresh directory.
+
+~~~sh
+python3 -Bu -m bench.carrytile.fixture build/preload-rehearsal --paired
+python3 -Bu -m bench.carrytile.collect build/preload-rehearsal/plan.json build/preload-rehearsal/raw \
+  --plan-sha256 6ee2dfeb469e10e589ed5735f1dd43f9ebfdedbcac513c3155a20b2edfef5e31 \
+  --receipt 5de7b439578a7b19145944cd4736e070ed1967a5bc520cc477b41e646d2b41e1 \
+  --out build/preload-rehearsal/replayed.json --rows build/preload-rehearsal/rows.jsonl
+cmp build/preload-rehearsal/report.json build/preload-rehearsal/replayed.json
+python3 -Bm unittest -v bench.carrytile.test_paired
+~~~
+
+Set `preload_comparison` to `original_coupled_applied` in the configuration before freezing to select this schedule. Omitting the field preserves the earlier protocol. All physical prerequisites below still apply. The paired pretest includes both operand table hashes and the hash of every command stream. For each chosen target, it records whether the expected value differs from the value already stored before launch. The target bit and static prediction use the same earlier paths for all three arms.
+
+At each input, branch, period and repetition, run the three preloads consecutively in a seeded order. Reverse that order for the next repetition. Rotate the starting position for subsequent pairs so all six permutations appear in six repetitions. Fresh resets and all four control combinations apply to each choice. With the fixture settings there are 60 command streams, 120 guards, 480 sweep events and two independent references. A full 198-input panel with four periods and two repeats would require 23,762 events. Use a fresh pretest for each device and condition. The number of repetitions never increases the number of chips.
+
+The [analyzer](paired.py) reports the three ordered contrasts. A shift is the later policy minus the earlier one in the stated list, irrespective of the randomized acquisition order. Pair observed successes and failures by period and repetition. The lane counts use physical order. Period shifts and the change of the two-method gap use named implementations. A gap shift is bounded by subtracting the worst opposing endpoints. Preserve open bounds and abstain on contradictory sweeps. If both preloads are identical, `same_operands` marks a repeat control. The flag `retention_alias` means at least one selected bit could keep its old value undetected. The score still describes the returned data. No causal explanation of the fault or physical delay follows.
+
+An optional rail comparison subtracts the two active-minus-inhibited contrasts including all trials. Its instrument interval carries four times the single-window allowance. The rail covers the full instrument. The fixture deliberately changes the artificial current by input choice and plants opposite lane thresholds. Its four targeted settings show an order change between `applied` and `original`. The single sampled reference setting is unresolved. No such reversal has been measured on hardware.
+
 ## What is predicted
 
 Use [the planner](protocol.py) to choose a layout and one timing library corner. For the two lanes, it reconstructs the slowest strictly supported result bit or tied set in the original [common-input data](../../asic/carrytile/common-results.md). Read address follows physical lane order. The signed forecast always subtracts the second named method from the first in the primary pair, including on the exchange layout. Times in this record are integer femtoseconds. Gaps within 50 ps receive no directional prediction. A missing strict path remains missing. No measured boundary is used to select the predicted bit.

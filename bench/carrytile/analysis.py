@@ -150,25 +150,7 @@ def energy(rows, control, cfg):
     }
 
 
-def summarize(plan, rows):
-    """One declaration at one condition. The unit of replication is still one device."""
-    cfg = plan["config"]
-    forecast = plan["predictions"]
-    require(
-        len(rows) == len(plan["events"])
-        and all(
-            row["index"] == i and row["event"] == event
-            for i, (row, event) in enumerate(zip(rows, plan["events"], strict=True))
-        ),
-        "schedule coverage",
-    )
-    groups = defaultdict(list)
-    refs = Counter()
-    for r in rows:
-        kind, index, branch, _, _ = r["event"]
-        if kind == "sample":
-            refs[f"{r['reference']:04X}"] += 1
-            groups[index, branch].append(r)
+def groups_report(cfg, forecast, groups):
     outcomes = {}
     counts = defaultdict(Counter)
     for key, item in forecast["cases"].items():
@@ -206,6 +188,33 @@ def summarize(plan, rows):
             if endpoint == "selected":
                 counts[item["arm"]][test["decision"]] += 1
         outcomes[key] = result
+    return outcomes, {k: dict(v) for k, v in counts.items()}
+
+
+def summarize(plan, rows):
+    """One declaration at one condition. The unit of replication is still one device."""
+    cfg = plan["config"]
+    forecast = plan["predictions"]
+    require(
+        len(rows) == len(plan["events"])
+        and all(
+            row["index"] == i and row["event"] == event
+            for i, (row, event) in enumerate(zip(rows, plan["events"], strict=True))
+        ),
+        "schedule coverage",
+    )
+    if "preload_comparison" in cfg:
+        from .paired import summarize as summarize_paired
+
+        return summarize_paired(plan, rows)
+    groups = defaultdict(list)
+    refs = Counter()
+    for r in rows:
+        kind, index, branch, _, _ = r["event"]
+        if kind == "sample":
+            refs[f"{r['reference']:04X}"] += 1
+            groups[index, branch].append(r)
+    outcomes, counts = groups_report(cfg, forecast, groups)
     return {
         "schema": "sv-stopped-analysis-1",
         "decision": "HOLD",
@@ -218,7 +227,7 @@ def summarize(plan, rows):
         "condition": cfg["condition_id"],
         "pretest": digest(canonical(plan)),
         "events": len(rows),
-        "counts": {k: dict(v) for k, v in counts.items()},
+        "counts": counts,
         "cases": outcomes,
         "sample_reference_bitmaps": dict(refs),
         "notes": [

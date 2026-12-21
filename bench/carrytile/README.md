@@ -4,7 +4,9 @@ In 70 of 792 input settings a reader can see the correct value in both arithmeti
 
 These are deterministic functional simulations of six [one-tile designs](../../asic/carrytile/). The [test plan](plan.md) was [committed before running these histories](https://github.com/nazeeh111/Silicon-Verdict/commit/023726483494802dc839f46e16837114e28b1bc6). No board or silicon measurements have been made in this study. Fabrication remains on hold.
 
-The [matched operand exchange](preload/) keeps the same output transitions and timing classes while changing the preload. The two headline inputs now differ from their correct outputs in at least three bits per byte. Across the full panel, a simple alternating mask reaches the same six unavoidable whole-word matches.
+The [matched operand exchange](preload/) keeps the same output transitions and timing classes while changing the preload. The two headline inputs now differ from their correct outputs in at least three bits per byte. Across the full panel, a simple alternating mask reaches the same six unavoidable whole-word matches under those constraints.
+
+The [retained-bit study](targets/) shows why a changed byte can still hide an unchanged timing target. An exact operand selection exposes 620 of 720 distinct input and bit combinations while preserving those byte guarantees. The six routed simulations include 25,920 single-bit injections. [Rehearse a matched comparison](measurement.md#compare-three-preloads-on-the-same-device) with all three input choices and a continuous clock recording.
 
 ## Replay an ambiguous case
 
