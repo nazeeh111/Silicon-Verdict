@@ -74,7 +74,9 @@ An [independent Icarus check](edges.py) used eight concrete settings with 81 inj
 python3 -B -m bench.carrytile.injections
 python3 -B -m bench.carrytile.injections --fetch
 python3 -B -m bench.carrytile.symbolic --fetch
-python3 -B -m unittest -v bench.carrytile.test_symbolic
+python3 -B -m unittest -v bench.carrytile.test_symbolic bench.carrytile.gate_controls
 ~~~
+
+The counting and pulse-stream controls run offline in a clean source checkout. The [four gate mutations](gate_controls.py) require the pinned library and the routed netlist fetched by the symbolic proof command. Both the library job in the [checkout workflow](../../.github/workflows/checkout.yml) and the dedicated proof job run these controls explicitly.
 
 The first check uses the compact retained files. The following checks require network access for evidence and cell models. The [measurement protocol](measurement.md) includes a synthetic, hardware-free rehearsal and a reader for future mixed-signal traces.

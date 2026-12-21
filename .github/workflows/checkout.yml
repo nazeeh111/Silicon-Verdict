@@ -139,6 +139,13 @@ jobs:
           python-version: '3.12'
       - name: Fetch the exact models and reconstruct 42 inputs without running the circuit
         run: python3 -u -m characterization.words.experiment --fetch
+      - name: Check four gate mutations with the pinned routed circuit and cell library
+        run: |
+          set -euo pipefail
+          python3 -B -c "from asic.carrytile import delivery; delivery.verify(fetch=True); delivery.gates('carrytile',fetch=True)"
+          python3 -B -m unittest -v bench.carrytile.gate_controls
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - name: Run the library projections and the original deck controls
         run: |
           python3 - <<'PY'
