@@ -4,6 +4,8 @@ In 70 of 792 input settings a reader can see the correct value in both arithmeti
 
 These are deterministic functional simulations of six [one-tile designs](../../asic/carrytile/). The [test plan](plan.md) was [committed before running these histories](https://github.com/nazeeh111/Silicon-Verdict/commit/023726483494802dc839f46e16837114e28b1bc6). No board or silicon measurements have been made in this study. Fabrication remains on hold.
 
+The [matched operand exchange](preload/) keeps the same output transitions and timing classes while changing the preload. The two headline inputs now differ from their correct outputs in at least three bits per byte. Across the full panel, a simple alternating mask reaches the same six unavoidable whole-word matches.
+
 ## Replay an ambiguous case
 
 Run at the repository root with Python 3.12 or newer. This check needs no download, simulator or serial port.
