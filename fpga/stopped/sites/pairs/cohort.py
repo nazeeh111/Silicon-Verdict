@@ -13,7 +13,20 @@ CONTRACT = "f5273c08bf6cc97d9f571823a96c8b92952582568aa9331b3665f2bd41ea6b03"
 HERE = Path(__file__).resolve().parent
 PATH = HERE / "wire-inputs.csv"
 EXPECTED = {"four": (12, 1542), "exchange4": (10, 2176)}
-FIELDS = "mode,left,right,arm,first,second,record,run,tag,a,q,bytes".split(",")
+FIELDS = [
+    "mode",
+    "left",
+    "right",
+    "arm",
+    "first",
+    "second",
+    "record",
+    "run",
+    "tag",
+    "a",
+    "q",
+    "bytes",
+]
 ONE = int.from_bytes(b"\x01" * 65536, "little")
 
 
