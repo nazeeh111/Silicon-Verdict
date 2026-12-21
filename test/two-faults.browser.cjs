@@ -164,7 +164,7 @@ async function main() {
         assert.match(await txt("#full"), /wrong/);
       }
       await click("arm", "healthy");
-      await eq("#caseId", "Case 0");
+      await eq("#caseId", "CASE 0");
       await eq("#full", "8 correct");
       await click("arm", "both");
       await eq("#full", "8 correct");
@@ -174,7 +174,7 @@ async function main() {
       assert.match(await txt("#full"), /wrong/);
       await page.selectOption("#left", "40");
       assert.equal(await page.inputValue("#right"), "41");
-      await eq("#caseId", "Case 862");
+      await eq("#caseId", "CASE 862");
       await page.fill("#a", "255");
       await page.fill("#q", "233");
       await eq("#gold span:last-child", (21 * 255 + 25 * 233) % 256);
@@ -186,7 +186,7 @@ async function main() {
       await eq("#gold span:last-child", (25 * 255) % 256);
       await page.selectOption("#left", "1");
       await page.selectOption("#right", "2");
-      await eq("#caseId", "Case 43");
+      await eq("#caseId", "CASE 43");
       await click("panel", "budget");
       const key = original ? "detect" : "diagnose";
       await click("order", key);
