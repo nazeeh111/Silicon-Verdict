@@ -24,27 +24,25 @@ Do Circuit Rankings Survive Reimplementation?}
 \begin{document}
 \maketitle
 \begin{abstract}
-A circuit optimizer can predict the wrong order for two designs and still
-select the best implementation. We study this distinction using equivalent
-arithmetic circuits, public predictions and routed layouts. On 12 held-out
-reference tasks, a fitted correction reduced pairwise disagreements from
-32 to 31 among 613 pairs but left all 12 decisions unchanged.
-In a second experiment we placed two copies of each of four 32-bit adders
-in a common timing instrument. At the typical library corner, a learned
-carry network required \jointLead{} less time than direct synthesis in one
-assignment and \jointLoss{} more after exchanging roles. A conventional
-carry-skip circuit won both four-way comparisons.
-In six smaller layouts covering every pair of three adders in
-both orders, the learned and inferred circuits reversed again, with
-the opposite direction of transfer. The carry-skip circuit won all twelve
-matched comparisons in which it appeared.
-With identical inputs at the typical corner, changing one operand bit
-removed the reversal in the selected two-lane paths.
-We give an exact test for whether a single lane adjustment can reconcile
-the observed scores. At the typical corner this model requires at least
-$175.4\ps$ of error in one score. These are routed timing estimates and
-logic tests. No FPGA board or fabricated chip
-has been measured for this study.
+A circuit optimizer can rank two designs incorrectly and still select
+the best implementation. We study this distinction with equivalent
+arithmetic circuits, public predictions and routed layouts. On 12
+held-out tasks, a fitted correction reduced pairwise disagreements
+from 32 to 31 among 613 comparisons but left all 12 decisions unchanged.
+We then placed two copies of each of four 32-bit adders in a shared
+timing instrument. At the typical library corner a learned carry network
+required \jointLead{} less time than an inferred adder in one assignment
+and \jointLoss{} more after we exchanged their roles and reran physical
+design. A conventional carry-skip adder ranked first in both layouts.
+In six smaller layouts covering all pairs of three adders in both orders,
+the learned and inferred adders reversed again. We derive the minimum
+error of a model that assigns a common timing cost to each lane. At the
+typical corner at least one score must be wrong by $175.4\ps$ or more.
+Changing one bit of a shared input removed the reversal on the selected
+paths. For both inputs, even a missing capture preserved the expected
+output words. We show which clock errors a full register scan can miss.
+The evidence consists of timing estimates and logic checks. No FPGA
+board or fabricated chip has been measured for this study.
 \end{abstract}
 
 \section{Introduction}
@@ -676,6 +674,63 @@ glitches or determine the time at which a pin settled.
 
 \section{What would count as a physical result?}
 \label{sec:silicon}
+\subsection{Can the result certify the clock sequence?}
+\label{sec:readout}
+Both cases in Table~\ref{tab:matched} expose a problem with testing the
+instrument. In each case $A=0$ and the final carry
+$c'$ is zero. A successful capture therefore writes $Q$ back into both
+registers. Omitting the burst after preload leaves exactly the same words.
+
+We \repo{023726483494802dc839f46e16837114e28b1bc6/bench/carrytile/plan.md}{specified}
+five clock histories before running a separate functional check.
+For each of the \clockSettings{} settings per layout we reset and
+reloaded the circuit before every history. We read all 27 addresses
+in both directions with the clock low, before and after the burst.
+The RTL, cell models and routed gates returned identical bytes.
+Checking both words missed an absent launch in
+\hiddenCaptures{} settings, \hiddenAdd{} in addition and \hiddenBypass{} in bypass
+(Table~\ref{tab:clock}). These counts reflect the chosen stimuli.
+
+\begin{table}[htbp]
+\centering
+\caption{Which clock errors survive the checks? The last three columns
+count settings that pass successively stronger tests, out of
+\clockSettings{} per row. The checks require the correct pair of result
+words, then also a done code (D4), then also zero extra pulses under
+the capture command (C1). Commands and status codes are hexadecimal.}
+\label{tab:clock}
+\small
+\begin{tabular}{@{}lccrrr@{}}
+\toprule
+History & Status & Extra & Words & With done & With count\\
+\midrule
+\clockRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+For addition the equality $(A+Q+c')\bmod 2^{32}=Q$ holds precisely
+when $A+c'$ is zero modulo $2^{32}$. In bypass, capture leaves $Q$ unchanged when
+$Q=c'(2^{32}-1)$. Either condition fixes exactly one word given the
+control bits. For fixed controls and independent uniform 32-bit operands this gives
+probability $2^{-32}$ for a missing capture to escape the word test.
+A suite chosen to sensitize long chains can encounter it much more often.
+
+Status and count distinguish all five histories. Every fixed set of
+readout bytes that does so must include both. With an inhibited launch
+from zero carry, only status differs between no edge and one launch.
+Only the count differs between two and three pulses with the capture
+command held. Yet a pulse under a \emph{read} command after capture
+leaves every register unchanged. We verified this on all six routed
+Boolean networks by propagating reduced ordered decision diagrams
+from arbitrary initial states through reset and preload. We compared
+all 142 state bits for each of the 27 read addresses, with $A,Q$,
+initial carry, inhibit and bypass unconstrained. Such a pulse also
+leaves the armed state unchanged. Between launch and capture it
+invalidates the trial. Even a complete scan therefore cannot certify
+the number of edges. The clock trace must span the scans as well as
+the requested burst.
+
 \subsection{An extraction control}
 A change introduced after placement can matter even when the logic
 and register locations are fixed. We compared two detached metal-fill
@@ -734,9 +789,9 @@ The macros remain on hold. Standalone block checks and hierarchical
 device checks do not establish compliance of a final integrated die.
 Organizer review, a supported extraction of final geometry, and checks
 of the clock path through the package and carrier remain necessary.
-A clock source and a scope must establish the received waveform and
-its uncertainty~\cite{halewang}. The instrument alone cannot distinguish
-all missed, extra or distorted edges.
+An independent clock source and a scope must establish the received
+waveform and its uncertainty~\cite{halewang}. Section~\ref{sec:readout}
+gives a concrete reason to monitor the intervening read cycles.
 
 Before testing, the protocol must bind the exact manufactured geometry
 and its build records to the selected methods, per-condition predictions,
@@ -769,8 +824,10 @@ The width experiment gives a complementary result. Changing pairwise
 accuracy did not change the reference choices, and the policy with more
 minima incurred greater average loss. These results motivate reporting
 the available alternatives, implementation changes and decision loss
-together. Whether these estimated rankings persist after manufacture
-remains open.
+together. The same two inputs that expose the sensitivity of the
+ranking also conceal an omitted capture from a word check. Independent
+clock observations will be essential to determine whether these
+rankings persist after manufacture.
 
 \section*{Data and reproducibility}
 The \href{https://github.com/nazeeh111/Silicon-Verdict}{public repository}
@@ -780,9 +837,9 @@ reports and rejected attempts. The
 includes all six layouts and the exact regression witnesses. The
 \repo{d03484e87a838a6421f9342cc831cac3fc439c35/asic/carrytile/records/direct}{port records}
 preserve the settled values and control trials.
-The \href{https://nazeeh111.github.io/Silicon-Verdict/carryspan/}{interactive explorer}
-displays the separate eight-lane experiment. Appendix~\ref{app:reproduce}
-lists the checks needed to distinguish the evidence classes.
+The \href{https://nazeeh111.github.io/Silicon-Verdict/one-tile/}{interactive explorer}
+links the input classes to individual routes on the six layouts.
+Appendix~\ref{app:reproduce} gives the reproduction commands.
 
 \paragraph{Use of automated tools.}
 Codex assisted in circuit construction, software implementation, analysis

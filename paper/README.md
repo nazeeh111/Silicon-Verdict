@@ -1,8 +1,8 @@
 # Silicon Verdict · Do Circuit Rankings Survive Reimplementation?
 
-[Read the 15-page preprint](../output/pdf/silicon-verdict.pdf) · [Download the arXiv source archive](silicon-verdict-source.tar.gz) · [Read the LaTeX](main.tex) · [Reproduce the six layouts](../asic/carrytile/) · [Original engineering report](report/)
+[Read the 16-page preprint](../output/pdf/silicon-verdict.pdf) · [Download the arXiv source archive](silicon-verdict-source.tar.gz) · [Check the arXiv fields](arxiv-fields.md) · [Read the LaTeX](main.tex) · [Reproduce the six layouts](../asic/carrytile/) · [Original engineering report](report/)
 
-A learned adder and an inferred adder exchanged ranks when we exchanged their roles in a timing instrument. The conventional carry-skip design stayed ahead of both. The fitted model on held-out widths changed one net pairwise disagreement and left all twelve reference decisions unchanged. The paper measures the cost of those choices and derives a test of whether a single lane adjustment can explain the scores. Table 5 gives two inputs that differ in one bit. On the selected paths, one preserves the ranking reversal and the other removes it. The [routed port data](../asic/carrytile/direct-observations.md) include the corresponding inhibited controls. **The evidence is pre-silicon.** The project has no FPGA board measurements or fabricated samples.
+A learned adder and an inferred adder exchanged ranks when we exchanged their roles in a timing instrument. The conventional carry-skip design stayed ahead of both. The fitted model on held-out widths changed one net pairwise disagreement and left all twelve reference decisions unchanged. The paper measures the cost of those choices and derives a test of whether a single lane adjustment can explain the scores. Table 5 gives two inputs that differ in one bit. On the selected paths, one preserves the ranking reversal and the other removes it. The [routed port data](../asic/carrytile/direct-observations.md) include the corresponding inhibited controls. Both input examples return the expected words even with no launch. Table 6 and the [symbolic follow-up](../bench/carrytile/) show why recording the clock through both read scans matters. **The evidence is pre-silicon.** The project has no FPGA board measurements or fabricated samples.
 
 ## Source submission
 
@@ -20,7 +20,7 @@ pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode main.tex
 
 Use one further pass if the engine reports changed references. To regenerate the supplied bibliography, run `bibtex main` after the first pass and rerun pdfLaTeX twice. The [arXiv TeX guide](https://info.arxiv.org/help/submit_tex.html) describes the root file and bibliography conventions.
 
-The byline is the collective project credit. Human author names, affiliations, rights, license choice and any endorsement remain for the responsible authors to confirm before a public submission. Check the arXiv conversion preview at that time. This repository has no automatic submission step. No arXiv identifier is claimed.
+The [metadata worksheet](arxiv-fields.md) expands the abstract macros for the submission form. Run `python3 -B paper/fields.py` to check the fields against the source package and PDF. The worksheet stays outside the upload archive. The byline is the collective project credit. Human author names, affiliations, rights, license choice and any endorsement remain for the responsible authors to confirm before a public submission. Check the arXiv conversion preview at that time. This repository has no automatic submission step. No arXiv identifier is claimed.
 
 ## Check the results against the data
 
@@ -32,6 +32,7 @@ python3 -B paper/tables.py --checkout
 python3 -B -m asic.carrytile.judge
 python3 -IB asic/carrytile/check_common.py
 python3 -B -m asic.carrytile.direct
+python3 -B -m bench.carrytile.proof --index 253
 python3 -IB asic/carryjoint/independent.py
 python3 -B -m manufacturing.loading.compare_fills
 ~~~
