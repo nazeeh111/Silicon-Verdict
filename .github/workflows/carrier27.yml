@@ -129,6 +129,8 @@ jobs:
           set -euo pipefail
           python3 -B -m fpga.stopped.sites.export
           node test/shared.cjs
+          python3 -B -m fpga.stopped.sites.pairs.explorer
+          node test/two-faults.cjs
           python3 -Bu -m characterization.shuttle27.expanded.export
           node test/shuttle.cjs
           npm install --prefix "$RUNNER_TEMP/viewer" --ignore-scripts --no-package-lock --no-save playwright@1.56.1
@@ -136,6 +138,8 @@ jobs:
           export SV_CHROMIUM="$(command -v google-chrome)"
           node test/shared.browser.cjs
           node test/shared.browser.cjs --live
+          node test/two-faults.browser.cjs
+          node test/two-faults.browser.cjs --live
           node test/shuttle.browser.cjs
           node test/shuttle.browser.cjs --live
           git diff --exit-code

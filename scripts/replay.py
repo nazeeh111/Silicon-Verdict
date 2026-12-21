@@ -246,6 +246,7 @@ AUDITS = (
     ("paired-logic", "-m fpga.stopped.sites.pairs.public"),
     ("paired-minima", "-I fpga/stopped/sites/pairs/minimum.py"),
     ("paired-correction", "-m fpga.stopped.sites.pairs.decode"),
+    ("paired-viewer", "-m fpga.stopped.sites.pairs.explorer"),
     ("fourway-original", "-m asic.fourway.score"),
     ("fourway-decomposition", "-m asic.fourway.accounting"),
     ("fourway-support", "-m asic.fourway.support"),

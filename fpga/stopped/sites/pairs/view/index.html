@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two faults, eight answers · Silicon Verdict</title>
+<meta name="description" content="Read two simulated FPGA images, inspect actual byte disagreements and find the shortest test that can recover from a corrupted vector.">
+<meta name="color-scheme" content="light">
+<style>@@STYLE@@</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the experiment</a>
+<header><nav class="wrap">
+<a class="brand" href="../index.html"><svg viewBox="0 0 44 44" width="32" height="32" aria-hidden="true"><path d="M2 9h10l21 26h10M2 35h9l8-10M25 18l8-9h10" stroke="currentColor" fill="none" stroke-width="4"/><path fill="#007665" d="M0 5h8v8H0zM36 31h8v8h-8z" /></svg>Silicon Verdict</a>
+<a class="wide" href="../shared/index.html">One fault</a>
+<a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/fpga/stopped/sites/pairs/minimum.md">Read the proof ↗</a>
+</nav></header>
+<main class="wrap">
+<section class="hero">
+<div><p class="kicker"><span class="square"></span> Decoded FPGA · Digital simulation</p>
+<h1>Two faults, eight answers</h1>
+<p>Eight circuits can agree on the same wrong byte. Inspect the outputs, test the safeguards and try to recover a corrupted reading.</p></div>
+<div class="switch" id="images" role="group" aria-label="Controller image"><button data-id="four" aria-pressed="true">Original</button><button data-id="exchange4" aria-pressed="false">Exchanged</button></div>
+</section>
+<div id="load" role="status">Checking two embedded recordings…</div>
+<noscript><p>Use the proof link above for the tables, or open this page in a recent browser with JavaScript enabled.</p></noscript>
+<div id="app" hidden>
+<div class="tools" role="group" aria-label="Experiment"><button aria-pressed="true" data-panel="trace">Inspect outputs</button><button aria-pressed="false" data-panel="budget">Choose a test</button><button aria-pressed="false" data-panel="recover">Repair a reading</button></div>
+<section id="trace">
+<div class="stage">
+<form id="controls" class="controls">
+<h2>Input and faults</h2>
+<label>Example<select id="example">
+<option value="both_miss">Both echoes pass</option>
+<option value="direct_miss">One echo catches it</option>
+<option value="at_probe">Cancellation at A = 6</option>
+<option value="missed">Reveal that same pair</option>
+<option value="manual" disabled>Custom selection</option>
+</select></label>
+<div class="split">
+<label>First site<select id="left"></select></label>
+<label>Second site<select id="right"></select></label>
+</div>
+<fieldset><legend>Invert at capture</legend>
+<div id="arms" class="switch" role="group" aria-label="Active interventions">
+<button type="button" data-arm="healthy">Neither</button>
+<button type="button" data-arm="first">First</button>
+<button type="button" data-arm="second">Second</button>
+<button type="button" data-arm="both">Both</button>
+</div>
+</fieldset>
+<label class="number"><span>Operand A</span><input id="a" min="0" max="255" type="number" value="40" required></label>
+<input type="range" min="0" max="255" value="40" id="aSlide" aria-label="Adjust operand A">
+<label class="number"><span>Preload Q</span><input id="q" min="0" max="255" type="number" value="40" required></label>
+<input type="range" min="0" max="255" value="40" id="qSlide" aria-label="Adjust preload Q">
+<div class="sites"><p id="firstSite"></p><p id="secondSite"></p></div>
+</form>
+<div class="scope">
+<div class="scopeTitle"><p class="kicker">Captured output · bits 7 to 0</p><span id="caseId"></span></div>
+<h2 id="status" aria-live="polite"></h2>
+<div id="bits" class="bits" role="table" aria-label="Expected and returned bits by lane"></div>
+<div class="legend"><span><i></i>Different bit</span><span id="bitCount"></span></div>
+<div class="echo"><div><small>Echo of A</small><b id="echoA"></b></div><div><small>Echo of 255 − A</small><b id="echoB"></b></div><div><small>Full comparison</small><b id="full"></b></div></div>
+</div>
+</div>
+<div class="analysis">
+<div><h2>What fooled the check?</h2><p id="story"></p><p class="muted">One capture writes the low byte of 21A + 25Q to each enabled lane. Echoes check two control values. A full comparison checks every arithmetic result.</p></div>
+<div><h2 id="pairTitle">Across all inputs</h2><div id="bars"></div><p class="fine" id="scopeCount"></p></div>
+</div>
+<div class="actions"><button id="usePair" class="primary">Diagnose this response class →</button><button id="save">Save the bytes</button></div>
+</section>
+<section id="budget" hidden>
+<div class="lead"><div><h2>Which question comes first?</h2><p>Detecting a new response and identifying its class have different stopping points. Both orders can continue without restarting.</p></div>
+<div class="switch" id="policy" role="group" aria-label="Test order"><button data-order="detect">Detect first</button><button data-order="diagnose">Identify first</button></div></div>
+<div class="planGrid">
+<div>
+<p class="kicker">First twelve transactions</p>
+<div id="order" aria-label="Select a stopping point"></div>
+<p id="actualProbe" class="fine"></p>
+<div class="ruler"><label for="steps">Transactions</label><input id="steps" type="number" min="1" max="32768" value="5" required><button id="minus" aria-label="Remove one transaction">−</button><button id="plus" aria-label="Add one transaction">+</button></div>
+<div id="stops" aria-label="Example lengths"><button data-n="3">3</button><button data-n="5">5</button><button data-n="6">6</button><button data-n="8">8</button><button data-n="12">12</button><button data-n="68">68</button><button data-n="32768">32,768</button></div>
+</div>
+<div class="budgetResult" aria-live="polite">
+<p class="kicker">What the first <span id="kCount"></span> can guarantee</p>
+<h2 id="stopState"></h2>
+<dl><div><dt>Minimum symbol distance</dt><dd id="minimum"></dd></div><div><dt>Known losses tolerated</dt><dd id="losses"></dd></div><div><dt>Unknown substitutions tolerated</dt><dd id="bad"></dd></div></dl>
+<p>Each row assumes only one type of error. A changed vector costs twice as much distance as a known loss.</p>
+</div>
+</div>
+<div class="analysis">
+<div><h2>Why a fourth test matters</h2><p>No order can both detect every distinguishable change by three and identify every class by five. The proof checks all 550,912 possible extensions after screening the detection triples.</p></div>
+<div><h2>What the guarantee covers</h2><p>The class stays fixed and the image is known. Each transaction reads eight bytes. Different gate choices can have exactly the same responses across every input.</p></div>
+</div>
+<div class="actions"><button id="schedule" class="primary">Download this sequence · CSV</button><button id="twelve">Try a 12-input decoder →</button></div>
+</section>
+<section id="recover" hidden>
+<div class="lead"><div><h2>Can the decoder recover the original?</h2><p>Try a separate, fixed twelve-input test. Replace a returned vector with a rival’s answer, or mark it lost. These alterations are synthetic.</p></div>
+<label>Starting condition<select id="start"><option value="0">Healthy response</option><option value="1" id="fromTrace">Active case</option></select></label>
+</div>
+<div class="receiver">
+<div class="testActions" id="presets" role="group" aria-label="Injected reading errors"><button data-preset="0">Clean</button><button data-preset="1">One change</button><button data-preset="2">Two changes</button><button data-preset="3">Two losses</button><button data-preset="4">Three losses</button></div>
+<div id="symbols"></div><p id="symbolInfo" class="word" aria-live="polite"></p>
+<p class="fine">Select an input to cycle through original, rival and lost. When vectors coincide, the rival step is skipped. All twelve probes use Q = 0.</p>
+<div class="compare">
+<div><span class="kicker">Sent class</span><strong id="sent"></strong></div>
+<div><span class="kicker">Closest rival</span><strong id="rival"></strong></div>
+<div><span class="kicker">Decoded class</span><strong id="received"></strong></div>
+</div>
+<div id="outcome" aria-live="polite"><h3 id="correction"></h3><p id="explain"></p></div>
+</div>
+<div class="analysis">
+<div><h2>The limit of a correction</h2><p>Three symbol differences separate the closest classes in this test. A single corruption leaves the original closer. Two changes can move the result closer to a different valid class.</p></div>
+<div><h2>The class is the result</h2><p id="aliases"></p><p id="members" class="fine"></p></div>
+</div>
+</section>
+<details>
+<summary>Evidence, data scope and limitations</summary>
+<p id="source"></p>
+<p>The archive includes both known images, 41 individual interventions, 820 pairs, a fault-free control and an isolated control. Each recorded input returns eight arithmetic bytes and two echoes. The portable page reads the recorded byte columns. The decoder then alters whole eight-byte responses in memory. The burst protocol and a future recording need their own controls.</p>
+<p>These logic simulations cannot establish hardware reliability, power, timing or fabrication readiness. All processing stays in this browser.</p>
+<p><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/3fdb20e92d82fb51d8c7163c411c9c8f90ed51f3/fpga/stopped/sites/pairs">Source recordings ↗</a> · <a href="https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50710685998">Independent replay ↗</a> · <a href="../shared/index.html">Single intervention</a></p>
+</details>
+</div>
+</main>
+<footer class="wrap">Digital experiment · No board or fabricated chip was measured.</footer>
+<script id="payload" type="application/json">@@BASE@@</script>
+<script>@@TEST@@</script>
+<script>@@APP@@</script>
+</body></html>
