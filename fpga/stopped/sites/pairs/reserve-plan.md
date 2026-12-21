@@ -1,0 +1,15 @@
+# How many extra transactions protect the diagnosis?
+
+The [paired study](plan.md) fixed the two post-transfer fits. We now have the full logical response data. An exploratory search found three detection inputs and five diagnosis inputs. Four disjoint obligations give a diagnosis lower bound of four. We also found a feasible fractional solution assigning half weight to each of eight different inputs. Final independent verification remains outstanding. We have seen serial evidence from the first batches. Nothing in this follow-up makes the fit an untouched test.
+
+Before looking for an error-correcting schedule, make a separate prediction. **Twelve distinct transactions suffice to correct any one erroneous arithmetic vector in a persistent diagnostic run.** We expect the four disjoint obligations to give a matching lower bound. If a solver fails, give a checked upper bound and remaining gap. Include eight transactions at half weight as a separate hypothesis for tolerating one identified erasure and for bounding the linear relaxation. Compare using the entire two-image class partition. Do not replace a complete class with the best physical label.
+
+## Channel model
+
+Each address is A + 256 Q. A known image runs a fixed, nonadaptive list of distinct addresses, one reset, broadcast, arm and capture per address. The intervention is unchanged across the list, present only on each capture. Any one returned vector of eight arithmetic bytes may be replaced arbitrarily, with no indication of which transaction was corrupted. Errors may be correlated across all eight bytes. Alternatively an independent monitor identifies up to two unusable transactions before decoding, with no other errors. Count each changed vector as one symbol error. Correctness requires a unique full-domain response class for every allowed case, in each image. Treat the zero vector of errors as allowed. An uncertain or unverified model invalidates physical interpretation.
+
+Require at least three differing symbols between every pair of distinct response classes for correction, two for tolerating one known erasure, one for clean identification. Use the triangle inequality and an explicit ambiguity construction to check necessity. Recompute minima from simulator bytes, prove lower bounds and give explicit input lists. For every clean class and position, challenge the decoder with a replaced symbol from a closest rival and with a previously unseen value. Exercise every admissible erasure mask. Verify the arbitrary-symbol guarantee independently of the examples. Show at least one confusion or refusal beyond the allowed channel, and report the limitation. Never silently withdraw a failed case.
+
+## Scope
+
+The resulting decoder is for digital replay and a future controlled injection study. It cannot diagnose arbitrary physical faults, certify clocks or replace the transport, echo, counter or arithmetic guards. This is a search for input schedules under explicit fault assumptions. It is not a claim about physical reliability, energy, chip performance or a learned circuit optimizer.
