@@ -795,10 +795,18 @@
       Math.round(target.getBoundingClientRect().width) || 440,
     );
     const height = width > 480 ? 245 : 218,
-      plot = width - 52;
+      plot = width - 59;
     const times = curves.flatMap((r) => r[pin].map((p) => p[0]));
-    const left = Math.floor(Math.min(...times) / 1000);
-    const right = Math.ceil(Math.max(...times) / 1000);
+    const center = output
+      ? 5 * Math.round((Math.min(...times) + Math.max(...times)) / 10000)
+      : 0;
+    const span =
+      10 *
+      Math.ceil(
+        Math.max(...times.map((t) => Math.abs(t / 1000 - center))) / 10,
+      );
+    const left = center - span;
+    const right = center + span;
     const px = (t) => 40 + (plot * (t / 1000 - left)) / (right - left);
     const py = (y) => 10 + ((height - 49) * (yMax - y)) / (yMax - yMin);
     const grid = [];
@@ -813,9 +821,9 @@
     const count = width > 360 ? 4 : 2;
     for (let n = 0; n <= count; n++) {
       const t = Math.round(left + ((right - left) * n) / count);
-      let x = px(t * 1000);
+      const x = px(t * 1000);
       grid.push(
-        `<text x="${x}" y="${height - 21}" text-anchor="${n === count ? "end" : n === 0 ? "start" : "middle"}">${String(t).replace("-", "−")}</text>`,
+        `<text x="${x}" y="${height - 21}" text-anchor="middle">${String(t).replace("-", "−")}</text>`,
       );
     }
     grid.push(

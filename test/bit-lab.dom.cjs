@@ -66,6 +66,10 @@ assert.equal(id("model").value, "5");
 assert.match(id("precision").textContent, /second method/);
 click("#original-example");
 assert.equal(id("model").value, "0");
+assert.equal(
+  w.document.querySelector('[data-page="gate"]').textContent.trim(),
+  "Gate replay",
+);
 click("#cell-tour");
 assert.match(id("cell-gap").textContent, /−7\.777/);
 pick("cell-case", "clamp-byte");
