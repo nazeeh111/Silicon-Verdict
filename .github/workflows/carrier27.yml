@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes]
         default: complete
 permissions:
   contents: read
@@ -152,6 +152,36 @@ jobs:
             build/ui/shuttle-*.png
           if-no-files-found: warn
           retention-days: 7
+  probes:
+    if: inputs.plan == 'probes' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      P: fpga.stopped.sites.pairs.adaptive
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Read binary witnesses and replay every clean and lost response
+        run: |
+          set -euo pipefail
+          python3 -IBu fpga/stopped/sites/pairs/adaptive/lower.py
+          python3 -Bu -m unittest -v "$P.test_bound" "$P.test_controller"
+          python3 -Bu -m "$P.study"
+          python3 -Bu -m "$P.replay"
+          python3 -Bu -m "$P.context"
+      - name: Solve the four problems from archived columns
+        run: python3 -Bu -m "$P.fit"
+      - name: Independently rederive the optima and match every decision
+        run: |
+          set -euo pipefail
+          python3 -Bu -m "$P.audit"
+          python3 -Bu -m "$P.freeze"
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
   pairproof:
     if: inputs.plan == 'pairproof' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
