@@ -13,7 +13,7 @@ from manufacturing.records import require
 PINS = [29, 30, 31, 61, 62, 63]
 VOLT = {"ff": D("1.32"), "tt": D("1.20"), "ss": D("1.08")}
 STOP_FS = {"ff": 12000000, "tt": 15000000, "ss": 25000000}
-STEP_FS = {"coarse": 4000, "fine": 2000}
+STEP_FS = {"coarse": 4000, "fine": 2000, "one": 1000, "half": 500}
 # Indexed by implementation, as separate from the physical order in plan.md.
 PAIRS = {
     "carrytile": {31: (30, 63), 32: (31, 62)},

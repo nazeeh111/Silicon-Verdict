@@ -47,7 +47,9 @@ def reduce_trace(data, corner, k, quality):
 
     voltage = float(sim.VIEWS[corner][0])
     limit = PERIOD[corner]
-    step = SOLVERS[quality][1]
+    step = (
+        SOLVERS[quality][1] if quality in SOLVERS else {"one": 1, "half": 0.5}[quality]
+    )
     require(
         len(data) >= limit // step
         and 0 <= data[0][0] * 1e12 <= step
