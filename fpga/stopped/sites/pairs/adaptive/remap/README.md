@@ -1,6 +1,8 @@
 # When the healthy path hides a fault
 
-Three simulated interventions passed four full preflight checks on remapped FPGA logic. All returned the expected arithmetic, both echoes, every monitor field and every other reply byte. A fifth input exposed all three. Verilator and Icarus produced identical request and reply bytes in this follow-up. **This is a digital test of two remapped UP5K images. No board or fabricated chip was tested.**
+Three simulated interventions passed four one-edge serial checks on remapped FPGA logic. All returned the expected arithmetic, both echoes, every monitor field and every other reply byte. A fifth input exposed all three. Verilator and Icarus produced identical request and reply bytes in this follow-up. **This is a digital test of two remapped UP5K images. No board or fabricated chip was tested.**
+
+Each input here used one arithmetic edge. The [board sequence](edges/plan.md) repeats the same operand with one, two and three slow edges before a separate paired trial. A one-edge success cannot certify that sequence.
 
 [Try the fifth probe](https://nazeeh111.github.io/Silicon-Verdict/fifth/) · [Transfer registration](../transfer-plan.md) · [Follow-up registration](guard-plan.md) · [Fifth-probe predictions](guard-forecasts.json) · [Wire data](pin-traces/) · [Repaired tests](preload.md) · [Twelve-input sequence](sequence.csv)
 
