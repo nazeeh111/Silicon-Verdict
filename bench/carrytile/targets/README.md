@@ -76,6 +76,10 @@ python3 -Bu -m bench.carrytile.targets.observe build/retention --netlists
 
 The [frozen record](freeze.md) includes the Yosys command and negative controls. For the retained-bit simulations the compact replay stores one copy of each identical stream. It compares all 18 files separately against the public manifest. The raw branch preserves all six copies. The Mac and Linux builds of the primary layout returned identical normal bytes, injections, and pin reports.
 
+## Do the new operands change timing?
+
+In the [isolated transistor test](../../../characterization/transient/preload_exchange/), the modular input moved every nominated typical arrival by less than 1 ps. The same traces show another destination moving by almost 9 ps. See the full six-pin comparison before extrapolating from the nominations.
+
 ## Related testing work
 
 [Chen, Wei, Lu and Gao](https://doi.org/10.1109/TVLSI.2007.893650) use register writes and observation through stores to test control faults in a soft processor. [Becker, Drechsler, Krieger and Reddy](https://doi.org/10.1109/EDTC.1996.494346) study test sets for robust path-delay faults in adders. Here the effect is specified at a result register after capture. We ask how many fixed target bits can reveal a retained value when preserving the two arithmetic outputs, propagation vector and stated byte distances. A full path-delay fault model would require additional excitation, propagation and timing assumptions.
