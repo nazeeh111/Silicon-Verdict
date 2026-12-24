@@ -1,0 +1,19 @@
+# If two inference records agree on cost, will they agree on physical design?
+
+This plan follows [the two CPU runs](execution.md) and precedes all whole-word synthesis or placement for this experiment. The primary [protocol](plan.md) and [source list](frame.json) stand. Keep the first valid run for every primary estimate.
+
+## A secondary test of reproducibility
+
+The two machines returned a different first instruction list for 32 of the 104 successes. The cost was unchanged on every task. We now add the 18 distinct new RTL files from the second run as a separate series. Include **all** changed first proposals, even an exchange of two equivalent operands. Retain unchanged proposals as zero changes in the full series. The control set and tie rules are unchanged. Freeze both sets of predictions and the separate stress samples before the first physical design.
+
+Compare the two first programs with all original input names fixed. Canonicalize the order of independent gates and commutative operands while retaining the sign of each edge and the order and sign of both outputs. Then allow exchange of entire terms of the same kind and phase and swaps within each product. These comparisons do not exhaust Boolean identities. The same function with different input names can have different distances to pins in the test fixture.
+
+Check whether source changes survive the mapper. For each matched change report mapped and extracted timing differences with sign defined as second minus first. Keep unresolved outcomes. For all 32 tasks report how often the additional sparse option changes the conventional selection in each run, where inclusion differs between runs, and the resulting change in time relative to the frozen conventional choice. Compare with switching the upstream compatibility heuristic and with the other two neural variants. Report the census and changes conditional on source drift separately. Two public runners do not identify a CPU effect. Job scheduling, floating point, search and library details may all matter. A shared source receives one implementation. No replication uncertainty is estimated from duplicate files.
+
+## Fixed screen
+
+For each p, draw 65,536 input words. Words 0 through 63 repeat each of the low 3+p bits as an entire byte. For the rest take the first 3+p bytes of each successive six-byte chunk of SHAKE256 output on ASCII `Silicon Verdict | sparse | v1`. Keep duplicates. Check the first 4,096 against scalar Python in Icarus. Prove each source, mapped circuit and routed circuit against the same mathematical specification with Yosys SAT and require the deliberately inverted high-bit control to fail. For the sequential proofs, hold active-low reset inactive through two transfers from arbitrary initial state.
+
+Switch all inputs at once from the complement of each word to the word. Settle the Yosys generic netlist before the transition, then give each primitive one transport tick. Include all output changes, including glitches. Compare the settled output on both ends with the independent byte sum. Record the last change per transition and use the maximum. This fixed set does not cover every multibit transition.
+
+Use the same tool image, Yosys/ABC sequence, nominal extraction rules, power grid, timing margins and three IHP libraries as the [multiplier experiment](../product/plan.md). The 153.60 × 151.20 µm comparison block has 24 to 48 input flops and ten output flops. Assign the x pins to one side, interleaving bytes within each bit column at y = 13.44 + 2.52i µm, and the ten output pins to the other side at y = 10.08 + 14.28i µm. Exchange the sides in the second layout. Clock and reset stay centered below and above. Register the recipe and tool digests before screening. Preserve tool failures. Fix a technical error on every affected input and archive any partial results. No design tuning after the first screen.
