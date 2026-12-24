@@ -16,7 +16,7 @@ from .. import evidence, live, monitor
 from . import decks, run
 
 FIRST = "4ca435427e94795a9bf88e25192c82955bf4727d"
-PIN = "d8ef0fec32091c33f9042158b488931063d05854bb373340da47ba7171f51ddf"
+PIN = "8650acd681380f5c82cff7b3de27ebbca6609766f0392ea6452ed6284e39f6ca"
 KINDS = (".json", "-timing.json", "-solver.json")
 
 
