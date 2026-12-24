@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="Hold one result bit at its preload on six routed adders. Inspect the stopped scans, see which tests expose it, and review the limits of a separate transistor simulation."
+    />
+    <title>Capture lab · Silicon Verdict</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="lab.css" />
+    <script defer src="readbacks.js"></script>
+    <script defer src="signals.js"></script>
+    <script defer src="engine.js"></script>
+    <script defer src="lab.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the experiment</a>
+    <header>
+      <div class="wrap top">
+        <a href="../index.html" class="brand"
+          ><img width="29" height="29" src="../mark.svg" alt="" />Silicon
+          Verdict</a
+        >
+        <span class="division">Capture lab</span>
+        <nav aria-label="Project">
+          <a href="../one-tile/index.html">One-tile lab</a>
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/carrytile/targets"
+            >Methods <span aria-hidden="true">↗</span></a
+          >
+          <a href="https://github.com/nazeeh111/Silicon-Verdict" class="repo"
+            >GitHub <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main class="wrap" id="main" tabindex="-1">
+      <noscript
+        >Enable JavaScript or
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/carrytile/targets"
+          >read the complete experiment</a
+        >.</noscript
+      >
+      <div class="intro">
+        <div>
+          <div class="kicker">
+            <span class="dot"></span>Pre-silicon simulation
+          </div>
+          <h1>Can a missed write look correct?</h1>
+          <p>
+            Hold one bit at its old value. Change the starting word to see when
+            the readout catches it.
+          </p>
+        </div>
+        <div class="tools">
+          <button id="link">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"
+              /></svg
+            ><span>Copy link</span>
+          </button>
+          <button id="export">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"
+              /></svg
+            >CSV
+          </button>
+        </div>
+      </div>
+      <nav id="pages" class="pages" aria-label="Experiment views">
+        <button data-page="read" aria-current="page">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M4 5h16v14H4zM9 2v3m6-3v3M9 19v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3M9 9h6v6H9z"
+            /></svg
+          >Readout
+        </button>
+        <button data-page="signals">
+          <svg viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5" /></svg
+          >Voltage traces
+        </button>
+        <button data-page="panel">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 4h16v16H4zM4 10h16m-16 5h16M10 4v16" /></svg
+          >All inputs
+        </button>
+        <span id="context"></span>
+      </nav>
+      <div id="message" role="status"></div>
+      <section id="read" class="page" aria-label="Retained bit experiment">
+        <div class="desk">
+          <div class="settings paper">
+            <div class="grouphead">
+              <h2>Test conditions</h2>
+              <button class="link" id="reset">Reset</button>
+            </div>
+            <fieldset>
+              <legend>Preload rule</legend>
+              <div id="policies" class="policies"></div>
+            </fieldset>
+            <fieldset>
+              <legend>Carry propagation</legend>
+              <div class="segments" id="length">
+                <button data-length="31">31 low ones</button
+                ><button data-length="32">32 low ones</button>
+              </div>
+            </fieldset>
+            <div class="narrow">
+              <label>Physical layout<select id="layout"></select></label>
+              <label>Read lane<select id="lane"></select></label>
+            </div>
+            <details id="more">
+              <summary>More inputs and timing views</summary>
+              <div class="narrow">
+                <label
+                  >A family<select id="family">
+                    <option value="0">Zero</option>
+                    <option value="1">Mixed</option>
+                    <option value="2">Dense</option>
+                  </select></label
+                >
+                <label>Low ones<select id="ones"></select></label>
+                <label
+                  >Carry edge<select id="edge">
+                    <option value="1">Falling</option>
+                    <option value="0">Rising</option>
+                  </select></label
+                >
+                <label
+                  >Path view<select id="corner">
+                    <option value="tt">Typical</option>
+                    <option value="ss">Slow</option>
+                    <option value="ff">Fast</option>
+                  </select></label
+                >
+              </div>
+              <p class="minor">
+                The timing view selects which bits to test. The gate readout has
+                no delay annotation.
+              </p>
+            </details>
+          </div>
+          <div class="bench">
+            <div class="instrument">
+              <div id="selection" class="selection"></div>
+              <div id="result" aria-live="polite" aria-atomic="true"></div>
+              <div id="register"></div>
+              <div id="bitbar" class="bitbar"></div>
+            </div>
+            <section
+              class="wordbar paper"
+              aria-label="32-bit operands and result"
+              id="words"
+            ></section>
+          </div>
+        </div>
+        <section class="paper compare">
+          <div class="grouphead">
+            <h2>Same sum, different preloads</h2>
+            <span id="devices"></span>
+          </div>
+          <div id="compare"></div>
+          <p id="explain"></p>
+        </section>
+        <details class="paper extra">
+          <summary>Inspect the stopped scan bytes</summary>
+          <p>
+            All 27 addresses are read forward and backward. The reverse reads
+            and both restored scans matched the respective forward values.
+            Download the CSV to see the sequence for all three rules.
+          </p>
+          <div
+            class="wide"
+            id="scan"
+            role="region"
+            aria-label="Scan bytes"
+            tabindex="0"
+          ></div>
+        </details>
+      </section>
+      <section
+        id="signals"
+        class="page"
+        hidden
+        aria-label="Simulated voltage samples"
+      >
+        <div class="signal-grid">
+          <section class="paper wave">
+            <div class="grouphead">
+              <h2>When did D cross half supply?</h2>
+              <span id="view-id"></span>
+            </div>
+            <p>
+              Samples near the last crossing at the register input. Time starts
+              when the ideal branch signal crosses half supply.
+            </p>
+            <div class="wave-controls">
+              <label>Layout and view<select id="model"></select></label>
+              <label
+                >Low ones<select id="signal-ones">
+                  <option>31</option>
+                  <option>32</option>
+                </select></label
+              >
+              <label
+                >Adder<select id="adder">
+                  <option value="default">Direct</option>
+                  <option value="neural">Neural</option>
+                </select></label
+              >
+            </div>
+            <div class="wave-heading">
+              <div id="legend"></div>
+              <div class="segments" id="timescale">
+                <button data-zoom="wide">Full edge</button
+                ><button data-zoom="zoom">Zoom</button>
+              </div>
+            </div>
+            <div id="chart"></div>
+            <div class="cursor">
+              <button id="prev" aria-label="Earlier sample">−</button
+              ><input
+                type="range"
+                min="0"
+                max="10"
+                id="point"
+                aria-label="Voltage sample"
+              /><button id="next" aria-label="Later sample">+</button>
+            </div>
+            <div id="crossing" aria-live="polite"></div>
+          </section>
+          <section class="paper interpretation">
+            <h2>What can we resolve?</h2>
+            <div id="deltas"></div>
+            <p id="precision"></p>
+            <hr />
+            <h3>This is a reduced circuit</h3>
+            <p>
+              The supply is ideal. Routed resistance, capacitance and transistor
+              models are included. There is no clock edge, launch or capture
+              register, package or supply noise in this cut.
+            </p>
+            <a id="archive" href="https://github.com/nazeeh111/Silicon-Verdict"
+              >Raw waveforms ↗</a
+            >
+          </section>
+        </div>
+      </section>
+      <section id="panel" class="page" hidden aria-label="All 198 inputs">
+        <section class="paper coverage">
+          <div class="grouphead">
+            <h2>Which inputs expose the retained value?</h2>
+            <div class="segments" id="unit">
+              <button data-unit="unique" aria-pressed="true">Unique bits</button
+              ><button data-unit="views" aria-pressed="false">
+                Path views
+              </button>
+            </div>
+          </div>
+          <p id="denom"></p>
+          <div id="bars"></div>
+          <p class="minor">
+            Bars show the number of detectable cases. A bit may recur in several
+            path views. These are deterministic comparisons over fixed inputs
+            and layouts.
+          </p>
+        </section>
+        <section class="paper census">
+          <div class="grouphead">
+            <h2>Input index</h2>
+            <span id="found"></span>
+          </div>
+          <div class="filters">
+            <label
+              >Search by ID<input
+                id="query"
+                type="search"
+                inputmode="numeric"
+                placeholder="e.g. 253"
+            /></label>
+            <label
+              >Target coverage<select id="filter">
+                <option value="all">All inputs</option>
+                <option value="partial">Still ambiguous</option>
+                <option value="full">Every target exposed</option>
+                <option value="missing">No selected path</option>
+                <option value="gain">Beats byte distance</option>
+              </select></label
+            >
+          </div>
+          <div class="wide">
+            <table>
+              <thead>
+                <tr>
+                  <th>Test</th>
+                  <th>A family</th>
+                  <th>Low ones</th>
+                  <th>Carry</th>
+                  <th>Original</th>
+                  <th>Byte distance</th>
+                  <th>Selected bits</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button id="back">Previous</button><span id="page-info"></span
+            ><button id="forward">Next</button>
+          </div>
+        </section>
+      </section>
+      <footer>
+        <p>
+          <strong>Scope of the evidence</strong> &nbsp; Six routed layouts,
+          three preload rules and a separate electrical simulation. No board or
+          fabricated chip was measured.
+        </p>
+        <div>
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/carrytile/targets/freeze.md"
+            >Frozen inputs ↗</a
+          >
+          <a id="source" href="https://github.com/nazeeh111/Silicon-Verdict"
+            >Gate records ↗</a
+          >
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/transient/preload_exchange"
+            >Circuit model ↗</a
+          >
+          <a href="https://github.com/nazeeh111/Silicon-Verdict/issues/1"
+            >Replicate ↗</a
+          >
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>
