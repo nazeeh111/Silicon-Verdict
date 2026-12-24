@@ -309,6 +309,8 @@ CARRIER27_FILES = frozenset("audit/carrier27/process/reports/" + k + ".json" for
 
 
 def audit_name(name, sha):
+    if name in {f"audit-process-sparse-route{p}-" + sha for p in range(4)}:
+        return True
     if name in {"audit-feedback-joint60-logic-" + sha, "audit-feedback-joint60-timing-" + sha}:
         return True
     return name == CARRIER27 + sha or bool(re.fullmatch(r"audit-[a-z-]+-" + sha, name))
