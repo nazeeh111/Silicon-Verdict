@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, diagnostic]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, native, diagnostic]
         default: complete
 permissions:
   contents: read
@@ -178,6 +178,45 @@ jobs:
           path: build/ui/fifth/*.png
           if-no-files-found: warn
           retention-days: 7
+  hostroute:
+    if: (inputs.plan == 'native' || inputs.plan == 'remap') && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 140
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [four, exchange4]
+    env:
+      P: fpga.stopped.sites.pairs.adaptive.remap
+      MODE: ${{ matrix.mode }}
+      DIR: build/host-route
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install the pinned Linux toolchain
+        run: bash scripts/ci-toolchain.sh
+      - name: Reroute and require the first Linux image before tracing the registers
+        run: |
+          set -euo pipefail
+          python3 -Bu -m "$P.hosts" "$MODE" "$DIR" --emit
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Inspect a failed mapping
+        if: failure()
+        run: |
+          for f in "$DIR"/mapping/*.log; do
+            if test -f "$f"; then echo "$f"; tail -4 "$f" | cut -c1-180; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-map-${{ matrix.mode }}-${{ github.sha }}
+          path: build/host-route/observed.tar.gz
+          if-no-files-found: error
+          retention-days: 7
   remap:
     if: inputs.plan == 'remap' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -203,12 +242,12 @@ jobs:
           python3 -Bu -m "$P.record" "$MODE"
           python3 -Bu -m "$P.audit" "$MODE"
           python3 -Bu -m "$P.pin_record"
-          python3 -Bu -m unittest -v "$P.test_remap" "$P.test_sequence"
+          python3 -Bu -m unittest -v "$P.test_remap" "$P.test_sequence" "$P.test_hosts"
           bash scripts/ci-toolchain.sh
-      - name: Repeat synthesis, routing, proof, interventions and both pin simulators
+      - name: Decode the archived image, repeat proofs, interventions and both pin simulators
         run: |
           set -euo pipefail
-          python3 -Bu -m "$P.reproduce" "$MODE" "$DIR"
+          python3 -Bu -m "$P.reproduce" "$MODE" "$DIR" --archived
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - name: Reconstruct the fixed and nested schedules

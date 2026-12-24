@@ -164,6 +164,30 @@ def hardware(mode, root):
     route = json.loads((root / "route.json").read_bytes())
     timing = build.timing(route)
     checked(root, "pack", ["icepack", "routed.asc", "image.bin"])
+    image, source = decode(root)
+    mapping = {
+        "mode": mode,
+        "freeze": FREEZE,
+        "plan": PLAN,
+        "probes": PROBES,
+        "source": {k: sha(v) for k, v in files.items()},
+        "map": PROGRAM,
+        "route": ROUTE,
+        "cells": dict(counts),
+        "timing": timing,
+        "clocks": sha(formatted(clocks)),
+        "image": sha(image),
+        "decoded": sha(source),
+        "tools": sha(formatted(versions)),
+        "physical": False,
+        "approved": False,
+        "decision": "HOLD",
+    }
+    put(root, "mapped-record.json", formatted(mapping))
+    print(mode, dict(counts), timing, sha(image), flush=True)
+
+
+def decode(root):
     checked(root, "unpack", ["iceunpack", "image.bin", "recovered.asc"])
     checked(root, "repack", ["icepack", "recovered.asc", "repacked.bin"])
     image = (root / "image.bin").read_bytes()
@@ -191,26 +215,7 @@ def hardware(mode, root):
         "routing change",
     )
     put(root, "post.v", source)
-    mapping = {
-        "mode": mode,
-        "freeze": FREEZE,
-        "plan": PLAN,
-        "probes": PROBES,
-        "source": {k: sha(v) for k, v in files.items()},
-        "map": PROGRAM,
-        "route": ROUTE,
-        "cells": dict(counts),
-        "timing": timing,
-        "clocks": sha(formatted(clocks)),
-        "image": sha(image),
-        "decoded": sha(source),
-        "tools": sha(formatted(versions)),
-        "physical": False,
-        "approved": False,
-        "decision": "HOLD",
-    }
-    put(root, "mapped-record.json", formatted(mapping))
-    print(mode, dict(counts), timing, sha(image), flush=True)
+    return image, source
 
 
 def observe(mode, root):

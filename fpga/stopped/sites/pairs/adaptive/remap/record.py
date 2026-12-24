@@ -60,8 +60,9 @@ def safe_route(raw):
     return formatted(clean(json.loads(raw)))
 
 
-def archive(files):
-    need(set(files) == set(MEMBERS), "unregistered file")
+def archive(files, *, observations=False):
+    allowed = (*OBSERVED, "route.json") if observations else MEMBERS
+    need(set(files) == set(allowed), "unregistered file")
     out = io.BytesIO()
     with (
         gzip.GzipFile(fileobj=out, filename="", mode="wb", mtime=0) as compressed,
@@ -84,7 +85,8 @@ def archive(files):
     return out.getvalue()
 
 
-def read(blob):
+def read(blob, *, observations=False):
+    allowed = (*OBSERVED, "route.json") if observations else MEMBERS
     dec = zlib.decompressobj(31)
     plain = dec.decompress(blob, 8_000_001)
     need(
@@ -99,13 +101,13 @@ def read(blob):
         for entry in t:
             need(
                 entry.isreg()
-                and entry.name in MEMBERS
+                and entry.name in allowed
                 and entry.name not in results
                 and 0 < entry.size <= 3_000_000,
                 "archive member",
             )
             results[entry.name] = t.extractfile(entry).read()
-    need(set(results) == set(MEMBERS), "missing member")
+    need(set(results) == set(allowed), "missing member")
     return results
 
 
