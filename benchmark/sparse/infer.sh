@@ -8,7 +8,8 @@ test -z "$(git -C "$path" status --porcelain)"
 test ! -e build/sparse/records
 python3 -m unittest benchmark.sparse.test_program -v
 python3 -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.9.1
-python3 -m pip install --no-cache-dir numpy==2.5.5 safetensors==0.6.2
+python3 -m pip install --no-cache-dir numpy==2.5.5 safetensors==0.6.2 packaging==25.0
+python3 -c 'import safetensors.torch, numpy, torch'
 make -C "$path" relation/terminal.so relation/contract.so recover/sample.so recover/libcofactor.so
 # A retry only fetches missing shards. The installer rejects changed files.
 python3 "$path/weights/fetch.py" --source github || python3 "$path/weights/fetch.py" --source github
