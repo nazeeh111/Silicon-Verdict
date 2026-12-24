@@ -8,6 +8,8 @@
 
 **Can we avoid extra reads?** [Changing 20 private addresses](ordering/) closes the same modeled gaps, with new arithmetic inputs. Two separate 1×2 blocks also ran behind the expanded selector. Both the old and new orders provided complete destination coverage on that smaller purchase option.
 
+**Placement update, December 24.** The [new map and site-loss certificates](relocation/) show that selector 417 is no longer available. The historical simulation below and its raw data stay pinned to the December 20 configuration. For planning, use the current candidate pair 420 and 484, then repeat the checks on the latest map and assigned netlists.
+
 ## What fits
 
 At 18:58 UTC on December 20, 2026, the [public display](https://app.tinytapeout.com/shuttles/ttihp27a) showed 186 of 560 free, 374 allocated, 85 subsidized boards available and 11 analog positions available. The [earlier drawing](../space/) had just fourteen free tiles on one row. The [carrier change](https://github.com/TinyTapeout/tinytapeout-ihp-27a/commit/73ee85b216df5b258818d6c47f979b5ff3204c77) replaced the old configuration. Its ordinary block pitch is still 217.44 μm. The 20 × 28 drawn positions contain 480 digital addresses and other positions with no digital branch. Availability and addressability are separate tests.
