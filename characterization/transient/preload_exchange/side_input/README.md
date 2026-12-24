@@ -35,7 +35,7 @@ We used all six predetermined backgrounds in the 31- and 32-bit propagate classe
 | Slow | 32 | −14,304 | +14,304 | +8,104 | +1.5 |
 | **Mean absolute error** | | | **9,769.17** | **4,968.50** | **0.83** |
 
-All three predictions cover all six pairs. The empirical mean reused two prior shifts per view at this exact destination. Its small errors show that those shifts repeated across inputs, within the numerical resolution of the experiment. The design, receiver and placement were shared. This is insufficient evidence for transfer to a new gate, a new layout or silicon. A [separate waveform experiment](receiver/plan.md) tests whether isolating the NOR and varying the input slope and shape can reproduce the unexpectedly large second-gate change.
+All three predictions cover all six pairs. The empirical mean reused two prior shifts per view at this exact destination. Its small errors show that those shifts repeated across inputs, within the numerical resolution of the experiment. The design, receiver and placement were shared. This is insufficient evidence for transfer to a new gate, a new layout or silicon. A [controlled replay of the NOR input](receiver/) reproduced that downstream change in the simulator. Straight ramps with the observed transition times missed part of it.
 
 ## Repeat the comparison
 

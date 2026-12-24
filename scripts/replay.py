@@ -301,6 +301,8 @@ AUDITS = (
     ("retention-readout", "-m bench.carrytile.targets.archive"),
     ("branch-comparisons", "-m characterization.transient.preload_exchange.panel"),
     ("masked-input", "-m characterization.transient.preload_exchange.side_input.score"),
+    ("isolated-receiver", "-m characterization.transient.preload_exchange.side_input.receiver.verify"),
+    ("receiver-checks", "-m unittest -v characterization.transient.preload_exchange.side_input.receiver.test_record characterization.transient.preload_exchange.side_input.receiver.test_effects"),
     ("masked-input-checks", "-m unittest -v characterization.transient.preload_exchange.side_input.test_scoring characterization.transient.preload_exchange.side_input.test_forecast characterization.transient.preload_exchange.side_input.test_taps characterization.transient.preload_exchange.resolution.test_restart"),
     ("two-lane-viewer", "-m asic.carrytile.viewer.data"),
     ("two-lane-carrier", "-m manufacturing.panels.tile_edge.audit"),
