@@ -15,8 +15,8 @@ from . import model
 from .synthesis import checked, put
 
 
-def harness(mode, root, inverted):
-    source, _, mapping, labels = model.state(mode, root)
+def harness(mode, root, inverted, *, origin="macos"):
+    source, _, mapping, labels = model.state(mode, root, origin=origin)
     text = source.decode("ascii")
     match = re.search(r"^module sv_stopped \(([^;]+)\);$", text, re.MULTILINE)
     need(
@@ -109,13 +109,14 @@ def verify_result(output, mutant):
             )
 
 
-def exercise(mode, pins, out):
+def exercise(mode, pins, out, *, origin="macos"):
+    image, logic = model.identity(mode, origin)
     results = {}
     for label, invert in (("inverted", True), ("unaltered", False)):
         folder = out / label
         folder.mkdir(parents=True, exist_ok=False)
         (folder / "home").mkdir()
-        source = harness(mode, pins, invert)
+        source = harness(mode, pins, invert, origin=origin)
         put(folder, "proof.sv", source)
         script = proof.query(invert)
         output = checked(folder, "solve", ["yosys", "-Q", "-T", "-p", script])
@@ -129,8 +130,8 @@ def exercise(mode, pins, out):
         print(mode, label, results[label]["outcome"], flush=True)
     record = {
         "mode": mode,
-        "logic": model.LOGIC[mode],
-        "image": model.IMAGES[mode],
+        "logic": logic,
+        "image": image,
         "proofs": results,
         "physical": False,
         "approved": False,

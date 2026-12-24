@@ -20,7 +20,7 @@ def unpack(root, trial):
     info = json.loads(header)
     need(
         formatted(info) == header
-        and info["image"] == model.IMAGES[trial.mode]
+        and info["image"] == trial.image
         and info["mode"] == trial.mode
         and info["gzip"] == sha(blob)
         and info["cases"] == len(trial.cases) == len(info["rows"])
@@ -41,8 +41,8 @@ def unpack(root, trial):
     return info, cols
 
 
-def gather(mode, pins, cap, out):
-    trial = model.Trial(mode, pins)
+def gather(mode, pins, cap, out, *, origin="macos"):
+    trial = model.Trial(mode, pins, origin=origin)
     receipt = acquire.verify(trial, cap)
     rows = []
     seen = {}
@@ -57,7 +57,7 @@ def gather(mode, pins, cap, out):
     columns = archive.compress(list(seen))
     record = {
         "mode": mode,
-        "image": model.IMAGES[mode],
+        "image": trial.image,
         "logic": sha(trial.source),
         "sites": trial.panel,
         "cases": len(rows),
@@ -86,7 +86,7 @@ def verify(trial, root, *, cap=None, sink=None):
     mode = trial.mode
     need(
         receipt["inputs"] == acquire.base.hashes(acquire.fixture(trial))
-        and receipt["netlist"] == info["logic"] == model.LOGIC[mode]
+        and receipt["netlist"] == info["logic"] == trial.logic
         and receipt["mode"] == mode
         and receipt["plan"] == synthesis.PLAN
         and receipt["policies"] == synthesis.FREEZE

@@ -18,11 +18,27 @@ LOGIC = {
 }
 
 
+LINUX_LOGIC = {
+    "four": "9e530bd002ae15c97193c6ddc894e2f0b7fc361a334c0c6e31120db510a5b8d9",
+    "exchange4": "85f169487a11187e5eb5b0f1f3f38a3410e0131b75b843262a723be48da8d28a",
+}
+
+
+def identity(mode, origin):
+    """An explicit build origin selects one registered pair, never a fallback."""
+    if origin == "linux":
+        from .hosts import LINUX
+
+        return LINUX[mode], LINUX_LOGIC[mode]
+    need(origin == "macos", "unregistered build host")
+    return IMAGES[mode], LOGIC[mode]
+
+
 class Gates(network.Network):
     """Use the earlier scalar grammar with separate image and count checks."""
 
-    def __init__(self, mode, source):
-        need(sha(source) == LOGIC[mode], "alternative image identity")
+    def __init__(self, mode, source, *, origin="macos"):
+        need(sha(source) == identity(mode, origin)[1], "alternative image identity")
         self.regs, self.alias, self.gates, self.cache = {}, {}, {}, {}
         drivers = set(network.INPUTS)
         positions = set()
@@ -98,11 +114,13 @@ def population(n):
     )
 
 
-def state(mode, root):
+def state(mode, root, *, origin="macos"):
     """Recover labels from passive data, including a complete pin-frame transcript."""
     s.pinned()
     data = (root / "post.v").read_bytes()
-    need(sha(data) == LOGIC[mode], "decoded netlist")
+    image, logic = identity(mode, origin)
+    need(sha(data) == logic, "decoded netlist")
+    need(sha((root / "image.bin").read_bytes()) == image, "packed bitstream")
     for name, blob in s.inputs(mode, data).items():
         need((root / name).read_bytes() == blob, "probe association " + name)
     observed, arm = control.split((root / "observe.log").read_text())
@@ -124,11 +142,13 @@ def state(mode, root):
 
 
 class Trial(transition.Trial):
-    def __init__(self, mode, root):
+    def __init__(self, mode, root, *, origin="macos"):
         self.mode = mode
-        self.source, held, self.mapping, self.inputs = state(mode, root)
+        self.origin = origin
+        self.image, self.logic = identity(mode, origin)
+        self.source, held, self.mapping, self.inputs = state(mode, root, origin=origin)
         self.reduced = {"held.bin": held}
-        self.net = Gates(mode, self.source)
+        self.net = Gates(mode, self.source, origin=origin)
         self.report = self.net.report(self.mapping)
         need(set(self.inputs) == set(self.report["clock_inputs"]), "control boundary")
         self.regs = [r["q"] for r in self.mapping]

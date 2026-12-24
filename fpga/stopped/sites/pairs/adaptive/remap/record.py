@@ -111,7 +111,7 @@ def read(blob, *, observations=False):
     return results
 
 
-def stage(mode, pins, formal_root, trial_root, out):
+def stage(mode, pins, formal_root, trial_root, out, *, origin="macos"):
     files = {name: (pins / name).read_bytes() for name in OBSERVED}
     files["route.json"] = safe_route((pins / "route.json").read_bytes())
     files["formal.json"] = (formal_root / "formal.json").read_bytes()
@@ -126,7 +126,7 @@ def stage(mode, pins, formal_root, trial_root, out):
         s.put(work, "experiment.tar.gz", compressed)
         for name in TABLES:
             s.put(work, name, (trial_root / name).read_bytes())
-        doc = review(mode, work)
+        doc = review(mode, work, origin=origin)
         # Stage in ordinary temporary storage. Never overwrite an existing
         # acquisition. Publish the receipt only after every file reads back.
         out.mkdir(exist_ok=False)
@@ -137,12 +137,12 @@ def stage(mode, pins, formal_root, trial_root, out):
     return doc
 
 
-def verify_pins(mode, raw, root):
+def verify_pins(mode, raw, root, *, origin="macos"):
+    image, logic = model.identity(mode, origin)
     for name, value in raw.items():
         s.put(root, name, value)
     need(
-        sha(raw["image.bin"]) == model.IMAGES[mode]
-        and sha(raw["post.v"]) == model.LOGIC[mode],
+        sha(raw["image.bin"]) == image and sha(raw["post.v"]) == logic,
         "image",
     )
     mapped = json.loads(raw["mapped-record.json"])
@@ -156,8 +156,8 @@ def verify_pins(mode, raw, root):
         and mapped["route"] == s.ROUTE
         and mapped["source"]
         == {k: sha(src[k]) for k in ("core.v", "uart.v", "session.v", "burst.pcf")}
-        and mapped["decoded"] == model.LOGIC[mode]
-        and mapped["image"] == model.IMAGES[mode]
+        and mapped["decoded"] == logic
+        and mapped["image"] == image
         and mapped["clocks"] == sha(raw["clocks.json"])
         and mapped["tools"] == sha(raw["tools.json"])
         and not mapped["cells"].get("SB_CARRY")
@@ -186,7 +186,7 @@ def verify_pins(mode, raw, root):
         report = raw[key + ".log"]
         formal.verify_result(report.decode("ascii"), invert)
         runs[key] = {
-            "source": sha(formal.harness(mode, root, invert)),
+            "source": sha(formal.harness(mode, root, invert, origin=origin)),
             "query": formal.proof.query(invert),
             "outcome": "counterexample" if invert else "proved",
             "log": sha(report),
@@ -195,8 +195,8 @@ def verify_pins(mode, raw, root):
         formatted(
             {
                 "mode": mode,
-                "logic": model.LOGIC[mode],
-                "image": model.IMAGES[mode],
+                "logic": logic,
+                "image": image,
                 "proofs": runs,
                 "physical": False,
                 "approved": False,
@@ -209,14 +209,14 @@ def verify_pins(mode, raw, root):
     return mapped
 
 
-def review(mode, store, export=None):
+def review(mode, store, export=None, *, origin="macos"):
     files = {k: sha((store / k).read_bytes()) for k in (*TABLES, "experiment.tar.gz")}
     raw = read((store / "experiment.tar.gz").read_bytes())
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        mapped = verify_pins(mode, raw, root)
-        trial = model.Trial(mode, root)
-        verdict = score.compute(mode, root, store)
+        mapped = verify_pins(mode, raw, root, origin=origin)
+        trial = model.Trial(mode, root, origin=origin)
+        verdict = score.compute(mode, root, store, origin=origin)
         need(
             formatted(verdict) == (store / "score.json").read_bytes(), "transfer score"
         )
@@ -241,9 +241,10 @@ def review(mode, store, export=None):
     }
 
 
-def verify(mode, folder=None, export=None):
+def verify(mode, folder=None, export=None, *, origin="macos"):
+    need(folder is not None or origin == "macos", "explicit native evidence folder")
     root = BASE / mode if folder is None else folder
-    result = review(mode, root, export)
+    result = review(mode, root, export, origin=origin)
     need((root / "receipt.json").read_bytes() == formatted(result), "recorded manifest")
     return result
 

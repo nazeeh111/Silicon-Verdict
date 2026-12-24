@@ -207,8 +207,8 @@ def development():
         )
 
 
-def compute(mode, pins, store):
-    trial = model.Trial(mode, pins)
+def compute(mode, pins, store, *, origin="macos"):
+    trial = model.Trial(mode, pins, origin=origin)
     need(
         formatted(columns.verify(trial, store))
         == (store / "readback.json").read_bytes(),
