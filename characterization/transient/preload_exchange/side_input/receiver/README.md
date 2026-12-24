@@ -4,6 +4,8 @@ Two input edges can take the same time to traverse the middle 60% of a voltage s
 
 [Prior plan](https://github.com/nazeeh111/Silicon-Verdict/blob/0efec30b2a6754616594bee776c5c0c01648b8ad/characterization/transient/preload_exchange/side_input/receiver/plan.md) · [120 frozen inputs](https://github.com/nazeeh111/Silicon-Verdict/blob/da4455f6f5dcc9f39aebaca6161f376866c4236c/characterization/transient/preload_exchange/side_input/receiver/inputs.json) · [Raw voltages and solver logs](https://github.com/nazeeh111/Silicon-Verdict/tree/94f5e61ec4b286fc1158a6039edc4627867bd999/audit/transient/reports) · [All estimates and errors](comparison.csv)
 
+[Try the gate replay](https://nazeeh111.github.io/Silicon-Verdict/bit-lab/#page=gate). Hold the two waveform shapes at a common transition time or restore the original contrast. The explorer shows 5,400 points chosen from the 60 fine-grid recordings. It exports the two selected input and output windows in fs and fractions of supply. Rebuild the 5,400 values from the public raw archive with `python3 -Bm characterization.transient.preload_exchange.side_input.receiver.window --raw --fetch`.
+
 ## A matched test
 
 We took the final NOR's falling input from the low and high A1 states in each branch-circuit pair. We centered both on the same half-supply crossing and retained the samples within 500 ps of that point. The isolated gate kept its device model, supply and temperature. The other NOR input stayed low and the output drove a fixed lumped load. Wire resistance and dynamic coupling from the full branch were absent.

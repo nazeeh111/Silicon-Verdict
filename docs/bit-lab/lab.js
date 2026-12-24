@@ -773,22 +773,187 @@
   const heading = document.querySelector("h1"),
     originalHeading = heading.textContent,
     originalLead = el("intro-text").textContent;
+  const cellNames = {
+    "clamp-byte": "Clamped A1 · Byte distance",
+    "clamp-modular": "Clamped A1 · Modular",
+    "natural-byte": "Operand swap · Byte distance",
+    "natural-modular": "Operand swap · Modular",
+    "typical-31": "Typical · 31 low ones",
+    "typical-32": "Typical · 32 low ones",
+    "fast-31": "Fast · 31 low ones",
+    "fast-32": "Fast · 32 low ones",
+    "slow-31": "Slow · 31 low ones",
+    "slow-32": "Slow · 32 low ones",
+  };
+  function cellPlot(curves, pin, desc) {
+    const target = el(pin === "input" ? "cell-in" : "cell-out");
+    const output = pin === "output",
+      yMin = output ? 0.25 : -0.06,
+      yMax = output ? 0.75 : 1.07;
+    const width = Math.max(
+      240,
+      Math.round(target.getBoundingClientRect().width) || 440,
+    );
+    const height = width > 480 ? 245 : 218,
+      plot = width - 52;
+    const times = curves.flatMap((r) => r[pin].map((p) => p[0]));
+    const left = Math.floor(Math.min(...times) / 1000);
+    const right = Math.ceil(Math.max(...times) / 1000);
+    const px = (t) => 40 + (plot * (t / 1000 - left)) / (right - left);
+    const py = (y) => 10 + ((height - 49) * (yMax - y)) / (yMax - yMin);
+    const grid = [];
+    for (const y of output
+      ? [0.3, 0.4, 0.5, 0.6, 0.7]
+      : [0, 0.2, 0.5, 0.8, 1]) {
+      const line = py(y);
+      grid.push(
+        `<path class="cell-grid ${y === 0.5 ? "half" : ""}" d="M40 ${line}h${plot}" /><text x="33" y="${line + 4}" text-anchor="end">${Math.round(100 * y)}%</text>`,
+      );
+    }
+    const count = width > 360 ? 4 : 2;
+    for (let n = 0; n <= count; n++) {
+      const t = Math.round(left + ((right - left) * n) / count);
+      let x = px(t * 1000);
+      grid.push(
+        `<text x="${x}" y="${height - 21}" text-anchor="${n === count ? "end" : n === 0 ? "start" : "middle"}">${String(t).replace("-", "−")}</text>`,
+      );
+    }
+    grid.push(
+      `<text x="${40 + plot / 2}" y="${height - 2}" text-anchor="middle">Time from input midpoint (ps)</text>`,
+    );
+    const paths = curves.map((r, i) => {
+      const nodes = r[pin].map(([t, y]) => [
+        px(t),
+        py(y / globalThis.SV_CELLS.scale),
+      ]);
+      const x = px(output ? r.delay : 0);
+      const markers = nodes
+        .filter((_, j) => j % 4 === 0)
+        .map(([a, b]) =>
+          i
+            ? `<rect x="${a - 2.5}" y="${b - 2.5}" width="5" height="5" />`
+            : `<circle cx="${a}" cy="${b}" r="2.9"/>`,
+        );
+      const ref = output
+        ? `<path class="cell-time" d="M${x} ${py(0.5)}V${height - 39}"/><circle cx="${x}" cy="${py(0.5)}" r="4"/>`
+        : "";
+      return `<g class="cell-line ${i ? "high" : "low"}"><path class="cell-curve" d="M${nodes.map((p) => p.map((q) => q.toFixed(2)).join(" ")).join("L")}"/>${markers.join("")}${ref}</g>`;
+    });
+    target.innerHTML = `<svg role="img" aria-label="${desc}" viewBox="0 0 ${width} ${height}">${grid.join("")}${paths.join("")}</svg>`;
+  }
+
+  function showGate() {
+    const { pair, keys, curves, delta } = e.gate(v);
+    const short = v.mode === "short",
+      long = v.mode === "long",
+      matched = short || long,
+      ramp = v.mode === "ramp",
+      ps = (x) => (x / 1000).toFixed(3);
+    const transition = pair.slew[short ? 0 : 1];
+    const setting =
+      corner[pair.corner] +
+      " · " +
+      (pair.mv / 1000).toFixed(2) +
+      " V · " +
+      pair.temp +
+      " °C";
+    el("context").textContent = "Isolated NOR · 0.5 ps grid";
+    el("cell-case").value = v.cell;
+    all("cell-modes", "button").forEach((b) =>
+      pressed(b, b.dataset.compare === v.mode),
+    );
+    el("cell-heading").textContent = matched
+      ? "Same transition time, different output times"
+      : ramp
+        ? "Two straight ramps at the observed speeds"
+        : "Both the shape and the transition time change";
+    el("cell-rule").textContent = matched
+      ? "Both inputs take " +
+        ps(transition) +
+        " ps to fall from 80% to 20% of supply. Only their shapes differ."
+      : "The inputs take " +
+        ps(pair.slew[0]) +
+        " and " +
+        ps(pair.slew[1]) +
+        " ps to fall from 80% to 20% of supply.";
+    el("cell-gap").textContent = signed(delta) + " ps";
+    el("cell-inset").textContent = setting;
+    const names = ramp
+      ? ["Ramp · shorter", "Ramp · longer"]
+      : ["A1 low shape", "A1 high shape"];
+    const fmt = curves.map((r, i) => names[i] + " · " + ps(r.delay) + " ps");
+    el("cell-legend").innerHTML = fmt
+      .map((s, j) => `<span class="${j ? "high" : "low"}">${s}</span>`)
+      .join("");
+    cellPlot(curves, "input", el("cell-rule").textContent);
+    cellPlot(curves, "output", "NOR propagation intervals. " + fmt.join(". "));
+    let rows = [
+      ["Recorded low", "00", "01"],
+      ["Recorded high", "10", "11"],
+      ["Linear ramp", "r0", "r1"],
+    ];
+    el("cell-matrix").innerHTML =
+      `<table aria-label="Propagation intervals in picoseconds"><thead><tr><th scope="col">Shape</th>
+          ${pair.slew.map((t) => `<th scope="col">${ps(t)} ps</th>`).join("")}</tr></thead>
+          <tbody>${rows
+            .map(
+              ([n, ...params]) =>
+                `<tr><th scope="row">${n}</th>${params
+                  .map((k) => {
+                    const pos = keys.indexOf(k),
+                      cl = pos === 0 ? "low" : pos === 1 ? "high" : "";
+                    return `<td class="${cl}">${pos >= 0 ? '<span class="cell-sr">Selected </span>' : ""}${ps(pair.runs[k].delay)}</td>`;
+                  })
+                  .join("")}</tr>`,
+            )
+            .join("")}</tbody></table>`;
+    el("cell-readout").textContent =
+      "Averaged over the two settings, shape contributes " +
+      signed(pair.shape) +
+      " ps and transition time contributes " +
+      signed(pair.time) +
+      " ps. Terms are rounded separately.";
+    el("cell-branch").textContent =
+      "A1 is a masked pin on the preceding gate. In the simulated branch its two states shifted the next NOR interval by " +
+      signed(pair.nor) +
+      " ps.";
+    const trials = [
+      ["Liberty lookup", "liberty"],
+      ["Linear ramps", "ramps"],
+      ["Recorded shapes", "replay"],
+    ];
+    el("cell-estimates").innerHTML = trials
+      .map(
+        ([label, k]) =>
+          `<div><span>${label}</span><strong>${signed(pair.estimates[k])} ps</strong></div>`,
+      )
+      .join("");
+    el("cell-source").href =
+      root + globalThis.SV_CELLS.source + "/audit/transient/reports";
+  }
+
   function render() {
     heading.textContent =
-      v.page === "signals"
-        ? "Does the test input change delay?"
-        : originalHeading;
+      v.page === "gate"
+        ? "Can equal transition times give different delays?"
+        : v.page === "signals"
+          ? "Does the test input change delay?"
+          : originalHeading;
     el("intro-text").textContent =
-      v.page === "signals"
-        ? "Compare two preloads on the same path. Inspect each saved voltage sample or change the bit being timed."
-        : originalLead;
-    for (const k of ["read", "signals", "panel"]) el(k).hidden = v.page !== k;
+      v.page === "gate"
+        ? "Replay two input shapes at the same NOR gate. Keep their transition times equal or restore the original pair."
+        : v.page === "signals"
+          ? "Compare two preloads on the same path. Inspect each saved voltage sample or change the bit being timed."
+          : originalLead;
+    for (const k of ["read", "signals", "gate", "panel"])
+      el(k).hidden = v.page !== k;
     all("pages", "button").forEach((b) => {
       if (b.dataset.page === v.page) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     });
     if (v.page === "read") showRead();
     else if (v.page === "signals") showSignals();
+    else if (v.page === "gate") showGate();
     else showPanel();
   }
   options(
@@ -808,6 +973,10 @@
         corner[x.corner],
     ]),
   );
+  options(el("cell-case"), Object.entries(cellNames));
+  el("cell-case").onchange = () => set({ cell: el("cell-case").value });
+  el("cell-tour").onclick = () =>
+    set({ page: "gate", cell: "natural-modular", mode: "original" });
   el("source").href = root + data.source + "/audit/carryline-reports";
   el("family").onchange = () => setCase({ f: +el("family").value });
   el("ones").onchange = () => setCase({ n: +el("ones").value });
@@ -882,6 +1051,7 @@
     if (a.example) set({ page: "read", i: +a.example, b: -1 });
     else if (a.open) set({ page: "read", p: a.open });
     else if (a.page) set({ page: a.page });
+    else if (a.compare) set({ mode: a.compare });
     else if (a.length) setCase({ n: +a.length });
     else if (a.policy) set({ p: a.policy });
     else if (a.bit) set({ b: +a.bit });
@@ -938,6 +1108,10 @@
   let resize;
   window.addEventListener("resize", () => {
     clearTimeout(resize);
+    if (v.page === "gate")
+      resize = setTimeout(() => {
+        if (v.page === "gate") showGate();
+      }, 75);
     if (v.page === "signals")
       resize = setTimeout(() => {
         if (v.page === "signals") showSignals(true);

@@ -63,11 +63,11 @@ async function inspect() {
     });
     async function fit(name, w) {
       await page.setViewportSize({ width: w, height: 900 });
-      if (name === "signals") await page.waitForTimeout(115);
+      if (name === "signals" || name === "gate") await page.waitForTimeout(135);
       const issues = await page.evaluate(() => {
         const bad = [];
         for (const area of document.querySelectorAll(
-          "html, main, .wrap, .desk, .bench, .page, .wordbar, .policies, .instrument, .regrow, #bitbar, #legend, .wave, .wave-controls, .coverage, #compare, .compareline, .signal-grid, .coverage-row, .pages, .settings, .intro, .tools, .census, .narrow, button, .mono, .grouphead, #chart, .extra, #crossing, .endpoint-panel, #pin-matrix, #gap-rows, .wave-tour, .wave-controls label",
+          "html, main, .wrap, .desk, .bench, .page, .wordbar, .policies, .instrument, .regrow, #bitbar, #legend, .wave, .wave-controls, .coverage, #compare, .compareline, .signal-grid, .coverage-row, .pages, .settings, .intro, .tools, .census, .narrow, button, .mono, .grouphead, #chart, .extra, #crossing, .endpoint-panel, #pin-matrix, #gap-rows, .wave-tour, .wave-controls label, .cell-board, .cell-controls, .cell-options, .cell-value, .cell-explain, .cell-plot, #cell-matrix, .cell-plots figure",
         )) {
           if (area.clientWidth && area.scrollWidth > area.clientWidth + 2)
             bad.push([
@@ -96,6 +96,7 @@ async function inspect() {
       for (const file of [
         "index.html",
         "engine.js",
+        "cell-data.js",
         "lab.js",
         "lab.css",
         "readbacks.js",
@@ -203,6 +204,32 @@ async function inspect() {
     }
     await click("#original-example");
     await fit("signals", 1300);
+    await click("#cell-tour");
+    assert.match(await content("#cell-gap"), /−7\.777/);
+    await choose("cell-case", "clamp-byte");
+    await click("[data-compare=short]");
+    await fit("gate", 1320);
+    await shot("gate");
+    assert.match(await content("#cell-gap"), /−3\.499/);
+    assert.equal(await el("#gate .cell-plot svg").count(), 2);
+    assert.equal(await el("#gate .cell-line").count(), 4);
+    const gateRows = await checkCSV(181, "time_from_input_fs");
+    assert.ok(gateRows[1].startsWith("isolated_nor,clamp-byte,tt,short,"));
+    for (const w of widths) await fit("gate", w);
+    await fit("gate", 360);
+    await shot("gate-small");
+    await click("[data-compare=long]");
+    assert.match(await content("#cell-gap"), /−3\.981/);
+    await click("[data-compare=ramp]");
+    await choose("cell-case", "slow-32");
+    assert.match(await content("#cell-gap"), /−8\.146/);
+    assert.ok(page.url().includes("mode=ramp"));
+    await page.reload({ waitUntil: "load" });
+    assert.match(await content("#cell-gap"), /−8\.146/);
+    await choose("cell-case", "fast-31");
+    await click("[data-compare=original]");
+    assert.match(await content("#cell-gap"), /−4\.943/);
+    await fit("gate", 1300);
     await click("[data-page=panel]");
     assert.match(await content("#bars"), /620/);
     await checkCSV(199, "distinct_targets");
@@ -220,7 +247,7 @@ async function inspect() {
     console.log(JSON.stringify({ errors }));
     assert.deepEqual(errors, []);
     console.log(
-      "Checked all three screens, scan polarity, raw CSVs and",
+      "Checked all four screens, scan polarity, raw CSVs and",
       widths.length,
       "widths",
       live ? "public" : "offline",

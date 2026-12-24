@@ -9,7 +9,7 @@ const w = new JSDOM(get("index.html"), {
 w.HTMLElement.prototype.scrollIntoView = function () {};
 let errors = [];
 w.addEventListener("error", (e) => errors.push(e.message));
-for (const name of ["readbacks", "signals", "engine", "lab"])
+for (const name of ["readbacks", "signals", "cell-data", "engine", "lab"])
   w.eval(get(name + ".js"));
 const id = (k) => w.document.getElementById(k);
 const pick = (k, v) => {
@@ -66,6 +66,25 @@ assert.equal(id("model").value, "5");
 assert.match(id("precision").textContent, /second method/);
 click("#original-example");
 assert.equal(id("model").value, "0");
+click("#cell-tour");
+assert.match(id("cell-gap").textContent, /−7\.777/);
+pick("cell-case", "clamp-byte");
+click("[data-compare=short]");
+assert.match(id("cell-gap").textContent, /−3\.499/);
+assert.equal(id("cell-matrix").querySelectorAll("td.low,td.high").length, 2);
+assert.equal(id("gate").querySelectorAll(".cell-plot .cell-curve").length, 4);
+click("[data-compare=long]");
+assert.match(id("cell-gap").textContent, /−3\.981/);
+click("[data-compare=original]");
+assert.match(id("cell-gap").textContent, /−7\.994/);
+click("[data-compare=ramp]");
+assert.match(id("cell-gap").textContent, /−4\.948/);
+assert.ok(w.location.hash.includes("mode=ramp"));
+pick("cell-case", "slow-32");
+assert.match(id("cell-gap").textContent, /−8\.146/);
+w.location.hash = "#page=gate&cell=fast-31&mode=original";
+w.dispatchEvent(new w.Event("hashchange"));
+assert.match(id("cell-gap").textContent, /−4\.943/);
 click("[data-page=panel]");
 assert.match(id("bars").textContent, /620/);
 click("[data-unit=views]");
@@ -81,6 +100,6 @@ w.dispatchEvent(new w.Event("hashchange"));
 assert.ok(id("words").textContent.includes("3FFFFFFF"));
 assert.deepEqual(errors, []);
 console.log(
-  "DOM passed offline with all three screens, navigation and missing paths",
+  "DOM passed offline with all four screens, navigation and missing paths",
 );
 w.close();

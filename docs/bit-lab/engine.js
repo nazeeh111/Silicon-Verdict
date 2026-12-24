@@ -12,6 +12,8 @@
   const indexes = Object.keys(data.rows).map(Number);
   const defaults = Object.freeze({
     page: "read",
+    cell: "clamp-byte",
+    mode: "short",
     i: 253,
     m: 0,
     c: "tt",
@@ -44,7 +46,9 @@
   function normalize(options = {}) {
     const x = { ...defaults, ...options };
     const v = {
-      page: one(x.page, ["read", "signals", "panel"], defaults.page),
+      page: one(x.page, ["read", "signals", "gate", "panel"], defaults.page),
+      cell: one(x.cell, Object.keys(root.SV_CELLS.cases), defaults.cell),
+      mode: one(x.mode, Object.keys(comparisons), defaults.mode),
       i: num(x.i, indexes, defaults.i),
       m: num(x.m, [0, 1, 2, 3, 4, 5], 0),
       c: one(x.c, ["tt", "ff", "ss"], "tt"),
@@ -177,7 +181,62 @@
       gaps,
     };
   }
+  const comparisons = {
+    short: ["00", "10"],
+    long: ["01", "11"],
+    original: ["00", "11"],
+    ramp: ["r0", "r1"],
+  };
+  function gate(v) {
+    const pair = root.SV_CELLS.cases[v.cell],
+      keys = comparisons[v.mode],
+      curves = keys.map((k) => pair.runs[k]);
+    return { pair, keys, curves, delta: pair.change[v.mode] };
+  }
+  function gateTable(v) {
+    const { pair, keys, curves } = gate(v),
+      out = [
+        [
+          "simulation",
+          "pair",
+          "view",
+          "contrast",
+          "shape",
+          "transition_fs",
+          "pin",
+          "time_from_input_fs",
+          "voltage_per_supply",
+          "delay_fs",
+          "delay_lo_fs",
+          "delay_hi_fs",
+          "source_commit",
+        ],
+      ];
+    curves.forEach((trace, i) => {
+      const key = keys[i];
+      for (const pin of ["input", "output"]) {
+        for (const [t, y] of trace[pin]) {
+          out.push([
+            "isolated_nor",
+            v.cell,
+            pair.corner,
+            v.mode,
+            key[0] === "r" ? "ramp" : key[0] === "0" ? "low" : "high",
+            pair.slew[Number(key[1])],
+            pin,
+            t,
+            y / root.SV_CELLS.scale,
+            trace.delay,
+            ...trace.bracket,
+            root.SV_CELLS.source,
+          ]);
+        }
+      }
+    });
+    return out;
+  }
   function csv(v) {
+    if (v.page === "gate") return gateTable(v);
     if (v.page === "panel") {
       const header = [
         "index",
@@ -308,6 +367,8 @@
     signals,
     contrasts,
     csv,
+    gate,
+    comparisons,
     labels,
     method,
     hex,
