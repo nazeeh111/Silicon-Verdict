@@ -67,11 +67,14 @@ def verify(mode, folder):
 
 
 def record(mode, root):
-    plan = setup(mode)
+    return perform(mode, root, setup(mode), wire.vectors, pins.grade)
+
+
+def perform(mode, root, plan, stimulus, analyze):
     output = root / "observations"
     for backend in pins.ENGINES:
         src = root / backend
-        pins.run_panel(mode, backend, src, *plan)
+        pins.run_panel(mode, backend, src, *plan, stimulus=stimulus, analyze=analyze)
         tools = json.loads((src / "record.json").read_bytes())["tools"]
         need(
             simulate.digest(src / "build.log") == tools["compiler_log"]
@@ -83,7 +86,7 @@ def record(mode, root):
         folder.mkdir(parents=True, exist_ok=False)
         for j, batch in enumerate(plan[0], 1):
             need(
-                (src / f"{j:02d}.txt").read_bytes() == wire.vectors(mode, batch),
+                (src / f"{j:02d}.txt").read_bytes() == stimulus(mode, batch),
                 "vectors",
             )
             synthesis.put(
@@ -115,7 +118,7 @@ def transport(mode, folder):
         print(prefix, j, len(parts), part, flush=True)
 
 
-def restore(mode, content, out):
+def restore(mode, content, out, *, validate=verify):
     chunks = {}
     group = set()
     for line in content.splitlines():
@@ -149,7 +152,7 @@ def restore(mode, content, out):
             (stage / engine).mkdir()
         for k in members(mode):
             synthesis.put(stage, k, base64.b64decode(doc[k], validate=True))
-        verify(mode, stage)
+        validate(mode, stage)
         out.mkdir(parents=True, exist_ok=False)
         for engine in pins.ENGINES:
             (out / engine).mkdir()

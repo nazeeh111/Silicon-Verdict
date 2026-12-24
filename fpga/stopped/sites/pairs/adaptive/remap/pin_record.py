@@ -42,7 +42,18 @@ def verify(mode, backend, folder=None):
     )
 
 
-def read_panel(mode, backend, folder, tests, files, logic, schedule, registered):
+def read_panel(
+    mode,
+    backend,
+    folder,
+    tests,
+    files,
+    logic,
+    schedule,
+    registered,
+    *,
+    analyze=pins.grade,
+):
     need(backend in pins.ENGINES, "unknown simulator")
     record = (folder / "record.json").read_bytes()
     tools = json.loads(record)["tools"]
@@ -64,7 +75,7 @@ def read_panel(mode, backend, folder, tests, files, logic, schedule, registered)
             {"command": command, "wire": sha(seq), "returncode": 0, "log": sha(raw)}
         )
         wire_bytes.extend(seq)
-    result = pins.grade(mode, tests, wire_bytes)
+    result = analyze(mode, tests, wire_bytes)
     expected = {
         "image": mode,
         "source": logic,

@@ -136,13 +136,25 @@ def run(mode, backend, root):
     run_panel(mode, backend, root, cases, source, model.LOGIC[mode], PANEL, FREEZE)
 
 
-def run_panel(mode, backend, root, cases, source, logic, schedule, registered):
+def run_panel(
+    mode,
+    backend,
+    root,
+    cases,
+    source,
+    logic,
+    schedule,
+    registered,
+    *,
+    stimulus=wire.vectors,
+    analyze=None,
+):
     need(backend in ENGINES, "unknown serial simulator")
     root.mkdir(exist_ok=False, parents=True)
     for k, v in source.items():
         put(root, k, v)
     for j, rows in enumerate(cases, 1):
-        put(root, f"{j:02d}.txt", wire.vectors(mode, rows))
+        put(root, f"{j:02d}.txt", stimulus(mode, rows))
     if backend == "verilator":
         tools = wire.compile_model(source, root)
         prefix = ["./test"]
@@ -200,7 +212,7 @@ def run_panel(mode, backend, root, cases, source, logic, schedule, registered):
             "simulator changed",
         )
     put(root, "wire.bin", bytes(raw))
-    result = grade(mode, cases, raw)
+    result = (analyze or grade)(mode, cases, raw)
     receipt = {
         "image": mode,
         "source": logic,

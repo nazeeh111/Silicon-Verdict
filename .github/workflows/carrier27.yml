@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, native, diagnostic, diagnostic-live]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, native, diagnostic, diagnostic-live, edges]
         default: complete
 permissions:
   contents: read
@@ -194,6 +194,50 @@ jobs:
         with:
           name: diagnostics-${{ matrix.view }}-${{ github.sha }}
           path: build/ui/fifth/*.png
+          if-no-files-found: warn
+          retention-days: 7
+  edges:
+    if: inputs.plan == 'edges' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 140
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [four, exchange4]
+        origin: [macos, linux]
+    env:
+      P: fpga.stopped.sites.pairs.adaptive.remap
+      MODE: ${{ matrix.mode }}
+      ORIGIN: ${{ matrix.origin }}
+      DIR: build/edge-series
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install the pinned Linux toolchain
+        run: bash scripts/ci-toolchain.sh
+      - name: Replay all three slow edge counts and the separate digital pair
+        run: |
+          set -euo pipefail
+          python3 -Bu -m "$P.edges.panel" --mode "$MODE" --origin "$ORIGIN" --run "$DIR" --emit
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Inspect a failed serial control
+        if: failure()
+        run: |
+          for f in "$DIR"/*/*.log; do
+            if test -f "$f"; then echo "$f"; tail -4 "$f" | cut -c1-166; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: edge-series-${{ matrix.mode }}-${{ matrix.origin }}-${{ github.sha }}
+          path: |
+            build/edge-series/observations/
+            build/edge-series/*/*.log
           if-no-files-found: warn
           retention-days: 7
   hostroute:
