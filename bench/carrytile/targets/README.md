@@ -8,6 +8,8 @@ We tested this on six routed layouts. With the earlier [byte optimizer](../prelo
 
 The experiment forces one register output to its preloaded value **after** a nominal capture in a functional simulation. The clock, controller and other bits operate normally. This tests a specific readout ambiguity. A late value arriving at D, an absent clock, an extra read pulse or an error in the clock witness needs a separate test. We have no measured device performance or defect probability.
 
+[Open the capture lab](https://nazeeh111.github.io/Silicon-Verdict/bit-lab/) to step through a specific injection and export the before and after scans. The [electrical view](https://nazeeh111.github.io/Silicon-Verdict/bit-lab/#page=signals&view=5&d=neural&pair=modular&z=zoom) uses separate simulated voltages and reports the ambiguity of the closest fixed-target comparison.
+
 ## Two tests, one difference
 
 In each pair, keep A fixed and flip only bit 31 of Q between runs. Q is the stored operand. Under a falling carry-in, the correct outputs for the two runs are `7FFFFFFF` and `FFFFFFFF`. The following table uses hexadecimal words. In both physical placements, the timing targets are among bits 29 through 31.

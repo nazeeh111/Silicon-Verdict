@@ -367,7 +367,7 @@
         Math.round(el("chart").getBoundingClientRect().width) || 605,
       ),
       h = w < 500 ? 224 : 260;
-    const left = 42,
+    const left = 54,
       right = w - 23,
       top = 16,
       bottom = h - 38;
@@ -411,6 +411,7 @@
           (py + 4) +
           '" text-anchor="end">' +
           (y / 1e6).toFixed(2) +
+          " V" +
           "</text>",
       );
     }

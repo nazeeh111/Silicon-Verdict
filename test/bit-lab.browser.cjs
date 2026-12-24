@@ -153,6 +153,7 @@ async function inspect() {
     for (const w of [320, 390, 710, 931, 1300]) await fit("all controls", w);
     await click("[data-page=signals]");
     assert.match(await content("#deltas"), /0.019/);
+    assert.match(await content("#chart"), /0\.60 V/);
     await shot("edge");
     await click("[data-zoom=zoom]");
     await click("#next");
