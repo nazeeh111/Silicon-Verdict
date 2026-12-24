@@ -60,6 +60,23 @@ python3 -Bu -m "$p.wire_report" four build/continued/four
 
 Use the second and third commands only after a genuine interruption. The wire log may include processes from both compilations. The continuation file records the boundaries and the digest of each interrupted fragment. Retain that file and both build receipts separately from any portable representation. Resuming is a way to finish one experiment. It adds no independent replication.
 
+### Continued local runs
+
+The continued macOS simulation finished for both images on December 24, 2026. The [original recording](repetitions/continued/four.z) and [exchange recording](repetitions/continued/exchange4.z) reproduce all 1,120,064 simulated serial bytes from both Linux runs. These are repeated digital checks on the same finite inputs. Keep the population and its reported rates unchanged.
+
+| Configuration | Completed processes | Retained from first interruption | Completely rerun | Wire bytes | Frames in discarded first fragment |
+|---|---:|---:|---:|---:|---:|
+| [Original](repetitions/continued/four.json) | 54 | 14 | 40 | 467,088 | 683 |
+| [Exchange](repetitions/continued/exchange4.json) | 48 | 10 | 38 | 652,976 | 544 |
+
+The two retained prefixes contain 232,360 validated bytes. Each image was compiled again. The new executable matched the earlier binary digest. Every recomputed process started in reset. An independent interrupted attempt contributed no bytes. Its discarded final fragments held 689 and 700 frames. The [reader](local_record.py) re-creates each text fragment from the corresponding complete response log and requires the original fragment digest. It also checks all process boundaries, the build records, the continuation chain and the decoded output against both Linux archives.
+
+```sh
+python3 -Bu -m fpga.stopped.sites.pairs.local_record
+```
+
+See the separate [adaptive diagnostic](adaptive/) for the cost of choosing another input after a full response or an erasure. These earlier fixed serial runs did not choose inputs adaptively.
+
 ### First case
 
 The first trace comes from the original image with both primitive outputs 8 and 13 inverted for the capture edge. A and Q are both 40. At the eight arithmetic addresses the controller returned eight copies of 40 instead of the expected 48. The echoes are 40 and 215. The packet, edge counters, status and other controls pass. Unanimity alone would accept a wrong arithmetic result. The driver reports eight changed bytes. Its strict preflight rejects the response. The two planted control faults were caught in this run. This is one digital counterexample. The table above includes both configurations and the declared controls.
