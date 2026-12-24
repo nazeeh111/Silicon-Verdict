@@ -1,0 +1,51 @@
+/* At 1440 px the 56 px rail leaves 1384. The centered desk is 1200 px.
+   792 + 16 + 392 = 1200. A fixed width boundary preserves numeric rails. */
+*{box-sizing:border-box}
+:root{--ink:#162630;--muted:#4c5e66;--accent:#006659;--quiet:#f4f7f6;--rule:#e6ecea;--edge:#dbe3e0;--stroke:#bdc9c8;--focus:#006659;--code:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;color:var(--ink);background:#fff;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+body,p,h1,h2,h3,figure,fieldset,legend,pre{margin:0}
+[hidden]{display:none!important}
+h1,h2,h3{font-weight:600;line-height:1.23}
+h1{font-size:28px;letter-spacing:-.55px}h2{font-size:18px;letter-spacing:-.23px}h3{font-size:15px}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+button,select,input{font:inherit;font-variant-numeric:tabular-nums;color:inherit;background:white;min-height:36px;border:1px solid var(--stroke);border-radius:6px;padding:7px 12px;max-width:100%;min-width:0}
+button,input[type=range],select,summary{cursor:pointer}
+button:hover:not(:disabled),select:hover,input[type=number]:hover{border-color:#697a80;background:var(--quiet)}
+button:disabled{cursor:default;color:var(--muted)}button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.skip{position:absolute;left:8px;top:-110px;background:#fff;padding:10px;z-index:12}.skip:focus{top:10px}
+.width{max-width:1200px;width:calc(100% - 64px);margin:auto}
+.line,.brand{display:flex;align-items:center;gap:12px}.line{justify-content:space-between;flex-wrap:wrap}
+#rail{position:fixed;inset:0 auto 0 0;z-index:6;width:56px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid var(--edge);background:var(--quiet)}
+#rail a,#rail button{display:flex;align-items:center;justify-content:center;padding:0;background:none;border:0;width:42px;min-height:42px;color:var(--muted)}
+#rail .mark{height:56px;color:var(--ink);margin-bottom:16px}
+#rail .mark svg{width:29px;height:29px}
+#rail button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#rail button[aria-pressed=true]{background:#e2e9e7;color:var(--ink)}
+#rail button:hover{outline:1px solid var(--stroke);outline-offset:-1px}
+#rail button span{display:none}
+#desk{margin-left:56px}
+header{border-bottom:1px solid var(--rule)}
+header>.line{min-height:56px;font-size:13px;color:var(--muted)}
+.brand a{font-size:16px;font-weight:600;color:var(--ink)}
+.brand span{padding-left:12px;border-left:1px solid var(--stroke)}
+.links{gap:20px}.links a{color:var(--ink);font-weight:500}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:28px 0 22px}
+.intro p{color:var(--muted);font-size:15px;max-width:87ch;margin-top:6px}
+#download{white-space:nowrap;font-size:13px}
+#message{color:var(--muted);padding:24px 0}
+footer{border-top:1px solid var(--edge);margin:32px auto 0;padding:18px 0 28px;color:var(--muted);font-size:13px}
+@media(max-width:1050px){.width{width:calc(100% - 40px)}}
+@media(max-width:860px){
+ #rail{inset:auto 0 0;width:auto;border:0;border-top:1px solid var(--stroke);flex-direction:row;gap:0;background:#fff;padding:5px 8px calc(5px + env(safe-area-inset-bottom))}
+ #rail .mark{display:none}#rail button{width:25%;flex-direction:column;gap:3px;min-height:52px;font-size:12px;font-weight:500}
+ #rail button span{display:block}#rail button svg{width:19px;height:19px}
+ #desk{margin:0;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ button,input,select{min-height:44px}
+}
+@media(max-width:660px){
+ .width{width:calc(100% - 32px)}header>.line{min-height:48px}.brand span{display:none}header .links{gap:12px;font-size:12px}
+ .brand a{font-size:15px}.intro{margin:20px 0 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+ .intro>div{display:contents}h1{font-size:23px}.intro p{grid-column:1/-1;margin:0;font-size:14px}
+ #download{grid-area:1/2;font-size:12px;padding:6px 9px}footer{font-size:12px;margin-top:22px}
+}
+@media(max-width:365px){header .links span{display:none}h1{font-size:21px}#download{padding:4px}}

@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, diagnostic]
         default: complete
 permissions:
   contents: read
@@ -150,6 +150,32 @@ jobs:
           path: |
             build/ui/shared-*.png
             build/ui/shuttle-*.png
+          if-no-files-found: warn
+          retention-days: 7
+  diagnostic:
+    if: inputs.plan == 'diagnostic' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Check offline layout and the no-script explanation
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/viewer" --ignore-scripts --no-package-lock --no-save playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/viewer/node_modules"
+          export SV_CHROMIUM="$(command -v google-chrome)"
+          node test/fifth.frame.cjs
+          git diff --exit-code
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: diagnostics-${{ github.sha }}
+          path: build/ui/fifth/*.png
           if-no-files-found: warn
           retention-days: 7
   remap:
