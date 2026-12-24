@@ -317,13 +317,36 @@
       "</tbody></table>";
   }
   function showSignals(keep = false) {
-    const { series, model } = e.signals(v),
+    const result = e.signals(v),
+      {
+        series,
+        model,
+        delta,
+        drift,
+        limit,
+        inside,
+        outside,
+        interval,
+        choice,
+        pin,
+      } = result,
       a = series[0],
       b = series[1];
     el("model").value = v.view;
     el("signal-ones").value = v.k;
     el("adder").value = v.d;
-    el("view-id").textContent = "Bit " + a.bit;
+    el("end-bit").value = v.pin;
+    el("compare-policy").value = v.pair;
+    const fixed = choice.fixed.includes(pin);
+    el("view-id").textContent =
+      e.method[v.d] +
+      " " +
+      a.bit +
+      (fixed
+        ? " · fixed"
+        : choice.current.includes(pin)
+          ? " · current view"
+          : " · other");
     el("context").textContent =
       "Transistor model · " +
       model.volts.toFixed(2) +
@@ -344,25 +367,34 @@
         Math.round(el("chart").getBoundingClientRect().width) || 605,
       ),
       h = w < 500 ? 224 : 260;
-    const left = 44,
-      right = w - 18,
+    const left = 42,
+      right = w - 23,
       top = 16,
       bottom = h - 38;
-    const scale = v.z === "zoom" ? 10000 : 120000;
+    const scale = v.z === "zoom" ? 14000 : 120000;
     const middle = Math.round((a.delay + b.delay) / 2 / 2000) * 2000;
     const lo = middle - scale,
       hi = middle + scale;
     const xs = (t) => left + ((t - lo) / (hi - lo)) * (right - left);
     const vmax = model.volts * 1e6;
-    const ys = (y) => bottom - (y / vmax) * (bottom - top);
     const level = vmax / 2;
     const table = series.map((s) =>
       s.samples.filter(([x]) => lo <= x && x <= hi),
     );
     const samples = table[0];
+    const magnitude = Math.max(
+      ...table.flatMap((values) => values.map(([, y]) => Math.abs(y - level))),
+    );
+    const span = Math.max(v.z === "zoom" ? 35000 : level, magnitude) * 1.12;
+    const ys = (y) =>
+      bottom - ((y - level + span) / (2 * span)) * (bottom - top);
+    const tick =
+      v.z === "zoom"
+        ? Math.max(10000, Math.floor(span / 20000) * 10000)
+        : vmax / 4;
     let parts = [];
     for (let i = 0; i <= 4; i++) {
-      const y = (vmax * i) / 4;
+      const y = level + (i - 2) * tick;
       const py = ys(y);
       parts.push(
         '<path class="guide ' +
@@ -401,20 +433,22 @@
           "</text>",
       );
     }
-    const brackets = series.map((s) => s.bracket);
-    const x0 = xs(Math.min(...brackets.flat())),
-      x1 = xs(Math.max(...brackets.flat()));
-    parts.push(
-      '<rect class="band" x="' +
-        x0 +
-        '" y="' +
-        top +
-        '" width="' +
-        (x1 - x0) +
-        '" height="' +
-        (bottom - top) +
-        '"/>',
-    );
+    for (const trace of series) {
+      const [lo, hi] = trace.bracket.map(xs);
+      parts.push(
+        '<rect class="band ' +
+          trace.name +
+          '" x="' +
+          lo +
+          '" y="' +
+          top +
+          '" width="' +
+          (hi - lo) +
+          '" height="' +
+          (bottom - top) +
+          '"/>',
+      );
+    }
     for (let j = 0; j < table.length; j++) {
       const path = table[j]
         .map(
@@ -453,7 +487,13 @@
       w +
       " " +
       h +
-      '" role="img" aria-label="Two simulated voltage traces near half supply. Horizontal axis in picoseconds. Vertical axis in volts.">' +
+      '" role="img" aria-label="Simulated D voltage for ' +
+      e.method[v.d] +
+      " bit " +
+      a.bit +
+      ". Horizontal axis in picoseconds, vertical in volts. Shift " +
+      signed(delta) +
+      ' picoseconds.">' +
       parts.join("") +
       '</svg><div class="axis-title">Time from branch transition (ps)</div>';
     const slider = el("point");
@@ -471,16 +511,37 @@
       ),
     );
     windowData = { w, left, right, lo, hi, xs, ys, samples, table, series };
-    const delta = b.delay - a.delay;
-    const same = a.bracket.join() == b.bracket.join();
-    const bracketsText = (s) => s.bracket.map((x) => x / 1000).join("–");
+    const same = a.bracket.join() === b.bracket.join();
     const fallback = series
       .filter((s) => s.fallback)
       .map((s) => e.labels[s.name]);
+    const spanText = (bounds) =>
+      bounds.map((x) => signed(x)).join(" to ") + " ps";
+    const verdict = inside
+      ? "Within 5 ps"
+      : outside
+        ? "Outside 5 ps"
+        : "Unresolved at 5 ps";
+    const label = outside ? "edge-flag" : "edge-ok";
+    const pairName =
+      e.labels[b.name] + " minus " + e.labels[a.name].toLowerCase();
     el("deltas").innerHTML =
-      '<div class="delta">' +
+      '<div class="shift-summary"><div class="delta">' +
       signed(delta) +
-      " <span>ps</span></div><p>Byte distance minus original, interpolated at half supply.</p><dl>" +
+      ' <span>ps</span></div><span class="' +
+      label +
+      '">' +
+      verdict +
+      "</span></div>" +
+      "<p>" +
+      pairName +
+      ". " +
+      (delta < 0
+        ? "Negative means earlier."
+        : delta > 0
+          ? "Positive means later."
+          : "Both rounded delays agree.") +
+      "</p><dl>" +
       series
         .map(
           (s) =>
@@ -491,25 +552,115 @@
             " ps</dd></div>",
         )
         .join("") +
-      "<div><dt>Step ceiling</dt><dd>2 ps</dd></div></dl>";
+      "<div><dt>Sample interval for shift</dt><dd>" +
+      spanText(interval) +
+      "</dd></div>" +
+      "<div><dt>Grid sensitivity</dt><dd>" +
+      (drift / 1000).toFixed(3) +
+      " ps</dd></div>" +
+      "<div><dt>With allowance</dt><dd>" +
+      ((Math.abs(delta) + limit) / 1000).toFixed(3) +
+      " ps</dd></div></dl>";
     el("precision").textContent =
       (same
-        ? "Both crossings lie in the same " +
-          bracketsText(a) +
-          " ps sample interval."
-        : "The crossing intervals span " +
-          bracketsText(a) +
-          " ps and " +
-          bracketsText(b) +
-          " ps.") +
-      " The curves can overlap at this scale. " +
+        ? "Both estimates lie between the same two saved samples. "
+        : interval[0] <= 0 && interval[1] >= 0
+          ? "The sampled intervals touch or overlap. "
+          : "The sampled intervals are disjoint. ") +
+      "The finer run used a 2 ps step ceiling." +
       (fallback.length
-        ? "DC initialization needed a second solver method for " +
+        ? " DC initialization needed a second method for " +
           fallback.join(" and ") +
           "."
         : "");
-    el("archive").href = root + model.source + "/audit/transient/reports";
+    el("archive").href = root + model.sources.base + "/audit/transient/reports";
+    el("mod-archive").href =
+      root + model.sources.follow + "/audit/transient/reports";
+    showPins(result);
     moveCursor();
+  }
+  function showPins({ model, series, pin, choice, gaps }) {
+    const restore = pinFocus("pin-matrix", "data-pin");
+    const bits = [29, 30, 31];
+    const heading =
+      "<span></span>" + bits.map((b) => "<span>Bit " + b + "</span>").join("");
+    const buttons = ["default", "neural"]
+      .map(
+        (d, i) =>
+          "<strong>" +
+          e.method[d] +
+          "</strong>" +
+          bits
+            .map((b) => {
+              const index = (choice.fixed[i] & 32) + b;
+              const [a, z] = e.contrasts[v.pair].map(
+                (k) => model.series[[v.k, index, k].join("/")],
+              );
+              const amount = z.delay - a.delay;
+              const nominate = choice.fixed.includes(index);
+              return (
+                '<button type="button" aria-label="' +
+                e.method[d] +
+                " bit " +
+                b +
+                ", " +
+                signed(amount) +
+                " ps" +
+                (nominate ? ", fixed target" : "") +
+                '" data-pin="' +
+                index +
+                '" data-design="' +
+                d +
+                '" aria-pressed="' +
+                (index === pin) +
+                '" class="' +
+                (Math.abs(amount) > 5000 ? "extreme" : "") +
+                '">' +
+                (nominate ? '<i aria-hidden="true">◆</i>' : "") +
+                signed(amount) +
+                "</button>"
+              );
+            })
+            .join(""),
+      )
+      .join("");
+    el("pin-matrix").innerHTML = heading + buttons;
+    restore();
+    const chosen = e.labels[series[1].name];
+    el("pin-explain").textContent =
+      "Choose a cell to see its trace. Each value is the shift in ps for " +
+      chosen.toLowerCase() +
+      " versus " +
+      e.labels[series[0].name].toLowerCase() +
+      ".";
+    el("gap-policy").textContent =
+      chosen +
+      " preload. Direct minus Neural in ps. Negative values favor Direct.";
+    el("gap-rows").innerHTML = gaps
+      .map(
+        (q, i) =>
+          "<div><span>" +
+          (i ? "This view" : "Fixed targets") +
+          "</span><span>D" +
+          q.first +
+          " − N" +
+          q.second +
+          "</span><b>" +
+          signed(q.delta) +
+          "</b></div>",
+      )
+      .join("");
+    const [fixed, current] = gaps;
+    const sign = fixed.delta * current.delta < 0;
+    const tie = fixed.interval[0] <= 0 && fixed.interval[1] >= 0;
+    el("gap-note").textContent =
+      (sign
+        ? "The sign changes when the endpoint changes. "
+        : choice.fixed.join() === choice.current.join()
+          ? "Both selections use the same bits. "
+          : "Different bits give the same ordering here. ") +
+      (tie ? "The fixed-pair sample interval includes zero. " : "") +
+      "Static timing includes a longer path and setup time.";
   }
   function moveCursor() {
     const i = Number(el("point").value);
@@ -618,7 +769,18 @@
       ? "Page " + (turn + 1) + " of " + n
       : "No matches";
   }
+  const heading = document.querySelector("h1"),
+    originalHeading = heading.textContent,
+    originalLead = el("intro-text").textContent;
   function render() {
+    heading.textContent =
+      v.page === "signals"
+        ? "Does the test input change delay?"
+        : originalHeading;
+    el("intro-text").textContent =
+      v.page === "signals"
+        ? "Compare two preloads on the same path. Inspect each saved voltage sample or change the bit being timed."
+        : originalLead;
     for (const k of ["read", "signals", "panel"]) el(k).hidden = v.page !== k;
     all("pages", "button").forEach((b) => {
       if (b.dataset.page === v.page) b.setAttribute("aria-current", "page");
@@ -652,6 +814,22 @@
   el("layout").onchange = () => set({ m: +el("layout").value, b: -1 });
   el("lane").onchange = () => set({ l: +el("lane").value, b: -1 });
   el("corner").onchange = () => set({ c: el("corner").value, b: -1 });
+  el("end-bit").onchange = () => set({ pin: +el("end-bit").value });
+  el("compare-policy").onchange = () =>
+    set({ pair: el("compare-policy").value });
+  el("original-example").onclick = () =>
+    set({ d: "default", k: 31, pin: 0, pair: "byte", view: 0, z: "wide" });
+  el("tie-example").onclick = () =>
+    set({ d: "neural", k: 31, pin: 0, pair: "modular", view: 5, z: "zoom" });
+  el("outlier-example").onclick = () =>
+    set({ d: "neural", k: 31, pin: 29, pair: "modular", view: 1, z: "zoom" });
+  el("pin-matrix").onclick = (event) => {
+    const pick = event.target.closest("button[data-pin]");
+    if (!pick) return;
+    set({ pin: Number(pick.dataset.pin) % 32, d: pick.dataset.design });
+    if (event.detail > 0 && el("chart").getBoundingClientRect().top < 0)
+      el("chart").scrollIntoView({ block: "center" });
+  };
   el("model").onchange = () => set({ view: +el("model").value });
   el("adder").onchange = () => set({ d: el("adder").value });
   el("signal-ones").onchange = () => set({ k: +el("signal-ones").value });

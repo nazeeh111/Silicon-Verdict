@@ -1,4 +1,4 @@
-"""Publish actual stopped reads and the selected raw voltage samples for the bit lab."""
+"""Publish actual stopped reads and all six D-pin voltage windows for the bit lab."""
 
 import argparse
 import json
@@ -9,7 +9,14 @@ from pathlib import Path
 from asic.recurrence import archives
 from bench.carrytile import protocol
 from characterization.transient import integrity, simulator
-from characterization.transient.preload_exchange import evidence
+from characterization.transient.preload_exchange import (
+    circuit,
+    evidence,
+    metric,
+    monitor,
+    panel,
+    retained,
+)
 from manufacturing.records import digest, require
 
 from . import archive, check, observe, search, stimulus
@@ -120,99 +127,113 @@ def gate():
     }
 
 
-def samples(record, fetch=False):
-    """Read saved values near the selected D crossings, without fitting a curve."""
-    mode, corner = record["mode"], record["corner"]
-    files = archives.raw(record["receipt"], evidence.STAGE, fetch)
+def bank(mode, corner, fetch):
     result = {}
-    for row in record["comparison"]["rows"]:
-        k = row["ones"]
-        for policy in ("original", "coupled"):
-            tag = f"operands-{mode}-{corner}-{k}-{policy}-fine"
-            raw = json.loads(files[integrity.PREFIX + tag + ".json"])["observation"]
-            printed = simulator.unpack(raw["trace"])
-            obs = record["observations"][tag]
-            require(
-                digest(printed.encode()) == obs["printed_sha256"],
-                "different printed waveform",
-            )
-            values = simulator.parse(printed, raw["columns"])
-            for method, pin in row["selected"].items():
-                i = raw["columns"].index("d" + str(pin)) + 1
+    for read, stage in (
+        (evidence.load, evidence.STAGE),
+        (monitor.load, retained.STAGE),
+    ):
+        rec = read(mode, corner)
+        for name, file in archives.raw(rec["receipt"], stage, fetch).items():
+            if name.endswith("-fine.json"):
+                require(name not in result, "duplicate simulation")
+                result[name] = json.loads(file)["observation"]
+    require(len(result) == 6, "waveform coverage")
+    return result
+
+
+def samples(mode, corner, fetch=False, stored=None):
+    """Read every saved fine-grid sample in a common window around each D edge."""
+    views = panel.load(mode, corner)
+    raw = bank(mode, corner, fetch) if stored is None else None
+    summary = json.loads(panel.OUT.read_bytes())
+    sources = {
+        "base": evidence.load(mode, corner)["receipt"]["pin"]["commit"],
+        "follow": monitor.ARCHIVES[mode + "-" + corner][1],
+    }
+    result = {}
+    cases = {}
+    volts = float(simulator.VIEWS[corner][0])
+    for k in (31, 32):
+        row = summary["endpoint_selection"][f"{mode}-{corner}-{k}"]
+        fixed, current = row["fixed"], row["corner"]
+        cases[str(k)] = {"fixed": fixed, "current": current, "score": row["static_fs"]}
+        for policy in POLICIES:
+            obs = views[k, policy, "fine"]
+            printed = obs["printed_sha256"]
+            if raw is not None:
+                tag = f"operands-{mode}-{corner}-{k}-{policy}-fine"
+                data = raw[integrity.PREFIX + tag + ".json"]
+                raw_text = simulator.unpack(data["trace"])
+                require(
+                    digest(raw_text.encode()) == printed
+                    and data["columns"] == metric.columns(),
+                    "different printed waveform",
+                )
+                values = simulator.parse(raw_text, data["columns"])
+            for j, pin in enumerate(circuit.BITS, start=2):
+                key = f"{k}/{pin}/{policy}"
                 point = obs["summary"]["endpoints"][str(pin)]
                 trigger = obs["summary"]["trigger_fs"]
                 delay = point["last_delay_fs"]
-                series = []
-                for v in values:
-                    t = round(v[0] * 1e15) - trigger
-                    if abs(t - delay) <= 140000:
-                        series.append([t, round(v[i] * 1e6)])
-                require(
-                    len(series) > 90 and point["monotone_threshold"],
-                    "insufficient local trace",
-                )
-                result[f"{k}/{method}/{policy}"] = {
+                if raw is None:
+                    window = stored["series"][key]["samples"]
+                else:
+                    window = []
+                    for v in values:
+                        time = round(v[0] * 1e15) - trigger
+                        if abs(time - delay) <= 142000:
+                            window.append([time, round(v[j] * 1e6)])
+                entry = {
                     "delay": delay,
+                    "previous": views[k, policy, "coarse"]["summary"]["endpoints"][
+                        str(pin)
+                    ]["last_delay_fs"],
                     "bit": pin % 32,
-                    "samples": series,
+                    "samples": window,
                     "bracket": [t - trigger for t in obs["brackets_fs"][str(pin)][-1]],
                     "fallback": bool(obs["solver_messages"]),
-                    "printed": obs["printed_sha256"],
+                    "printed": printed,
                 }
+                require(point["monotone_threshold"], "multiple crossings")
+                verify_window(entry, round(volts * 500000))
+                result[key] = entry
     return {
         "mode": mode,
         "corner": corner,
-        "source": record["receipt"]["pin"]["commit"],
+        "sources": sources,
+        "cases": cases,
         "evidence": "simulated_branch_segment",
         "physical": False,
-        "volts": float(simulator.VIEWS[corner][0]),
+        "volts": volts,
         "temperature": simulator.VIEWS[corner][1],
         "series": result,
     }
 
 
-def verify_windows(block, record):
-    """Confirm every quantized point list still recovers its reported crossing."""
+def verify_window(item, midpoint):
+    """The display file must retain each crossing, interval and original time order."""
+    window = item["samples"]
     require(
-        block["source"] == record["receipt"]["pin"]["commit"]
-        and block["physical"] is False
-        and len(block["series"]) == 8,
-        "wrong model or archive",
+        len(window) > 126
+        and all(type(v) is int for r in window for v in r)
+        and all(0 < b[0] - a[0] <= 2001 for a, b in pairwise(window)),
+        "sample continuity",
     )
-    midpoint = round(block["volts"] * 500000)
-    for selection, item in block["series"].items():
-        k, method, policy = selection.split("/")
-        target = next(
-            r["selected"][method]
-            for r in record["comparison"]["rows"]
-            if str(r["ones"]) == k
-        )
-        name = f"operands-{block['mode']}-{block['corner']}-{k}-{policy}-fine"
-        obs = record["observations"][name]
-        bit = obs["summary"]["endpoints"][str(target)]
-        require(
-            item["delay"] == bit["last_delay_fs"]
-            and item["bit"] == target % 32
-            and item["fallback"] is bool(obs["solver_messages"])
-            and item["printed"] == obs["printed_sha256"],
-            "crossing record",
-        )
-        window = item["samples"]
-        require(
-            len(window) > 90
-            and all(0 < b[0] - a[0] <= 2001 for a, b in pairwise(window)),
-            "sample continuity",
-        )
-        times = []
-        for (u, a), (v, b) in pairwise(window):
-            if a < midpoint <= b or b <= midpoint < a:
-                t = u + (v - u) * (midpoint - a) / (b - a)
-                times.append(t)
-                require([u, v] == item["bracket"], "different two samples")
-        require(
-            len(times) == 1 and math.isclose(times[0], item["delay"], abs_tol=1.5),
-            "plot resolution",
-        )
+    require(
+        item["delay"] - window[0][0] >= 139000
+        and window[-1][0] - item["delay"] >= 139000,
+        "window too short",
+    )
+    times = []
+    for (u, a), (v, b) in pairwise(window):
+        if a < midpoint <= b or b <= midpoint < a:
+            times.append(u + (v - u) * (midpoint - a) / (b - a))
+            require([u, v] == item["bracket"], "different two samples")
+    require(
+        len(times) == 1 and math.isclose(times[0], item["delay"], abs_tol=1.5),
+        "plot resolution",
+    )
 
 
 def main():
@@ -220,32 +241,39 @@ def main():
     cli.add_argument("--record", action="store_true")
     cli.add_argument("--raw", action="store_true")
     cli.add_argument("--fetch", action="store_true")
+    cli.add_argument(
+        "--new-signals", type=Path, help="write a fresh signal display file for review"
+    )
     args = cli.parse_args()
-    raw = args.raw or args.fetch or args.record
+    require(not (args.record and args.new_signals), "choose one output mode")
+    raw = args.raw or args.fetch or args.record or args.new_signals is not None
     destination = OUT / "readbacks.js"
-    window = OUT / "signals.js"
+    window = args.new_signals or OUT / "signals.js"
     main_data = encode("SV_READS", gate())
-    views = [("carrytile", "tt")]
-    traces = []
     if not raw:
-        stored = (
+        stored = json.loads(
             window.read_text()
             .removeprefix("globalThis.SV_SIGNALS = ")
             .removesuffix(";\n")
         )
-        traces = json.loads(stored)
-    for index, (mode, c) in enumerate(views):
-        item = evidence.load(mode, c)
-        if raw:
-            traces.append(samples(item, args.fetch))
-        verify_windows(traces[index], item)
-    require(len(views) == len(traces), "unexpected electrical model")
-    for path, data in [
+        require(len(stored) == len(evidence.VIEWS), "model coverage")
+    traces = [
+        samples(m, c, args.fetch, None if raw else stored[i])
+        for i, (m, c) in enumerate(evidence.VIEWS)
+    ]
+    require(sum(len(block["series"]) for block in traces) == 216, "endpoint coverage")
+    for path, data in (
         (destination, main_data),
         (window, encode("SV_SIGNALS", traces)),
-    ]:
-        if args.record:
-            OUT.mkdir(exist_ok=True)
+    ):
+        if path == window and not args.new_signals:
+            require(
+                digest(data)
+                == "fd6cbf3355c8a6b082d7385df64d71221d6888d7c0ca1d85534318a94d35c542",
+                "changed bound display samples",
+            )
+        if args.record or (args.new_signals and path == window):
+            path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("xb") as out:
                 out.write(data)
         require(path.read_bytes() == data, "different asset " + path.name)

@@ -67,7 +67,7 @@ async function inspect() {
       const issues = await page.evaluate(() => {
         const bad = [];
         for (const area of document.querySelectorAll(
-          "html, main, .wrap, .desk, .bench, .page, .wordbar, .policies, .instrument, .regrow, #bitbar, #legend, .wave, .wave-controls, .coverage, #compare, .compareline, .signal-grid, .coverage-row, .pages, .settings, .intro, .tools, .census, .narrow, button, .mono, .grouphead, #chart, .extra, #crossing",
+          "html, main, .wrap, .desk, .bench, .page, .wordbar, .policies, .instrument, .regrow, #bitbar, #legend, .wave, .wave-controls, .coverage, #compare, .compareline, .signal-grid, .coverage-row, .pages, .settings, .intro, .tools, .census, .narrow, button, .mono, .grouphead, #chart, .extra, #crossing, .endpoint-panel, #pin-matrix, #gap-rows, .wave-tour, .wave-controls label",
         )) {
           if (area.clientWidth && area.scrollWidth > area.clientWidth + 2)
             bad.push([
@@ -171,6 +171,37 @@ async function inspect() {
       const trace = await checkCSV(null, "node_uV");
       assert.ok(trace[1].startsWith("branch_segment,"));
     }
+    await click("#outlier-example");
+    assert.match(await content("#deltas"), /−8\.899/);
+    await page.reload({ waitUntil: "load" });
+    assert.match(await content("#deltas"), /Outside 5 ps/);
+    assert.equal(await el("#pin-matrix button").count(), 6);
+    await fit("signals", 1300);
+    await shot("outlier");
+    const both = await checkCSV(285, "printed_sha256");
+    assert.equal(
+      new Set(both.slice(1).map((line) => line.split(",")[9])).size,
+      2,
+    );
+    await click("#pin-matrix [data-pin='61']");
+    assert.equal(await el("#adder").inputValue(), "default");
+    await click("#tie-example");
+    assert.match(await content("#gap-note"), /includes zero/);
+    assert.match(await content("#gap-rows"), /37\.245/);
+    await fit("signals", 390);
+    await shot("tie");
+    await choose("compare-policy", "targets");
+    await choose("end-bit", 29);
+    await choose("signal-ones", 32);
+    await choose("adder", "neural");
+    for (const w of [
+      320, 360, 410, 475, 710, 711, 820, 821, 930, 931, 1090, 1091, 1280,
+    ]) {
+      await fit("signals", w);
+      assert.equal(await el("#chart .trace").count(), 2);
+    }
+    await click("#original-example");
+    await fit("signals", 1300);
     await click("[data-page=panel]");
     assert.match(await content("#bars"), /620/);
     await checkCSV(199, "distinct_targets");

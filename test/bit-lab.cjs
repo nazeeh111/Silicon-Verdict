@@ -94,3 +94,56 @@ for (const [view, group] of globalThis.SV_SIGNALS.entries()){
 }
 assert.equal(lab.normalize({i:-1,c:"anything",p:"injected",b:90,m:22}).i,253)
 console.log({runs,senses,windows,actual})
+const summary=JSON.parse(fs.readFileSync('characterization/transient/preload_exchange/outcomes.json'));
+assert.equal(globalThis.SV_SIGNALS.length,6)
+assert.equal(createHash("sha256").update(fs.readFileSync('docs/bit-lab/signals.js')).digest("hex"),'fd6cbf3355c8a6b082d7385df64d71221d6888d7c0ca1d85534318a94d35c542')
+const hits=new Set()
+let failures=0, picks=0
+for (const [view,group] of globalThis.SV_SIGNALS.entries()){
+ for(const k of [31,32]){
+   const ref=summary.endpoint_selection[[group.mode,group.corner,k].join("-")]
+   for(const d of ["default","neural"]) for(const pin of [29,30,31]) for(const pair of Object.keys(lab.contrasts)){
+     const config=lab.normalize({page:"signals",k,d,view,pin,pair})
+     const got=lab.signals(config)
+     const {series,delta,interval}=got
+     assert.equal(series.length,2)
+     assert.ok(interval[0]<=delta && delta<=interval[1])
+     for (const item of series) {
+       const key=[view,k,d,pin,item.name].join("/")
+       hits.add(key)
+       assert.equal(item.bit,pin)
+       assert.equal(item.samples.length,142)
+       const mid=group.volts*500000
+       const brackets=item.samples.filter(([t])=>item.bracket.includes(t))
+       assert.equal(brackets.length,2)
+       const [[ta,ya],[tb,yb]]=brackets
+       assert.ok((ya-mid)*(yb-mid)<=0)
+       assert.ok(Math.abs(ta+(tb-ta)*(mid-ya)/(yb-ya)-item.delay)<1.5)
+       const path="characterization/transient/preload_exchange/records/"+(item.name==="applied"?"retention/":"")+group.mode+"-"+group.corner+".json"
+       const src=JSON.parse(fs.readFileSync(path))
+       assert.equal(item.source,src.receipt.pin.commit)
+       const sample=src.observations[["operands",group.mode,group.corner,k,item.name,"fine"].join("-")]
+       assert.equal(item.printed,sample.printed_sha256)
+       assert.equal(item.delay,sample.summary.endpoints[got.pin].last_delay_fs)
+     }
+     const raw=lab.csv(config)
+     assert.equal(raw.length,285)
+     assert.deepEqual([...new Set(raw.slice(1).map(r=>r[9]))],[...new Set(series.map(s=>s.source))])
+     assert.equal(got.gaps[0].delta,ref.gaps_fs.fixed[ref.policies.indexOf(series[1].name)])
+     assert.equal(got.gaps[1].delta,ref.gaps_fs.corner[ref.policies.indexOf(series[1].name)])
+     if(got.outside){
+       failures++
+       assert.equal(group.mode,"carryfliptile")
+       assert.equal(got.pin,29)
+       assert.notEqual(pair,"byte")
+       assert.ok(delta < -5000)
+     }
+     picks++
+   }
+ }
+}
+assert.equal(hits.size,216)
+assert.equal(failures,12)
+assert.equal(picks,216)
+assert.equal(lab.normalize({pin:400,pair:"injected"}).pin,0)
+console.log({picks,distinctCurves:hits.size,failureComparisons:failures})

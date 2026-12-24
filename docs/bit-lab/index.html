@@ -51,7 +51,7 @@
             <span class="dot"></span>Pre-silicon simulation
           </div>
           <h1>Can a missed write look correct?</h1>
-          <p>
+          <p id="intro-text">
             Hold one bit at its old value. Change the starting word to see when
             the readout catches it.
           </p>
@@ -200,6 +200,12 @@
               Samples near the last crossing at the register input. Time starts
               when the ideal branch signal crosses half supply.
             </p>
+            <div class="wave-tour" role="group" aria-label="Voltage examples">
+              <span>Inspect</span>
+              <button id="original-example">Original targets</button>
+              <button id="outlier-example">A shift of 8.9 ps</button>
+              <button id="tie-example">A close call</button>
+            </div>
             <div class="wave-controls">
               <label>Layout and view<select id="model"></select></label>
               <label
@@ -214,11 +220,28 @@
                   <option value="neural">Neural</option>
                 </select></label
               >
+              <label
+                >Result bit<select id="end-bit">
+                  <option value="0">Fixed target</option>
+                  <option>29</option>
+                  <option>30</option>
+                  <option>31</option>
+                </select></label
+              >
+              <label
+                >Preload comparison<select id="compare-policy">
+                  <option value="byte">Byte distance vs original</option>
+                  <option value="modular">Selected bits vs original</option>
+                  <option value="targets">
+                    Selected bits vs byte distance
+                  </option>
+                </select></label
+              >
             </div>
             <div class="wave-heading">
               <div id="legend"></div>
               <div class="segments" id="timescale">
-                <button data-zoom="wide">Full edge</button
+                <button data-zoom="wide">Wide</button
                 ><button data-zoom="zoom">Zoom</button>
               </div>
             </div>
@@ -236,20 +259,71 @@
             <div id="crossing" aria-live="polite"></div>
           </section>
           <section class="paper interpretation">
-            <h2>What can we resolve?</h2>
-            <div id="deltas"></div>
+            <h2>What changed?</h2>
+            <div id="deltas" aria-live="polite"></div>
             <p id="precision"></p>
+            <details id="how-to-read">
+              <summary>How to read the intervals</summary>
+              <p>
+                The shaded strips mark the two saved samples around each
+                crossing. Interpolation estimates the time between them.
+                Subtracting the two intervals gives a range of possible changes
+                from the samples alone.
+              </p>
+              <p>
+                Grid sensitivity tracks how the paired shift changes from a 4 ps
+                to a 2 ps maximum step. The 5 ps test adds twice that change and
+                a rounding allowance. Neither quantity is a confidence interval.
+              </p>
+            </details>
             <hr />
             <h3>This is a reduced circuit</h3>
             <p>
-              The supply is ideal. Routed resistance, capacitance and transistor
-              models are included. There is no clock edge, launch or capture
-              register, package or supply noise in this cut.
+              The supply is ideal. The model includes routed resistance,
+              capacitance and transistor behavior. It omits clocks, launch and
+              capture registers, packaging and supply noise.
             </p>
-            <a id="archive" href="https://github.com/nazeeh111/Silicon-Verdict"
-              >Raw waveforms ↗</a
-            >
+            <div class="archive-links">
+              <a
+                id="archive"
+                href="https://github.com/nazeeh111/Silicon-Verdict"
+                >Raw controls ↗</a
+              >
+              <a
+                id="mod-archive"
+                href="https://github.com/nazeeh111/Silicon-Verdict"
+                >Raw modular run ↗</a
+              >
+            </div>
           </section>
+        </div>
+        <div class="paper endpoint-panel">
+          <div class="compare-bits">
+            <h2>Check every endpoint</h2>
+            <p id="pin-explain">
+              Choose a bit to inspect its waveform. Shifts are in picoseconds.
+            </p>
+            <div
+              id="pin-matrix"
+              role="group"
+              aria-label="Arrival change in picoseconds by adder and bit"
+            ></div>
+            <p class="pin-key">
+              <span aria-hidden="true">◆</span> Fixed target from the typical
+              view
+            </p>
+          </div>
+          <div class="gap-readout">
+            <h2>Which adder arrived first?</h2>
+            <p id="gap-policy"></p>
+            <div id="gap-rows"></div>
+            <p id="gap-note"></p>
+            <a
+              class="report-link"
+              href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/transient/preload_exchange"
+              >View all comparisons and methods ↗</a
+            >
+          </div>
         </div>
       </section>
       <section id="panel" class="page" hidden aria-label="All 198 inputs">

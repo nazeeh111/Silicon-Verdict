@@ -21,6 +21,8 @@
     view: 0,
     k: 31,
     d: "default",
+    pin: 0,
+    pair: "byte",
     z: "wide",
   });
   const num = (x, choices, fallback) =>
@@ -55,6 +57,8 @@
       ),
       k: num(x.k, [31, 32], 31),
       d: one(x.d, ["default", "neural"], "default"),
+      pin: num(x.pin, [0, 29, 30, 31], 0),
+      pair: one(x.pair, Object.keys(contrasts), "byte"),
       z: one(x.z, ["wide", "zoom"], "wide"),
     };
     const bits = data.rows[v.i].bits;
@@ -124,15 +128,54 @@
       return v;
     });
   }
+  const contrasts = {
+    byte: ["original", "coupled"],
+    modular: ["original", "applied"],
+    targets: ["coupled", "applied"],
+  };
   function signals(v) {
-    const model = root.SV_SIGNALS[v.view];
-    const series = data.choices
-      .filter((k) => model.series[[v.k, v.d, k].join("/")])
-      .map((name) => {
-        const record = model.series[[v.k, v.d, name].join("/")];
-        return { ...record, name };
-      });
-    return { model, series };
+    const model = root.SV_SIGNALS[v.view],
+      choice = model.cases[v.k];
+    const i = Number(v.d === "neural");
+    const pin = v.pin ? (choice.fixed[i] & 32) + v.pin : choice.fixed[i];
+    const point = (j, p) => model.series[[v.k, j, p].join("/")];
+    const series = contrasts[v.pair].map((name) => ({
+      ...point(pin, name),
+      name,
+      source: model.sources[name === "applied" ? "follow" : "base"],
+    }));
+    const [a, b] = series;
+    const delta = b.delay - a.delay;
+    const drift = Math.abs(b.previous - a.previous - delta);
+    const limit = 5 + 2 * drift;
+    const inside = Math.abs(delta) + limit < 5000;
+    const outside = Math.abs(delta) - limit >= 5000;
+    const interval = [b.bracket[0] - a.bracket[1], b.bracket[1] - a.bracket[0]];
+    const gaps = ["fixed", "current"].map((which) => {
+      const [d, n] = choice[which],
+        x = point(d, b.name),
+        y = point(n, b.name);
+      return {
+        which,
+        first: d % 32,
+        second: n % 32,
+        delta: x.delay - y.delay,
+        interval: [x.bracket[0] - y.bracket[1], x.bracket[1] - y.bracket[0]],
+      };
+    });
+    return {
+      model,
+      series,
+      pin,
+      choice,
+      delta,
+      drift,
+      limit,
+      inside,
+      outside,
+      interval,
+      gaps,
+    };
   }
   function csv(v) {
     if (v.page === "panel") {
@@ -155,7 +198,7 @@
       return [header, ...rows];
     }
     if (v.page === "signals") {
-      const { model, series } = signals(v);
+      const { model, series, pin } = signals(v);
       return [
         [
           "simulation",
@@ -168,6 +211,14 @@
           "delay_from_launch_fs",
           "node_uV",
           "source_commit",
+          "printed_sha256",
+          "grid_limit_fs",
+          "endpoint_delay_fs",
+          "lower_sample_fs",
+          "upper_sample_fs",
+          "dc_fallback",
+          "fixed",
+          "selected_in_view",
         ],
         ...series.flatMap((s) =>
           s.samples.map(([t, y]) => [
@@ -180,7 +231,14 @@
             s.name,
             t,
             y,
-            model.source,
+            s.source,
+            s.printed,
+            2000,
+            s.delay,
+            ...s.bracket,
+            Number(s.fallback),
+            Number(model.cases[v.k].fixed.includes(pin)),
+            Number(model.cases[v.k].current.includes(pin)),
           ]),
         ),
       ];
@@ -248,6 +306,7 @@
     visible,
     listing,
     signals,
+    contrasts,
     csv,
     labels,
     method,
