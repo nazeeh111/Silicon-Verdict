@@ -300,6 +300,9 @@ AUDITS = (
     ("retention-census", "-m bench.carrytile.targets.search"),
     ("retention-readout", "-m bench.carrytile.targets.archive"),
     ("branch-comparisons", "-m characterization.transient.preload_exchange.panel"),
+    ("boundary-loads", "-m characterization.transient.preload_exchange.resolution.score"),
+    ("sparse-search", "-m benchmark.sparse.issue"),
+    ("sparse-population", "-m benchmark.sparse.population"),
     ("masked-input", "-m characterization.transient.preload_exchange.side_input.score"),
     ("isolated-receiver", "-m characterization.transient.preload_exchange.side_input.receiver.verify"),
     ("receiver-samples", "-m characterization.transient.preload_exchange.side_input.receiver.window"),
@@ -414,6 +417,8 @@ DECK_TESTS = (
     ("solver-decks", "-m unittest characterization.carrier.test_matrix.Selection.test_real_decks characterization.carrier.test_startup.Startup.test_wrapped_identity -v"),
 )
 SUITES = (
+    ("boundary-load-checks", "-m unittest -v characterization.transient.preload_exchange.resolution.test_score"),
+    ("sparse-tests", "-m unittest -v benchmark.sparse.test_program benchmark.sparse.test_issue"),
     ("paired-product", "-m unittest asic.product.test_pairs asic.product.test_projection.Booleans asic.product.test_preflight asic.product.test_derates asic.product.test_cost asic.product.test_trials asic.product.test_forecast asic.product.test_sampler -v"),
     ("mixed-logic", "-m unittest asic.mixed.test_design asic.mixed.test_local asic.mixed.test_recount asic.orders.test_orders -v"),
     ("mixed-protocol", "-m unittest firmware.test_mixed -v"),
