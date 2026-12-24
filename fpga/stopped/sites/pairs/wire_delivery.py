@@ -17,8 +17,10 @@ from . import wire, wire_check, wire_report
 
 TITLE = "PairSerial"
 WIDTH = 296
-CHUNK = 7000
-LIMIT = 8
+# The original run stored only the first 4,096 characters per notice.
+# Leave room for the mode, sequence index, digest and publisher markup.
+CHUNK = 3800
+LIMIT = 15
 
 
 def transpose(data):

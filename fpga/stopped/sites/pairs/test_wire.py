@@ -107,6 +107,49 @@ class Witness(unittest.TestCase):
             {j["arm"] for j in wire_check.population("exchange4")}, set(wire_check.ARMS)
         )
 
+    def test_archive_identity_and_members(self):
+        import zipfile
+        from io import BytesIO
+
+        from . import wire_restore as saved
+
+        def make(names):
+            data = BytesIO()
+            with zipfile.ZipFile(data, "w") as z:
+                for name in sorted(names):
+                    z.writestr("four/" + name, self.log)
+            return data.getvalue()
+
+        names = saved.names("four")
+        good = make(names)
+        self.assertEqual(saved.members("four", good)["01.log"], self.log)
+        for changed in (
+            names - {"04.json"},
+            names | {"extra"},
+            names - {"trial.json"} | {"../trial.json"},
+        ):
+            with self.assertRaises(ValueError):
+                saved.members("four", make(changed))
+        with self.assertRaises(ValueError):
+            saved.audit("four", good)
+        with self.assertRaises(ValueError):
+            saved.members("exchange4", good)
+        for mode in saved.ARCHIVES:
+            self.assertEqual(len(saved.names(mode)), 7 + 2 * wire_check.SIZES[mode][0])
+
+    def test_notice_length_and_order(self):
+        for mode in ("four", "exchange4"):
+            data = self.raw * 142
+            notes = wire_delivery.chunks(mode, data)
+            self.assertLessEqual(max(map(len, notes)), 4000)
+            self.assertEqual(wire_delivery.join(mode, notes[::-1]), data)
+            with self.assertRaises(ValueError):
+                wire_delivery.join(mode, [s[:3500] for s in notes])
+            # A previous job retained only 4096 characters of each long notice.
+            old = f"{mode} 0 {sha(data)} " + ("a" * 7000)
+            with self.assertRaises(ValueError):
+                wire_delivery.join(mode, [old[:4096]])
+
     def test_column_and_message_integrity(self):
         data = self.raw * 128
         self.assertEqual(

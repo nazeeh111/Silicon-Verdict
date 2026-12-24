@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, pairproof, viewer, expanded, writes, ordering]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering]
         default: complete
 permissions:
   contents: read
@@ -188,6 +188,41 @@ jobs:
           sha256sum build/scan-pairs/*.csv build/scan-pairs/*.txt build/early.csv build/fast.csv
           git diff --exit-code
           test -z "$(git status --porcelain)"
+  serialrecord:
+    if: inputs.plan == 'serialrecord' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: four
+            artifact: 17401216987
+          - mode: exchange4
+            artifact: 17401471922
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Retrieve the original digital serial artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ matrix.artifact }}
+        run: gh api "repos/nazeeh111/Silicon-Verdict/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/serial.zip"
+      - name: Verify every original file and republish digital records
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          python3 -Bu -m unittest -v fpga.stopped.sites.pairs.test_wire
+          python3 -Bu -m fpga.stopped.sites.pairs.wire_restore "$MODE" "$RUNNER_TEMP/serial.zip" --notice
+          git diff --exit-code
   pairedwire:
     if: inputs.plan == 'pairedwire' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
