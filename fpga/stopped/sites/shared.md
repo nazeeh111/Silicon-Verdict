@@ -4,6 +4,8 @@ A shared control can prevent every arithmetic lane from updating. We saw this in
 
 [Interactive logic explorer](https://nazeeh111.github.io/Silicon-Verdict/shared/) · [Question fixed before inversions](shared-plan.md) · [Separate echo prediction](echo-plan.md) · [Recorded outputs](inversions/) · [Selection](inversions/selection.json) · [Pin prediction](wire-plan.md) · [Serial recordings](serial/)
 
+**Two simultaneous inversions can defeat both echoes.** The [transfer test](pairs/wire.md) found 3,718 cases with eight unanimous wrong bytes, passing status checks and correct echoes. The strict arithmetic check rejected all of them. [Read the study](../../../output/pdf/shared-logic.pdf) · [Source and verification](../../../paper/sites/) · [Try the counterexamples](https://nazeeh111.github.io/Silicon-Verdict/two-faults/).
+
 ## Experiment
 
 For each of 65,536 pairs of operand A and old byte Q, evaluate one all-enabled capture from equal preloads. A correct lane writes the low eight bits of 21 A + 25 Q. Flip one lookup table or carry output at a time during that capture. The perturbation applies to **all** uses of that output, including control paths. Include every primitive whose output can reach the data pins of at least two different arithmetic bytes. This gives 34 lookup tables and seven carry outputs in each image. There are 41 interventions per image. The healthy circuit and one isolated final data output serve as controls outside that count.

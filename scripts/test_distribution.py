@@ -88,7 +88,11 @@ class Distribution(unittest.TestCase):
     def test_manuscripts_and_replication(self):
         papers = {p.name for p in (ROOT / "output/pdf").glob("*.pdf")}
         self.assertTrue({"cut-transfer.pdf", "signed-fill.pdf", "workload-boundaries.pdf"} <= papers)
-        for study, title in (("mixture", "workload-boundaries"), ("preload", "stopped-clock")):
+        for study, title in (
+            ("mixture", "workload-boundaries"),
+            ("preload", "stopped-clock"),
+            ("sites", "shared-logic"),
+        ):
             proof = json.loads((ROOT / "paper" / study / "publication.json").read_bytes())
             for filename, key in ((f"{title}.pdf", "published_pdf_sha256"),
                                   (f"{title}-source.tar.gz", "source_sha256")):

@@ -4,6 +4,8 @@
 
 [Plan](plan.md) · [Frozen selection](https://github.com/nazeeh111/Silicon-Verdict/commit/6be5d6c62df1904c10ceb0f363bc39f61258ce40) · [Transfer prediction](https://github.com/nazeeh111/Silicon-Verdict/commit/e283b672f5c604c65c13ab01ef42de33814439ca) · [Linux comparison](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50689026242) · [Actual simulated bytes](records/) · [Independent checker](reader.py)
 
+[Proof in the diagnostic study](../../../../output/pdf/shared-logic.pdf) · [LaTeX, tables and provenance](../../../../paper/sites/)
+
 ## What can change
 
 One slot in the 48-trial schedule names the destination of a single private write. Use the same index modulo 8, 16 or 32 for every block, according to the number of writable Q bytes. A private command may update an unknown but fixed subset of its block's bytes. The target map writes exactly the named byte. The earlier [write model](../writes/plan.md) assumes a correct read decoder, broadcast, data, controls and arithmetic. It does not describe arbitrary defects.

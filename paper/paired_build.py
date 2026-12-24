@@ -185,7 +185,7 @@ def main(opt):
             )
             check(original == payload, "changed studies " + name)
         sources[name] = sha(payload)
-    stamp = DATE + (86400 if opt.study in ("mixture", "preload") else 0)
+    stamp = DATE + 86400 * {"mixture": 1, "preload": 1, "sites": 5}.get(opt.study, 0)
     raw = bundle(files, stamp) if opt.publish else archive.read_bytes()
     extracted = read(raw)
     check(extracted == files, "paper changed since compilation")
@@ -216,7 +216,7 @@ def main(opt):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("study", choices=("cutmap", "toggles", "mixture", "preload"))
+    cli.add_argument("study", choices=("cutmap", "toggles", "mixture", "preload", "sites"))
     how = cli.add_mutually_exclusive_group(required=True)
     how.add_argument("--publish", action="store_true")
     how.add_argument("--from-package", action="store_true")

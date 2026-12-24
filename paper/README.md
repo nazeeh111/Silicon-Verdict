@@ -54,4 +54,4 @@ For an independent engine, `python3 -B paper/check_texlive.py` checks every pack
 
 ## Other manuscripts
 
-The earlier [71-page report](report/) and the separate [extended edition](technical/) preserve their own source archives. Focused studies cover [placement queries](queries/), [calibration](anchors/), [cut transfer](cutmap/), [floating metal](toggles/), [workload boundaries](mixture/) and [stopped-clock experiments](preload/).
+The earlier [71-page report](report/) and the separate [extended edition](technical/) preserve their own source archives. Focused studies cover [placement queries](queries/), [calibration](anchors/), [cut transfer](cutmap/), [floating metal](toggles/), [workload boundaries](mixture/), [stopped-clock experiments](preload/) and [shared logic and diagnosis](sites/).

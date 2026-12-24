@@ -38,10 +38,10 @@ jobs:
       - name: Compile exactly the two files in the archive and check every page
         run: |
           python3 paper/anchors/build.py --from-package --texlive --render
-      - name: Verify the mapping, fill, workload and stopped-clock papers from their archives
+      - name: Verify the mapping, fill, workload, stopped-clock and diagnosis papers from their archives
         run: |
           set -euo pipefail
-          for study in cutmap toggles mixture preload; do
+          for study in cutmap toggles mixture preload sites; do
             python3 -B paper/paired_build.py "$study" --check
             python3 -B paper/paired_build.py "$study" --from-package --texlive --render
           done
@@ -61,5 +61,7 @@ jobs:
             build/paper-mixture/*/page-*.png
             build/paper-preload/*/main.pdf
             build/paper-preload/*/page-*.png
+            build/paper-sites/*/main.pdf
+            build/paper-sites/*/page-*.png
           if-no-files-found: error
           retention-days: 5

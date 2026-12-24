@@ -1,0 +1,901 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,headsep=14pt,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{24,42,54}
+\definecolor{blue}{RGB}{20,83,118}
+\definecolor{muted}{RGB}{67,85,99}
+\definecolor{accent}{RGB}{141,69,34}
+\definecolor{pale}{RGB}{235,243,246}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue,citecolor=blue,pdfauthor={},
+  pdftitle={When eight arithmetic lanes agree and fail}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus .2pt minus .5pt}
+\setlength{\emergencystretch}{1.7em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\pagepart}[2]{\clearpage{\small\bfseries\color{blue}#1\par}
+  {\Large\bfseries #2\par}\vspace{1pt}}
+\newcommand{\lead}[1]{\par\textbf{\color{blue}#1}\enspace}
+\newcommand{\aside}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\boxnote}[1]{\par\begingroup\setlength\fboxsep{7pt}%
+  \colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small#1}}\par\endgroup}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\newcommand{\commit}{f6e7292b9823133aeb9e5a092c3ea5a6fd4ddd1e}
+\newcommand{\link}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\commit/#1}{#2}}
+\newcommand{\job}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/#1}{#2}}
+\input{values}
+
+\begin{document}
+\color{ink}
+\begin{center}
+{\LARGE\bfseries When eight arithmetic lanes agree and fail\par}
+\vspace{5pt}
+{\large Exact diagnostic costs for two digital test interfaces\par}
+\end{center}
+
+\begin{abstract}
+A speed comparison can be meaningless if a register did not update.
+We study two ways of checking that an arithmetic instrument executed the
+operation we asked it to perform. On each of two decoded FPGA images,
+19 bank clock edges suffice to identify all 64 arithmetic bits among
+144 internal registers. We prove a matching lower bound for the stated
+observations. Inverting a shared logic output can leave all eight
+arithmetic lanes in agreement on an incorrect answer. Two complementary
+echoes expose every such occurrence under single inversions. For
+pairs, 3,718 wrong answers pass both echoes and all non-arithmetic
+checks at the simulated pins. All fail a direct numerical comparison.
+Three inputs suffice for detection of observable classes and five
+for identification. No identifying list of five starts with a
+detecting triple. Identification
+requires eight inputs with one erasure and twelve with one arbitrary
+symbol error. For a second instrument with private byte writes, final
+readout leaves 192 of 2,432 possible connections untested. Preserving
+all loaded operands requires 192 extra byte reads. If the test may
+change the addressed byte, exactly 20 changes to a fixed list of 48
+indices suffice while preserving their frequencies. The unchanged list
+already succeeds on a smaller instrument. These are combinatorial
+bounds and digital simulations. Device error rates remain unmeasured.
+\end{abstract}
+
+\lead{A failure that survives a vote.}
+Load every lane with zero. Ask for the low byte of $21\cdot 6$.
+All eight lanes should return 126. When a shared control inhibits the
+capture, each can return zero. The output looks exceptionally
+consistent. Any timing experiment that accepts it has measured the
+wrong operation.
+
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+One illustrative capture & Eight lanes & Direct echo & Inverse echo\\
+\midrule
+Requested & $126$ each & $6$ & $249$\\
+Observed under inhibition & $0$ each & $0$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The number of checks required depends on the signals the reader can
+observe. We distinguish identifying a register, detecting wrong arithmetic,
+diagnosing the observable cause and verifying where a write went.
+
+\lead{Practical choice.}
+If the final words hide an address error, one can read earlier or
+change what is loaded. Only the earlier read preserves the original
+workload. We quantify both costs.
+
+\pagepart{1\quad Scope and prior work}{What each instrument can see}
+An arithmetic benchmark can compare several implementations of one
+recurrence and include repeated copies for placement controls.
+The design set may include inferred RTL, hand factorizations and
+model proposals. They can still share reset,
+broadcast, command and enable logic. Arithmetic equivalence does not
+ensure independent execution of a test. We study how to verify execution before comparing clock limits.
+
+\lead{Precedent.}
+Common failures in redundant systems and synthesis for design diversity
+have a substantial history \cite{survey,diversity}. Experiments on
+triplicated FPGA designs have examined how implementation choices
+can create common points of failure \cite{tmr}. The intervention level
+matters when interpreting a fault injection \cite{fault}. A complement
+at a logical output need not have the same effect as a configuration
+change or a transient electrical disturbance.
+
+\lead{Observation model.}
+For stimulus $x$, scenario $f$ and known implementation $m$, write the
+observable response as $R_m(f,x)$. Define
+\[
+  D_m(f,g)=\{x:R_m(f,x)\ne R_m(g,x)\}.
+\]
+An empty set means the pair cannot be separated at that interface.
+For the remaining pairs a nonadaptive diagnostic is a hitting set
+\cite{separate}. Detection needs only comparisons with the healthy case.
+Diagnosis of several errors can also depend on how responses are
+compacted \cite{multiple}. We use exact uncompressed equality in
+the mathematics. Storage reuses identical columns without losing a byte.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{.22\linewidth}p{.40\linewidth}p{.28\linewidth}@{}}
+\toprule
+Instrument & Observation & Cost counted\\
+\midrule
+FPGA mapping & Internal bank bits after each command & Delivered bank edges\\
+FPGA check & Eight result bytes at one capture & Distinct input pairs\\
+Private write & Final scans plus optional earlier reads & Extra byte reads or address edits\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Address tests also have a long history in memory testing \cite{march}.
+Our byte bank has a different constraint. A known arithmetic transformation
+may reveal or destroy a loaded word before the next allowed read.
+
+\boxnote{These results depend on the cost and observation columns
+together. A query that costs one read here could require another
+transaction on a different instrument. We make no general claim
+of optimality across interfaces.}
+
+\pagepart{2\quad Mapping storage}{Which register holds which bit?}
+Each decoded image contains two copies of each of four arithmetic
+methods. The exchange image permutes their roles. Each copy holds one
+byte. We record the 144 bank bits internally after each sealed command
+and require a history unique among all 144 for every arithmetic bit.
+The pin interface alone does not expose those histories.
+
+\lead{Transaction.}
+Reset, broadcast $B$ and arm each cost one bank edge. An optional
+private write replaces one addressed byte before arming and costs one
+edge. A capture delivers a chosen number of additional edges. An
+enabled lane updates from $Q$ to $(21A+25Q)\bmod 256$. The four-bit mask
+selects methods, so both copies of an enabled method update. A zero-edge
+capture still has a seal. A transaction permits zero to three capture edges. Each history starts
+from power-on and concatenates the 20 sealed values of one register.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Tag & $A$ & $B$ & Private slot & Value & Mask (hex) & Capture edges\\
+\midrule
+\RegisterSteps
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{Lower bound.}
+Two copies never privately written stay identical. Thus at least four
+private edges in four different transactions are necessary. Five
+transactions cost at least $5\cdot3+4=19$ edges. In four transactions
+and at most 18 edges, each method has exactly one untouched copy and
+at most two capture edges remain.
+
+Fix one bit index. The four untouched bits and the corresponding bit of
+the direct echo agree at every reset, broadcast, private write and arm.
+Only captures can distinguish them. Two binary samples give four codes
+for these five contenders. A collision involves an arithmetic bit, which
+violates the requirement. The echo therefore changes the required budget.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Test on either image & Edges & Distinct of 64 & Unique in 144 & Serial bytes\\
+\midrule
+\RegisterScores
+\bottomrule
+\end{tabular}
+\end{center}
+
+Our prediction that 19 would fail was wrong. Restricting identification
+to arithmetic bits alone gives a different optimum, 18. With 17 edges
+the four untouched arithmetic bits have only two possible codes. Deleting
+the third pulse alone does not attain the weaker objective.
+
+In a logical replay the same inputs without the private overrides
+identified no arithmetic bits. A previously available 52-transaction
+functional test used 263 bank edges and identified 44 of 64. Both are
+controls with different objectives. The 19-edge witness was verified
+in both decoded configurations.
+
+\pagepart{3\quad Shared outputs}{Agreement on a stale byte}
+We decoded two existing UP5K configurations with the IceStorm
+toolchain \cite{ice}. We matched storage histories and traced each
+arithmetic input to its enabling and data signals. A Boolean update
+check covered 34 commands, eight lanes and all $256^2$ operand and
+old-byte pairs per image. A separate two-step Yosys SAT query allowed
+64 independent starting bits. It proved the stipulated update and
+returned a counterexample after a deliberate inversion. The query
+assumes correctly interpreted commands at the bank boundary.
+
+For one armed capture, give all lanes the same old byte $Q$. Complement
+one primitive output after its logic equation and before all fanout.
+Select every output feeding the data pins of at least two different
+arithmetic bytes. Each image has 34 such lookup tables and seven carry
+outputs. Include their effects through controls. Check a healthy case
+and a private data output separately.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& Sites & All wrong & Equal, wrong & Direct misses & Both miss\\
+\midrule
+\Unanimity
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{The Sites column counts interventions producing at least one unanimous
+error. The other columns count occurrences among $41\cdot65{,}536=2{,}686{,}976$
+site and input combinations per image. All wrong allows disagreement.}
+
+\lead{Why the counts have this size.}
+Every output responsible for a unanimous error leaves ten copies of $Q$
+across the entire domain, including two echoes. For fixed $Q$, a stale
+lane happens to be correct just when
+\[
+    21A + 24Q \equiv 0\pmod{256}.
+\]
+There is one solution for $A$, since 21 is odd. Hence each such site
+contributes $256\cdot255=65{,}280$ unanimous errors. An unchanged direct echo passes exactly on $A=Q$.
+Correct arithmetic on that diagonal requires $45Q\equiv0\pmod{256}$,
+whose only solution is zero. Each affected site therefore hides 255
+wrong responses from the direct echo alone.
+
+The two echoes are expected to hold $A$ and $255-A$. One byte cannot
+equal both. This proves the observed coverage of these stale outputs.
+It supplies no guarantee for faults outside that response pattern.
+
+The 41 interventions include 26 that produce at least one wrong lane
+on every input and 15 that produce one only sometimes in each image.
+A separate Verilator harness recorded ten bytes at each input, including
+the two controls. A reader evaluating the decoded equations in parallel
+agreed on all 56,360,960 bytes. The two checks share the same decoded
+source and interpretation of the controller.
+
+\pagepart{4\quad Minimum probes}{One input to detect, three to diagnose}
+Use only the eight arithmetic bytes, in address order. Each scenario is
+the healthy circuit or one of the 41 inversions, held fixed across
+challenges. We know which image we have, but require the same challenges
+to work on both. We count two scenarios as equivalent only if all eight
+columns agree on every input. Each column is a string of 65,536 bytes.
+The original image has 33 equivalence classes and the exchanged image
+has 31, including healthy in each.
+
+There are $32+30=62$ comparisons with the healthy cases and
+$\binom{33}{2}+\binom{31}{2}=993$ separable pairs in all. For a set of
+inputs $C$, the exact diagnostic condition is
+\[
+              C\cap D_m(f,g)\ne\varnothing
+       \quad\mbox{for every nonempty }D_m(f,g).
+\]
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrlrr@{}}
+\toprule
+Task & Pairs & Minimum & One optimum & Greedy inputs & Prefix length\\
+\midrule
+\Selectors
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{All input indices shown are $A+256Q$ with $Q=0$. The prefix
+starts at zero. Greedy maximizes newly separated pairs and takes the
+least index on ties. It reaches the optimum in both comparisons.}
+
+\lead{Certificate.}
+There are 6,592 successful single inputs for detection. Empty input
+cannot distinguish a detectable error. Diagnosis needs at least three.
+For the original image, take these three scenario pairs. Zero denotes
+healthy. Other indices use the documented primitive order. Each row
+gives every separating input, expressed as a residue of $A$ independent
+of $Q$.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrlrr@{}}
+\toprule
+Pair & Period & Remainders & Inputs & Selected $A$\\
+\midrule
+\HardPairs
+\bottomrule
+\end{tabular}
+\end{center}
+
+Lifting all rows to period 64 gives three disjoint sets. Hitting each
+requires a different input. The three selected inputs separate all 993
+pairs, giving a matching upper bound. The proof uses no assumption of
+independent failures. Equivalent sites stay unresolved even if every
+possible challenge is repeated.
+
+\pagepart{5\quad A second observation channel}{Checking the controller at its pins}
+The previous test uses simulation ports to set state and observe the
+capture. Could a controller loaded over the actual serial interface
+return a different result? We froze all ten predicted bytes for each of
+the four chosen inputs before the full-controller simulation. This tests
+an interface on known configurations. It does not supply an independent
+sample of designs.
+
+\lead{Procedure.}
+For each scenario a new simulation starts at power-on. Serial commands
+reset and load the bank. The inversion applies only during capture.
+This time there are no simulation ports for setting register state.
+Each process executes four transactions and 32 request and reply pairs
+of 37 bytes each. Two images and 43 scenarios give
+\[
+        2\cdot43\cdot32\cdot37=101{,}824
+        \quad\mbox{simulated serial bytes}.
+\]
+All 344 ten-byte projections agree with the frozen records. The
+healthy and private controls account for 16 projections. The table
+covers the remaining 328 shared-output trials. A clean trial has
+a valid guard and the correct arithmetic. A mismatch has a valid
+guard and one or more wrong arithmetic bytes.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& Clean & Mismatch & A9 & A8 & Classes with status\\
+\midrule
+\SerialResult
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{The first four columns count responses to all four inputs.
+The last uses only the three diagnosis inputs, includes healthy and
+excludes the private control. A9 and A8 are hexadecimal status values.}
+
+\lead{A count check alone can pass.}
+Of the 20 unanimously wrong trials, eight reported the expected low
+count of one. They still carried an unexpected-command flag. The other
+twelve reported the wrong count as well. All 20 were rejected by the
+existing guard. Another 297 responses showed arithmetic mismatches and
+eleven happened to be correct for their individual inputs.
+
+The status byte split one more group in each image. For these three
+inputs, all 16 returned bytes distinguished exactly as many groups as
+arithmetic plus status. This observation does not prove optimality
+for another interface. An invalid guard disqualifies a timing trial
+even when it helps diagnose a problem.
+
+\boxnote{Check command acceptance and expected values before comparing
+a clock limit. Keep every rejected command. A missing or damaged reply
+cannot serve as a successful detection.}
+
+\pagepart{6\quad A fixed transfer test}{Two shared inversions defeat both echoes}
+The echoes exposed every unanimous error under single interventions.
+Before testing pairs, we predicted the same coverage for two inversions. We also expected the old detection and
+diagnosis probes to miss some separable cases. We retained all three
+predictions in the \link{fpga/stopped/sites/pairs/plan.md}{original protocol}.
+
+We enumerated all $\binom{41}{2}=820$ unordered pairs in each image.
+An inversion acts after the primitive equation and before fanout on
+one enabled edge. If one selected output feeds the other, the second
+equation sees the changed input before its own inversion. Each
+pair sees $256^2$ inputs. A sequential harness and a separate evaluator
+agree on all ten bytes at every input. Adding healthy, 41 single and one
+private control gives $2\cdot863\cdot65{,}536\cdot10=1{,}131{,}151{,}360$
+bytes. We omit the private control from the inference problem.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Image & Wrong & Unanimous & Direct passes & Both pass & Restored\\
+\midrule
+\PairEchoes
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Each row covers 53,739,520 pair--input trials. The middle three
+counts successively restrict the wrong trials. In the separate last
+column either intervention alone changes arithmetic and their
+combination restores every healthy byte.}
+
+\lead{Failed prediction.}
+The two correct echoes coexist with eight identical wrong bytes
+in 3,718 trials. For example, invert outputs 8 and 13 in the original
+image and set $A=Q=40$. The correct byte is 48. Each lane returns 40,
+and the echoes still read 40 and 215. In the exchange, outputs 3 and 33
+at $(A,Q)=(96,1)$ give eight copies of 1 in place of 249, with echoes
+96 and 159. A check that computes the expected answer catches both.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Image & Healthy & Single & New & Classes & Misses & Ties\\
+\midrule
+\PairTransfer
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{The first three counts partition the 820 pairs by agreement
+over all inputs, giving priority to healthy. Classes include the
+healthy and single interventions. Only arithmetic bytes enter this table.}
+
+The old probe at $A=6$, $Q=0$ missed 23 and 15 pairs that change some
+arithmetic result elsewhere. The old three probes left 36 and 34
+separable pairs of classes tied. For each image, twelve new classes
+imitated a single intervention on those probes alone. One new class
+in each image imitated healthy on all four old probes. Original sites
+$(33,40)$ and exchanged sites $(12,19)$ each corrupt two arithmetic
+bytes at $A=Q=0$, yet both pass at $A=6,19,30,47$ with $Q=0$.
+
+\pagepart{7\quad Predicted bytes}{Do the wrong answers reach the serial port?}
+The logic experiment initializes state through simulation ports.
+An actual sequence of controller commands could change the outcome
+or raise an additional warning. We tested that possibility on all
+3,718 failures of the echo rule. These are deliberately selected
+counterexamples. We did not sample them from a distribution of
+manufacturing defects.
+
+\lead{Separate prediction.}
+After the logic study and before scoring any paired serial captures
+we \link{fpga/stopped/sites/pairs/wire-plan.md}{specified the test}
+and froze a \link{fpga/stopped/sites/pairs/wire-inputs.csv}{row for each transaction}.
+Each row specifies $A,Q$, the active sites, a tag, eight expected
+observations and the two predicted echoes. At the first input for each
+pair we added three controls, using neither inversion and each one
+alone. The shared state is loaded by serial commands in all arms.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Image & Pairs & Inputs & Challenges & Controls & Runs & Bytes\\
+\midrule
+\PairedPins
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Inputs count distinct operand pairs among challenges.
+Runs count simulator processes with up to 128 transactions each.
+A control is a separate transaction even when its bytes repeat.}
+
+In each process we checked reset, indicators, idle replies and the
+response to an extra edge. We retained all 3,784 transactions. A transaction uses four commands, each carrying two requests and two
+replies. With eight bytes per request and 29 per reply, the two
+images together give
+\[
+         3{,}784\cdot4\cdot2\cdot(8+29)
+             =1{,}120{,}064 \quad\mbox{serial bytes per acquisition}.
+\]
+The controller returned all ten predicted bytes in every transaction.
+The 22 healthy controls were clean. The 44 single interventions gave
+flagged arithmetic differences. None produced eight equal wrong bytes.
+
+\lead{Driver replay.}
+Every paired challenge passed the transport, status, count and echo
+checks. Every one produced eight equal but incorrect results. The
+driver compared all eight addresses to the expected value and its
+strict preflight rejected every challenge. An independent reader
+checked the request bytes, responses and intermediate states.
+The failures belong to the proposed agreement rule. The driver
+reported them.
+
+The \job{50705253901}{first run} left complete archives but truncated
+some public log annotations. We rejected those fragments and
+\job{51586525789}{recovered the original records} from the archives.
+A \job{51592013744}{fresh build and run} generated different process logs
+and identical wire bytes and scores. We count the
+challenges once. Repeating this deterministic simulation cannot
+estimate device reliability.
+
+\pagepart{8\quad After transfer}{Three for detection, five for identification}
+We now optimize distinct inputs for the combined population in each
+known image. Intervention labels are fixed across all tests. Two labels
+belong to one class if their eight-byte responses agree for every
+$A,Q$. This leaves 486 and 426 classes. Even access to every input
+cannot distinguish a member of the healthy class from any other
+member by arithmetic alone.
+
+Let $\mathcal D$ collect the separating sets $D_m(f,g)$ from
+Section~1, using one representative per class. We require one common
+set of inputs, and never compare a class in one image to a class in
+the other. For detection use only comparisons with healthy. For
+identification use all unordered comparisons. Both choices give the same integer program with different constraints,
+\[
+  \min_{z\in\{0,1\}^{65536}}\sum_x z_x
+  \qquad\mbox{subject to}\qquad
+  \sum_{x\in D}z_x\geq 1\quad(D\in\mathcal D).
+\]
+There are $485+425$ detection constraints before deduplication and
+$\binom{486}{2}+\binom{426}{2}$ for identification.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& & & \multicolumn{2}{c}{Ties at optimum cost} & \multicolumn{2}{c}{Cost to finish}\\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Goal & Pairs & Optimum & Ascending & Greedy & Ascending & Greedy\\
+\midrule
+\PairBudget
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Ascending starts at zero. Greedy maximizes newly separated
+class pairs and resolves ties by the least address. Both fitted
+optima leave zero ties at the stated cost.}
+
+\lead{Lower bounds from four comparisons.}
+In the original image the separating sets for row pairs
+$(286,755),(0,299),(0,43),(0,1)$ are disjoint.
+Rows start with healthy at zero, then the 41 singles and the private
+control, then pairs in lexicographic order. These four predicates are
+periodic modulo 128 over the entire input range. They have 16, 16, 32
+and 32 separating residues. The last three require at least three
+inputs for detection. Addresses 19, 94 and 111 suffice.
+
+Identification with four inputs would spend one in each set.
+Twenty more periodic comparisons rule out all
+$16^2\cdot32^2=262{,}144$ residue tuples by direct enumeration.
+The next page gives a five-input solution. The
+\link{fpga/stopped/sites/pairs/minimum.py}{verifier}
+checks periodicity over all inputs for each predicate it reduces.
+The full response matrix has no such assumed periodicity.
+
+\pagepart{9\quad Erasures and substitutions}{What one damaged response costs}
+An input returns one symbol comprising all eight arithmetic bytes.
+For a list of distinct inputs, let $d$ be the smallest Hamming
+distance between two different classes of the same image, minimized
+over both images. A known missing position is an erasure. An arbitrary
+wrong symbol is a substitution. By the distance argument \cite{hamming}, identifying a class under
+at most $e$ substitutions and $s$ erasures is possible precisely when
+\[
+                     d\ \geq\ 2e+s+1.
+\]
+Indeed, two candidate words consistent with the same observation
+can differ only in erased positions and in the union of their two
+error sets. Conversely, erase up to $s$ differing positions of
+two closest words and split any remaining differences into two
+groups of size at most $e$ if the inequality fails.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rrlr@{}}
+\toprule
+$d$ & Cost & One optimal input set, $Q=0$ & Pairs at $d$\\
+\midrule
+\PairCodes
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each of the four disjoint comparisons needs $d$ hits. Thus eight
+inputs are necessary for one erasure and twelve for one substitution.
+Exhaustively checking all 208,380 comparisons establishes sufficiency.
+The eight-input row also gives a fractional identification solution of
+cost four by placing weight $1/2$ on each input. The disjoint
+comparisons prove that this fractional cost is optimal.
+
+\lead{Decoder checks.}
+At distance three the decoder recovered all 912 classes on clean
+data, all 10,944 one-erasure trials and all 60,192 two-erasure
+trials. At every class and position we also tried an unseen symbol
+and the symbol from a nearest rival. All cases decoded correctly.
+The rival changed only 4,691 symbols. At the other 6,253 positions
+it reproduced the original symbol.
+
+\lead{Losing exactly $d$ probes.}
+Regrouping the surviving symbols independently confirms the pairs
+at minimum distance. Each such pair ties for just one deletion set.
+The count is over positions shared by both images, with no assigned
+loss probabilities.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Erased & Sets & Sets causing ties & Worst lost addresses & Ties there\\
+\midrule
+\LossPatterns
+\bottomrule
+\end{tabular}
+\end{center}
+
+\boxnote{The error budget matters. Start from healthy in the original
+image and replace the symbols at 24 and 77 by the responses of row~1.
+That word now differs from row~1 only at address 83. A decoder assuming
+one substitution chooses the wrong class. A failed control or a changing
+intervention invalidates the interpretation of an experimental run.}
+
+\pagepart{10\quad Ordered probes}{Choosing when to stop a shared test}
+We predicted that one ordered list would allow a decision after
+three inputs for detection and five for identification. This prediction
+failed. There are two undominated choices for these stopping times.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Policy & First eight addresses & Detect & Identify\\
+\midrule
+\TwoOrders
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{Impossibility of $(3,5)$.}
+A detecting triple must hit the three disjoint healthy comparisons.
+Using 31 necessary predicates with verified period 128 leaves 269
+unordered residue triples. One more input must hit the fourth
+disjoint set, allowing 16 residues. Give the fifth input all 128
+residues, even permitting repeats. The
+\link{fpga/stopped/sites/pairs/order.json}{44 further comparisons}
+rule out all $269\cdot16\cdot128=550{,}912$ extensions.
+The last two can be exchanged. Omitted comparisons can only
+remove possibilities. Two shared inputs are possible. The list
+$(31,77,4)$ detects, while $(31,77,17,61,122)$ identifies.
+
+\lead{Longer lists.}
+For either policy, at every length $8\leq n\leq32{,}768$ the attained
+minimum distance is $\lfloor n/4\rfloor$. Hence for each integer
+$2\leq d\leq8{,}192$ the exact cost is $4d$. Greater distances are
+impossible with distinct inputs since a comparison with 16 allowed
+residues has only $16\cdot512$ separating addresses.
+
+In block zero take all 64 entries of \texttt{detect} or
+\texttt{diagnose} in the linked file \texttt{order.json}. For
+$b=1,\ldots,511$ both policies use \texttt{repeat} in its given order
+plus $128b$ per entry. Copying the initial detection order instead
+leaves rows 286 and 755 tied on the next four inputs and at distance
+16 after 68 probes. The required continuation $(173,176,181,215)$
+brings that distance to 17.
+
+The
+\link{fpga/stopped/sites/pairs/order.cc}{independent checker}
+forms a 64-bit difference mask per block and comparison, taking
+the union over eight lanes. If a pair enters block $b$ with
+$16b+r$ differences, the first $4k$ positions must contribute
+at least $\max(0,k-r)$ for $1\leq k\leq16$.
+We check these inequalities including every join, with the two orders of block zero
+checked separately from length eight. Monotonicity covers
+intermediate lengths and the four disjoint sets give the matching
+upper bound on distance.
+
+The registered description of one exception needs a correction.
+Rows 13 and 36 of the original image tie exactly when $A=Q$, at
+addresses $257Q$. A block has \emph{at most} one tie. Half have none.
+Both orders distinguish this pair at 32,640 of 32,768 positions.
+
+\aside{Reproduce the \job{50710685998}{direct scan} in Python 3.12
+with a C++17 compiler. Under \texttt{fpga/stopped/sites/pairs}, run
+\texttt{minimum.py --raw} with a new directory, then
+\texttt{prefix.py --verify}. Use the package modules \texttt{decode}
+and \texttt{wire\_record} from the repository root for the two replays.}
+
+\pagepart{11\quad A second instrument}{The private write problem}
+The next experiment uses a digital model of the expanded IHP carrier
+\cite{mux}. Its eight blocks are separate from the FPGA byte bank.
+Six blocks have eight writable bytes each and two square blocks have
+32 each. A trial loads known data, makes one private byte write, runs a
+carry computation and scans the result twice. We test all 48 registered
+trials per block.
+
+\lead{An unknown set of destinations.}
+For each private command $p$ let $M_{pd}$ indicate whether it writes to
+byte $d$ in the selected block. The intended matrix is the identity.
+Allow any fixed matrix, including omission, copying and multiple
+changes. Assume a correct read decoder, command channel, data, broadcast,
+arithmetic and control logic. If $b_{id}$ is the known prior byte and
+$w_i$ the private value, the byte after the command is
+\[
+             z_{id}=b_{id}+M_{p_i d}(w_i-b_{id}).
+\]
+A held word preserves its bytes. A translated word permits recovery
+by subtraction of a known addend modulo $2^{32}$. A bypass overwrites
+the word. Even repeated final reads cannot recover its old value.
+
+For any command and destination, one occurrence with unequal byte values
+and a recoverable word identifies that membership. Without one,
+flipping the membership alone preserves the original observations. The
+argument applies to all $6\cdot8^2+2\cdot32^2=2{,}432$ memberships.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& Total & Seen & Copy & Drop & Extra & Full\\
+\midrule
+\Membership
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Copy and drop count invisible additions and omissions. Extra
+counts necessary stopped reads before arming. Full checks every byte
+in every trial before arming.}
+
+\lead{Proof with the loads fixed.}
+One extra query observes one destination under one command. The 192
+single changes invisible on the healthy transcript therefore require
+192 disjoint queries, even on an adaptive test's healthy branch. Each
+has an unequal-byte occasion before capture. Taking the first such
+occasion suffices. This is $1/28$ of the 5,376 reads in the full check.
+All guard reads and both final scans remain mandatory.
+
+\pagepart{12\quad A different cost constraint}{Why changing twenty indices is optimal}
+When only the diagnostic matters, allow redistribution of the private
+write addresses among the trials. Keep all other command fields, input
+bytes, method enables and schedules, with no additional reads. Use a
+single permutation of the index list
+\[
+          p_i=(13i+1)\bmod32,\qquad 0\le i<48.
+\]
+Smaller blocks take the index modulo their number of writable bytes.
+All frequencies are preserved. Minimize the number of list entries
+that differ from the original.
+
+\lead{First twelve edits.}
+Call a square source deficient if at least one destination in the two
+square assignments is invisible. Twelve sources are deficient. Each
+must gain at least one new trial. Since its frequency is fixed, each
+must also vacate one of its original slots. These twelve departures
+have distinct positions.
+
+\lead{Eight more edits.}
+Eight deficient sources appear only once, in slots 17, 19, 21, 23,
+25, 27, 29 and 31. Each must move to a different trial exposing all
+64 possible destinations in the two squares. There are 28 such slots.
+None belongs to a deficient source, since that one occasion would
+already test its entire row. Thus eight new positions must also change.
+This gives a lower bound of $12+8=20$.
+
+\begin{center}
+\small
+\begin{tabular}{@{}l*{12}{r}@{}}
+\toprule
+Trials & \multicolumn{12}{l}{Replacement indices in trial order}\\
+\midrule
+\OrderWitness
+\bottomrule
+\end{tabular}
+\end{center}
+
+The list changes exactly twenty positions. Direct recovery on every
+block verifies all 2,432 memberships, including the smaller projections.
+The lower bound only needed the two square assignments.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Schedule & Edits & Unresolved memberships\\
+\midrule
+\OrderCosts
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{None of 1,024 shuffles closed all gaps. Their median left
+192. The exchange heuristic greedily minimizes remaining gaps and then
+edits, with lexicographic tie breaking.}
+
+\pagepart{13\quad Matched controls}{Transfer to the shorter instrument}
+We exchanged hexadecimal commands 84 and 8A after the carrier bus and
+before the two square receivers. We recorded the actual received
+command and retained all guards. This control deliberately changes
+the write destination without modifying the routed gates.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lr rrrr@{}}
+\toprule
+& Bytes & \multicolumn{2}{c}{Square 291} & \multicolumn{2}{c}{Square 355}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Read policy & per build & Before & After & Before & After\\
+\midrule
+\AliasResult
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Mismatch counts before and after launch on the original
+schedule. The first row has no pre-launch reads. Dashes indicate
+absent observations. The final scan is duplicated.}
+
+The final scan alone missed the swap at selector 355. On trial 13 the
+supplement read 43 where it expected 233 at byte 4. Selector 291
+already exhibited errors in its final scan. With reordered commands
+both squares showed eight changed final bytes apiece. These counts
+include both passes over the same data.
+
+\lead{How much changed?}
+Reordering preserves address frequencies but changes the loaded words.
+Across the healthy panel, 388 of 23,808 final bytes changed. If the
+workload must remain identical, retain the original schedule with
+extra reads. Holding the number of clock edges constant does not hold
+switching or elapsed test time constant.
+
+\lead{A transfer that ties.}
+We fixed the order on the eight blocks before applying it modulo 16
+to two four-lane strips on a separate carrier. The unchanged order
+already distinguished all $2\cdot16^2=512$ memberships. So did the new
+one. The same injected swap changed twelve final bytes per strip under
+the old order and twenty under the new one. The larger mismatch count
+does not demonstrate improved detection.
+
+\lead{Replication boundary.}
+The ideal, functional library and routed gate models returned matching
+data, 256,320 recorded bytes for the fixed-order experiment and 168,768
+for the change and transfer experiment across all builds. Two standalone
+repetitions of the latter agreed on bytes and logs but had distinct
+compiled-image hashes. Repetition adds no independent chips.
+We store each original response alongside a build record and check the
+fragments against the corresponding public jobs.
+
+\boxnote{An allocated carrier, laboratory access, measured clock
+uncertainty, environmental sweeps and independently tested silicon
+remain prerequisites for a physical comparison.}
+
+\pagepart{14\quad Availability}{Evidence and reproduction}
+The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/\commit}{archived source tree}
+fixes both digital instruments. The design and observation files used
+here are identified by SHA-256 in the companion manifest. The separate
+LaTeX package has two files and requires no code execution at compile time.
+
+\begin{center}
+\small\ttfamily \commit
+\end{center}
+
+For the \link{fpga/stopped/sites}{FPGA experiment}, recheck the
+\job{50658015992}{transition proof} and the
+\job{50662078523}{serial run}. At the checkout root, use Python 3.12.
+\begin{small}
+\begin{verbatim}
+python3 -B -m fpga.stopped.sites.check
+python3 -B fpga/stopped/sites/crosscheck.py
+python3 -B -m fpga.stopped.sites.responses
+\end{verbatim}
+\end{small}
+For the \link{characterization/shuttle27/expanded}{carrier experiment},
+use the \job{50682943791}{fixed-order run} and the
+\job{50689026242}{reordered run}. These commands check the observations
+locally. The source tree includes the generators and further controls.
+\begin{small}
+\begin{verbatim}
+p=characterization.shuttle27.expanded
+python3 -B -m "$p.writes.archive"
+python3 -B -m "$p.ordering.archive"
+python3 -B -m "$p.ordering.rebuilds"
+\end{verbatim}
+\end{small}
+\begingroup
+\renewcommand{\refname}{References}
+\small
+\setlength{\parskip}{0pt}
+\begin{thebibliography}{10}
+\setlength{\itemsep}{2pt}
+\bibitem{survey} S. Mitra, N. R. Saxena and E. J. McCluskey.
+Common-mode failures in redundant VLSI systems: a survey.
+\emph{IEEE Trans. Reliab.} 49, 285--295 (2000). \doi{10.1109/24.914545}.
+\bibitem{diversity} S. Mitra and E. J. McCluskey.
+Combinational logic synthesis for diversity in duplex systems.
+\emph{ITC}, 179--188 (2000). \doi{10.1109/TEST.2000.894205}.
+\bibitem{tmr} M. J. Cannon et al. Strategies for removing common mode
+failures from TMR designs deployed on SRAM FPGAs.
+\emph{IEEE Trans. Nucl. Sci.} 66, 207--215 (2019). \doi{10.1109/TNS.2018.2877579}.
+\bibitem{fault} \'O. Ruano et al. Fault injection emulation for systems in FPGAs:
+tools, techniques and methodology, a tutorial. \emph{Sensors} 21, 1392
+(2021). \doi{10.3390/s21041392}.
+\bibitem{separate} B. M. E. Moret and H. D. Shapiro.
+On minimizing a set of tests. \emph{SIAM J. Sci. Stat. Comput.} 6,
+983--1003 (1985). \doi{10.1137/0906067}.
+\bibitem{multiple} A. Cook and H.-J. Wunderlich.
+Diagnosis of multiple faults with highly compacted test responses.
+\emph{IEEE European Test Symposium} (2014). \doi{10.1109/ETS.2014.6847796}.
+\bibitem{hamming} R. W. Hamming. Error detecting and error correcting codes.
+\emph{Bell System Technical Journal} 29, 147--160 (1950).
+\doi{10.1002/j.1538-7305.1950.tb00463.x}.
+\bibitem{march} A. J. van de Goor. Using March tests to test SRAMs.
+\emph{IEEE Design \& Test of Computers} 10, 8--14 (1993). \doi{10.1109/54.199799}.
+\bibitem{ice} Project IceStorm.
+\href{https://prjicestorm.readthedocs.io/en/latest/overview.html}{Toolchain overview and iCE40 reverse engineering}.
+\bibitem{mux} Tiny Tapeout.
+\href{https://github.com/TinyTapeout/tinytapeout-ihp-27a/tree/73ee85b216df5b258818d6c47f979b5ff3204c77}{IHP 27a digital carrier configuration}, revision \texttt{73ee85b2}.
+\end{thebibliography}
+\endgroup
+\end{document}
