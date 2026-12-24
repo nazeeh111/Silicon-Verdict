@@ -1,0 +1,15 @@
+# Can changing only the preload restore a fixed diagnostic?
+
+24 December 2026. This is an exploratory repair study. Both original and both no-carry configurations are now development data. We have already seen the complete transfer scores, the supplemental input 266 and its Verilator returns. We inspected all 256 operands at Q = 0 and Q = 1. In the exchanged no-carry image, fixing Q = 0 leaves 27 pairs of distinguishable classes tied across all 256 operands. The full Q = 1 row has no such ties. The original no-carry image separates all classes on either row. We have not yet tried changing the preload of the earlier fixed lists.
+
+## Keep the costs and address order fixed
+
+At input x = A + 256 Q, keep the ordered A values from the [earlier study](../../minimum.json) or the [earlier nested orders](../../order.json). Keep the meaning of a symbol and all labels from the [transfer plan](../transfer-plan.md). Compare within each known configuration, weighting each distinct arithmetic function once in its own image. This problem measures information available **after** an image dictionary has been recalibrated. It offers no safe way to decode the new mappings using the original class names.
+
+For the previous five-input minimum, the first five identification-first inputs, the eight-input one-loss code and the twelve-input one-substitution code, first test Q = 1 throughout. Predict a single known nonzero preload of 1 makes the eight-input list sufficient for **clean** identification on all four configurations. The stronger goal is to restore its original one-erasure guarantee. Enumerate every constant Q from 0 to 255, including 0 as the control. For each list record the minimum same-image Hamming distance between response strings, the number of tied class pairs at that distance if it is zero, the number of unresolved classes after no loss and whether detection against the healthy class is complete. Retain ties and include every candidate. Also count indistinguishable classes for each entire 256-operand row.
+
+## Smallest fixed panel for the four known configurations
+
+Test whether a single five-input order can restore identification at all four, including previously unsupported branches. Lower bound five follows by containing the original pair. If the unchanged A inputs fail at every constant preload, allow joint A and Q choice. Search for a clean witness with five inputs, and test the earlier distance lower bounds of eight for a known loss and twelve for one accepted substitution. Give independently replayable input lists and full-domain class comparisons for any success. Report the gap for any unsuccessful search. No finite search failure establishes impossibility unless all inputs or a sufficient relaxation are covered. Do not change the earlier predictions, costs or measured transfer scores.
+
+Nothing here constitutes a validation on another implementation, a new physical experiment or a reliability rate. Any future implementation used for testing must be registered separately.
