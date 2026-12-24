@@ -6,6 +6,8 @@ The [new test inputs](../../../bench/carrytile/targets/) made all eight nominate
 
 These are **transistor simulations of an isolated arithmetic branch**. The operand sources are held constant and the common branch falls in 50 ps from an ideal driver. We measure its midpoint to the last correct half-supply crossing of a destination D pin. The circuit retains the routed distributed RC network, the cells that feed the top three D pins in both lanes, coupling within the cut and lumped loads outside. The clock and launch and capture registers are absent. The result supports no claim about manufactured timing, successful capture or energy.
 
+The [masked-input follow-up](side_input/) tested that extra bit directly. It found most of the change at the next gate and records which predictions failed.
+
 ## What was predicted
 
 The first registration predicted that changing from the original inputs to the byte-distance inputs would shift all eight typical-view nominations by less than 5 ps. All eight passed the registered rule. Their largest interpolated change was 24 fs in magnitude. The two-step sensitivity allowance raised the maximum to 29 fs. Both numbers are smaller than the 2 ps step ceiling. They describe a computation with a particular interpolation rule. We cannot use them as evidence of femtosecond physical resolution.
