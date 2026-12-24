@@ -39,6 +39,11 @@ def instrument(mode):
         and sha(files["post.v"]) == model.LOGIC[mode],
         "targets",
     )
+    return inject(mode, text, panel)
+
+
+def inject(mode, text, panel):
+    """Insert simulation selectors only after the caller verifies the image."""
     select = {item["q"]: j for j, item in enumerate(panel, 1)}
     out = []
     for line in text.splitlines():
@@ -128,6 +133,11 @@ def decode(backend, blob, rows):
 def run(mode, backend, root):
     cases = panels(mode)
     source = instrument(mode)
+    run_panel(mode, backend, root, cases, source, model.LOGIC[mode], PANEL, FREEZE)
+
+
+def run_panel(mode, backend, root, cases, source, logic, schedule, registered):
+    need(backend in ENGINES, "unknown serial simulator")
     root.mkdir(exist_ok=False, parents=True)
     for k, v in source.items():
         put(root, k, v)
@@ -193,9 +203,9 @@ def run(mode, backend, root):
     result = grade(mode, cases, raw)
     receipt = {
         "image": mode,
-        "source": model.LOGIC[mode],
-        "schedule": PANEL,
-        "registered": FREEZE,
+        "source": logic,
+        "schedule": schedule,
+        "registered": registered,
         "tools": tools,
         "backend": backend,
         "inputs": simulate.hashes(source),

@@ -37,6 +37,13 @@ def verify(mode, backend, folder=None):
         folder = BASE / mode / backend
     tests = pins.panels(mode)
     files = pins.instrument(mode)
+    return read_panel(
+        mode, backend, folder, tests, files, model.LOGIC[mode], pins.PANEL, pins.FREEZE
+    )
+
+
+def read_panel(mode, backend, folder, tests, files, logic, schedule, registered):
+    need(backend in pins.ENGINES, "unknown simulator")
     record = (folder / "record.json").read_bytes()
     tools = json.loads(record)["tools"]
     compilers = {"iverilog", "vvp"} if backend == "iverilog" else {"verilator"}
@@ -60,9 +67,9 @@ def verify(mode, backend, folder=None):
     result = pins.grade(mode, tests, wire_bytes)
     expected = {
         "image": mode,
-        "source": model.LOGIC[mode],
-        "schedule": pins.PANEL,
-        "registered": pins.FREEZE,
+        "source": logic,
+        "schedule": schedule,
+        "registered": registered,
         "tools": tools,
         "backend": backend,
         "inputs": simulate.hashes(files),
