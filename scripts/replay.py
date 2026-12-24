@@ -490,7 +490,7 @@ SUITES = (
     ("runner-errors", "-m unittest -v scripts.test_replay_exit"),
     ("broadcast-controls", "-m unittest -v bench.preload.test_preload"),
     ("repeated-controls", "-m unittest -v bench.preload.spread.test_spread"),
-    ("paired-logic-controls", "-m unittest -v fpga.stopped.sites.pairs.test_minimum fpga.stopped.sites.pairs.test_transfer fpga.stopped.sites.pairs.test_wire fpga.stopped.sites.pairs.test_record"),
+    ("paired-logic-controls", "-m unittest -v fpga.stopped.sites.pairs.test_minimum fpga.stopped.sites.pairs.test_transfer fpga.stopped.sites.pairs.test_wire fpga.stopped.sites.pairs.test_record fpga.stopped.sites.pairs.test_resume"),
     ("stopped-byte-tests", "-m unittest -v bench.preload.test_readback"),
     ("stopped-simulation-tests", "-m unittest -v bench.preload.test_observations"),
     ("one-tile-tests", "-m unittest asic.accumulator.test_accumulator -v"),

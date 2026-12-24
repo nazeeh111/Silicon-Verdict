@@ -28,6 +28,20 @@ python3 -Bu -m unittest -v fpga.stopped.sites.pairs.test_record
 
 The first command reconstructs 30,272 sent and received frame pairs from 1,120,064 bytes. It writes the two streams, every original process log, their receipts and both reports. The standalone checker runs again in isolated Python. Use a fresh directory. These files remain usable offline after the workflow artifacts expire. For an additional origin check while available, add `--fetch` with GitHub CLI read access. After acquiring a new pair below, add `--local build/paired-serial` to compare all frames. A different compiler log or runtime stamp is expected.
 
+### Interrupted local acquisition
+
+Check the terminal and simulator log before resuming. If an interrupted process has no exit receipt, restart that entire process in a fresh directory. Leave the original directory in place. This procedure checks the completed prefix against its input files, process controls and receipts. It recompiles from the repository, requires the same tool and executable digests, and never runs the old executable. A recorded process failure or a gap followed by more data blocks continuation. Keep failed attempts for review. Results from the original runs on GitHub are available independently.
+
+```sh
+p=fpga.stopped.sites.pairs
+python3 -B -m unittest -v "$p.test_resume"
+python3 -Bu -m "$p.continue_wire" four build/previous/four build/continued/four
+python3 -Bu -m "$p.continue_wire" four build/continued/four --verify
+python3 -Bu -m "$p.wire_report" four build/continued/four
+```
+
+Use the second and third commands only after a genuine interruption. The wire log may include processes from both compilations. The continuation file records the boundaries and the digest of each interrupted fragment. Retain that file and both build receipts separately from any portable representation. Resuming is a way to finish one experiment. It adds no independent replication.
+
 ### First case
 
 The first trace comes from the original image with both primitive outputs 8 and 13 inverted for the capture edge. A and Q are both 40. At the eight arithmetic addresses the controller returned eight copies of 40 instead of the expected 48. The echoes are 40 and 215. The packet, edge counters, status and other controls pass. Unanimity alone would accept a wrong arithmetic result. The driver reports eight changed bytes. Its strict preflight rejects the response. The two planted control faults were caught in this run. This is one digital counterexample. The table above includes both configurations and the declared controls.
