@@ -4,9 +4,33 @@
 
 The [frozen CSV](https://github.com/nazeeh111/Silicon-Verdict/commit/463f686bd4b560bc626c0f6eff775f5b2265582c) comes from a completed logical experiment. It holds the predicted bytes before serial scoring. The earlier results deliberately select errors. This study asks whether the simulated controller and driver can distinguish them. It supplies no estimate of field failure rates.
 
+## Recorded result
+
+**All 3,718 selected errors passed the non-arithmetic controls.** Each returned eight identical wrong bytes at the simulated serial interface. The driver's full comparison reported all eight changed addresses every time. The strict preflight rejected all 3,718. Every ten-byte forecast agreed with the digital stream, including the 66 controls.
+
+| Decoded configuration | Gate pairs | Different inputs among challenges | Selected errors | Controls | Independent processes | Bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| [Original](serial/four.json) | 12 | 768 | 1,542 | 36 | 54 | 467,088 |
+| [Exchanged](serial/exchange4.json) | 10 | 832 | 2,176 | 30 | 48 | 652,976 |
+
+A process restarts the simulated controller. Inputs can recur under several pairs and the two configurations implement the same specification. Each pair contributes three controls on its first selected input. With neither inversion, all 22 controls were clean. The 44 single inversions each caused a flagged arithmetic discrepancy. None of those 44 produced eight equal wrong outputs. No input or process was removed. Both planted interface faults were caught in all 102 processes. These results test the logical transfer and the driver. They cannot give a probability of failure or establish what a physical fault would do.
+
+### Open the original bytes
+
+The [first Linux run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/50705253901) produced both archives. Its public annotations truncated long lines after 4,096 characters. The reader rejected those fragments. The [second job](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51586525789) read the original two ZIPs, pinned by [ID, size and digest](wire_restore.py). It checked the complete file lists and each process, independently replayed the driver and returned the same packages in 7 and 9 shorter records. This recovery is a copy check, with no new simulated shots.
+
+[Original compressed data](serial/four.z) · [Exchanged compressed data](serial/exchange4.z) · [Reader](wire_record.py) · [Experiment](https://nazeeh111.github.io/Silicon-Verdict/two-faults/)
+
+```sh
+python3 -Bu -m fpga.stopped.sites.pairs.wire_record --export build/serial-return
+python3 -Bu -m unittest -v fpga.stopped.sites.pairs.test_record
+```
+
+The first command reconstructs 30,272 sent and received frame pairs from 1,120,064 bytes. It writes the two streams, every original process log, their receipts and both reports. The standalone checker runs again in isolated Python. Use a fresh directory. These files remain usable offline after the workflow artifacts expire. For an additional origin check while available, add `--fetch` with GitHub CLI read access. After acquiring a new pair below, add `--local build/paired-serial` to compare all frames. A different compiler log or runtime stamp is expected.
+
 ### First case
 
-The first trace comes from the original image with both primitive outputs 8 and 13 inverted for the capture edge. A and Q are both 40. At the eight arithmetic addresses the controller returned eight copies of 40 instead of the expected 48. The echoes are 40 and 215. The packet, edge counters, status and other controls pass. Unanimity alone would accept a wrong arithmetic result. The driver reports eight changed bytes. Its strict preflight rejects the response. The two planted control faults were caught in this run. This is one digital counterexample. The complete study requires both configurations and all declared controls.
+The first trace comes from the original image with both primitive outputs 8 and 13 inverted for the capture edge. A and Q are both 40. At the eight arithmetic addresses the controller returned eight copies of 40 instead of the expected 48. The echoes are 40 and 215. The packet, edge counters, status and other controls pass. Unanimity alone would accept a wrong arithmetic result. The driver reports eight changed bytes. Its strict preflight rejects the response. The two planted control faults were caught in this run. This is one digital counterexample. The table above includes both configurations and the declared controls.
 
 ### Reproduce
 
