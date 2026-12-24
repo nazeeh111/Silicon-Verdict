@@ -37,3 +37,29 @@ python3 -Bm unittest -v characterization.shuttle27.expanded.relocation.test_capa
 ~~~
 
 Re-evaluate on any later occupancy or carrier change. The argument counts site removals without inferring a probability of acceptance or a manufacturing yield.
+
+## Did the new addresses change the response?
+
+All three simulations returned the predicted bytes in both [registered experiments](plan.md). The models used the same test program. Identical answers across models count as a consistency check, with no additional independent devices or trials.
+
+| Model | Execution | Raw output, transcripts and assembly |
+|---|---|---|
+| Ideal logic | [51594156719](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51594156719) | [b63103271](https://github.com/nazeeh111/Silicon-Verdict/tree/b631032714648ee1cdfa2f49f911ae0fba7e09ca/audit/tt560/relocated/public) |
+| Functional cells | [51594182322](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51594182322) | [e984e2b1c](https://github.com/nazeeh111/Silicon-Verdict/tree/e984e2b1c2e8a282630a1309164635298e00ffca/audit/tt560/relocated/public) |
+| Routed gates | [51594204110](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51594204110) | [42552b102](https://github.com/nazeeh111/Silicon-Verdict/tree/42552b1027b9d467e12c1920b0f1c22c2335df5c/audit/tt560/relocated/public) |
+
+The reference phase visited all 1,024 selectors including wraparound, checked 256 factory settings and 256 ROM bytes, then exercised 48 inputs on each of eight blocks. All 23,808 read bytes agreed with the first panel. The revised selector rejected 421 when expecting 420. The short burst, extra pulse and incorrect expected bit also failed their own tests.
+
+The extended phase read six two-lane blocks with three frozen operand tables and 792 input settings per table. Each of the 14,256 transactions included a 27-byte reading in both directions before and after the two pulses. The [standalone decoder](scan.py) checks each of the 1,539,648 bytes with a bitwise full adder, explicitly decoded commands and the two published input tables. Wrong selection, a wrong scan address and a third pulse were rejected. There were 228,096 simulated edges and 1,767,744 programmed actions in this phase per model.
+
+The local [record](executions.json) contains the manifests and shared transcript. Offline verification reconstructs the three archives' four files apiece from earlier byte streams and the recorded metadata, checking each hash. With `--raw` it opens every original file and repeats both arithmetic checks. Use `--fetch` on a fresh clone to retrieve the pinned Git objects. A fresh assembly also checks the eight circuit identities and the relocated wrapper. The official placer and template comparisons ran in each public job.
+
+~~~sh
+python3 -Bm characterization.shuttle27.expanded.relocation.records
+python3 -Bm unittest -v characterization.shuttle27.expanded.relocation.test_records
+python3 -Bm characterization.shuttle27.expanded.relocation.records --raw --fetch --rebuild
+# For a preload.bin downloaded from a linked archive, from the repository root
+python3 -IB characterization/shuttle27/expanded/relocation/scan.py /path/to/preload.bin
+~~~
+
+These are digital tests of a carrier with the other customer projects omitted. Electrical loading, simultaneous neighbor activity, timing closure, real chip assignment and fabrication remain open.
