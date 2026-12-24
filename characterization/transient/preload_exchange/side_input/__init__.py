@@ -1,0 +1,1 @@
+"""Registered masked pin intervention."""
