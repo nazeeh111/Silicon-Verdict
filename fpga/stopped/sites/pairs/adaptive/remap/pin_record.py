@@ -37,9 +37,19 @@ def verify(mode, backend, folder=None):
         folder = BASE / mode / backend
     tests = pins.panels(mode)
     files = pins.instrument(mode)
-    return read_panel(
+    result = read_panel(
         mode, backend, folder, tests, files, model.LOGIC[mode], pins.PANEL, pins.FREEZE
     )
+    for row in result["trials"]:
+        print(
+            row["pair"],
+            row["full_equality_by_probe"],
+            row["strict_preflight_pass"],
+            row["supplement_arithmetic_changes"],
+            row["ten_matches"],
+            flush=True,
+        )
+    return result
 
 
 def read_panel(
@@ -97,15 +107,6 @@ def read_panel(
         "reconstructed process differs",
     )
     print(mode, backend, len(wire_bytes), "bytes", sha(wire_bytes))
-    for row in result["trials"]:
-        print(
-            row["pair"],
-            row["full_equality_by_probe"],
-            row["strict_preflight_pass"],
-            row["supplement_arithmetic_changes"],
-            row["ten_matches"],
-            flush=True,
-        )
     return result
 
 
