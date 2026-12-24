@@ -212,7 +212,9 @@ def issues(result):
     flags.extend(
         k for k in ("different_pins", "disconnected", "sta_exceptions") if g[k]
     )
-    for c, v in result["views"].items():
+    # Keep the acquisition order even when JSON sorts keys alphabetically.
+    for c in engine.asic.LIBS:
+        v = result["views"][c]
         need(
             len(v["setup"]) == len(v["hold"]) == 10
             and v["period_fs"] == 20000000 - min(p[0] for p in v["setup"])
