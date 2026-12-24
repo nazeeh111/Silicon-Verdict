@@ -83,8 +83,9 @@ def run(name, fetch):
     require(request["decks"] == expected(name), "different deck hashes")
     live.store("resolution-" + name + "-request", request)
     failures = []
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        for grid in decks.GRIDS:
+    # The two half-step traces exhausted the output buffer when concurrent.
+    for grid in decks.GRIDS:
+        with ThreadPoolExecutor(max_workers=1 if grid == "half" else 2) as pool:
             jobs = {
                 pool.submit(observe, tag, e, prepared[tag]): tag
                 for tag, e in decks.cases(name).items()
