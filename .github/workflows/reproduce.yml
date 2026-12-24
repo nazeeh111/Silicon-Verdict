@@ -1558,7 +1558,7 @@ jobs:
         if: always()
         with:
           name: audit-${{ inputs.stage }}-${{ github.sha }}
-          retention-days: 3
+          retention-days: ${{ startsWith(inputs.stage, 'transient-operand-') && 14 || 3 }}
           if-no-files-found: warn
           path: |
             build/verify/*.log
