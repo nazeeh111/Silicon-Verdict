@@ -125,6 +125,10 @@ def main():
                 )
                 need(model.meta["parameters"] == SIZES, "unexpected parameter count")
                 models[name] = model
+        if sys.argv[1:] == ["--orbits"]:
+            from .orbits.run import generate
+
+            return generate(spec, shrink, models, env)
         if sys.argv[1:] == ["--diagnose"]:
             from .diagnose import generate
 
