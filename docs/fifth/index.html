@@ -39,7 +39,7 @@ header>.line{min-height:56px;font-size:13px;color:var(--muted)}
 .links{gap:20px}.links a{color:var(--ink);font-weight:500}
 .intro{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:28px 0 22px}
 .intro p{color:var(--muted);font-size:15px;max-width:87ch;margin-top:6px}
-#download{white-space:nowrap;font-size:13px}
+#download{flex:none;white-space:nowrap;font-size:13px}
 #message{color:var(--muted);padding:24px 0}
 footer{border-top:1px solid var(--edge);margin:32px auto 0;padding:18px 0 28px;color:var(--muted);font-size:13px}
 @media(max-width:1050px){.width{width:calc(100% - 40px)}}
@@ -255,6 +255,9 @@ h3 + .hint,
   background: var(--ink);
   color: white;
   border-color: var(--ink);
+}
+.row .word.changed[aria-pressed="true"] {
+  border-bottom: 3px solid #54c8b8;
 }
 .row .word:hover:not(:disabled) {
   border-color: var(--accent);
@@ -646,6 +649,12 @@ footer.line {
   }
 }
 @media (max-width: 685px) {
+  .row .noun {
+    display: none;
+  }
+  .row > span:first-child {
+    white-space: nowrap;
+  }
   .mapping {
     display: block;
   }
@@ -899,7 +908,7 @@ footer.line {
           required
           value="1"
       /></label>
-      <button id="first" class="dark">First catch</button>
+      <button id="first" class="dark">Reset to 266</button>
     </div>
   </div>
   <div class="grids">
@@ -1465,7 +1474,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = makeInstru
         const short = bitsLabel(t[state.siteIDs]);
         return (
           '<div class="row"><span>' +
-          short +
+          '<span class="noun">' +
+          (t[state.siteIDs].length > 1 ? "Sites " : "Site ") +
+          "</span>" +
+          t[state.siteIDs].join(" + ") +
           "<small>" +
           labelOf(t.mode) +
           "</small></span>" +

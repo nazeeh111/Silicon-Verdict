@@ -133,7 +133,10 @@
         const short = bitsLabel(t[state.siteIDs]);
         return (
           '<div class="row"><span>' +
-          short +
+          '<span class="noun">' +
+          (t[state.siteIDs].length > 1 ? "Sites " : "Site ") +
+          "</span>" +
+          t[state.siteIDs].join(" + ") +
           "<small>" +
           labelOf(t.mode) +
           "</small></span>" +
