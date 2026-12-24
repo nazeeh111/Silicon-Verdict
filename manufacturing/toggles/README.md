@@ -36,6 +36,23 @@ The midpoint matched every decision, including those the interval screen could n
 
 On exchanged word **56,865**, A = 33, B = 222 and C = 99. Six launch bits change. Subtract the revised score from the prior one. The two star estimates give +0.0000287512 and −0.0000342250 fF. The fitted 7/16 mixture predicts +0.0000011991 fF and chooses revised. The midpoint predicts −0.0000027369 fF. A separate gate simulation and rational solve on the unreduced graph give **−0.00000410046 fF** and choose prior. The interval screen abstains. Significance beyond this exact printed model is unknown.
 
+## Restore all simulated terminal values
+
+The [two original simulator hashes](records/gate-replay.json) cover 235,405,312 bytes of ASCII output. Both full streams are retained losslessly as [primary](records/four-terminals.bin.gz) and [exchange](records/exchange4-terminals.bin.gz) bit planes. Neither file contains device measurements. Both cover the 65,536 input words, including the zero-change cases.
+
+After decompression the last `16,384 × terminals` bytes contain one pair of bit planes per driver. The preceding JSON array names each terminal in order. For each name, read 8,192 bytes of pre-launch values, then 8,192 bytes after settling. Word zero is the low bit of the first byte. The plane hash binds this order and all bits. The separate simulator hash checks the row stream including newlines.
+
+From the project root the first two commands verify the streams without writing the large files. To export either, add `--out` followed by a new filename. To compare an existing simulation file instead, use `--compare` and its path.
+
+~~~sh
+python3 -Bm manufacturing.toggles.rebuild_rows four
+python3 -Bm manufacturing.toggles.rebuild_rows exchange4
+python3 -Bm manufacturing.toggles.rebuild_rows four --from-logic --fetch
+python3 -Bm manufacturing.toggles.rebuild_rows exchange4 --from-logic --fetch
+~~~
+
+The latter commands recompute the before and after planes independently from the routed logic and the pinned library functions. Each reconstruction must match the original full simulator digest. `--fetch` allows retrieval of missing library views. The [reader](rebuild_rows.py) ignores interrupted or partial simulations.
+
 ## Reproduce independently
 
 The first two commands require Python 3.12 or newer with only its standard library. The checker verifies the report pins, reconstructs each binary score file from CSV, checks the split, all 17 training losses, optimal grid and fixed choices, the prescribed tie-break, strict pair signs, tie counts, estimates, worst cases and both forecasts. It errors on inconclusive arithmetic. No ambiguous interval required an exact fallback in this dataset. Add --history to the first command in a clone containing both registration and training commits.

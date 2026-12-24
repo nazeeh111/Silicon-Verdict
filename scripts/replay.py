@@ -320,6 +320,7 @@ AUDITS = (
     ("fourway-loads", "manufacturing/loading/contrast.py"),
     ("signed-decisions", "manufacturing/toggles/audit.py"),
     ("signed-witnesses", "-m manufacturing.toggles.direct"),
+    ("terminal-streams", "-m unittest -v manufacturing.toggles.test_rebuild_rows"),
     ("signed-radii", "-m manufacturing.toggles.paired.limits"),
     ("signed-shifts", "-m manufacturing.toggles.shift.recount"),
     ("signed-mixed", "-m manufacturing.toggles.shift.witness mixed"),
