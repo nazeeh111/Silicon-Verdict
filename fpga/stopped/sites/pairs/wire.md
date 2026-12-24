@@ -28,6 +28,24 @@ python3 -Bu -m unittest -v fpga.stopped.sites.pairs.test_record
 
 The first command reconstructs 30,272 sent and received frame pairs from 1,120,064 bytes. It writes the two streams, every original process log, their receipts and both reports. The standalone checker runs again in isolated Python. Use a fresh directory. These files remain usable offline after the workflow artifacts expire. For an additional origin check while available, add `--fetch` with GitHub CLI read access. After acquiring a new pair below, add `--local build/paired-serial` to compare all frames. A different compiler log or runtime stamp is expected.
 
+### Repeated from a clean checkout
+
+A [fresh Linux run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51592013744) at [8a52b5a9](https://github.com/nazeeh111/Silicon-Verdict/commit/8a52b5a9a666d0bc77ae22bab8c428a117583a94) compiled and exercised both controllers again. The [original image](repetitions/four.z) returned the same 467,088 bytes and the [exchange](repetitions/exchange4.z) the same 652,976. All 102 process logs differ because they retain their own run statistics. The checker compares the stimulus, transaction boundaries, program, tools, exit status and every wire byte across both runs. It reconstructs each set of logs against its own receipts. The two Verilator and compiled test digests match across runs for each image. The compiler logs differ.
+
+This is deterministic repeatability on the same simulator. There are still 3,718 selected challenges and 66 controls. The table counts them once. Neither the ZIP recovery nor the second run adds independent failure observations.
+
+```sh
+p=fpga.stopped.sites.pairs
+python3 -Bu -m "$p.wire_record" --export build/linux-first --repeat-export build/linux-second
+for m in four exchange4
+do
+    cmp "build/linux-first/$m/pins.bin" "build/linux-second/$m/pins.bin"
+    cmp "build/linux-first/$m/score.json" "build/linux-second/$m/score.json"
+done
+```
+
+Both compressed sets and all scores are checked by default. The optional `--fetch` compares job identities and the complete annotation payloads of the recovery and fresh run while GitHub retains the data. The digest pins identify these particular runs. A locally recompiled simulation can have different receipts and is compared with `--local` separately.
+
 ### Interrupted local acquisition
 
 Check the terminal and simulator log before resuming. If an interrupted process has no exit receipt, restart that entire process in a fresh directory. Leave the original directory in place. This procedure checks the completed prefix against its input files, process controls and receipts. It recompiles from the repository, requires the same tool and executable digests, and never runs the old executable. A recorded process failure or a gap followed by more data blocks continuation. Keep failed attempts for review. Results from the original runs on GitHub are available independently.

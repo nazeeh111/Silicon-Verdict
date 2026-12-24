@@ -61,10 +61,36 @@ class Published(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     v.notice(m, invalid)
 
+    def test_repeated_data_and_distinct_trials(self):
+        for m in v.MODES:
+            old = (v.STORE / (m + ".z")).read_bytes()
+            blob = (v.REPEATED / (m + ".z")).read_bytes()
+            raw, doc = v.d.unpack(m, blob)
+            a, before = v.d.unpack(m, old)
+            self.assertNotEqual(old, blob)
+            self.assertEqual(sha(blob), v.COPIES[m])
+            self.assertEqual(a, raw)
+            self.assertEqual(doc["report"], before["report"])
+            self.assertEqual(doc["report"], v.SCORES[m])
+            self.assertNotEqual(doc["tails"], before["tails"])
+            rows = [
+                {"title": v.d.TITLE, "annotation_level": "notice", "message": part}
+                for part in v.d.chunks(m, blob)
+            ]
+            self.assertEqual(v.notice(m, rows[::-1], repeat=True), blob)
+            with self.assertRaises(ValueError):
+                v.notice(m, rows)
+            with self.assertRaises(ValueError):
+                v.notice(m, rows[:-1], repeat=True)
+            for invalid in (old, blob[:-1], blob + b"extra", blob[::-1]):
+                with self.assertRaisesRegex(ValueError, "wrong repeat"):
+                    v.repetition(m, invalid, None)
+
     def test_original_and_recovery_jobs(self):
         for m in v.MODES:
             for run, job, title, revision in (
                 (source.RUN, source.JOBS[m], f"pairedwire ({m})", source.SOURCE),
+                (v.AGAIN, v.FRESH[m], f"pairedwire ({m})", v.SECOND),
                 (
                     v.REPLAY,
                     v.JOBS[m],

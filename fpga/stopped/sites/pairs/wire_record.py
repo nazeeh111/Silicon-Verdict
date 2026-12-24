@@ -1,4 +1,4 @@
-"""Reopen the two public pin runs. No device, untrusted executable or toolchain."""
+"""Reopen the original and repeated pin simulations. No device or toolchain."""
 
 import argparse
 import json
@@ -16,6 +16,19 @@ STORE = HERE / "serial"
 REPLAY = 51586525789
 REV = "25f28ec33ad2cf1b7bf2662148fe921a5be01c48"
 JOBS = {"four": 159441198326, "exchange4": 159441198825}
+REPEATED = HERE / "repetitions"
+AGAIN = 51592013744
+SECOND = "8a52b5a9a666d0bc77ae22bab8c428a117583a94"
+FRESH = {"four": 159459448510, "exchange4": 159459449059}
+COPIES = {
+    "four": "0a0be69160342a08d7a8f0ab1c3703b099f696051bc0f36f62b8b2e20e7640db",
+    "exchange4": "02bec5239128dd14ade22b8d2c33d7d12d3c69777a4c8fa0f74dc32e3af00441",
+}
+RUNS = {
+    original.RUN: (original.SOURCE, original.JOBS),
+    REPLAY: (REV, JOBS),
+    AGAIN: (SECOND, FRESH),
+}
 SCORES = {
     "four": "30cc29ff5c9bc84df2dcd216f6c81983c70fca6935659c0f0ec02a2092fe3c07",
     "exchange4": "c1a3763b5a266b67205a6392acccdc1ea1fa09190df0e92bd34ef7170b37ed92",
@@ -32,16 +45,16 @@ STEPS = {
         "Verify every original file and republish digital records",
     ),
 }
+STEPS[AGAIN] = STEPS[original.RUN]
 
 
 def verify_job(mode, run, job):
-    first = run == original.RUN
     need(run in STEPS and mode in MODES, "unknown job")
-    wanted = (original.JOBS if first else JOBS)[mode]
-    revision = original.SOURCE if first else REV
+    revision, jobs = RUNS[run]
+    wanted = jobs[mode]
     name = (
         f"pairedwire ({mode})"
-        if first
+        if run != REPLAY
         else f"serialrecord ({mode}, {original.ARCHIVES[mode][0]})"
     )
     expected = {
@@ -63,7 +76,7 @@ def verify_job(mode, run, job):
     return expected
 
 
-def notice(mode, rows):
+def notice(mode, rows, *, repeat=False):
     parts = [a for a in rows if a["title"] == d.TITLE]
     need(
         all(
@@ -73,7 +86,8 @@ def notice(mode, rows):
         "message type or size",
     )
     blob = d.join(mode, [a["message"] for a in parts])
-    need(sha(blob) == original.ARCHIVES[mode][3], "unexpected notice")
+    expected = COPIES[mode] if repeat else original.ARCHIVES[mode][3]
+    need(sha(blob) == expected, "unexpected notice")
     return blob
 
 
@@ -85,7 +99,7 @@ def gh(path):
 
 
 def public():
-    for run, rev in ((original.RUN, original.SOURCE), (REPLAY, REV)):
+    for run, (rev, ids) in RUNS.items():
         r = gh(f"actions/runs/{run}")
         need(
             (
@@ -110,12 +124,15 @@ def public():
         )
         jobs = gh(f"actions/runs/{run}/jobs?per_page=100")["jobs"]
         for mode in MODES:
-            wanted = (original.JOBS if run == original.RUN else JOBS)[mode]
+            wanted = ids[mode]
             (job,) = [j for j in jobs if j["id"] == wanted]
             verify_job(mode, run, job)
     return {
-        m: notice(m, gh(f"check-runs/{n}/annotations?per_page=100"))
-        for m, n in JOBS.items()
+        (m, repeat): notice(
+            m, gh(f"check-runs/{n}/annotations?per_page=100"), repeat=repeat
+        )
+        for repeat, ids in ((False, JOBS), (True, FRESH))
+        for m, n in ids.items()
     }
 
 
@@ -179,41 +196,84 @@ def compare(mode, regenerated, record):
             "batch mismatch",
         )
 
+    return other, second, scored
 
-def run(*, fetch=False, export=None, local=None):
+
+def repetition(mode, payload, record):
+    need(sha(payload) == COPIES[mode], "wrong repeat recording")
+    other = compare(mode, payload, record)
+    before = record[1]
+    after = other[1]
+    need(
+        all(
+            before["tools"][k] == after["tools"][k]
+            for k in ("verilator", "compiled_test")
+        )
+        and before["tools"]["compiler_log"] != after["tools"]["compiler_log"],
+        "expected two builds of the same test",
+    )
+    need(
+        all(
+            a["log"] != b["log"]
+            for a, b in zip(before["results"], after["results"], strict=True)
+        ),
+        "expected distinct process logs",
+    )
+    return other
+
+
+def save(folder, mode, payload, record):
+    files = bundle(mode, payload, record)
+    dest = folder / mode
+    dest.mkdir(parents=True, exist_ok=False)
+    for name, data in files.items():
+        with (dest / name).open("xb") as dst:
+            dst.write(data)
+    subprocess.run(
+        [
+            sys.executable,
+            "-IB",
+            str(HERE / "wire_check.py"),
+            mode,
+            str(dest / "pins.bin"),
+            "--report",
+            str(dest / "score.json"),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+
+
+def run(*, fetch=False, export=None, repeat_export=None, local=None):
     live = public() if fetch else None
     result = {}
     for m in MODES:
         blob = (STORE / (m + ".z")).read_bytes()
+        second = (REPEATED / (m + ".z")).read_bytes()
         if live is not None:
-            need(live[m] == blob, "public records do not match")
+            need(
+                live[m, False] == blob and live[m, True] == second,
+                "public records do not match",
+            )
         record = reopen(m, blob)
+        repeated = repetition(m, second, record)
         raw, trial, score = record
         need(formatted(score) == (STORE / (m + ".json")).read_bytes(), "altered table")
         if local:
             compare(m, (local / m / "wire.z").read_bytes(), record)
         if export:
-            files = bundle(m, blob, record)
-            (export / m).mkdir(parents=True, exist_ok=False)
-            for name, payload in files.items():
-                with (export / m / name).open("xb") as dst:
-                    dst.write(payload)
-            subprocess.run(
-                [
-                    sys.executable,
-                    "-IB",
-                    str(HERE / "wire_check.py"),
-                    m,
-                    str(export / m / "pins.bin"),
-                    "--report",
-                    str(export / m / "score.json"),
-                ],
-                check=True,
-                stdout=subprocess.DEVNULL,
-            )
+            save(export, m, blob, record)
+        if repeat_export:
+            save(repeat_export, m, second, repeated)
         result[m] = score["arms"]
         print(
-            m, len(trial["results"]), "batches", len(raw), "bytes", sha(raw), flush=True
+            m,
+            len(trial["results"]),
+            "batches",
+            len(raw),
+            "bytes per run, repeat identical",
+            sha(raw),
+            flush=True,
         )
     print(
         "Paired cases",
@@ -237,6 +297,11 @@ if __name__ == "__main__":
         "--export",
         type=Path,
         help="Reconstruct and check the raw process logs in a new folder",
+    )
+    cli.add_argument(
+        "--repeat-export",
+        type=Path,
+        help="Reconstruct the second Linux process logs in another new folder",
     )
     cli.add_argument(
         "--local", type=Path, help="Compare with a fresh pair of simulated runs"
