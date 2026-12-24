@@ -235,6 +235,17 @@ jobs:
           python3 -Bu -m "$P.ports.serial" "$MODE" --run "$DIR/serial" --emit
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Rerun the SAT controls and exhaust every single and pair on the Linux route
+        run: |
+          set -euo pipefail
+          python3 -Bu -m "$P.native" "$MODE" "$DIR" --action repeat
+          python3 -Bu -m "$P.ports.serial" "$MODE"
+          if [ "$MODE" = four ]; then
+            python3 -Bu -m "$P.ports.raw"
+            python3 -Bu -m "$P.ports.outcomes"
+          fi
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - name: Inspect a failed mapping
         if: failure()
         run: |
@@ -247,6 +258,10 @@ jobs:
           path: |
             build/host-route/observed.tar.gz
             build/host-route/serial/observations/
+            build/host-route/verified-repeat.json
+            build/host-route/formal/formal.json
+            build/host-route/capture/run.json
+            build/host-route/tables/readback.json
           if-no-files-found: error
           retention-days: 7
   remap:
