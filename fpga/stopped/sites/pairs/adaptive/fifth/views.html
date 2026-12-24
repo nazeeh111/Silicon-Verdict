@@ -1,0 +1,264 @@
+<section id="probe" aria-label="Probe inputs">
+  <div class="controls">
+    <div class="selection">
+      <span id="stepTitle" class="caption">Recorded probes</span>
+      <div class="segments" id="saved" role="group" aria-labelledby="stepTitle"></div>
+    </div>
+    <div class="edits">
+      <label
+        >Operand A<input
+          id="operand"
+          type="number"
+          inputmode="numeric"
+          min="0"
+          max="255"
+          required
+          value="10"
+      /></label>
+      <label
+        >Prior Q<input
+          id="prior"
+          type="number"
+          inputmode="numeric"
+          min="0"
+          max="255"
+          required
+          value="1"
+      /></label>
+      <button id="first" class="dark">First catch</button>
+    </div>
+  </div>
+  <div class="grids">
+    <section class="paper readouts">
+      <div class="line heading">
+        <div>
+          <h2>Arithmetic response</h2>
+          <p class="hint" id="equation"></p>
+        </div>
+        <div class="number" id="exposed" aria-live="polite"></div>
+      </div>
+      <div class="line small">
+        <span>Lane address · hexadecimal bytes</span>
+        <label class="inplace"
+          >Site IDs
+          <select id="origin" aria-label="Number sites by route">
+            <option value="macos">macOS</option>
+            <option value="linux">Linux</option>
+          </select></label
+        >
+      </div>
+      <div class="matrix" id="matrix" aria-label="Returned arithmetic bytes"></div>
+      <div class="line readkey">
+        <span class="key"><i class="paint"></i>Changed byte</span>
+        <button id="toFrames" class="link" type="button">View serial frames →</button
+        ><span id="noFrames" hidden>Sweep data only</span>
+      </div>
+      <div class="detail" id="bits"></div>
+    </section>
+    <section class="paper mapping">
+      <div class="line">
+        <h2>Operand map</h2>
+        <span class="mono" id="spot"></span>
+      </div>
+      <p class="hint" id="mapCaption"></p>
+      <div
+        id="map"
+        tabindex="0"
+        role="slider"
+        aria-label="Operand A, in hexadecimal order"
+        aria-valuemin="0"
+        aria-valuemax="255"
+        aria-valuenow="10"
+        aria-describedby="mapHelp"
+      ></div>
+      <div class="scale" aria-label="Interventions exposed">
+        <span>Exposed</span><span><i data-count="0"></i>0</span><span><i data-count="1"></i>1</span
+        ><span><i data-count="2"></i>2</span><span><i data-count="3"></i>3</span>
+      </div>
+      <p class="hint" id="mapHelp">
+        Select a cell or use the arrow keys. The row and column give the two hex digits of A.
+      </p>
+    </section>
+  </div>
+  <details>
+    <summary>What does one probe test?</summary>
+    <p>
+      One address is A + 256 × Q. The eight arithmetic lanes should all return (21A + 25Q) modulo
+      256. Each row inverts one or two shared lookup-table outputs in a digital simulation. A
+      changed arithmetic byte exposes that intervention. Echo fields remain separate controls.
+    </p>
+    <p>
+      The experiment tests 1,446 labels in two remapped configurations. These three interventions
+      looked healthy during the first four checks. Across 65,536 input pairs, 8,192 expose all
+      three. Address 266 is the first. An unchanged value cannot establish a fault-free device.
+    </p>
+    <p>
+      The physical placement changes between two builds. Switching the site IDs uses a verified
+      logical correspondence. The response columns shown here belong to the archived macOS
+      configurations. No hardware was connected.
+    </p>
+  </details>
+</section>
+<section id="frames" hidden aria-label="Serial frames">
+  <div class="controls">
+    <label>Intervention<select id="fault"></select></label>
+    <div class="selection">
+      <span id="frameTitle" class="caption">Recorded probes</span>
+      <div id="savedFrames" class="segments" role="group" aria-labelledby="frameTitle"></div>
+    </div>
+  </div>
+  <div class="grids split">
+    <section class="paper">
+      <div class="line heading">
+        <h2>Transaction</h2>
+        <strong id="strict" class="number"></strong>
+      </div>
+      <p class="hint" id="wireSummary"></p>
+      <div id="framesList"></div>
+    </section>
+    <section class="paper">
+      <div class="line heading">
+        <h2 id="chosenFrame">Reply</h2>
+        <span id="crc" class="mono"></span>
+      </div>
+      <div id="bytes"></div>
+      <p class="hint">
+        Each byte is hexadecimal. Highlighted positions differ from the healthy frame for this
+        input. The reply includes a checksum over the data.
+      </p>
+    </section>
+  </div>
+  <details>
+    <summary>How to read the serial record</summary>
+    <p>
+      Each probe uses reset, preload, hold and arithmetic commands. Each command sends an 8-byte ARM
+      request, reads a 29-byte reply, and does the same for SEAL. The last SEAL reply contains the
+      arithmetic bytes at reply offsets 18 to 25. The slower preflight checks controls and
+      arithmetic against expected values.
+    </p>
+    <p>
+      The Icarus and Verilator pin simulations returned identical bytes for the five probes shown. A
+      rejected preflight is a reason to halt hardware testing. Subsequent samples belong only to the
+      digital experiment.
+    </p>
+  </details>
+</section>
+<section id="coverage" hidden aria-label="Coverage comparison">
+  <div class="controls">
+    <div class="selection">
+      <span class="caption" id="budgetTitle">Maximum probes</span>
+      <div id="budget" class="segments" role="group" aria-labelledby="budgetTitle"></div>
+    </div>
+    <div class="edits">
+      <label
+        >Mapping<select id="image">
+          <option value="both">Both images</option>
+          <option value="four">First</option>
+          <option value="exchange4">Exchange</option>
+        </select></label
+      >
+      <label
+        >Count by<select id="unit">
+          <option value="0">Classes</option>
+          <option value="1">Labels</option>
+        </select></label
+      >
+    </div>
+  </div>
+  <section class="paper">
+    <div class="line heading">
+      <h2>Transfer after remapping</h2>
+      <span class="hint" id="denominator"></span>
+    </div>
+    <div class="legend">
+      <span><i data-count="3"></i>Unique</span><span><i data-count="1"></i>Tied</span
+      ><span><i class="stripe"></i>Unsupported</span>
+    </div>
+    <div id="coverageTable"></div>
+    <div id="coverageNote" class="detail"></div>
+  </section>
+  <details>
+    <summary>How are the methods compared?</summary>
+    <p>
+      The two training images contain 912 arithmetic response classes. These counts use separate
+      dictionaries on the two remapped images. One response class can include many labels. Each
+      label specifies one set of inversion selectors, including the unchanged case.
+    </p>
+    <p>
+      A unique transcript identifies a single remapped class within its image. A tie leaves multiple
+      classes consistent with the probes. An unsupported word ends the trained policy immediately.
+      The cost includes the probe that encountered it. Cost is the total number issued across the
+      selected population. An unfinished policy may already have a unique transcript in the new
+      dictionary.
+    </p>
+    <p>
+      The first three policies adapt to replies. The other three use fixed lists. All share the
+      selected cap. The protected list also has an eight-probe result, shown separately.
+    </p>
+  </details>
+</section>
+<section id="sequence" hidden aria-label="Calibrated sequence">
+  <div class="controls">
+    <div class="edits">
+      <label
+        >Dictionary<select id="bank">
+          <option value="original">Original</option>
+          <option value="exchanged">Exchange</option>
+          <option value="remap">Remapped first</option>
+          <option value="remap_exchange" selected>Remapped exchange</option>
+        </select></label
+      >
+      <label
+        >Source class<input type="number" min="0" max="396" value="19" required id="sample"
+      /></label>
+    </div>
+    <div class="edits">
+      <label
+        >Test<select id="scenario">
+          <option value="detect">Detect · 3</option>
+          <option value="clean">Identify · 6</option>
+          <option value="loss" selected>One erasure · 8</option>
+          <option value="wrong">One wrong word · 12</option>
+          <option value="double">Two wrong words · 12</option>
+        </select></label
+      >
+      <label>Step<select id="where"></select></label>
+    </div>
+  </div>
+  <div class="grids">
+    <section class="paper">
+      <div class="line heading">
+        <h2>Input sequence</h2>
+        <span id="sequenceCap" class="hint"></span>
+      </div>
+      <div id="codes"></div>
+    </section>
+    <section class="paper">
+      <h2>Decoder</h2>
+      <div id="decision" aria-live="polite"></div>
+      <div class="detail">
+        <h3>Stopping points</h3>
+        <ol class="costs">
+          <li><b>3</b> Separate healthy arithmetic</li>
+          <li><b>6</b> Identify a clean class</li>
+          <li><b>8</b> Recover one flagged loss</li>
+          <li><b>12</b> Correct one wrong word</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+  <details>
+    <summary>What is guaranteed?</summary>
+    <p>
+      The order is fixed across four known digital images. The decoder uses a separate dictionary
+      for each one. It compares complete eight-byte words. These are resampled response columns,
+      with errors introduced here for demonstration.
+    </p>
+    <p>
+      Detection separates the healthy function from every distinguishable class. It cannot
+      distinguish a fault that behaves exactly like healthy arithmetic at every input. A flagged
+      erasure has a known location. A single wrong word may be anywhere. Two wrong words can lead
+      the decoder to accept another class. The last test uses a stored example of that failure.
+    </p>
+  </details>
+</section>
