@@ -125,6 +125,11 @@ def main():
                 )
                 need(model.meta["parameters"] == SIZES, "unexpected parameter count")
                 models[name] = model
+        if sys.argv[1:] == ["--diagnose"]:
+            from .diagnose import generate
+
+            return generate(spec, shrink, models, env)
+        need(len(sys.argv) == 1, "unknown experiment")
         for p in range(4):
             tasks = [task(spec, p, mask) for mask in range(8)]
             for name, model in models.items():

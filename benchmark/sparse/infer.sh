@@ -14,4 +14,4 @@ make -C "$path" relation/terminal.so relation/contract.so recover/sample.so reco
 # A retry only fetches missing shards. The installer rejects changed files.
 python3 "$path/weights/fetch.py" --source github || python3 "$path/weights/fetch.py" --source github
 python3 "$path/weights/fetch.py" --check
-python3 -u -m benchmark.sparse.infer
+python3 -u -m benchmark.sparse.infer "$@"
