@@ -14,6 +14,8 @@ On the 420 nm setback test, **374 of 472 independent regions are already full in
 
 These upper bounds leave as much as 559.682850 µm² unaccounted for. That number is slack in a relaxation. It is not achievable area. The largest allowance in one region is 221.210875 µm² along the lower edge. The bounds cannot establish either that the target is feasible or that it is impossible. The earlier [strict dimensional interpretation](../../tile-repair.md) is a separate problem. We made no new layout stream, timing run, foundry submission or physical measurement.
 
+In a [subsequent perimeter search](edge/), moving a complete edge row and selected neighbors together gained 0.154825 µm². That study begins with the same layout used here. The gap after the edit is 10.129415 µm².
+
 ## Inputs and reproduction
 
 The adaptive [third search](../patches.py) improved the starting point named in the plan. Both new perturbations and all reported bounds use its [exact last geometry](https://github.com/nazeeh111/Silicon-Verdict/blob/50e6f2ffde4947cbb620a685cc2647b71b01d8c8/manufacturing/panels/full_setback/records/patches.json), without selecting an electrical result. The 21,573 original wire boxes are identical. The first, preliminary partition used the older 1,111-island frame. The components depend on the wires and boundary alone. The input, plan, solver, coordinate, and table digests identify the reported run.
