@@ -98,7 +98,7 @@ async function run() {
           );
           const problems = [];
           for (const el of document.querySelectorAll(
-            "html,body,.wrap,header,main,.instrument,.plot,.controls,.score,.legend,.filters,.cards,.cards button,.ledger,.rank,.split,.meta,.key,.detail,.takeaway,.cross,.presets,footer",
+            "html,body,.wrap,header,main,.scroll,#timings,#timings td,#timings th[scope=row],.instrument,.plot,.controls,.score,.legend,.filters,.cards,.cards button,.ledger,.rank,.split,.meta,.key,.detail,.takeaway,.cross,.presets,footer",
           )) {
             if (el.clientWidth && el.scrollWidth > el.clientWidth + 2)
               problems.push([
@@ -159,6 +159,25 @@ async function run() {
       }
     };
     await fit("entry");
+    await page.setViewportSize({ width: 320, height: 900 });
+    await loc("#metric").selectOption("period");
+    for (const id of app.ids) {
+      await loc("#task").selectOption(id);
+      assert.equal(
+        await page
+          .locator("#timings")
+          .evaluate((table) =>
+            Array.from(table.querySelectorAll("td,th[scope=row]")).some(
+              (el) =>
+                el.getBoundingClientRect().right > innerWidth ||
+                el.scrollWidth > el.clientWidth + 1,
+            ),
+          ),
+        false,
+        id + " reaches outside the viewport",
+      );
+    }
+    await click("#reset");
     await click("#tie");
     assert.equal(await value("#radius"), String(app.data.tie.free));
     assert.match(await txt("#reading"), /just tie/);

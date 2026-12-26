@@ -202,6 +202,7 @@
       out +=
         line(tx, tickY, tx, tickY + 20, "zero") +
         circle(tx, tickY, "#142e32", 4);
+      out += line(x(r), top - 3, x(r), bottom, "cursor");
       const lx = narrow ? tx + 2 : tx - 7;
       out += text(
         lx,
@@ -210,7 +211,6 @@
         narrow ? "First tie" : "Tie at " + plain(tie[mode] / ticks) + " ps",
         "marker",
       );
-      out += line(x(r), top - 3, x(r), bottom, "cursor");
       const cap = Math.min(right - 32, Math.max(left + 28, x(r)));
       out += text(
         cap,
@@ -308,8 +308,18 @@
             .map((v, i) => {
               const peak = q.gap[i] === q.loss;
               const role = peak ? "peak" : "";
+              const heading = [
+                "Typical L",
+                "Typical R",
+                "Slow L",
+                "Slow R",
+                "Fast L",
+                "Fast R",
+              ][i];
               return (
-                '<td class="' +
+                '<td data-setting="' +
+                heading +
+                '" class="' +
                 role +
                 '">' +
                 (metric === "offset" ? signed : plain)(v / ticks) +
