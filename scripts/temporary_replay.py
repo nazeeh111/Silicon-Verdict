@@ -25,6 +25,7 @@ AUDITS = {
     ),
     "cut-search": ("manufacturing.panels.full_setback.patches", "--fetch"),
     "placement-repeat": ("asic.carrytile.density78.audit", "--raw", "--fetch"),
+    "placement-transfer": ("asic.carrytile.density82.audit", "--raw", "--fetch"),
 }
 
 
