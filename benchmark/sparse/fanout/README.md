@@ -52,6 +52,10 @@ Only the one-product family changes the control decision when Sparse is availabl
 
 With the second inference build, 114 pairs reverse. Sparse still changes the same two selections. Among [32 changed first solutions](records/changes.csv) with unchanged search cost, 31 changed mapped files and routed period, with absolute period changes up to 218.573 ps. Of ten shifts larger than 50 ps, eight belong to the compatibility heuristic, one to the base network and one to shifted experts. The largest of six changed Sparse programs shifted 35.091 ps. This comparison concerns two CPUs and two program sets. It cannot assign the cause to CPU type.
 
+## Can the same source win everywhere?
+
+The [separate agreement analysis](agreement.md) asks how much timing error could reconcile the rankings. At ±25 ps all 32 tasks admit a common winner among the available methods across six settings. Six tasks still have no common full order. Four frozen mapped choices fall outside the set of compatible winners.
+
 ## Reproduce
 
 ```sh
