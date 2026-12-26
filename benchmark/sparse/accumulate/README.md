@@ -49,6 +49,28 @@ The [sensitivity supplement](sensitivity.md) was fixed after the routing jobs st
 
 On these four tasks every source has its own mapped file. Tying errors for identical mapped files therefore has no effect. The two intermediate assumptions are included in the download. At ±25 ps even the fully shared variant permits a negative mean difference. No electrical accuracy for either hypothetical radius is assumed.
 
+## Continuous sensitivity after scoring
+
+After evaluating the registered grid we asked where the lower bound on the **mean** difference first reaches zero. At every radius, opposite effects on the same source and setting must use exactly one offset. The [piecewise calculation](envelopes.py) and [independent check](test_envelopes.py) give the following results. These are exact breakpoints of the model built from the reported integer times. Rounding here describes the calculation only. Device precision remains unknown.
+
+| Setting errors within each source | First possible mean tie in ps | Approximation |
+| --- | ---: | ---: |
+| Separate in each setting | 167409 / 14000 | 11.958 |
+| Shared across pin assignments at each corner | 167409 / 14000 | 11.958 |
+| Shared across corners at each pin assignment | 210339 / 14000 | 15.024 |
+| Shared in all six settings | 210339 / 14000 | 15.024 |
+
+For each candidate witness of one choice, take the minimum of the affine comparisons to all witnesses of the other. Lines of equal slope collapse to the one with the smallest intercept. There are at most three slopes, 0, 2 and 4. First split the radius axis at every intersection within a witness. On any resulting interval each witness is a line. To find the maximum over witnesses, keep the largest intercept at each active slope, split again at crossings and retain the upper line. Swap the two choices and negate to get the lower bound. This yields 226 segments across the four changed decisions, two endpoints and eight ways to share offsets. A single sign vector attains each segment. Ties can admit several vectors.
+
+Sum the four lower bounds on their common intervals. The 20 unchanged choices contribute exactly zero throughout. The first zero of this continuous piecewise linear sum is the first mean tie because tasks can be perturbed independently. The exact root need not lie on any individual task's quarter-femtosecond grid. The zero-error result is preserved in the [original evaluation](https://github.com/nazeeh111/Silicon-Verdict/tree/badf401bedd3f34ee395ae2c3453010561d13c26/benchmark/sparse/accumulate).
+
+~~~sh
+python3 -Bu -m benchmark.sparse.accumulate.envelopes
+python3 -Bu -m unittest -v benchmark.sparse.accumulate.test_envelopes
+~~~
+
+[Compressed segment records](records/envelopes.json.z) use zlib over UTF-8 JSON. Coordinates are quarter fs. The segment value equals `base + slope × radius`. Adjacent segments agree at a shared endpoint. Signs are indexed in lexicographic order by the product of the source or mapped identity with the setting group.
+
 ## Reproduce
 
 From the root with Python 3.12 or later, the first three commands need no network. The tests include a second calculation of every choice from the ten slacks, a forced failure on an unchosen circuit, and an independent upper bound compared with each signed witness.
