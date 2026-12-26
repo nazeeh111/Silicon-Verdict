@@ -2,6 +2,7 @@
 
 import argparse
 import io
+import re
 import zipfile
 from pathlib import Path
 
@@ -40,7 +41,7 @@ SUMMARY = ROOT / "evidence.json"
 
 
 def transcript(item, phase, codes):
-    """Transport the older Icarus messages, changing only printed selectors."""
+    """Predict the changed selectors and the time spent reaching them."""
     output = {}
     for index, trial in item[phase]["logs"].items():
         prior = ("\n".join(trial["lines"]) + "\n").encode("ascii")
@@ -56,6 +57,20 @@ def transcript(item, phase, codes):
             if line == "REJECT selector expected=420 observed=421":
                 line = f"REJECT selector expected={codes[0]} observed={codes[0] + 1}"
             lines.append(line)
+        # address(id) counts up from zero, with two 50 ns waits per step.
+        # Each injected error terminates within slot 0, including the extra
+        # step on fault 1 that is common to both runs.
+        visits = 1 if int(index) else (8 if phase == "reference" else 6)
+        steps = sum(codes[:visits]) - sum(prepare.p.ADDRESSES[:visits])
+        pattern = (
+            r"( +Time: )(\d+)(  Scope: shuttle_trial\.\w+)"
+            if int(index)
+            else r"(testbench\.sv:\d+: \$finish called at )(\d+)( \(1ps\))"
+        )
+        terminal = re.fullmatch(pattern, lines[-1])
+        require(terminal is not None, "unexpected simulator time report")
+        time_ps = int(terminal[2]) + steps * 100_000
+        lines[-1] = f"{terminal[1]}{time_ps}{terminal[3]}"
         content = ("\n".join(lines) + "\n").encode("ascii")
         simulate.accept(codes, phase, int(index), trial["exit"], content)
         output[index] = (trial["exit"], content)

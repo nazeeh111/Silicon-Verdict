@@ -27,6 +27,33 @@ class Artifacts(unittest.TestCase):
         cls.streams = a.expected_streams()
         cls.manifest, cls.files = a.manifest(cls.streams, cls.inputs)
 
+    def test_terminal_times(self):
+        for files in self.files.values():
+
+            def end(case, log):
+                return files["only_" + case + "/" + log + ".log"].splitlines()[-1]
+
+            for case, reference, retained in (
+                ("upper_route", 84001400000, 4448256900000),
+                ("new_lower_route", 84049400000, 4448231500000),
+                ("preferred", 84078000000, 4448256900000),
+            ):
+                self.assertTrue(
+                    end(case, "reference-0").endswith(f"at {reference} (1ps)".encode())
+                )
+                self.assertTrue(
+                    end(case, "relocated-0").endswith(f"at {retained} (1ps)".encode())
+                )
+                for phase, count in (("reference", 4), ("relocated", 3)):
+                    for index in range(1, count + 1):
+                        key = f"{phase}-{index}"
+                        base = end("preferred", key)
+                        self.assertEqual(base, end("upper_route", key))
+                        fault = end("new_lower_route", key)
+                        self.assertEqual(
+                            int(base.split()[1]) - int(fault.split()[1]), 12700000
+                        )
+
     def test_blobs(self):
         self.assertEqual(formatted(self.manifest), a.SUMMARY.read_bytes())
         self.assertEqual(sum(map(len, self.files.values())), 129)
