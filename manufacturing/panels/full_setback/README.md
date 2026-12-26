@@ -103,3 +103,7 @@ python3 -Bu -m manufacturing.panels.full_setback.series --solve --fetch
 ~~~
 
 All distances and areas here refer to a detached geometric model. The results do not qualify a chip, an integrated carrier or a process interpretation. **HOLD.**
+
+## Which regions still have room for improvement?
+
+[Two independent computations](junction/) agree on 472 regions. In 374 the present area meets an upper bound even if the islands can be replaced, split or moved. The other 98 remain open. The last two perturbation runs gained no area. The 420 nm test remains 10.284240 µm² short. [Check the per-region numbers](junction/regions.csv).
