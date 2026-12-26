@@ -92,6 +92,8 @@ class Distribution(unittest.TestCase):
             ("mixture", "workload-boundaries"),
             ("preload", "stopped-clock"),
             ("sites", "shared-logic"),
+            ("screen", "stopping-costs"),
+            ("selection", "timing-transfer"),
         ):
             proof = json.loads((ROOT / "paper" / study / "publication.json").read_bytes())
             for filename, key in ((f"{title}.pdf", "published_pdf_sha256"),

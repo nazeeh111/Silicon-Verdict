@@ -43,6 +43,8 @@ FIXED = (
     "paper/sites/shared-logic-source.tar.gz",
     "output/pdf/stopping-costs.pdf",
     "paper/screen/stopping-costs-source.tar.gz",
+    "output/pdf/timing-transfer.pdf",
+    "paper/selection/timing-transfer-source.tar.gz",
     "output/replication/silicon-verdict-carry.zip",
     "fpga/evidence/silicon-verdict.bin",
     "fpga/probe-evidence/silicon-verdict-probe.bin",
