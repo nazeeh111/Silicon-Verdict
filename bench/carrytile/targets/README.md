@@ -1,5 +1,7 @@
 # When a changed byte hides an unchanged bit
 
+**Follow-up.** [Two complementary tests](../complement/) covered the 720 original input and bit pairs for persistent single-bit retention. The old target list missed 174 nominations under two different placements. A separate sweep tested every changing bit.
+
 A two-pulse adder test can report the right result even if a register keeps its old value. Checking only for a visible change in each byte leaves a second problem. The specific bit nominated for timing may still hold the correct value before capture.
 
 We tested this on six routed layouts. With the earlier [byte optimizer](../preload/), none of eight nominated readings in two example additions could distinguish a retained bit from a correct write. The new inputs expose all eight. Across the full panel, they expose 620 of 720 distinct input and bit pairs. That leaves 100 combinations where the same fault can still pass.

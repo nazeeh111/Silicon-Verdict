@@ -14,7 +14,7 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **[Choose before placement](https://nazeeh111.github.io/Silicon-Verdict/assignment/)**. On the two recorded one-tile layouts, Signed minimizes the worst extra modeled period across three corners. The first possible tie is with Direct under separate timing errors and with Binary under a shared bias per program. [Recheck all 384 endpoint estimates](benchmark/assignment/). The result applies to the six known contexts.
 
-**[Test a choice made before routing](https://nazeeh111.github.io/Silicon-Verdict/choice/).** A correction trained on three terms changed four of 24 predictions on [four-term accumulators](benchmark/sparse/accumulate/). All four reduced worst-case timing loss in the model. One task accounts for more than half of the difference. Explore how much error would erase it.
+**[When a correction fails](benchmark/sparse/fir/).** A timing correction trained on three terms helped in all four changes on [24 accumulators](https://nazeeh111.github.io/Silicon-Verdict/choice/). We then froze its choices on 64 four-tap filters. It helped twice and hurt nine times. Mean worst-case loss rose from 18.506 to 25.854 ps in routed timing estimates. [Inspect every decision](benchmark/sparse/fir/records/tasks.csv) or [recompute both studies](benchmark/sparse/fir/audit.py).
 
 **[Does the cheapest circuit win?](https://nazeeh111.github.io/Silicon-Verdict/sparse/)** We ran the released Trace-RTL-1B Boolean policy twice and checked 216 distinct Verilog implementations. A change that recovered eight full adders lost nine exact minima on net across 257 other function classes. [Inspect the timing exclusions, paired decisions and exact cost proofs](benchmark/sparse/).
 
@@ -41,6 +41,8 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 [Inspect a full test cycle](https://nazeeh111.github.io/Silicon-Verdict/preload/) or [replay the proof](bench/preload/). The 65,536-input sweep takes at least 98,739 data writes under the stopped-read protocol. One order meets that bound. It saves 24.89% of cyclic rising edges against reloading all three bytes. Both savings forecasts failed. RTL and routed simulations on both assignments returned the same 4,194,336 stopped bytes. No timing or energy gain has been measured. [Eight-page proof and limits](output/pdf/stopped-clock.pdf) · [Rebuild the note](paper/preload/).
 
 ## Can the chip test the prediction?
+
+**[Can a bit fail without changing the answer?](bench/carrytile/complement/)** Two complementary inputs exposed each simulated retention fault on one of the two tests. Transferring the original target list missed 174 nominations on two new placements. A [second sweep](bench/carrytile/complement/#what-happened-when-we-tested-every-changing-bit) checked all changing bits in 310,272 injections across eight layouts. A fault confined to one input can still be invisible.
 
 **[Try a missed write in the capture lab](https://nazeeh111.github.io/Silicon-Verdict/bit-lab/).** The earlier inputs exposed 359 of 720 nominated bit faults. The new inputs exposed 620 in gate simulation. In a separate transistor simulation, the eight preselected arrivals shifted by less than 1 ps each at the typical corner. [One other bit shifted by 8.899 ps](https://nazeeh111.github.io/Silicon-Verdict/bit-lab/#page=signals&view=1&d=neural&pin=29&pair=modular&z=zoom). [Inspect the voltage data](characterization/transient/preload_exchange/) or [replay the fault injections](bench/carrytile/targets/).
 

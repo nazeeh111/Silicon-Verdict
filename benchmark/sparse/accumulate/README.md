@@ -1,5 +1,7 @@
 # Choosing a four-term accumulator before routing
 
+**Later transfer test.** On [64 four-tap filters](../fir/) the same frozen correction made nine decisions costlier and two better. The two experiments have different candidate sets and functions.
+
 The correction changed **four of 24** frozen choices. All four had lower worst-case setup loss in the routed model. This is a small, related-family test of a prediction policy. It cannot tell us whether a faster model result survives fabrication.
 
 [Interactive decisions and uncertainty](https://nazeeh111.github.io/Silicon-Verdict/choice/) · [Plan](plan.md) · [Forecast before routing](forecast.md) · [Task decisions](records/tasks.csv) · [All periods](records/timing.csv) · [All pair comparisons](records/pairs.csv) · [Uncertainty bounds](records/intervals.csv) · [Summary](records/summary.json)
