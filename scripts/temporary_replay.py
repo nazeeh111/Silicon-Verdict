@@ -44,6 +44,7 @@ AUDITS = {
     ),
     "filter-interruptions": ("benchmark.sparse.fir.partial", "--fetch"),
     "filter-routes-export": ("benchmark.sparse.fir.routes", "--fetch", "--export"),
+    "filter-fanout": ("benchmark.sparse.fir.fanout", "--fetch"),
     "filter-routes": ("benchmark.sparse.fir.routes", "--fetch"),
     "filter-maps": ("benchmark.sparse.fir.evidence", "maps", "--fetch"),
     "filter-screen": ("benchmark.sparse.fir.evidence", "maps", "--fetch", "--export"),
