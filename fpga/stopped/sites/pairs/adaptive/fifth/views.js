@@ -11,11 +11,11 @@
   const names = {
     probe: [
       "The fifth probe",
-      "Three interventions passed the original four checks. One extra input exposed all three.",
+      "Three cases passed four one-edge checks. A longer check caught one. Input 266 caught all three.",
     ],
     frames: [
       "Serial frames",
-      "Read the 296 simulated wire bytes from a recorded probe, including the healthy comparison.",
+      "Compare a single edge with the slow sequence. Each recorded transaction contains 296 wire bytes.",
     ],
     coverage: [
       "Coverage",
@@ -43,6 +43,7 @@
     frame: 7,
     cap: 5,
     wireX: 266,
+    stage: 0,
     siteIDs: "macos",
     cls: 19,
     where: 3,
@@ -307,10 +308,40 @@
     );
     $("fault").value = String(state.fault);
     selected("savedFrames", x);
-    const frames = api.replies(state.fault, x);
+    $("capture").value = String(state.stage);
+    const frames = api.replies(state.fault, x, state.stage);
+    const stop = api.firstStop(state.fault);
+    const trial = state.stage ? 4 * data.steps.indexOf(x) + state.stage : null;
+    const phase = state.stage === 0 ? "isolated" : state.stage === 4 ? "repeat" : "slow";
+    const fate = !trial
+      ? "separate series"
+      : trial > stop.ordinal
+        ? "after stop"
+        : trial === stop.ordinal
+          ? "first rejection"
+          : "before stop";
+    asText(
+      "stopLead",
+      "First failed slow trial at input " +
+        stop.x +
+        " after " +
+        stop.stage +
+        " " +
+        (stop.stage === 1 ? "edge" : "edges") +
+        ".",
+    );
+    asText(
+      "stopNote",
+      trial && trial > stop.ordinal
+        ? "This transaction came after the required stop. It ran only in simulation."
+        : trial === stop.ordinal
+          ? "Stop here. All later transactions belong only to simulation."
+          : "The slow test checks one, two and three edges with a new reset each time.",
+    );
+    $("goStop").disabled = trial === stop.ordinal && state.frame === 7;
     const record = api.read(x);
     const mismatch = frames.some((f) => f.differences.length);
-    asText("strict", mismatch ? "Preflight rejected" : "Preflight passed");
+    asText("strict", mismatch ? "Trial rejected" : "Trial passed");
     asText(
       "wireSummary",
       "A = " +
@@ -403,6 +434,10 @@
         "site_numbering",
         "sites",
         "address",
+        "recording",
+        "edges",
+        "series_order",
+        "stop_status",
         "frame",
         "direction",
         "offset",
@@ -416,6 +451,10 @@
           state.siteIDs,
           data.cases[state.fault][state.siteIDs].join("+"),
           x,
+          phase,
+          api.width[state.stage],
+          trial || data.steps.indexOf(x) + 1,
+          fate,
           k + 1,
           n < 8 ? "TX" : "RX",
           n < 8 ? n : n - 8,
@@ -751,12 +790,26 @@
       input((state.x & 65280) + Math.min(255, Math.max(0, a + shifts[e.key])));
     });
     $("toFrames").addEventListener("click", () => {
+      state.stage = 0;
       openTab("frames");
       $("fault").focus({ preventScroll: true });
     });
     $("fault").addEventListener("change", (e) => {
       state.fault = Number(e.target.value);
       renderFrames();
+    });
+    $("capture").addEventListener("change", () => {
+      state.stage = Number($("capture").value);
+      state.frame = 7;
+      renderFrames();
+    });
+    $("goStop").addEventListener("click", () => {
+      const stop = api.firstStop(state.fault);
+      state.wireX = stop.x;
+      state.stage = stop.stage;
+      state.frame = 7;
+      renderFrames();
+      $("capture").focus({ preventScroll: true });
     });
     $("framesList").addEventListener("click", (e) => {
       const btn = e.target.closest("button");

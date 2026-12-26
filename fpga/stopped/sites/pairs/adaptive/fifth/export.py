@@ -165,8 +165,32 @@ def schedules():
     }
 
 
+def slow_trials():
+    """Use only studies in which both simulators and build origins agreed."""
+    base = HERE.parent / "remap/edges"
+    jobs = json.loads((base / "first-run.json").read_bytes())["jobs"]
+    turns = {}
+    for mode in MODES:
+        values = set()
+        for origin in ("macos", "linux"):
+            for backend in pins.ENGINES:
+                data = (
+                    base / "returns" / origin / mode / backend / "wire.bin"
+                ).read_bytes()
+                need(
+                    sha(data) == jobs[mode + "-" + origin]["wire"],
+                    "unregistered slow stream",
+                )
+                values.add(data)
+        need(len(values) == 1, "slow stream disagreement")
+        wire = values.pop()
+        need(len(wire) == 5920 * (2 + (mode == "exchange4")), "incomplete slow series")
+        turns[mode] = b64(wire)
+    return turns
+
+
 def snapshot():
-    return {**observations(), **schedules()}
+    return {**observations(), **schedules(), "slow": slow_trials()}
 
 
 def render(data):

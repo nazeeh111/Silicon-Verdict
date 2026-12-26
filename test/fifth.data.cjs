@@ -128,6 +128,47 @@ assert.deepEqual(api.coverage("both", 0, 5).rows[0], {
   open: 0,
   n: 850,
 });
+for (const [j, [numeric]] of labels.entries()) {
+  const mode = api.modes[numeric];
+  const slot = data.cases[j].slot;
+  const slow = bytes(data.slow[mode]);
+  for (const layout of ["macos", "linux"]) {
+    for (const engine of ["iverilog", "verilator"]) {
+      const source = readFileSync(
+        area + "/adaptive/remap/edges/returns/" + layout + "/" + mode + "/" + engine + "/wire.bin",
+      );
+      assert.deepEqual(slow, source);
+    }
+  }
+  const prior = api.firstStop(j);
+  assert.deepEqual(
+    prior,
+    j === 1 ? { x: 79, stage: 2, ordinal: 2 } : { x: 266, stage: 1, ordinal: 17 },
+  );
+  const failures = [];
+  for (const [k, x] of data.steps.entries()) {
+    let first = null;
+    for (const stage of [1, 2, 3, 4]) {
+      const frames = api.replies(j, x, stage);
+      assert(frames.every((f) => f.ok));
+      const pos = 296 * (20 * slot + 4 * k + stage - 1);
+      assert.deepEqual(
+        Buffer.concat(frames.flatMap((f) => [f.tx, f.rx])),
+        slow.subarray(pos, pos + 296),
+      );
+      assert.equal(frames[7].tx[5], [1, 2, 3, 2][stage - 1]);
+      if (stage <= 3 && first === null && frames[7].differences.length) first = stage;
+    }
+    failures.push(first);
+  }
+  assert.deepEqual(failures, j === 1 ? [2, 2, null, 3, 1] : [null, null, null, null, 1]);
+}
+assert.throws(() => api.replies(1, 79, 5), /Unknown capture/);
+const brokenBurst = structuredClone(data);
+const faulty = bytes(data.slow.exchange4);
+faulty[5920 + 296 + 293] ^= 1;
+brokenBurst.slow.exchange4 = faulty.toString("base64");
+assert.throws(() => build(brokenBurst), /Damaged slow/);
 assert.throws(() => api.read(65536));
 assert.throws(() => api.replies(0, 0), /No serial/);
 assert.throws(() => api.decode("remap", Array(8).fill(null)), /channel/);

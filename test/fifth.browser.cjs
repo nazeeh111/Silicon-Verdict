@@ -79,6 +79,7 @@ async function save(page, tab) {
     .split(/\r?\n/);
   assert.equal(data.length, { probe: 5, frames: 297, coverage: 8, sequence: 9 }[tab]);
   console.log("download", tab, data.length - 1, sha(data.join("\n")));
+  return data;
 }
 
 async function operate(page, tab) {
@@ -122,6 +123,25 @@ async function operate(page, tab) {
       assert.match(await text("#strict"), /passed/);
       await hit('[data-frame="7"]');
     }
+    await loc("#fault").selectOption("1");
+    await hit('#savedFrames [data-choice="79"]');
+    await loc("#capture").selectOption("0");
+    assert.match(await text("#strict"), /passed/);
+    await hit("#goStop");
+    assert.equal(await loc("#capture").inputValue(), "2");
+    assert.match(await text("#strict"), /rejected/);
+    assert.match(await text("#stopLead"), /79 after 2 edges/);
+    assert(await loc("#goStop").isDisabled());
+    await assess(page, tab, 320);
+    const receipt = await save(page, tab);
+    assert(receipt[1].includes('"79","slow","2","2","first rejection"'));
+    await loc("#capture").selectOption("4");
+    assert.match(await text("#stopNote"), /after the required stop/);
+    await loc("#fault").selectOption("0");
+    await hit("#goStop");
+    assert.equal(await loc("#capture").inputValue(), "1");
+    assert.match(await text("#stopLead"), /266 after 1 edge/);
+    assert.match(await text("#strict"), /rejected/);
   } else if (tab === "coverage") {
     const row = () =>
       loc('[data-key="joint"] .amount').evaluateAll((els) =>

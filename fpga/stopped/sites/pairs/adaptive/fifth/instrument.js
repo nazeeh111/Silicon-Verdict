@@ -14,6 +14,7 @@ const makeInstrument = (data) => {
   const modes = ["four", "exchange4"];
   const bookNames = ["original", "exchanged", "remap", "remap_exchange"];
   const wires = Object.fromEntries(modes.map((m) => [m, unpack(data.captures[m])]));
+  const slow = Object.fromEntries(modes.map((m) => [m, unpack(data.slow[m])]));
   const books = Object.fromEntries(bookNames.map((m) => [m, unpack(data.books[m].base64)]));
   const integer = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
   const flips = (a, b) => Array.from(a, (v, j) => v ^ b[j]);
@@ -41,21 +42,43 @@ const makeInstrument = (data) => {
     return c;
   }
 
-  function replies(i, x) {
+  const width = [1, 1, 2, 3, 2];
+  function replies(i, x, stage = 0) {
     const probe = data.steps.indexOf(x);
     need(integer(i, 3) && probe !== -1, "No serial capture at this input.");
+    need(integer(stage, width.length), "Unknown capture stage.");
     const { mode, slot } = data.cases[i];
-    const base = extract(wires[mode], probe, 296);
-    const test = extract(wires[mode], 5 * slot + probe, 296);
+    const wire = stage ? slow[mode] : wires[mode];
+    const ordinal = stage ? 4 * probe + stage - 1 : probe;
+    const span = stage ? 20 : 5;
+    const base = extract(wire, ordinal, 296);
+    const test = extract(wire, span * slot + ordinal, 296);
+    need(base.length === 296 && test.length === 296, "Damaged serial record.");
     return Array.from({ length: 8 }, (_, j) => {
       const line = extract(test, j, 37),
         clean = extract(base, j, 37);
       const tx = line.slice(0, 8),
         rx = line.slice(8);
       const differences = flips(line, clean).flatMap((v, n) => (v ? [n] : []));
-      const ok = tx.length === 8 && rx.length === 29 && crc(tx) === 0 && crc(rx) === 0;
+      const ok =
+        tx[2] === ordinal &&
+        tx[5] === (j < 6 ? 1 : width[stage]) &&
+        crc(tx) === 0 &&
+        crc(rx) === 0 &&
+        crc(clean.slice(0, 8)) === 0 &&
+        crc(clean.slice(8)) === 0;
       return { tx, rx, clean, differences, ok, seal: !!(j % 2) };
     });
+  }
+  function firstStop(i) {
+    for (const [probe, x] of data.steps.entries()) {
+      for (let stage = 1; stage <= 3; stage++) {
+        const frames = replies(i, x, stage);
+        if (frames.some((f) => f.differences.length))
+          return { x, stage, ordinal: 4 * probe + stage };
+      }
+    }
+    return null;
   }
 
   function coverage(image, by, limit) {
@@ -159,7 +182,23 @@ const makeInstrument = (data) => {
           same([...last.slice(6, 14), last[0], last[5]], result.rows[j]),
           "Serial/sweep disagreement.",
         );
+        for (let stage = 1; stage <= 4; stage++) {
+          const trials = replies(j, x, stage);
+          need(
+            trials.every((f) => f.ok) &&
+              trials.slice(0, 7).every((f) => !f.differences.length) &&
+              trials[7].differences.every((p) => p >= 20),
+            "Damaged slow trial.",
+          );
+          const end = trials[7].rx.slice(12, 28);
+          if (stage === 1) need(same(last, end), "One-edge payload mismatch.");
+          if (stage === 4)
+            need(same(replies(j, x, 2)[7].rx.slice(12, 28), end), "Repeat payload mismatch.");
+        }
       }
+    }
+    for (const mode of modes) {
+      need(slow[mode].length === 4 * wires[mode].length, "Incomplete slow stream.");
     }
     for (const name of bookNames) {
       const book = data.books[name];
@@ -180,6 +219,8 @@ const makeInstrument = (data) => {
     hex,
     crc,
     replies,
+    firstStop,
+    width,
     coverage,
     code,
     decode,

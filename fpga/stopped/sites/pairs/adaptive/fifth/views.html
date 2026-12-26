@@ -89,7 +89,7 @@
     </p>
     <p>
       The experiment tests 1,446 labels in two remapped configurations. These three interventions
-      looked healthy during the first four checks. Across 65,536 input pairs, 8,192 expose all
+      looked healthy during the first four one-edge checks. Across 65,536 input pairs, 8,192 expose all
       three. Address 266 is the first. An unchanged value cannot establish a fault-free device.
     </p>
     <p>
@@ -102,10 +102,26 @@
 <section id="frames" hidden aria-label="Serial frames">
   <div class="controls">
     <label>Intervention<select id="fault"></select></label>
+    <label>Recording
+      <select id="capture">
+        <option value="0">Original · 1 edge</option>
+        <option value="1">Slow · 1 edge</option>
+        <option value="2">Slow · 2 edges</option>
+        <option value="3">Slow · 3 edges</option>
+        <option value="4">Repeat · 2 edges</option>
+      </select>
+    </label>
     <div class="selection">
       <span id="frameTitle" class="caption">Recorded probes</span>
       <div id="savedFrames" class="segments" role="group" aria-labelledby="frameTitle"></div>
     </div>
+  </div>
+  <div class="line stopRow">
+    <div aria-live="polite">
+      <strong id="stopLead"></strong>
+      <p class="hint" id="stopNote"></p>
+    </div>
+    <button type="button" class="link" id="goStop">Show first failure →</button>
   </div>
   <div class="grids split">
     <section class="paper">
@@ -137,9 +153,10 @@
       arithmetic against expected values.
     </p>
     <p>
-      The Icarus and Verilator pin simulations returned identical bytes for the five probes shown. A
-      rejected preflight is a reason to halt hardware testing. Subsequent samples belong only to the
-      digital experiment.
+      Original shows the separate one-edge study. The longer study used the same five inputs.
+      Each input had three slow trials and a separate two-edge repeat. The repeat is a digital
+      control with no timing measurement. Icarus and Verilator returned identical bytes. On real
+      hardware, halt at the first failed comparison. A later matching reply cannot undo a failure.
     </p>
   </details>
 </section>
