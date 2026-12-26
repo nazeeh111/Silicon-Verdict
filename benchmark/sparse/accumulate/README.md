@@ -2,7 +2,7 @@
 
 The correction changed **four of 24** frozen choices. All four had lower worst-case setup loss in the routed model. This is a small, related-family test of a prediction policy. It cannot tell us whether a faster model result survives fabrication.
 
-[Plan](plan.md) · [Forecast before routing](forecast.md) · [Task decisions](records/tasks.csv) · [All periods](records/timing.csv) · [All pair comparisons](records/pairs.csv) · [Uncertainty bounds](records/intervals.csv) · [Summary](records/summary.json)
+[Interactive decisions and uncertainty](https://nazeeh111.github.io/Silicon-Verdict/choice/) · [Plan](plan.md) · [Forecast before routing](forecast.md) · [Task decisions](records/tasks.csv) · [All periods](records/timing.csv) · [All pair comparisons](records/pairs.csv) · [Uncertainty bounds](records/intervals.csv) · [Summary](records/summary.json)
 
 ## What changed
 

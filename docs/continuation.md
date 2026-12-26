@@ -6,7 +6,9 @@
 
 ## Do this first, without equipment
 
-Start with the [compact one-tile prerelease](https://github.com/nazeeh111/Silicon-Verdict/releases/tag/one-tile-v1) or reproduce a [202-event rehearsal](../bench/carrytile/measurement.md) from the current checkout. A separate [602-event exercise](../bench/carrytile/measurement.md#compare-three-preloads-on-the-same-device) counterbalances the three frozen preload choices. It marks identical inputs and any timing targets that could pass on a retained bit. The two-lane protocol requires a continuous clock record through both scans. The [routed gate checks](../bench/carrytile/) identify read pulses that are invisible in all 142 stored bits.
+Start with the [compact one-tile prerelease](https://github.com/nazeeh111/Silicon-Verdict/releases/tag/one-tile-v2) or reproduce a [202-event rehearsal](../bench/carrytile/measurement.md) from the current checkout. A separate [602-event exercise](../bench/carrytile/measurement.md#compare-three-preloads-on-the-same-device) counterbalances the three frozen preload choices. It marks identical inputs and any timing targets that could pass on a retained bit. The two-lane protocol requires a continuous clock record through both scans. The [routed gate checks](../bench/carrytile/) identify read pulses that are invisible in all 142 stored bits.
+
+For a separate test of decisions made before routing, [explore the 24 four-term tasks](https://nazeeh111.github.io/Silicon-Verdict/choice/) or [recompute the losses and error bounds](../benchmark/sparse/accumulate/). Keep the predictions and routed timing estimates separate from any later measurement.
 
 For the [placement lab](https://nazeeh111.github.io/Silicon-Verdict/carryspan/), run `python3 -IB asic/carryjoint/independent.py` and `python3 -IB asic/carryjoint/certify.py 60`. Expect four ranking reversals on the retry with three robust to the specified perturbation. The registered schedule solver stopped on one budget. The separate enumeration in [the diagnostic](../asic/carryjoint/after-stop.md) does not change that result. Use the [dated shuttle drawing](../characterization/shuttle27/space/) before assuming any rectangular footprint can fit.
 
@@ -60,6 +62,8 @@ A separate [edge calibration](../characterization/edgecal/) met the 25 ps goal o
 For an eligible iCEBreaker, verify the [pin and clock assumptions](../fpga/stopped/) and the [operator procedure](../fpga/stopped/operator.md). First reproduce the published image and check the deployed hash. Test quiescence, reset, known words, both complete stopped scans, independent edge witnesses, fault isolation and readback before any speed experiment. Use only reviewed laboratory limits. A serial reply does not certify pulse width or jitter. Keep any resulting FPGA record out of ASIC training.
 
 ### 2. Resolve the manufacturing holds
+
+The four-program exchange and the two-lane adders are distinct experiments. For the latter, [two placements starting at 82%](../asic/carrytile/density82/) yielded detached copies with a 420 nm Metal2 inset. The unmodified layouts still had four standalone markers apiece. The six-block spacing check covers inserted islands alone. Retain the original ZIPs and require final carrier signoff before attributing any timing to an altered drawing.
 
 The working choice is the two 1×1 assignments on a common die if both can be independently selected and timed. This permits within-die contrasts while retaining two copies per method. A separate allocation cannot answer the same paired question. The [December calculator scenarios](../characterization/access-and-cost.md#one-tile-follow-up) give €1,105 for three shared academic kits if joint billing is allowed, or €2,050 for separate orders. These are planning figures. Verify the customer tier, clock interface, die pairing, run availability, tax and delivered price before any commitment.
 

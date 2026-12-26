@@ -14,6 +14,8 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **[Choose before placement](https://nazeeh111.github.io/Silicon-Verdict/assignment/)**. On the two recorded one-tile layouts, Signed minimizes the worst extra modeled period across three corners. The first possible tie is with Direct under separate timing errors and with Binary under a shared bias per program. [Recheck all 384 endpoint estimates](benchmark/assignment/). The result applies to the six known contexts.
 
+**[Test a choice made before routing](https://nazeeh111.github.io/Silicon-Verdict/choice/).** A correction trained on three terms changed four of 24 predictions on [four-term accumulators](benchmark/sparse/accumulate/). All four reduced worst-case timing loss in the model. One task accounts for more than half of the difference. Explore how much error would erase it.
+
 **[Does the cheapest circuit win?](https://nazeeh111.github.io/Silicon-Verdict/sparse/)** We ran the released Trace-RTL-1B Boolean policy twice and checked 216 distinct Verilog implementations. A change that recovered eight full adders lost nine exact minima on net across 257 other function classes. [Inspect the timing exclusions, paired decisions and exact cost proofs](benchmark/sparse/).
 
 ## What does a win tell us?
@@ -63,6 +65,8 @@ For bring-up, an [11-pair diagnostic](fpga/workload.md#compact-diagnostic) reach
 In a [second chip experiment](characterization/toggle/README.md), **zero of four** frozen one-bit tests transferred between two mappings of the same RTL. One predicted order reversed at both copies and all three corners. A [follow-up search](characterization/crossmap/README.md) tested every eligible input and bit across the two disclosed layouts. Ignoring reference timing would admit 156,400 combinations. Including it leaves none, even with no added uncertainty. [Explore the four predictions](https://nazeeh111.github.io/Silicon-Verdict/decisions/).
 
 The [two- versus four-tile test](characterization/footprint/) used the same inputs and observed bits on both layouts. The larger layout cleared two conditional timing comparisons when allowed its own inputs. Neither survived the second timing model.
+
+A [new placement of two conventional adders](asic/carrytile/density82/) tests how much the timing gap moves. Both detached fill proposals reached 35% Metal2 coverage at 420 nm edge clearance. The [six-block check](asic/carrytile/density82/records/neighbors.json) covers inserted metal across abutting tiles. Integrated clearance remains open.
 
 The [transistor comparison](manufacturing/devices/) matches all eleven original GDS layouts hierarchically and rejects 22 deliberate faults. The reference block still fails flat port recognition and four standalone density checks. Fabrication remains on hold.
 

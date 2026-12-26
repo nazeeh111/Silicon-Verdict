@@ -61,6 +61,10 @@ For an independent download add `--fetch` to `pin_archive`. With the [pinned too
 
 [Pairing the two diagnostic fills](../../manufacturing/loading/tile-results.md) gives opposite signed changes on 303 of 2,801 result wires. Only 17 change by at least 0.01 fF in both directions. These numbers describe an extracted capacitance model. Run `python3 -IB asic/carrytile/read_loads.py` to recover the signs and magnitude sweep from raw columns.
 
+## Does placement change that conclusion?
+
+A [78% placement request](density78/) reproduced the original Direct and Skip 8 layouts. Both requests hit an 80% starting floor. A [new 82% pair](density82/) moved 139 and 142 state origins respectively. Skip 8 retained the shorter modeled period in all six comparisons. Separate detached copies met the working Metal2 target with 420 nm edge clearance. Their aggregate capacitor sums fell while 192 of 948 data nets gained modeled capacitance. The original timing applies only to the unmodified streams.
+
 ## Manufacturing status
 
 [All six layouts were rechecked on the dated 27a PDK fork](../../manufacturing/panels/tile_edge/). The alternate exchanged baseline reached 35.047802% Metal2 coverage at 400 nm from the tile edge. All 19 identical-geometry extraction comparisons retained their exported SPICE text. These detached layout checks do not establish integrated timing or clearance to carrier routes.
