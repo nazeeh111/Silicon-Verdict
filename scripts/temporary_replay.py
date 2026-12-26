@@ -38,6 +38,9 @@ AUDITS = {
         "--solve",
     ),
     "placement-transfer": ("asic.carrytile.density82.audit", "--raw", "--fetch"),
+    "complement-gates": (
+        "bench.carrytile.complement.archive", "--fetch", "--netlists"
+    ),
     "filter-interruptions": ("benchmark.sparse.fir.partial", "--fetch"),
     "filter-maps": ("benchmark.sparse.fir.evidence", "maps", "--fetch"),
     "filter-screen": ("benchmark.sparse.fir.evidence", "maps", "--fetch", "--export"),
