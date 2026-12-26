@@ -28,6 +28,9 @@ def need(test, detail):
 
 
 def sha(path):
+    """Digest a stored file or its exact, already loaded binary contents."""
+    if isinstance(path, bytes):
+        return hashlib.sha256(path).hexdigest()
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 

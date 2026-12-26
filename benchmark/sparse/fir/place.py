@@ -42,7 +42,9 @@ def producer():
         "registered": VERSION,
         "freeze": FREEZE,
         "prediction": PREDICTION,
-        "source": {p: sha(F.HERE / p) for p in ("place.py", "place.sh")},
+        "source": {
+            p: sha(F.HERE / p) for p in ("place.py", "place.sh", "../program.py")
+        },
     }
 
 

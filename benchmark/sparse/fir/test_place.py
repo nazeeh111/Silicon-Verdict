@@ -1,5 +1,6 @@
 """Treat power as separate only after proving exact logical isolation."""
 
+import hashlib
 import unittest
 from copy import deepcopy
 
@@ -34,6 +35,13 @@ def example():
 
 
 class Power(unittest.TestCase):
+    def test_text_and_file_digest(self):
+        source = P.F.HERE / "plan.md"
+        self.assertEqual(P.sha(source), P.F.PLAN)
+        self.assertEqual(P.sha(source), P.sha(source.read_bytes()))
+        self.assertEqual(P.sha(b"\x00\xff"), hashlib.sha256(b"\x00\xff").hexdigest())
+        self.assertNotEqual(P.sha(b"sample"), P.sha(b"sample\n"))
+
     def test_preserve_every_wire(self):
         src = example()
         saved = deepcopy(src)
