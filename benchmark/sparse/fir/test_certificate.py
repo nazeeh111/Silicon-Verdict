@@ -42,6 +42,30 @@ class Algebra(unittest.TestCase):
                     profile.upper(Fraction(7, 3)), Fraction(max(values), 3)
                 )
 
+    def test_crossed_sharing_is_outside_the_hypothesis(self):
+        # Counterexample in the paper. Equal shifts in both columns give
+        # the true maximum. Independent termwise maxima cannot coexist.
+        grid = [Fraction(i, 16) for i in range(-4, 5)]
+        realized = []
+        for x, y in product(grid, repeat=2):
+            d = losses(
+                {"a": [12 + x, 12 + y], "b": [3 + y, 3 + x], "k": [2 + x, 2 + y]}
+            )
+            self.assertEqual(d["a"], 10)
+            self.assertEqual(d["b"], 1 + abs(x - y))
+            realized.append(d["a"] - d["b"])
+        self.assertEqual(max(realized), 9)
+        rhs = max(
+            min(
+                (ta - tk) - (tb - tj) + Fraction(1, 4) * width(a, j, k, b)
+                for tb, b in [(3, 1), (3, 0)]
+                for tj, j in [(12, 1 - b), (3, b), (2, 1 - b)]
+            )
+            for ta, a in [(12, 0), (12, 1)]
+            for tk, k in [(12, a), (3, 1 - a), (2, a)]
+        )
+        self.assertEqual(rhs, Fraction(19, 2))
+
     def test_first_zero(self):
         data = {"a": [2], "b": [3]}
         ids = {"a": 0, "b": 1}

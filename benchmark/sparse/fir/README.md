@@ -2,7 +2,7 @@
 
 The [frozen prediction](forecast.md) was **wrong**. The correction that helped on [four-term accumulators](../accumulate/) raised mean worst-case loss on 64 new four-tap filters. Choosing the shortest mapped period cost 18.506 ps on average. Choosing with the correction cost 25.854 ps. Of 11 changes, two helped and nine hurt. On the other 53 tasks both rules chose the same source.
 
-[Explore all 64 filters](https://nazeeh111.github.io/Silicon-Verdict/filters/) · [Registration](plan.md) · [Forecast before routing](https://github.com/nazeeh111/Silicon-Verdict/tree/dd5dc5d0aa30ea2dba0dafffe2994a4ec00a0f23/benchmark/sparse/fir) · [All decisions](records/tasks.csv) · [Each candidate and setting](records/timing.csv) · [Machine-readable outcome](records/summary.json) · [Pair census](records/pairs.csv.z)
+[Paper](../../../output/pdf/timing-transfer.pdf) · [Rebuild its LaTeX](../../../paper/selection/) · [Explore all 64 filters](https://nazeeh111.github.io/Silicon-Verdict/filters/) · [Registration](plan.md) · [Forecast before routing](https://github.com/nazeeh111/Silicon-Verdict/tree/dd5dc5d0aa30ea2dba0dafffe2994a4ec00a0f23/benchmark/sparse/fir) · [All decisions](records/tasks.csv) · [Each candidate and setting](records/timing.csv) · [Machine-readable outcome](records/summary.json) · [Pair census](records/pairs.csv.z)
 
 These are **static timing estimates** for routed IHP SG13 CMOS5L blocks. A choice is a single implementation made before placement. At each of two opposite pin assignments and three cell corners, subtract the shortest required period in that setting. Its largest shortfall across all six settings is its loss. Positive differences below favor the correction. No programmed board or chip was measured.
 

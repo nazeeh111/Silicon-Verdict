@@ -1,0 +1,713 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=26pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{pine}{RGB}{0,100,84}
+\definecolor{brick}{RGB}{160,62,22}
+\definecolor{charcoal}{RGB}{53,69,82}
+\definecolor{linkblue}{RGB}{19,70,112}
+\hypersetup{colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue,
+pdftitle={When a Timing Correction Fails to Transfer Across RTL Design Families},
+pdfauthor={Silicon Verdict contributors}}
+\newtheorem{proposition}{Proposition}
+\newcommand{\revision}{616a68ea5604b1b6bf905c89d5bd508f2e617a0c}
+\newcommand{\repo}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\revision/benchmark/sparse/#1}{#2}}
+\newcommand{\frozen}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/#1/benchmark/sparse/}{#2}}
+\newcommand{\ax}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\sourceid}[1]{\texttt{#1}}
+\newcommand{\drawgain}[1]{\makebox[85pt][r]{}\rlap{\color{pine}\rule{#1pt}{6pt}}\makebox[85pt][l]{\color{charcoal}\rule[-2pt]{.5pt}{11pt}}}
+\newcommand{\drawloss}[1]{\makebox[85pt][r]{\color{brick}\rule{#1pt}{6pt}}\makebox[85pt][l]{\color{charcoal}\rule[-2pt]{.5pt}{11pt}}}
+\newcommand{\window}[3]{\makebox[200pt][l]{%
+ \rlap{\color{black!20}\rule[2.8pt]{200pt}{.4pt}}%
+ \rlap{\hspace*{100pt}\color{charcoal}\rule[-2pt]{.5pt}{11pt}}%
+ \hspace*{#1pt}\textcolor{#3}{\rlap{\rule{#2pt}{6pt}}\rule[-1pt]{1pt}{8pt}}}}
+\newcommand{\heading}[1]{\smallskip\noindent\textbf{#1}\quad}
+\setlength{\emergencystretch}{1.3em}
+\setlength{\belowcaptionskip}{4pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.13}
+\raggedbottom
+\input{values}
+\title{\vspace{-2.8em}\bfseries When a Timing Correction Fails to Transfer\\[3pt]Across RTL Design Families}
+\author{Silicon Verdict contributors}
+\date{December 26, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.6em}
+\begin{abstract}
+A synthesis tool can select the fastest mapped circuit and still choose a
+poor implementation after routing. Can a correction learned from previous
+layouts improve that decision? We fit six timing corrections on 32 arithmetic
+tasks and publicly fix the choices for two subsequent studies before routing
+each cohort. We charge a selected circuit its largest shortfall from the
+fastest eligible circuit across two pin assignments and three cell corners.
+On 24 four-term accumulators the correction changes four choices and reduces
+mean loss from \AccMapped{} to \AccFit{} ps. On 64 four-tap filters it changes
+11 choices and raises mean loss from \FirMapped{} to \FirFit{} ps. Seven of
+the nine costly switches lose in every setting. All 1,660 placements pass
+the study checks. We derive exact bounds on the difference of two worst-case
+losses when both decisions share the same uncertain timing table. Independent
+perturbations of up to 10 ps per entry preserve both conclusions. A separate
+sensitivity analysis shows how shifts in the mix of tasks can erase them.
+The evidence consists of digital equivalence checks and extracted static
+timing estimates. There are no device measurements.
+\end{abstract}
+
+\section{Introduction}
+Suppose a team can implement only one of several functionally equivalent
+circuits. A timing model can improve most of its predictions without ever
+changing that choice. Conversely, a single change near the top of the
+ranking can dominate the engineering cost. The distinction matters when
+the design space includes automatically generated arithmetic and when
+different placements favor different implementations.
+
+We study a rule learned on sums of three terms. A fourth term preserves the
+original byte operations. A signed filter instead introduces repeated
+coefficients and a choice of which partial sums to share. Both tasks end in
+ten registered output bits. The correction, its training set and the scoring
+rule are held fixed. The direction of the result changes.
+
+Our contribution is a reproducible comparison of these decisions and a way
+to verify their sensitivity. We release the choices, all alternatives, the
+reported paths, and assignments that attain the bounds. The comparison
+asks about a finite menu under a prescribed implementation flow. It cannot
+identify a generally superior generator, or determine which circuit would
+win on a manufactured device.
+
+\clearpage
+\section{Selection before placement}\label{sec:method}
+A task has a finite set $J$ of distinct source texts. For every candidate
+$j$ and setting $c$, let $T_{jc}$ be the required register-to-register
+setup period estimated after routing. We use six settings, indexed by pin
+assignment and cell corner. We define the loss of one choice and the
+best achievable loss from the same menu as
+\begin{equation}
+ R_j(T)=\max_c\bigl(T_{jc}-\min_{k\in J}T_{kc}\bigr),
+ \qquad R_*(T)=\min_{j\in J}R_j(T). \label{eq:loss}
+\end{equation}
+A zero loss means the same source attains every setting minimum, including
+ties. A minimax choice may have positive loss. Its excess over $R_*$ is
+zero. We compare the mapped choice $a$ with the fitted choice $b$ using
+$D=R_a-R_b$. Positive $D$ favors the fit. Subtracting $R_*$ from both losses
+leaves $D$ unchanged. The primary statistic is the arithmetic mean of $D$
+over the complete tasks in each cohort.
+
+\subsection{Training on differences}
+The baseline minimizes $P_j$, the typical mapped period with ideal wires.
+We estimate the residual $Y_{jc}=T_{jc}-P_j$. The eight predictor values are
+$P_j$, the mean and range of ten mapped endpoint periods, the smallest hold
+slack, mapped area, generic gate count, logic depth and last settling tick.
+We use ns for time. The other divisors are $1{,}000\,\mu{\rm m}^2$, 100,
+10 and 10, respectively. For task $t$, tildes denote subtraction of the
+mean over its distinct sources. For each setting we minimize
+\begin{equation}
+ \sum_{t=1}^{32}\frac{1}{|J_t|}\sum_{j\in J_t}
+ \bigl(\widetilde Y_{tjc}-\widetilde X_{tj}^{\mathsf T}\beta_c\bigr)^2
+       +\lambda\|\beta_c\|_2^2 . \label{eq:ridge}
+\end{equation}
+This gives equal weight to each training task. At selection time we use
+$P_j+X_j^{\mathsf T}\hat\beta_c$ in Eq.~\eqref{eq:loss}. Centering at
+prediction time would add a common constant in each setting. We select
+the smallest predicted loss with the registered source order breaking ties.
+
+\begin{table}[ht]
+\centering\small
+\caption{Validation loss in ps, summed over tasks. Each fold holds out
+all eight complement masks for one count $p$ of bytewise AND terms.
+The fit uses 198 sources. All decisions use exact rational arithmetic.}
+\label{tab:cv}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Penalty & $p=0$ & $p=1$ & $p=2$ & $p=3$ & Total \\
+\midrule
+\ValidationRows
+\bottomrule
+\end{tabular}
+\end{table}
+The smallest total in Table~\ref{tab:cv} selects $1/256$. Infinite penalty
+recovers the mapped rule. We refit on all 32 tasks and retain the same
+coefficients for both primary tests.
+
+\clearpage
+\section{Two transfer tests}\label{sec:tasks}
+\subsection{Four-term accumulators}
+For $p\in\{0,1,2\}$, form the first $p$ terms by bitwise AND of disjoint
+pairs of unsigned bytes. Each remaining term is a single byte. Complement
+any subset of the first three terms within eight bits and sum the four
+values exactly. All $3\cdot 2^3=24$ tasks have an additional independent
+byte compared with their training counterparts. The output range is
+$[0,1020]$. A seven-byte case would exceed the six-byte limit of the fixture.
+
+Conventional alternatives include direct synthesis, grouped sums, two
+carry-save stages and three decompositions of the original three-term
+arithmetic. Additional candidates reuse Boolean compressor solutions from
+a compatibility search, a released Trace-RTL-1B policy \cite{sparse}, and
+controls with that policy disabled or its inputs shuffled. A search without
+a solution contributes no candidate. We retain 190 distinct source texts
+and 173 distinct mapped files, counting within each task. The shared
+three-term subproblems make this a test of a related extension.
+
+\subsection{Signed four-tap filters}
+A packed word contains four independent unsigned six-bit samples $x_i$.
+For $(c_0,c_1,c_2,c_3)=(a,b,sb,sa)$ with $a>0$, $b\ne 0$ and $s=\pm1$, compute
+\begin{equation}
+ y=\sum_{i=0}^{3} c_i x_i +63\sum_{i=0}^{3}\max(0,-c_i). \label{eq:fir}
+\end{equation}
+An implementation can use $63-x_i$ for a negative term. We check the
+signed expression independently. The constant offset removes saturation,
+rounding and signed overflow from the comparison. We study the dot product
+with all samples present together. Sample storage and stream control are
+outside the circuit.
+
+Require two distinct coprime magnitudes whose peak $126(a+|b|)$ needs and
+fits ten bits. The magnitude sum must lie between 5 and 8 inclusive. The
+eight qualifying pairs each yield eight variants, from both orderings,
+both signs of $b$ and both values of $s$. These are related by input
+permutations and complements. We treat them as one family per magnitude
+pair. Their frequencies in an application are unknown.
+
+The six conventional controls are Direct, Balanced, Folded, Digits,
+carry-save addition (CSA) and Majority. Two proposals from the GPT-6
+development session combine standard techniques. Coupled shares the smaller
+factor across two paired sums. Weave interleaves shifted rows and reduces
+them in carry-save layers. Four additional labels reuse earlier compressor
+searches. The policy, disabled and shuffled versions yield identical text
+in this use. Thus 768 labels resolve to 640 sources, exactly ten per task.
+There are 627 distinct mapped files. Attribution of a Sparse choice to
+the learned policy alone is impossible.
+
+\clearpage
+\section{Implementation and checks}\label{sec:flow}
+The \repo{accumulate/plan.md}{accumulator protocol} and
+\repo{fir/plan.md}{filter protocol} specify the task menus, controls, tie
+orders and failure handling. We published the accumulator choices first
+and learned their outcome before defining the filter test. Each cohort's
+choices preceded its own routing. The filter protocol retained the original
+fit and predicted a lower mean loss. For accumulators, we specified
+the paired error analysis after routing began and before reading the
+outcomes. The filter protocol included it from the outset.
+
+\begin{table}[ht]
+\centering\small
+\caption{Implementation fixture. The two assignments exchange the sides of the
+input and output pins. Each physical realization is evaluated at all three
+cell corners with the extracted interconnect fixed.}
+\label{tab:fixture}
+\begin{tabular}{@{}l l@{}}
+\toprule
+Quantity & Configuration \\
+\midrule
+Tools & Yosys 0.71, OpenROAD \texttt{lln-26.4.post5}, OpenSTA 3.1.0 \\
+Process model & IHP SG13 CMOS5L, revision \texttt{e73adb4} \\
+Outline and placement & $153.60\times151.20\,\mu{\rm m}$, target density 0.60 \\
+Signal and clock routing & Metal2 through Metal4, fixed pin coordinates \\
+Typical, slow, fast & 1.20 V at $25^\circ$C, 1.08 V at $125^\circ$C, 1.32 V at $-40^\circ$C \\
+Constraint & 20 ns clock, 100 ps setup and 30 ps hold uncertainty \\
+Clock sinks & 42, 50 or 58 for accumulators, 34 for filters \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\heading{Digital correctness.}
+The accumulator comparison uses Boolean equivalence checks with an
+altered top bit as a negative control. For the filters, two preliminary
+SAT runs timed out. We instead unroll the registered Boolean graph for two
+active edges with reset inactive. At the first edge all 24 bits are free.
+The initial state and later inputs are unspecified. Any unresolved output
+fails. Bit-parallel enumeration compares all ten output columns with
+Eq.~\eqref{eq:fir} over $2^{24}$ words per source, mapped circuit and routed
+circuit. We also check a planted output error and simulate 4,096 mixed
+inputs. The unit-delay proxy uses 65,536 transitions from complemented
+words to targets. It gives an ordering in ticks, without a physical time scale.
+
+\heading{Timing evidence.}
+We repeat synthesis and require the original mapped bytes before placement
+\cite{yosys}. OpenROAD performs placement, design repair, clock-tree
+synthesis, hold repair and routing. We extract parasitics to SPEF and use
+propagated clocks \cite{rcx,sta,ihp}. The period is 20 ns less the minimum of
+ten setup slacks. This estimates a constraint for a given layout. A new
+synthesis at that period could change the answer. All 1,660 layouts passed
+the registered route, antenna, connectivity, endpoint and electrical checks.
+The minimum routed hold slacks were 141.993 ps and 141.263 ps in cohort
+order. These checks apply to isolated blocks. A complete chip would require
+integrated verification and signoff.
+
+\clearpage
+\section{Decision losses}\label{sec:loss}
+On the accumulators, the mean reduction was \AccAbs{} ps. On filters the
+mean increase was \FirAbs{} ps. The selection rule with the smaller average
+in the second experiment had the larger single worst loss. In particular,
+optimizing the number of minimax hits, the mean shortfall and the largest
+shortfall need not give the same answer.
+
+\begin{table}[ht]
+\centering\small
+\caption{Loss in ps and counts of exact minimax choices (Hit) and losses
+strictly above 50 ps. Controls use six conventional sources. The last two
+rows are the primary comparison.}
+\label{tab:primary}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{24 accumulators}&\multicolumn{4}{c}{64 filters}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Rule & Mean & Max & Hit & $>50$ & Mean & Max & Hit & $>50$\\
+\midrule
+\PolicyRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\heading{What the loss charges.}
+On filter \sourceid{f2v0}, the output is $x_0+5x_1+5x_2+x_3$.
+Mapping favors Digits. The fit prefers Sparse. The minimum required period
+changes source when the pins exchange sides. Table~\ref{tab:case} shows
+three of the ten candidates and the minimum over all ten.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Extracted periods and loss for \sourceid{f2v0}, in ps.
+L and R identify the side of the input pins.}
+\label{tab:case}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Typical}&\multicolumn{2}{c}{Slow}&\multicolumn{2}{c}{Fast}&\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+& L & R & L & R & L & R & Loss \\
+\midrule
+\ExampleRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Digits pays its largest shortfall at fast-left. There it needs 12.387 ps
+more than Weave. Sparse pays 152.956 ps at slow-right. The change costs
+140.569 ps even though the maxima occur in different settings. Comparing
+only one nominal setting would answer a different question.
+
+\heading{Additional controls.}
+We also trained on the 32 original tasks plus all 24 accumulators at the
+same penalty. A second rule minimizes the larger of the losses predicted
+by mapping and this updated fit. Both rules chose identical sources on all
+64 filters. Of nine changes from mapping, three helped and six hurt, for a
+mean loss of 24.229 ps. An oracle restricted to the six conventional sources
+and allowed to see the routed outcomes attained 22.761 ps. Its restricted
+menu explains how a policy using more alternatives can beat it on average.
+
+\clearpage
+\subsection{Every changed choice}\label{sec:changes}
+Only 15 tasks contribute to the two primary contrasts. Figure~\ref{fig:switch}
+retains the decision order, including one change between sources with
+exactly equal mapped periods. The two tasks with the largest positive and
+negative effects in the filter study belong to the same coefficient family.
+
+\begin{figure}[ht]
+\centering
+\footnotesize\setlength{\tabcolsep}{3.1pt}\renewcommand{\arraystretch}{1.34}
+\begin{tabular}{@{}lllr r c r@{}}
+\toprule
+&\multicolumn{2}{c}{Source selected}&\multicolumn{2}{c}{Loss (ps)}&
+\multicolumn{2}{c}{Reduction in loss (ps)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Task & Map & Fit & Map & Fit &
+\makebox[170pt]{\hfill Costlier\hfill\makebox[1pt]{0}\hfill Better\hfill}&$D$\\
+\midrule
+\SwitchRows
+\bottomrule
+\end{tabular}
+\caption{Every switch in the two tests. A bar extending to the right
+means the fit reduced loss. The first four tasks are accumulators. Search
+denotes the compatibility heuristic. The other 73 tasks have zero contrast
+because both rules chose exactly the same source.}
+\label{fig:switch}
+\end{figure}
+
+\heading{Concentration.}
+The accumulator \sourceid{a1m0} contributes 92.535 ps of a 179.428 ps
+total reduction. Dropping one product count at a time leaves mean
+reductions of 8.260, 5.431 and 8.737 ps. These are related tests of a
+small arithmetic family. A result on one task can change the reported
+average appreciably.
+
+\heading{Dominance.}
+After seeing the results we compared the two selected vectors coordinate by
+coordinate. The fitted choice loses in all six settings on seven filters
+and wins in all six on two. The remaining switches, \sourceid{f3v0} and
+\sourceid{f7v3}, split the settings. In \sourceid{f3v0}, a mapped tie
+precedes a 74.245 ps disadvantage at slow-left and a 66.460 ps advantage at
+slow-right. Thus an unfavorable average cannot be explained entirely by
+the choice to use the worst setting.
+
+\clearpage
+\section{Rank reversals}\label{sec:pairs}
+An engineer trying to find surprising pairs might compare gate-level
+settling ticks with mapped timing and route the largest disagreements.
+We test that strategy separately from the decision in Eq.~\eqref{eq:loss}.
+For each pair, compare the mapped periods with the larger of the two
+routed typical periods for each source. A strict reversal requires
+opposite signs. A wide reversal requires both differences to exceed
+50 ps in absolute value. A tie at either stage stays in the denominator.
+
+\begin{table}[ht]
+\centering\small
+\caption{Pair census and subsets. The hash-ordered reference takes three
+pairs per task without using their scores. The disagreement sample takes
+up to three other pairs per task with opposite tick and mapped rankings.}
+\label{tab:pairs}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Accumulators}&\multicolumn{4}{c}{Filters}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Subset & Pairs & Flips & Ties & Wide & Pairs & Flips & Ties & Wide\\
+\midrule
+\PairRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Among filters, the targeted sample yielded 31 strict reversals in 186
+comparisons. The reference yielded 12 in 192. Yet the targeted sample
+missed every wide reversal. No rate from a targeted sample estimates
+prevalence. Even the reference comparisons share tasks and candidates.
+Only the complete population gives the reported census.
+
+\subsection{Warnings and repeated maps}
+Before placement, 32 filter maps in the $(1,7)$ family had 61 fanout
+warnings. The reported limit was eight. Three fanouts were nine, 52 were
+ten and six were eleven. No frozen rule selected an affected source.
+Electrical qualification was required on both routed layouts, where all
+limits passed. Removing flagged maps leaves both primary choices with zero
+loss on every affected task. It changes the pair counts materially.
+
+\begin{table}[ht]
+\centering\small
+\caption{Retrospective restrictions on the filter pair census. When
+merging aliases, keep the first registered source for each mapped file.
+No replacement pairs enter.}
+\label{tab:screen}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Population & Sources & Pairs & Flips & Ties & Wide\\
+\midrule
+\ScreenRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two wide reversals involve the same flagged Sparse source on
+\sourceid{f6v4}. Direct and Balanced each lose by 60.920 ps before routing
+and win by 52.273 ps afterward. The other wide reversals survive both
+restrictions. The 13 repeated mapped files produced identical layouts by
+DEF digest and identical six-period vectors within each repetition.
+
+\clearpage
+\section{Paired error bounds}\label{sec:bounds}
+Given two fixed choices, how far could their loss difference move if the
+timing estimates were wrong? Using separate tables for the two rules
+lets the same competitor be fast for one comparison and slow for the
+other. Instead let $g(j,c)=(u(j),v(c))$ be a group. The first coordinate
+identifies the source or its mapped file. The second identifies the setting,
+the pin side, the corner, or one common class. Add an unknown $z_{g(j,c)}$
+to $T_{jc}$ with $\|z\|_\infty\le r$. These are deterministic additive
+errors. Denote by $e_{jc}$ the coordinate vector for $g(j,c)$.
+
+For comparisons $s=(k,c)$ and $t=(j,d)$, define
+\begin{align*}
+ A_s &= T_{ac}-T_{kc}, & h_s &= e_{ac}-e_{kc},\\
+ B_t &= T_{bd}-T_{jd}, & h'_t &= e_{bd}-e_{jd}.
+\end{align*}
+All sources, including the chosen source, are eligible competitors.
+
+\begin{proposition}\label{prop:paired}
+For a product grouping $g$, the largest possible value of $R_a-R_b$ is
+\begin{equation}
+ U_{ab}(r)=\max_s\min_t
+ \left[A_s-B_t+r\|h_s-h'_t\|_1\right]. \label{eq:bound}
+\end{equation}
+The smallest value is $-U_{ba}(r)$. Each bound is attained on a single
+timing table, with all offsets at endpoints of the box.
+\end{proposition}
+\begin{proof}
+For fixed $z$, the difference is the maximum over $s$ of the minimum
+over $t$ of $A_s-B_t+(h_s-h'_t)^{\mathsf T}z$. Bounding each linear term by
+$r\|h_s-h'_t\|_1$ gives the stated upper bound. The issue is whether these
+bounds can hold with equality for every $t$ at once for a fixed $s$.
+
+On a coordinate where $h_s$ is nonzero, its sign cannot be reversed by
+subtracting $h'_t$, whose entries belong to $\{-1,0,1\}$. Choose the
+endpoint with the sign of $h_s$. On a remaining coordinate with first
+index $u(b)$, the vector $-h'_t$ has a nonpositive entry. A positive
+contribution from $j$ on this coordinate would require $u(j)=u(b)$ and
+would cancel the negative contribution from $b$ at the same $d$. Set
+the offset to $-r$ there. All remaining entries of $-h'_t$ are nonnegative,
+so choose $+r$. This one assignment attains every termwise bound for the
+fixed $s$. Use the maximizing $s$ and exchange $a,b$ for the lower bound.
+\end{proof}
+
+For $|C|$ settings the formula takes $O((|J|\,|C|)^2)$ comparisons.
+Each norm uses at most four contributions.
+
+\heading{Why restrict the grouping?}
+Consider three sources $a,b,k$ with periods $12,3,2$ in each of two
+settings. Give $a,k$ the offsets $(x,y)$ but give $b$ the crossed offsets
+$(y,x)$, with $|x|,|y|\le r<1/2$. Then $k$ always wins, $R_a=10$
+and $R_b=1+|x-y|$. The true maximum difference is 9. Bounding each
+comparison separately in Eq.~\eqref{eq:bound} would give $9+2r$, since
+the two terms for $b$ against $k$ require opposite signs. This crossed
+sharing falls outside Proposition~\ref{prop:paired}.
+
+\clearpage
+\subsection{How much timing error changes a conclusion?}
+We allow separate boxes for different tasks. The endpoints of the mean
+are therefore the means of the task endpoints. An unchanged decision
+contributes exactly zero at every radius. The interval contains zero if
+and only if a common realization gives an aggregate tie, by continuity
+on the connected product of the boxes.
+
+\begin{figure}[ht]
+\centering\small
+\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.21}
+\begin{tabular}{@{}lrcrr@{}}
+\toprule
+Cohort & $r$ & \makebox[200pt]{$-25$\hfill $0$\hfill $+25$} & Low & High\\
+\midrule
+\WindowRows
+\bottomrule
+\end{tabular}
+\caption{Sharp intervals for the mean reduction in loss, in ps.
+Each source and setting can have its own error. The vertical mark denotes
+zero. An interval wholly to the right favors the correction.}
+\label{fig:window}
+\end{figure}
+
+At $r=10$ ps the two signs remain opposite. For comparison, changing
+a period difference by at most $2r$ bounds an individual loss by
+$[\max(0,R_j-2r),R_j+2r]$. Subtracting these intervals after canceling
+unchanged decisions leaves a lower endpoint of 0.810 ps for accumulators
+and an upper endpoint of $-1.098$ ps for filters. Enforcing the same
+realization sharpens them to 1.172 and $-1.986$ ps.
+
+\heading{First possible tie.}
+The slope of each line in Eq.~\eqref{eq:bound} is 0, 2 or 4.
+With integer-femtosecond input, two nonparallel lines can intersect only
+at a multiple of a quarter femtosecond. The envelope is therefore affine
+between adjacent grid points. The aggregate zero can lie strictly between
+them. We find the first sign change using monotonicity, then interpolate
+and evaluate the resulting rational root exactly. The independent checker
+computes the norms by cancellation and substitutes the attaining offsets
+back into both maxima.
+
+\begin{table}[ht]
+\centering\small
+\caption{Least radius in ps permitting a tie. Offsets are shared according to the
+setting classes in the first column. Sharing errors between equal
+mapped files yields the same thresholds in these cohorts.}
+\label{tab:tie}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Errors grouped within source by & Accumulators & Filters \\
+\midrule
+\TieRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+These radii measure sensitivity of a comparison with the choices held
+fixed. A process model, die covariance or probability of a ranking change
+cannot be inferred from them.
+
+\clearpage
+\section{Changing the family mix}\label{sec:mix}
+We next ask a question motivated by the outcomes. Could a different
+mixture of the same coefficient families change the conclusion? The
+original protocol specified family omissions. The continuous reweighting
+below is retrospective.
+
+\begin{table}[ht]
+\centering\small
+\caption{Mean loss and reduction $D$ in ps for the eight filter families.
+The last column omits all eight variants of the family on that row.}
+\label{tab:family}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Magnitudes & Switches & Mapped & Fitted & Mean $D$ & Mean $D$ without family\\
+\midrule
+\FamilyRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Use uniform weights within a family and initially equal weights $p_i=1/G$
+for the $G$ families. Orient the statistic toward the opposite conclusion,
+using $D$ on filters and $-D$ on accumulators. Write $b_i$ for the mean of
+the corresponding upper bounds in family $i$ at fixed radius $r$. A tie
+or reversal is possible under new weights $q$ if $\sum_i q_i b_i\ge0$.
+We seek the smallest total variation distance
+$\delta=\frac12\sum_i|p_i-q_i|$. This is a finite case of extremal
+expectation under total variation \cite{tv}.
+
+Let $g_i=\max_j b_j-b_i$. Move mass from families in decreasing $g_i$
+to a highest-scoring family until the mean reaches zero. For any $z>0$,
+the increase in mean is at most
+\begin{equation}
+  \delta z + \sum_i p_i\max(0,g_i-z). \label{eq:tv}
+\end{equation}
+Indeed, removed mass totals $\delta$, the gain per unit from $i$ is at
+most $g_i$, and at most $p_i$ can leave $i$. Taking $z$ equal to the
+last positive gain used makes the bound tight. If every $b_i<0$, no
+mixture works. If the initial mean is already nonnegative, zero suffices.
+
+With the reported timings, all three accumulator groups favor the fit.
+The filter result requires moving at least $453787/2165264$ of total
+probability, about 20.96\%. Move all the mass on $(2,5)$ and a further
+8.46 percentage points from $(2,3)$ to $(1,4)$. At $r=10$ ps with
+independent errors, the required distances fall to 10.72\% for
+accumulators and 6.34\% for filters. Thus two individual stress tests can
+preserve the sign while a joint change erases it. The archived weights and
+prices verify both feasibility and minimality.
+
+\clearpage
+\section{Interpretation and limits}\label{sec:limits}
+\heading{Prior work.}
+RTL-Timer estimates register-level timing and uses the resulting
+information during synthesis \cite{fang}. Chhabria et al.\ study the
+gap between global and detailed routing and its effect on optimization
+\cite{route}. RTL-OPT provides paired examples and evaluates functional
+and implementation quality \cite{opt}. RTLScout integrates code generation,
+architecture selection and synthesis feedback \cite{scout}. TicTacBench
+evaluates coding agents under post-route timing closure \cite{tictac}.
+These works establish that timing feedback and downstream evaluation
+are already part of hardware optimization research. Our question is
+whether the same frozen selector improves a specific decision on two
+successive circuit families.
+
+The minimax criterion has a long history in decision making under
+incomplete information \cite{elicitation}. Decision-focused learning
+evaluates predictions through the optimization decisions they induce
+\cite{predict}. Schutte et al.\ study robust training losses
+\cite{schutte}, and Yamao et al.\ incorporate observation errors and
+distribution shift \cite{yamao}. Here we fit an ordinary regression and
+select its penalty by validation loss. Proposition~\ref{prop:paired}
+compares two already selected alternatives. Its common-vertex argument
+uses the structure of period differences. We make no claim of priority
+for minimax regret, robust learning or mass reallocation.
+
+\heading{Limits of inference.}
+The filters reuse logic, a fixed outline, libraries and a particular
+byte-oriented pin order. The task families differ in arithmetic, menu,
+wiring and register count. The contrast between studies cannot isolate
+which difference caused the loss. We did not draw random designs from a
+known manufacturing population. The counts do not support an independent
+trial test across endpoints, variants or overlapping pairs. Clock and
+interconnect correlations, process spread, voltage drop, input-dependent
+paths and the measurement interface can all change a hardware result.
+The error boxes are conditional calculations and contain no calibrated
+manufacturing distribution.
+
+\heading{Practical consequence.}
+A selector should be evaluated on the decisions it changes, with unchanged
+tasks retained in the mean. Here the larger loss on filters would have been
+missed by validating only on the related accumulator extension. A useful
+next experiment would freeze an abstention rule that keeps the mapped
+choice when corrections trained on different families disagree.
+
+\heading{Reproduction.}
+The \frozen{cb553b0fd4b65b3f2824a6cedb12e2eb58763729}{accumulator freeze}
+and \frozen{dd5dc5d0aa30ea2dba0dafffe2994a4ec00a0f23}{filter freeze}
+precede the respective placement runs. Early filter attempts exposed a
+supply-port parser issue and a byte-digest error. We preserved the
+\repo{fir/routed-ports.md}{interrupted runs}. Both earlier complete source
+records agree with their repeats. We used no repeat as a new observation.
+At \repo{}{revision \texttt{616a68ea}}, run
+\texttt{python3 -B -m benchmark.sparse.fir.audit} and
+\texttt{python3 -B -m benchmark.sparse.fir.composition}.
+The \repo{fir/README.md}{guide} also gives raw archive checks.
+The \href{https://nazeeh111.github.io/Silicon-Verdict/filters/}{explorer}
+displays a cost increase, the negative of $D$. Automated assistance was
+used for design proposals, software development, analysis and drafting.
+
+\clearpage
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{5pt}
+\bibitem{fang}
+W. Fang, S. Liu, H. Zhang, and Z. Xie.
+Annotating Slack Directly on Your Verilog: Fine-Grained RTL Timing
+Evaluation for Early Optimization. \emph{DAC}, 2024. \ax{2403.18453}.
+
+\bibitem{route}
+V. A. Chhabria, W. Jiang, A. B. Kahng, and S. S. Sapatnekar.
+A Machine Learning Approach to Improving Timing Consistency between Global
+Route and Detailed Route. 2023. \ax{2305.06917}.
+
+\bibitem{opt}
+Y. Lu, S. Liu, H. Zhou, W. Fang, Q. Zhang, and Z. Xie.
+A New Benchmark for the Appropriate Evaluation of RTL Code Optimization.
+2026. \ax{2601.01765}.
+
+\bibitem{scout}
+F. Arnold, R. Amaudruz, D. Tsaras, R. Andri, and L. Cavigelli.
+RTLScout: Joint Agentic Code and Synthesis Optimization for Efficient
+Digital Circuits. 2026. \ax{2606.06530}.
+
+\bibitem{tictac}
+B. Wang, Z. Fang, Z. Yang, R. Chen, S. Li, and L. Wang.
+TicTacBench: Benchmarking Timing Closure Capabilities of Coding Agents.
+2026. \ax{2609.23363}.
+
+\bibitem{elicitation}
+T. Wang and C. Boutilier.
+Incremental Utility Elicitation with the Minimax Regret Decision Criterion.
+\emph{IJCAI}, pp.~309--317, 2003.
+\href{https://ijcai.org/proceedings/2003/46}{Proceedings}.
+
+\bibitem{predict}
+A. N. Elmachtoub and P. Grigas. Smart \lq\lq Predict, then Optimize''.
+\emph{Management Science}, 68(1), pp.~9--26, 2022. \ax{1710.08005}.
+
+\bibitem{schutte}
+N. Schutte, K. Postek, and N. Yorke-Smith.
+Robust Losses for Decision-Focused Learning. \emph{IJCAI},
+pp.~4868--4875, 2024.
+\href{https://doi.org/10.24963/ijcai.2024/538}{doi:10.24963/ijcai.2024/538}.
+
+\bibitem{yamao}
+S. Yamao, K. Kobayashi, R. Matsui, S. Nagai, N. Nishimura, and K. Nakata.
+Robust Decision-Focused Learning via Worst-Case Regret Minimization.
+\emph{UAI}, \href{https://proceedings.mlr.press/v337/yamao26a.html}{PMLR 337},
+pp.~7701--7736, 2026.
+
+\bibitem{tv}
+C. D. Charalambous, I. Tzortzis, S. Loyka, and T. Charalambous.
+Extremum Problems with Total Variation Distance and their Applications.
+2013. \ax{1301.4763}.
+
+\bibitem{yosys}
+YosysHQ. \href{https://github.com/YosysHQ/yosys}{Yosys Open SYnthesis
+Suite}. Synthesis and formal tools. Study build 0.71, \texttt{b4c586f}.
+
+\bibitem{rcx}
+The OpenROAD Project.
+\href{https://openroad.readthedocs.io/en/latest/main/openroad/rcx/README.html}{Parasitics
+Extraction}. OpenRCX module documentation, consulted December 2026.
+
+\bibitem{sta}
+The OpenROAD Project.
+\href{https://github.com/The-OpenROAD-Project/OpenSTA}{OpenSTA}.
+Static timing analysis engine. Study build 3.1.0.
+
+\bibitem{ihp}
+IHP GmbH.
+\href{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open PDK}.
+SG13 CMOS5L cell and technology files, revision \texttt{e73adb4}.
+
+\bibitem{sparse}
+Trace-RTL-1B contributors.
+\href{https://github.com/nazeeh111/Trace-RTL-1B/releases/tag/trace-sparse-v1}{Trace-RTL-1B,
+sparse Boolean Transformer v1}. Software and model release, December 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

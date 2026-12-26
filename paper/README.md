@@ -10,6 +10,10 @@ A learned adder beat an inferred adder by 502.652 ps in a static timing comparis
 
 **The evidence is pre-silicon.** The project has no FPGA board measurements or fabricated samples.
 
+## Follow-up on transfer
+
+The [12-page companion paper](../output/pdf/timing-transfer.pdf) reports the next two selection tests. The correction helped on accumulators and hurt on filters. Its [two-file LaTeX source](selection/timing-transfer-source.tar.gz), [checks and references](selection/), and [arXiv metadata](selection/arxiv-fields.md) are independent of the 30-page package.
+
 ## Source submission
 
 Use [silicon-verdict-source.tar.gz](silicon-verdict-source.tar.gz) as the TeX package. It contains a single root `main.tex` using the standard LaTeX `article` class, eight TeX inputs for figures, tables and appendices, `references.bib` and the matching `main.bbl`. The six figures use LaTeX vector drawing commands. All 37 cited entries appear in the compiled bibliography. No external class, shell escape, network call, Python interpreter, repository checkout or generated data is required to typeset the article with a provisioned TeX distribution.
