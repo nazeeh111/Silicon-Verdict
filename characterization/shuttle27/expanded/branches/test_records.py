@@ -62,12 +62,15 @@ class Public(unittest.TestCase):
             return b, {"bytes": len(b), "sha256": digest(b)}
 
         old = self.payload["routed"]
-        good = {**old, "build.log": b""}
+        self.assertEqual(old["build.log"], b"")
+        good = old
         blob, pin = archive(good)
         self.assertEqual(r.compare(blob, pin, old), digest(b""))
         with self.assertRaisesRegex(ValueError, "ZIP identity"):
             r.compare(blob[:-1], pin, old)
         with self.assertRaisesRegex(ValueError, "ZIP members"):
             r.compare(*archive({**good, "unexpected": b""}), old)
+        with self.assertRaisesRegex(ValueError, "differs in build.log"):
+            r.compare(*archive({**good, "build.log": b"unexpected warning"}), old)
         with self.assertRaisesRegex(ValueError, "differs in observed.bin"):
             r.compare(*archive({**good, "observed.bin": b"invalid"}), old)

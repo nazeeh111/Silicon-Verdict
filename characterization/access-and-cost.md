@@ -6,6 +6,8 @@ The latest Tiny Tapeout capacity, academic price scenarios, direct IHP terms and
 
 **December 26 check.** The [live allocation table](https://app.tinytapeout.com/shuttles/ttihp27a) at 06:40 UTC still showed 178 of 560 tiles open, 382 allocated, 82 subsidized PCBs and ten analog slots available. Matching totals do not establish matching coordinates. Verify the actual footprints again before any commitment. The [shuttle calendar](https://www.tinytapeout.com/chips/) lists March 8, 2027 for closure, July 12 for chips and August 23 for estimated shipping.
 
+The [coordinate comparison](shuttle27/expanded/branches/snapshot.json) at 05:36–05:37 UTC found that selector 481 closed and 354 opened relative to December 24. The [new placement proof](shuttle27/expanded/branches/) gives an eight-block example with four fixed branch pairs that tolerates any nine withdrawals before local slot choice. No addresses were reserved.
+
 The [calculator](https://app.tinytapeout.com/calculator?shuttle=ihp&tiles=14&pcbs=3), revision `ecf8ad5`, returned the following totals at 06:40–06:42 UTC for digital IHP at the academic/industry rate. Each reading includes €900 for three full-price DevKits and €45 worldwide economy shipping. The totals are planning inputs pending confirmation of project grouping, taxes and traceable chips.
 
 | Tiles on one line | 1 | 2 | 4 | 6 | 8 | 14 |

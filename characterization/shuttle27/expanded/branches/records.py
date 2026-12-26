@@ -84,7 +84,7 @@ def identity(body, placement):
 
 
 def files(doc, body, streams):
-    """Reconstitute the exact public experiment files, excluding compiler diagnostics."""
+    """Reconstitute the exact public experiment files, including the three empty compiler logs."""
     require(
         doc["source"] == SOURCE
         and doc["run"] == RUN
@@ -119,7 +119,12 @@ def files(doc, body, streams):
             and run["templates"] == placement["templates"][0],
             "trial attribution",
         )
-        data = {"assembly.json": formatted(body), "run.json": formatted(run), **streams}
+        data = {
+            "assembly.json": formatted(body),
+            "run.json": formatted(run),
+            "build.log": b"",
+            **streams,
+        }
         for phase, key in harness.RAW.items():
             value = run[phase]
             require(
@@ -146,8 +151,6 @@ def compare(blob, pin, data):
     require(len(blob) == pin["bytes"] and digest(blob) == pin["sha256"], "ZIP identity")
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
         names = set(data)
-        if "run.json" in data:
-            names.add("build.log")
         require(
             set(z.namelist()) == names
             and len(z.infolist()) == len(names)
