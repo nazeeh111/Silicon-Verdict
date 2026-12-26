@@ -4,6 +4,33 @@ The first joint search recovered 18.240425 µm² in the one layout where the ear
 
 [Registered conditions](https://github.com/nazeeh111/Silicon-Verdict/blob/a6d8eff4d877c9a41d73bddba16611829ed7e17d/manufacturing/panels/full_setback/plan.md) · [Move log and all 32 states](records/strip_trials.json) · [Independent enumeration](oracle.py)
 
+## Third series
+
+Allowing deeper splits reduced the deficit to **10.284240 µm²**. The final 1,109 rectangles and unchanged Metal2 cover 10,951.141200 µm² or 34.967162%. This still fails the area test. All [eight attempts](records/patches.json) started at the preceding geometry, and each trial kept its incumbent on equal area. Of 2,778 proposed neighborhoods, 46 became stale after another move. The solver tested 2,732 and accepted 12. Only the gains along this path can be added.
+
+| Maximum group | Cut budget per axis | Accepted | Cumulative deficit (µm²) |
+| ---: | ---: | ---: | ---: |
+| 7 | 18 | 4 | 11.082290 |
+| 8 | 21 | 4 | 10.476215 |
+| 8 | 20 | 2 | 10.347365 |
+| 9 | 22 | 1 | 10.327265 |
+| 10 | 24 | 0 | 10.327265 |
+| 7 | 24 | 0 | 10.327265 |
+| 12 | 27 | 1 | 10.284240 |
+| 12 | 26 | 0 | 10.284240 |
+
+[Window selection](joint.cpp) grows a connected set of neighbors, removes its islands locally and retains all other obstacles. Each axis gets a finite list of cut positions based on current faces, legal free regions and gaps. A cut reserves 420 nm between its children. [The recurrence](mesh.hpp) takes the best single island or any pair of child solutions at any listed cut, with no preset tree depth. For each free rectangle and subwindow the best single island occupies the capped width and height of their intersection. When the same area fits in a shorter menu interval the shorter state already provides that score. Induction on the two interval lengths proves optimality within **that recursive cut menu only**. Corners that share space diagonally, different cut positions and unsplit arrangements with several islands can fall outside it.
+
+For a proposed replacement within 10% of the local incumbent, both orders of the earlier axis optimization can improve the faces. This refinement may leave the cut menu. Only an increase of the actual area survives. The [independent reader](patches.py) checks spacing to retained and new islands and all conductors, the search window, area, full transcript and final coordinates. A [separate enumerator](check_mesh.py) counts every legal single rectangle on small grids and tries every allowed recursive cut without the shortcut. Its 704 tests include a room for six maximum-size squares and a control with one less cut. An earlier test set never exercised more than four leaves. Malformed moves, changed transcripts, grid and boundary errors have negative tests.
+
+~~~sh
+python3 -B -m unittest manufacturing.panels.full_setback.test_patches
+python3 -Bu -m manufacturing.panels.full_setback.patches --fetch
+python3 -Bu -m manufacturing.panels.full_setback.patches --solve --fetch
+~~~
+
+The first reconstruction checks the project records and earlier move sequences. The last command also compiles the new C++17 solver and recomputes all eight trials. No process or layout approval is implied.
+
 ## Second series
 
 The [second record](records/axis.json) reaches **34.962395%** with 1,111 islands. The total is 10,949.648250 µm², still 11.777190 µm² short. The complete geometry can be recovered from the source stream and compact move logs. No circuit, reference timing file or manufacturing submission has changed.
