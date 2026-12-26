@@ -6,6 +6,8 @@
 
 This is an exploratory diagnostic developed after seeing the [two clock-tree studies](https://github.com/nazeeh111/Silicon-Verdict/tree/ebeee16b4bbe8c9d9c6a5b2b4decd88168b6a0d2/benchmark/sparse/fanout/records). We use the previously stated ±25 ps sensitivity assumption. These are deterministic intervals with freely varying errors. They assign no probabilities and contain no chip measurements.
 
+The [shared-error follow-up](offsets.md) keeps the same timing data and fixes one additive error per circuit across contexts. This increases the count of incompatible orders at 25 ps from six to ten in the first run. The common-winner condition is unchanged.
+
 ## A reversal away from the winner
 
 Take the plain three-term adder with the middle term complemented. Inspect the [left](https://nazeeh111.github.io/Silicon-Verdict/sparse/#layout?task=p0m2&series=first&method=split&corner=ss&side=left&audit=branch) and [right](https://nazeeh111.github.io/Silicon-Verdict/sparse/#layout?task=p0m2&series=first&method=split&corner=ss&side=right&audit=branch) pin assignments at the slow corner. Here are the estimated periods in ps.
