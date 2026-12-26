@@ -41,18 +41,35 @@ Multiple nominations can refer to one input and bit pair. The newer placements n
 
 A separate four-edge probe recorded the original and changed port values after launch. On the original layouts, all 93,489 strict hits among 228,096 path comparisons were retained on each input. On the two new layouts, all 30,747 were retained among 76,032 comparisons per input. No paired direction or sampled side-stability classification changed. Individual logic values did change, including 1,000,408 of the 7,531,920 sampled values on the original six blocks under the second setting. Stable samples do not rule out intermediate changes. No arrival time or energy measurement follows.
 
+## What happened when we tested every changing bit?
+
+After counting the misses above, we [specified](all-bits.md) and [froze](https://github.com/nazeeh111/Silicon-Verdict/tree/77ac6e8d888d469f685a2a40b09efc549182d02a/bench/carrytile/complement) a second simulation. The 1,584 bus transactions stayed fixed on each layout. The simulator now forced each changing arithmetic bit and every active bypass bit, irrespective of any timing estimate. The additional work was entirely in the simulator.
+
+| Layouts | Simulated injections | Visible changes | Old nominations now checked | Previously omitted |
+| --- | ---: | ---: | ---: | ---: |
+| [Original six](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51981699334) | 232,704 | 116,352 | 6,885 | 0 |
+| [Two new placements](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51981638125) | 77,568 | 38,784 | 2,286 | 174 |
+
+Each of the 155,136 pairs of injections produced a visible difference on exactly one input. Among the 174 earlier omissions, the first setting exposed 67 in arithmetic and 110 in bypass. The complement exposed the other 107 and 64 respectively. Each number counts nominations, so several rows may refer to the same register and input. The 333 views with no strict candidate still have none.
+
+The [independent reader](full_report.py) checked all 34,877,952 read bytes, including the reverse scans and the releases. It projected the earlier 4,976,640 forced and released bytes from the larger experiment and matched them exactly. The expanded sweep costs 6.73 times as many injections. Its complete coverage is a follow-up on known omissions. The original transfer result remains 2,112 out of 2,286.
+
+[Detailed totals](records/all-bits/results.json) · [Original six raw files](https://github.com/nazeeh111/Silicon-Verdict/tree/79284398c86c43b07d05ce83151a8b97e8913669/audit/carryline-reports) · [Transfer raw files](https://github.com/nazeeh111/Silicon-Verdict/tree/f2feac979a409e1f66387e9bbf385947ba86b0cc/audit/carryline-reports)
+
 ## Reproduction
 
-The [six-block archive](https://github.com/nazeeh111/Silicon-Verdict/tree/6af364bdb2ad833abb53eed85eacf955c74875b7/audit/carryline-reports) and [transfer archive](https://github.com/nazeeh111/Silicon-Verdict/tree/e4747dcfc3995189ac23736a1061d60c09b9b832/audit/carryline-reports) are pinned to the [same simulator driver](https://github.com/nazeeh111/Silicon-Verdict/tree/7edc8387603ec518ddfd90dc2ecdee3c42782db6/bench/carrytile/complement). Use Python 3.12 or later in the repository root. The first four commands work offline. The last checks the original archives and register names in a disposable Git object database.
+The [six-block archive](https://github.com/nazeeh111/Silicon-Verdict/tree/6af364bdb2ad833abb53eed85eacf955c74875b7/audit/carryline-reports) and [transfer archive](https://github.com/nazeeh111/Silicon-Verdict/tree/e4747dcfc3995189ac23736a1061d60c09b9b832/audit/carryline-reports) are pinned to the [same simulator driver](https://github.com/nazeeh111/Silicon-Verdict/tree/7edc8387603ec518ddfd90dc2ecdee3c42782db6/bench/carrytile/complement). Use Python 3.12 or later in the repository root. The first five commands work offline. The last two check the raw archives in disposable Git object databases. The first online command also verifies the cell libraries and physical register names.
 
 ~~~sh
 python3 -IB bench/carrytile/complement/check.py
 python3 -Bu -m bench.carrytile.complement.archive
 python3 -Bu -m bench.carrytile.complement.report
 python3 -Bu -m unittest discover -s bench/carrytile/complement -t . -v
+python3 -Bu -m bench.carrytile.complement.full_report
 python3 -Bu -m scripts.temporary_replay complement-gates
+python3 -Bu -m scripts.temporary_replay complement-sweep
 ~~~
 
-For a fresh functional simulation use the `tile-complement-six` and `tile-complement-transfer` stages in the [manual workflow](../../../.github/workflows/reproduce.yml). To export the programs and predictions without device I/O run `python3 -B -m bench.carrytile.complement.vectors --export build/complement-inputs` with a new destination. The .z files contain zlib streams. For the complete table run `python3 -c 'from pathlib import Path; import zlib; print(zlib.decompress(Path("bench/carrytile/complement/records/maxima.csv.z").read_bytes()).decode())'`.
+For a fresh functional simulation use the `tile-complement-six` and `tile-complement-transfer` stages for the first test and `tile-all-six` and `tile-all-transfer` for the larger one in the [manual workflow](../../../.github/workflows/reproduce.yml). To export the programs and predictions without device I/O run `python3 -B -m bench.carrytile.complement.vectors --export build/complement-inputs` with a new destination. The .z files contain zlib streams. For the complete table run `python3 -c 'from pathlib import Path; import zlib; print(zlib.decompress(Path("bench/carrytile/complement/records/maxima.csv.z").read_bytes()).decode())'`.
 
 All eight results are **functional gate simulations**. Keep physical testing on hold pending [the device and measurement checks](../../../docs/continuation.md).

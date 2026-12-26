@@ -1037,11 +1037,12 @@ jobs:
           python3 -Bu -m bench.carrytile.complement.sweep "${RUN#tile-all-}" --fetch
           git diff --exit-code
           test -z "$(git status --porcelain)"
-      - name: Independently recover the eight readout experiments, physical register names and path classifications
+      - name: Recover both gate experiments and check the register names and path classifications
         if: inputs.stage == 'process-complement-replay'
         run: |
           set -euo pipefail
           python3 -Bu -m scripts.temporary_replay complement-gates
+          python3 -Bu -m scripts.temporary_replay complement-sweep
           python3 -Bu -m bench.carrytile.complement.report
           python3 -Bu -m unittest discover -s bench/carrytile/complement -t . -v
           git diff --exit-code

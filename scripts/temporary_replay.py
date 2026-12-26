@@ -38,6 +38,7 @@ AUDITS = {
         "--solve",
     ),
     "placement-transfer": ("asic.carrytile.density82.audit", "--raw", "--fetch"),
+    "complement-sweep": ("bench.carrytile.complement.full_report", "--fetch"),
     "complement-gates": (
         "bench.carrytile.complement.archive", "--fetch", "--netlists"
     ),

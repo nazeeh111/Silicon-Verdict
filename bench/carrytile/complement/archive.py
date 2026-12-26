@@ -10,6 +10,7 @@ from asic.carrytile.density78 import audit as baseline
 from asic.carrytile.density82 import audit as records
 from asic.recurrence import archives
 from bench.carrytile.targets import drive as inject
+from characterization.library import FIVE, verify
 from manufacturing.records import digest, formatted, require, tree
 
 from . import design, drive, routes
@@ -53,7 +54,15 @@ def member(root, key, name, blob_hash):
 
 def read(group, *, raw=False, fetch=False, record=False, root=DIR):
     pin = PINS[group]
-    job = stage(group)
+    return recover(
+        pin, stage(group), SOURCE, files(group), group, root, raw, fetch, record
+    )
+
+
+def recover(
+    pin, job, revision, expected, group, root, raw, fetch, record, *, binary_root=None
+):
+    """Admit a complete job or check its byte-for-byte local reconstruction."""
     path = root / (group + ".json")
     if record:
         if fetch:
@@ -66,8 +75,8 @@ def read(group, *, raw=False, fetch=False, record=False, root=DIR):
     require(
         receipt["pin"] == pin
         and digest(formatted(meta)) == pin["manifest_sha256"]
-        and meta["head_sha"] == SOURCE
-        and set(meta["files"]) == files(group),
+        and meta["head_sha"] == revision
+        and set(meta["files"]) == expected,
         "capture inventory",
     )
     # Verify every digest in the archive and any previous copy before writing.
@@ -75,7 +84,10 @@ def read(group, *, raw=False, fetch=False, record=False, root=DIR):
     answer = {}
     for source, wanted in sorted(meta["files"].items()):
         name = source.removeprefix(PREFIX)
-        dest = member(root, group, name, wanted)
+        store = (
+            binary_root if binary_root is not None and name.endswith(".bin") else root
+        )
+        dest = member(store, group, name, wanted)
         buf = remote[source] if remote else zlib.decompress(dest.read_bytes())
         require(
             digest(buf) == wanted and payloads.setdefault(dest, buf) == buf,
@@ -99,9 +111,38 @@ def read(group, *, raw=False, fetch=False, record=False, root=DIR):
     return answer
 
 
+def cell_inputs(observer):
+    """Bind both Verilog files and the simulator mode without a local PDK."""
+    cells = ["sg13cmos5l_udp.v", "sg13cmos5l_stdcell.v"]
+    require(
+        all(
+            observer["sha256"][name] == FIVE["files"]["verilog/" + name]
+            for name in cells
+        )
+        and observer["compile"]
+        == [
+            "iverilog",
+            "-g2012",
+            "-s",
+            "tb",
+            f"-DSTEPS={V.COUNT}",
+            "-DFUNCTIONAL",
+            "-DSIM",
+            "-o",
+            "chip.vvp",
+            *cells,
+            "chip.v",
+            "stopped.sv",
+        ]
+        and observer["run"] == ["vvp", "chip.vvp"],
+        "cell models or simulator options",
+    )
+
+
 def check_layout(group, mode, doc, base, normal, faults):
     routes.audit_basis(group, mode, base)
     observer = doc["simulator"]
+    cell_inputs(observer)
     inputs = observer["sha256"]
     feed = V.streams()
     instances = doc["instances"]
@@ -126,7 +167,6 @@ def check_layout(group, mode, doc, base, normal, faults):
         and inputs["masks.hex"] == digest(feed["masks.hex"])
         and inputs["terminals.vh"] == digest(inject.terminals(instances))
         and inputs["stopped.sv"] == digest(V.bench())
-        and f"-DSTEPS={V.COUNT}" in observer["compile"]
         and len(doc["pins"]) == len(doc["banks"]) == V.ORDERS,
         "stimulus drift",
     )
@@ -172,6 +212,8 @@ def main():
     cli.add_argument("--root", type=Path, default=DIR)
     args = cli.parse_args()
     require(V.verify() == drive.HASH, "changed predictions")
+    if args.netlists:
+        verify(fetch=args.fetch)
     for group in routes.GROUPS:
         if args.record:
             read(group, record=True, fetch=args.fetch, root=args.root)
@@ -196,4 +238,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as err:
+        print(
+            "::error title=Gate replay::",
+            type(err).__name__,
+            str(err)[:410].replace("\n", " ").replace("%", "%25"),
+            flush=True,
+        )
+        raise
