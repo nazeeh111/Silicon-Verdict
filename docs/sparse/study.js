@@ -49,7 +49,7 @@
           };
     const next = "#" + page + "?" + new URLSearchParams(state);
     $("nav-" + page).setAttribute("href", next);
-    if (location.hash !== next) history.replaceState(null, "", next);
+    if (location.hash !== next) history.replaceState(history.state, "", next);
   }
   function button(label, description, f, selected = false) {
     const a = el("button", label);
@@ -591,6 +591,13 @@
         : e.options[0].value;
     };
     page = view === "truth" ? "truth" : "layout";
+    const other = page === "truth" ? "layout" : "truth";
+    const alternate = history.state?.alternate;
+    if (
+      typeof alternate === "string" &&
+      alternate.startsWith("#" + other + "?")
+    )
+      $("nav-" + other).setAttribute("href", alternate);
     for (const tab of ["layout", "truth"]) {
       $(tab).hidden = tab !== page;
       if (tab === page) $("nav-" + tab).setAttribute("aria-current", "page");
@@ -629,7 +636,11 @@
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         if (tab === page) return;
-        history.pushState(null, "", $("nav-" + tab).getAttribute("href"));
+        history.pushState(
+          { alternate: location.hash },
+          "",
+          $("nav-" + tab).getAttribute("href"),
+        );
         restore();
       };
     }

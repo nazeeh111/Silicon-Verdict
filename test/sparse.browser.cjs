@@ -209,7 +209,7 @@ async function inspect() {
     await click("#nav-truth");
     assert.equal(await el("#atlas button").count(), 257);
     assert.equal(await el("#assignments tr").count(), 8);
-    assert.match(await txt("#program-name"), /Weighted.*57/);
+    assert.match(await txt("#program-name"), /weighted.*cost 57/i);
     await fit("truth");
     for (const [kind, count] of Object.entries({
       gain: 12,
