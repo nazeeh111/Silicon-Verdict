@@ -1,0 +1,13 @@
+# Can changing which islands meet close the Metal2 gap?
+
+26 December 2026 UTC. Follow-up to the [axis optimum](../README.md) on the archived `carryflipbase` block. The current rigid ordering is optimal with either set of projections fixed. We have seen the prior deficits, a subsequent finite-cut attempt, the input size and some rectangle dimensions. This is adaptive engineering on an observed miss.
+
+Retain the exact [earlier conditions](../plan.md), in particular the 5 nm grid, 1 through 5 µm side lengths and Euclidean clearance of at least 420 nm both between islands and to every original Metal2 wire. Maintain at least 420 nm on all four sides. We may move, remove and add floating rectangles. The 21,573 drawn rectangles, block outline and other layers cannot change. All arithmetic comparisons are on integer areas. Require 10,961,425,440 nm² or more within the original boundary. Keep the stricter rule interpretation, other layers, neighbor and integrated checks separate.
+
+## Search and accounting
+
+Start at the 1,111 rectangles from the [motion study](../records/axis.json), exported as the exact `inputs.encode` frame with SHA-256 `45af0b0307bef23d72652ef10f82ba391c67a52b45acf845021b0d4eec5d620f`. The starting area is 10,949,648,250 nm². Record any further starting point separately including the full ordered move list or a digest and reproducible reconstruction.
+
+Compute a cover by rectangles free of fixed metal. Analyze the possibility of interactions across that cover. Explore connected rearrangements, including cases where an intermediate state would lose area, change both axes, or fall outside the fixed subdivision used by earlier searches. Try simultaneous alternatives, preserving feasible results and their actual areas. A trial is admissible only when the full union of accepted changes can coexist. Overlapping gains must never be added independently. Compare with the previous incumbent and verify any gains by checking exact coordinates from a separate reader. Retain negative controls, failures and the remaining gap. Do not attribute a global optimum to a heuristic.
+
+Use the first recorded geometry meeting the full threshold for follow-up tests. Freeze it before evaluating the process checks or electrical results. If none qualifies, no passing stream can be inferred from the closeness of a miss. A valid placement under this interpretation would still require the separate stream, neighbor, process, extraction and negative controls of the earlier protocol. Never modify the source layouts or a submission archive. Every output is a diagnostic. HOLD on fabrication, submission and purchase.
