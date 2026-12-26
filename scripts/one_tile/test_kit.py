@@ -1,5 +1,6 @@
 """Test the exact archive as well as corrupt copies in empty scratch directories."""
 
+import hashlib
 import io
 import tempfile
 import unittest
@@ -14,6 +15,24 @@ class CompactKit(unittest.TestCase):
     def setUpClass(cls):
         cls.entries = pack.projection()
         cls.data = pack.archive(cls.entries)
+
+    def test_published_zip(self):
+        current = pack.TARGET.read_bytes()
+        with zipfile.ZipFile(io.BytesIO(current)) as archive:
+            self.assertEqual(archive.namelist(), sorted(self.entries))
+            changed = [
+                name
+                for name in self.entries
+                if archive.read(name) != self.entries[name]
+            ]
+        self.assertEqual(
+            changed, [], "rebuild the one-tile ZIP after changing a bundled input"
+        )
+        actual = hashlib.sha256(current).hexdigest()
+        self.assertEqual(actual, hashlib.sha256(self.data).hexdigest())
+        guide = (pack.ROOT / "docs/downloads.md").read_text(encoding="utf-8")
+        self.assertIn(f"contains {len(current):,} bytes", guide)
+        self.assertIn(f"The expected digest for this edition is `{actual}`", guide)
 
     def test_content(self):
         self.assertEqual(self.data, pack.archive(dict(reversed(self.entries.items()))))
