@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#102e32" />
+    <meta
+      name="description"
+      content="Compare predictions frozen before routing with 1,280 filter placements. Inspect all 64 tasks, six timing settings and 2,880 source pairs."
+    />
+    <title>Where the correction failed · Silicon Verdict</title>
+    <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="filters.css?v=1" />
+    <script defer src="data.js?v=1"></script>
+    <script defer src="model.js?v=1"></script>
+    <script defer src="filters.js?v=1"></script>
+  </head>
+  <body>
+    <a class="skip" href="#decisions">Skip to the filters</a>
+    <header>
+      <div class="wrap nav">
+        <a class="mark" href="../index.html"
+          ><img src="../mark.svg" width="28" height="28" alt="" />Silicon
+          Verdict</a
+        >
+        <nav aria-label="Research">
+          <a href="../choice/index.html">Earlier test</a
+          ><a href="#pairs">Rank reversals</a
+          ><a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/41aedba3b3add9be2b04d66c89c64697597a0f6f/benchmark/sparse/fir/"
+            >Methods <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="hero">
+        <div class="wrap lead">
+          <div>
+            <p class="eyebrow">
+              <span class="led"></span>Modeled ASIC &nbsp;/&nbsp; Four-tap
+              filters
+            </p>
+            <h1>When the timing<br />correction fails</h1>
+            <p class="intro">
+              A rule that helped on accumulators changed 11 of 64 filter
+              choices. Two improved. Nine cost more. Across all filters the
+              average penalty rose by <strong>7.348 ps</strong>.
+            </p>
+            <a class="jump" href="#decisions"
+              >Inspect the switches <span aria-hidden="true">↓</span></a
+            >
+          </div>
+          <figure class="map" aria-labelledby="map-title">
+            <figcaption id="map-title">
+              Frozen correction <span>64 tasks</span>
+            </figcaption>
+            <div
+              class="matrix"
+              id="matrix"
+              role="img"
+              aria-label="One row per magnitude pair and one column per variant. Two changes lower loss, nine raise it, and 53 decisions stay the same."
+            ></div>
+            <div class="legend">
+              <span><i class="help"></i>Lower loss</span
+              ><span><i class="harm"></i>Higher loss</span
+              ><span><i></i>Same</span>
+            </div>
+          </figure>
+        </div>
+      </div>
+      <noscript
+        ><div class="wrap">
+          Enable JavaScript for the interactive records, or
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/41aedba3b3add9be2b04d66c89c64697597a0f6f/benchmark/sparse/fir/records/tasks.csv"
+            >open the task table</a
+          >.
+        </div></noscript
+      >
+      <div class="wrap" id="error" role="alert" hidden>
+        This copy could not verify its data. Refresh the page or use the
+        archived methods above.
+      </div>
+      <div id="ready" hidden>
+        <section class="wrap chapter" id="decisions" tabindex="-1">
+          <div class="kicker">
+            01 &nbsp; / &nbsp; Selection before placement
+          </div>
+          <div class="line">
+            <h2>Which choices changed?</h2>
+            <button id="restore" class="text">Reset study</button>
+          </div>
+          <p class="prose">
+            The baseline picks the shortest mapped period. Loss is the worst
+            shortfall from the fastest circuit in any of six settings. Smaller
+            is better. A picosecond (ps) is a trillionth of a second.
+          </p>
+          <div class="controls">
+            <label>Compare with mapping<select id="rule"></select></label>
+            <label>Omit a coefficient pair<select id="omit"></select></label>
+            <p class="explain" id="ruleNote"></p>
+          </div>
+          <div class="summary" aria-live="polite">
+            <div>
+              <p>Mapped mean</p>
+              <b id="meanA"></b>
+            </div>
+            <div>
+              <p>Other mean</p>
+              <b id="meanB"></b>
+            </div>
+            <div id="deltaWrap">
+              <p>Mean change</p>
+              <b id="delta"></b>
+            </div>
+            <div>
+              <p>Lower / higher loss</p>
+              <b id="switched"></b>
+            </div>
+          </div>
+          <div class="duo">
+            <div class="changes">
+              <h3 id="heading"></h3>
+              <div class="axis">
+                <span>Task</span><span>Lower <em>0</em> Higher</span
+                ><span>Δ ps</span>
+              </div>
+              <div
+                class="rows"
+                id="changed"
+                role="group"
+                aria-label="Choose a changed task"
+              ></div>
+              <p id="quiet" class="note"></p>
+            </div>
+            <article id="detail" aria-labelledby="detail-title">
+              <div class="line">
+                <h3 id="detail-title">Read one decision</h3>
+                <label class="choose"
+                  ><span class="sr">Select a task</span
+                  ><select id="task"></select
+                ></label>
+              </div>
+              <div class="weights" id="weights"></div>
+              <p class="note">
+                Four unsigned 6-bit samples. Negative coefficients use a fixed
+                offset to keep the full result in ten bits.
+              </p>
+              <div class="race" id="race"></div>
+              <div class="arrivals" id="arrivals"></div>
+              <p class="caption" id="explanation" aria-live="polite"></p>
+              <a class="small" href="#ledger">Compare all ten sources ↓</a>
+            </article>
+          </div>
+        </section>
+        <section class="wrap chapter" id="ledger" tabindex="-1">
+          <div class="kicker">02 &nbsp; / &nbsp; Candidate records</div>
+          <div class="line">
+            <h2 id="ledger-title"></h2>
+            <button class="save" id="save">Download task CSV ↓</button>
+          </div>
+          <div class="tools">
+            <label>Timing setting<select id="context"></select></label>
+            <fieldset>
+              <legend>Display values in ps</legend>
+              <div class="segments">
+                <label
+                  ><input
+                    type="radio"
+                    name="mode"
+                    value="absolute"
+                    checked
+                  /><span>Period</span></label
+                ><label
+                  ><input type="radio" name="mode" value="gap" /><span
+                    >Shortfall</span
+                  ></label
+                >
+              </div>
+            </fieldset>
+            <a href="#decisions" class="small">Choose another task ↑</a>
+          </div>
+          <p id="unitNote" class="note"></p>
+          <table id="times">
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                <th scope="col">Mapped</th>
+                <th scope="col">Routed</th>
+                <th scope="col">Loss</th>
+                <th scope="col">Early flags</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p class="note" id="aliases"></p>
+          <p class="note">
+            The Sparse, shuffled and model-off searches returned identical RTL
+            for this subproblem. The data cannot isolate a learned policy
+            effect. Early flags are fanout warnings before placement. No
+            electrical violations remained in these routed timing reports.
+          </p>
+        </section>
+        <section class="wrap chapter" id="pairs" tabindex="-1">
+          <div class="kicker">03 &nbsp; / &nbsp; Pairwise rankings</div>
+          <div class="line">
+            <h2>When does the order flip?</h2>
+            <button class="save" id="pairSave">Download pairs CSV ↓</button>
+          </div>
+          <p class="prose">
+            Compare the ideal mapped period with the slower of the two routed
+            typical periods. A wide reversal differs by more than 50 ps at both
+            stages. This ranking uses two settings. The choice above considers
+            six.
+          </p>
+          <div class="pairControls">
+            <label
+              >Sample<select id="sample">
+                <option value="all">All source pairs</option>
+                <option value="reference">Hash-selected reference</option>
+                <option value="stress">Deliberate disagreement</option>
+                <option value="other">Remaining pairs</option>
+              </select></label
+            >
+            <label class="check"
+              ><input type="checkbox" id="clean" />Exclude early warnings</label
+            >
+            <label class="check"
+              ><input type="checkbox" id="unique" />One source per map</label
+            >
+          </div>
+          <p id="pairResult" aria-live="polite"></p>
+          <div class="mix" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="mixKey" id="mixKey"></div>
+          <h3>Wide reversals</h3>
+          <p class="note" id="wideNote"></p>
+          <div id="wide"></div>
+          <p class="note">
+            The disagreement sample deliberately targets opposite settling and
+            synthesis ranks. Its reversal rate cannot estimate population
+            prevalence. The two checkboxes apply retrospective restrictions.
+            Surviving pairs keep their original sample labels.
+          </p>
+        </section>
+        <section class="wrap chapter" id="sensitivity">
+          <div class="kicker">04 &nbsp; / &nbsp; Timing uncertainty</div>
+          <h2>Could a timing error erase the result?</h2>
+          <p class="prose">
+            Return to the frozen correction and all 64 tasks. Allow each
+            estimate to shift in either direction. Evaluate both choices and
+            their competitors on the same changed table. Use the controls to tie
+            errors together.
+          </p>
+          <div class="tools stress">
+            <label>Error per estimate<select id="radius"></select></label>
+            <label
+              >Share errors across<select id="share">
+                <option value="free">No settings</option>
+                <option value="side">Same pin assignment</option>
+                <option value="corner">Same corner</option>
+                <option value="shared">All settings</option>
+              </select></label
+            >
+            <label class="check"
+              ><input type="checkbox" id="sameMap" />Link identical maps</label
+            >
+          </div>
+          <div class="band">
+            <div>
+              <p>Possible change in mean loss</p>
+              <strong id="range"></strong>
+            </div>
+            <div aria-live="polite">
+              <p id="threshold"></p>
+              <p class="note">
+                The interval is a deterministic bound. No probability, chip
+                speed or process distribution is implied.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Silicon Verdict · Pre-silicon evidence</span>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/dd5dc5d0aa30ea2dba0dafffe2994a4ec00a0f23/benchmark/sparse/fir"
+          >Prediction freeze ↗</a
+        >
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/41aedba3b3add9be2b04d66c89c64697597a0f6f/benchmark/sparse/fir/records"
+          >Evidence ↗</a
+        >
+        <a href="../index.html">All studies</a>
+      </div>
+    </footer>
+  </body>
+</html>
