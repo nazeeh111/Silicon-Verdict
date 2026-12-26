@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from characterization.library import verify
 from characterization.shuttle27 import process, technology
 from manufacturing import dsp_pex
 from manufacturing.density import combine, compute, place, refine, stream
@@ -230,6 +231,8 @@ def restore(selection, original):
 
 
 def perform(mode, fetch):
+    # Circuit proofs evaluate the Liberty functions before opening the GDS.
+    verify(fetch)
     bundle, files = delivery.inspect(mode, fetch)
     doc = bundle[0]
     require(
