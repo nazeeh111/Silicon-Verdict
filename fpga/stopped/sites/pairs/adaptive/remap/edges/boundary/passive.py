@@ -52,6 +52,7 @@ def probe(name, tr, src):
     words = group(reversed(tr.regs))
     # Require the actual A, Q and arithmetic word before every selected edge.
     checks = []
+    seen = 0
     for j, (a0, q, n, _) in enumerate(agenda(tr.mode)):
         body = [
             f"              {j}: begin",
@@ -59,11 +60,13 @@ def probe(name, tr, src):
         ]
         for i in range(n):
             body.append(
-                f'                if(pulses=={i} && observed_state!=={{8{{8\'d{q}}}}}) $fatal(1,"pre-edge state");'
+                f'                if(pulses=={seen + i} && observed_state!=={{8{{8\'d{q}}}}}) $fatal(1,"pre-edge state");'
             )
             q = (21 * a0 + 25 * q) % 256
         body.append("              end")
         checks.extend(body)
+        seen += n
+    need(seen == 18, "edge coverage")
     monitor = f"""
     // Non-driving probes, active only in the all-lane interval and flush.
     integer opened=0, closed=0, flushed=0, pulses=0, ticks=0;
