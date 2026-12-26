@@ -2,7 +2,9 @@
 
 A controller needs to know when to stop *before* using a circuit to compare clock periods. A successful one-edge check cannot certify the actual slow sequence. The [first study](../README.md) used one arithmetic edge for each address. The stopped [board driver](../../../../../driver.py) runs three independent reset, preload, arm and capture packets at the same address with one, two and three arithmetic edges. It ordinarily follows with a separate measured pair. No clock source or device is used here.
 
-[Question and scope](plan.md) · [Costs](costs.json) · [Serial validation protocol](trial-plan.md)
+[Question and scope](plan.md) · [Costs](costs.json) · [Serial validation protocol](trial-plan.md) · [All 3,170 first-stop records](precheck/)
+
+**First-stop result.** On [the four images](precheck/), the driver used 3,782 transactions. It caught all 3,112 labels outside their healthy arithmetic class. Five control-only failures saved 40 trials relative to the arithmetic-only calculation. Four healthy controls and 49 other labels passed.
 
 ## Did the full slow comparison change the result?
 
