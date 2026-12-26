@@ -219,6 +219,8 @@ jobs:
         run: bash scripts/ci-toolchain.sh
       - name: Prove joint equivalence and exhibit a counterexample without isolation
         run: python3 -Bu -m "$STUDY.formal" "$IMAGE" "$OUT/miter"
+      - name: Exclude the armed scan state by induction on the healthy controller
+        run: python3 -Bu -m "$STUDY.induction" --image "$IMAGE" --yosys "$OUT/reach"
       - name: Check command, arithmetic input, isolation and flush on the real pin sequence
         if: success() || failure()
         run: python3 -Bu -m "$STUDY.passive" "$IMAGE" "$OUT/pins"
@@ -234,6 +236,7 @@ jobs:
           name: boundary-${{ matrix.image }}-${{ github.sha }}
           path: |
             build/isolation/miter/*
+            build/isolation/reach/
             build/isolation/pins/*.log
             build/isolation/pins/*.txt
             build/isolation/pins/*.json

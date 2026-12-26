@@ -186,7 +186,7 @@ def run(name, folder):
     results = {}
     for key, cmd in tests.items():
         if key == "iverilog":
-            with (folder / "iverilog.log").open("xb") as out:
+            with (folder / "iverilog-build.log").open("xb") as out:
                 subprocess.run(
                     [
                         "iverilog",
