@@ -49,7 +49,11 @@ def isolated(mode, pin, fetch, project_spec, registration, prove, *, fault_check
     repeated = "designs" in locked
     single = not repeated and project_spec is not stage
     spec = locked["designs" if repeated else "inputs"][mode]
-    target = spec["target_density"] if repeated else (76 if single else 64)
+    target = (
+        spec["target_density"]
+        if repeated
+        else (spec.get("target_density", 76) if single else 64)
+    )
     lanes = 8 if repeated else (2 if single else 4)
     count = 32 * lanes + 78
     require(len(spec["methods"]) == lanes, "wrong lane count")
