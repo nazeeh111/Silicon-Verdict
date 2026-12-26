@@ -77,7 +77,22 @@ async function test() {
           overlap:
             title.bottom > actions.top + 1 && title.right > actions.left + 1,
           clipped: all
-            .filter((n) => n.scrollWidth > n.clientWidth + 1)
+            .filter((n) => {
+              // The square outline deliberately straddles the gap. Check the
+              // rendered digits against all four edges, excluding decoration.
+              const label = document.createRange();
+              label.selectNodeContents(n);
+              const r = label.getBoundingClientRect();
+              const b = n.getBoundingClientRect();
+              return (
+                r.width <= 0 ||
+                r.height <= 0 ||
+                r.left < b.left ||
+                r.right > b.right ||
+                r.top < b.top ||
+                r.bottom > b.bottom
+              );
+            })
             .map((n) => n.textContent),
         };
       });
@@ -89,7 +104,7 @@ async function test() {
         JSON.stringify({ width, box }),
       );
       assert.equal(box.halves, width < 720 ? 1 : 2);
-      assert.deepEqual(box.clipped, []);
+      assert.deepEqual(box.clipped, [], "tile labels at " + width + "px");
     }
     async function download(key) {
       const [event] = await Promise.all([
