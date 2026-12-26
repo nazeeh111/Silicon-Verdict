@@ -13,9 +13,9 @@ from . import archive, induction
 from . import images as im
 
 ROOT = im.HERE / "records"
-JOBS = "5deb19284ecdd62ebc5712a6c8c1a98c8f0d82264c096dcb8ded937473be51a5"
-SOURCE = "4fa85bacb0bf0a5ca6aa64e2de8e1c3001005067"
-RUN = 51917898920
+JOBS = "1f7b1051a53b7e615015f0762c676d406d67a5db8078aa28589c972140b8b744"
+SOURCE = "1b755b01bf17e34474cf540d1bcd1ba5c49ae434"
+RUN = 51921741322
 
 
 def assigns(text):
@@ -111,7 +111,10 @@ def record(name, entry, directory=None):
     )
     outputs = invalid_counterexample(name, tr, item["answers.txt"])
     need(
-        counts["pulses"] == 18 and counts["clocks"] == 37 and counts["flush"] == 9,
+        counts["pulses"] == 18
+        and counts["clocks"] == 37
+        and counts["flush"] == 9
+        and counts["operand_reads"] == 46,
         "events",
     )
     if directory is not None:
@@ -155,7 +158,7 @@ def replay(export=None):
         )
     need(words[:2] == words[2:] and words[0] != words[1], "build grouping")
     print(
-        "Eight healthy digital runs. Each checked 18 pulses, 37 active receiver edges and nine flushes. HOLD."
+        "Eight healthy digital runs. Each checked 18 pulses, 37 active receiver edges, nine flushes and 46 receiver operand reads. HOLD."
     )
 
 

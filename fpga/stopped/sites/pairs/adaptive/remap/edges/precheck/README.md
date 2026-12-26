@@ -18,7 +18,7 @@ The last four columns partition paths at termination. The 53 include four health
 
 All five control-only cases changed payload byte 15 from hexadecimal A1 to A0 at input 13580. The affected pairs were (17, 41) on the original, (34, 36) and (34, 37) on the exchange, (29, 35) on the no-carry image, and (19, 37) on its exchange. The reply CRC remained valid. This was a mismatch in the simulated register bank. It is distinct from a lost transaction or broken frame.
 
-The stopping rule here is stricter than the [simulation that continued after the first rejection](../../../live/). The 3,782-trial observation measures the cost of the frozen order under one digital model. The arithmetic proof alone cannot establish that no shorter or cheaper complete screen exists when control bytes are included in the objective. No FPGA or ASIC was tested. No failure probability, timing, energy, real-world detectability or hardware readiness follows from these data.
+The stopping rule here is stricter than the [simulation that continued after the first rejection](../../../live/). The 3,782-trial observation measures the cost of the frozen order under one digital model. The arithmetic proof alone leaves the full-frame minimum open. A [subsequent isolation and cost proof](../boundary/) establishes the same three-address minimum and a sharp 3,782 comparisons under the stated initialization and command boundary. No FPGA or ASIC was tested. No failure probability, timing, energy, real-world detectability or hardware readiness follows from these data.
 
 ## Check every return
 

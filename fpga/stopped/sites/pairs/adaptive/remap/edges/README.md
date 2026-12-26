@@ -4,7 +4,7 @@ A controller needs to know when to stop *before* using a circuit to compare cloc
 
 [Question and scope](plan.md) · [Costs](costs.json) · [Serial validation protocol](trial-plan.md) · [All 3,170 first-stop records](precheck/)
 
-**First-stop result.** On [the four images](precheck/), the driver used 3,782 transactions. It caught all 3,112 labels outside their healthy arithmetic class. Five control-only failures saved 40 trials relative to the arithmetic-only calculation. Four healthy controls and 49 other labels passed.
+**First-stop result.** On [the four images](precheck/), the driver used 3,782 transactions. It caught all 3,112 labels outside their healthy arithmetic class. Five control-only failures saved 40 trials relative to the arithmetic-only calculation. Four healthy controls and 49 other labels passed. A [subsequent control-state proof](boundary/) shows that three addresses and 3,782 comparisons are both necessary on the initialized digital images under the stated test contract.
 
 ## Did the full slow comparison change the result?
 
