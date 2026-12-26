@@ -27,6 +27,20 @@ class CompactKit(unittest.TestCase):
         self.assertIn(
             b"../../output/pdf/silicon-verdict.pdf", files["docs/one-tile/index.html"]
         )
+        self.assertIn(b"../one-tile/index.html", files["docs/bit-lab/index.html"])
+        self.assertNotIn(b'href="../index.html"', files["docs/bit-lab/index.html"])
+        self.assertIn(b"../bit-lab/index.html", files["docs/sparse/index.html"])
+        self.assertNotIn(b'href="../index.html"', files["docs/sparse/index.html"])
+        self.assertIn("benchmark/sparse/fanout/records/offsets.csv", files)
+        self.assertIn("benchmark/sparse/upstream/LICENSE", files)
+        self.assertIn(b"SV_SIGNALS", files["docs/bit-lab/signals.js"])
+        self.assertIn(b"SV_READS", files["docs/bit-lab/readbacks.js"])
+        self.assertIn(b"--capture", files["run.py"])
+        self.assertIn(b"SV_CELLS", files["docs/bit-lab/cell-data.js"])
+        self.assertIn(
+            "characterization/transient/preload_exchange/side_input/receiver/timing.json",
+            files,
+        )
         for m in run.MODES:
             self.assertEqual(files[f"rtl/{m}/core.v"], pack.stage.rtl(m).encode())
         with zipfile.ZipFile(io.BytesIO(self.data)) as z:

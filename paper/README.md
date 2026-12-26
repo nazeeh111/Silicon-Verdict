@@ -1,12 +1,18 @@
 # Silicon Verdict · Do Circuit Rankings Survive Reimplementation?
 
-[Read the 16-page preprint](../output/pdf/silicon-verdict.pdf) · [Download the arXiv source archive](silicon-verdict-source.tar.gz) · [Check the arXiv fields](arxiv-fields.md) · [Read the LaTeX](main.tex) · [Reproduce the six layouts](../asic/carrytile/) · [Original engineering report](report/)
+[Read the 30-page preprint](../output/pdf/silicon-verdict.pdf) · [Download the arXiv source archive](silicon-verdict-source.tar.gz) · [Check the arXiv fields](arxiv-fields.md) · [Read the LaTeX](main.tex) · [Reproduce the six layouts](../asic/carrytile/) · [Original engineering report](report/)
 
-A learned adder and an inferred adder exchanged ranks when we exchanged their roles in a timing instrument. The conventional carry-skip design stayed ahead of both. The fitted model on held-out widths changed one net pairwise disagreement and left all twelve reference decisions unchanged. The paper measures the cost of those choices and derives a test of whether a single lane adjustment can explain the scores. Table 5 gives two inputs that differ in one bit. On the selected paths, one preserves the ranking reversal and the other removes it. The [routed port data](../asic/carrytile/direct-observations.md) include the corresponding inhibited controls. Both input examples return the expected words even with no launch. Table 6 and the [symbolic follow-up](../bench/carrytile/) show why recording the clock through both read scans matters. **The evidence is pre-silicon.** The project has no FPGA board measurements or fabricated samples.
+A learned adder beat an inferred adder by 502.652 ps in a static timing comparison. Exchanging their roles and rerunning physical design put it behind by 634.202 ps. A carry-skip adder won both times. This distinction between a reversal and a change of winner guides the paper.
+
+- **What would a designer choose?** Sections 3–5 separate agreement on the full ranking, the existence of a common winner and the feasibility of a prediction fixed before routing. Explore the [timing study](https://nazeeh111.github.io/Silicon-Verdict/sparse/), inspect the [cycle certificates](../benchmark/sparse/fanout/agreement.md) and compare [one offset per implementation](../benchmark/sparse/fanout/offsets.md). Appendix D reports search failures alongside successes and explains the two clock configurations.
+- **What does the instrument measure?** Sections 6–9 trace the reversal through [routed paths](../asic/carrytile/direct-observations.md), test a common lane penalty and change a single operand bit. Both selected examples can return the right words without a launch. The [stopped scan proof](../bench/carrytile/) shows why the clock record must cover the readout.
+- **Can we detect a bad capture?** Sections 10–12 study [retained bits](../bench/carrytile/targets/), sampled voltages and timing sensitivity to the initial word. Try the [capture lab](https://nazeeh111.github.io/Silicon-Verdict/bit-lab/) or [download the offline kit](../docs/downloads.md#replay-the-one-tile-experiment).
+
+**The evidence is pre-silicon.** The project has no FPGA board measurements or fabricated samples.
 
 ## Source submission
 
-Use [silicon-verdict-source.tar.gz](silicon-verdict-source.tar.gz) as the TeX package. It contains a single root `main.tex` using the standard LaTeX `article` class, four table and figure inputs, the appendix, `references.bib` and the matching `main.bbl`. The three figures use LaTeX vector drawing commands. All 24 cited entries appear in the compiled bibliography. No external class, shell escape, network call, Python interpreter, repository checkout or generated data is required to typeset the article with a provisioned TeX distribution.
+Use [silicon-verdict-source.tar.gz](silicon-verdict-source.tar.gz) as the TeX package. It contains a single root `main.tex` using the standard LaTeX `article` class, eight TeX inputs for figures, tables and appendices, `references.bib` and the matching `main.bbl`. The six figures use LaTeX vector drawing commands. All 37 cited entries appear in the compiled bibliography. No external class, shell escape, network call, Python interpreter, repository checkout or generated data is required to typeset the article with a provisioned TeX distribution.
 
 To reproduce the upload from an empty working directory, use the following commands with the archive in the current directory.
 
@@ -28,6 +34,9 @@ From the checkout root, the following commands use Python 3.12 or newer. They op
 
 ~~~sh
 python3 -B paper/outcomes.py
+python3 -IB paper/input_study.py
+python3 -IB paper/search_study.py
+python3 -B -m unittest benchmark.sparse.fanout.test_agreement benchmark.sparse.fanout.test_offsets
 python3 -B paper/tables.py --checkout
 python3 -B -m asic.carrytile.judge
 python3 -IB asic/carrytile/check_common.py
@@ -37,7 +46,7 @@ python3 -IB asic/carryjoint/independent.py
 python3 -B -m manufacturing.loading.compare_fills
 ~~~
 
-The first command recomputes the quantitative inputs and two data figures. The second checks the article archive, previous technical tables and source identities. The lane analysis compares a closed form with independent exact vertex enumeration. For all underlying implementation files and gate checks, see [two lanes](../asic/carrytile/), [eight lanes](../asic/carryjoint/) and the [paired fill comparison](../manufacturing/loading/paired-fill.md). The [literature review](../docs/literature.md) includes the broader search. The [preprint bibliography](references.bib) records links and revisions.
+The first three commands recompute the quantitative inputs from saved records. The tests exercise both timing error models. The table check verifies the article archive, previous technical tables and source identities. The lane analysis compares a closed form with independent exact vertex enumeration. For all underlying implementation files and gate checks, see [two lanes](../asic/carrytile/), [eight lanes](../asic/carryjoint/) and the [paired fill comparison](../manufacturing/loading/paired-fill.md). The [literature review](../docs/literature.md) includes the broader search. The [preprint bibliography](references.bib) records links and revisions.
 
 ## Rebuild and inspect
 
@@ -48,9 +57,9 @@ python3 -B paper/build.py --from-package --strict --render
 python3 -B paper/build.py --check --strict
 ~~~
 
-The first command compiles only the extracted sources and renders each page. The second checks for identical PDF bytes and source contents in a second fresh directory. The typesetting timestamp is fixed to December 20, 2026 at 00:00 UTC. The public commits identify the dates of predictions and runs. Set `SV_TEX_BUNDLE` to a local Tectonic resource directory and add `--offline` for an offline build. PDF bytes and line breaks can change between TeX engines and font releases.
+The first command compiles only the extracted sources and renders each page. The second checks for identical PDF bytes and source contents in a second fresh directory. The typesetting timestamp is fixed to December 26, 2026 at 06:00 UTC. The public commits identify the dates of predictions and runs. Set `SV_TEX_BUNDLE` to a local Tectonic resource directory and add `--offline` for an offline build. PDF bytes and line breaks can change between TeX engines and font releases.
 
-For an independent engine, `python3 -B paper/check_texlive.py` checks every packaged source, runs pdfLaTeX with shell escape disabled, regenerates the bibliography using BibTeX, and checks the log, page text and embedded fonts. The [public Linux workflow](../.github/workflows/paper.yml) performs these checks from a clean checkout. Run `python3 -B paper/outcomes.py --record` only to refresh derived tables and figures after reviewing a source change. Then run `python3 -B paper/build.py --strict --render` to create the new archive first and compile it from extraction.
+For an independent engine, `python3 -B paper/check_texlive.py` checks every packaged source, runs pdfLaTeX with shell escape disabled, regenerates the bibliography using BibTeX, and checks the log, page text and embedded fonts. The [public Linux workflow](../.github/workflows/paper.yml) performs these checks from a clean checkout. Use `--record` with the relevant data reader only after reviewing a source change. Then run `python3 -B paper/build.py --strict --render` to create the new archive and compile it from extraction. Refresh the worksheet with `python3 -B paper/fields.py --record` and recheck it without `--record`.
 
 ## Other manuscripts
 

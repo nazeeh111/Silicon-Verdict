@@ -6,9 +6,9 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **Pre-silicon pilot.** No chip has been submitted or fabricated. No board has been tested. The public challenge accepts entries for reproducible evaluation. Physical selection depends on signoff, funding, equipment and explicit approval.
 
-[Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Change one carry bit](https://nazeeh111.github.io/Silicon-Verdict/one-tile/) · [Enter SV Open 01](benchmark/README.md) · [16-page preprint](output/pdf/silicon-verdict.pdf) · [arXiv LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
+[Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Change one carry bit](https://nazeeh111.github.io/Silicon-Verdict/one-tile/) · [Enter SV Open 01](benchmark/README.md) · [30-page preprint](output/pdf/silicon-verdict.pdf) · [arXiv LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
 
-[Download the one-tile kit (5 MiB)](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-one-tile.zip) · [Verify it offline](docs/downloads.md#replay-the-one-tile-experiment) · [Step through two FPGA simulations](https://nazeeh111.github.io/Silicon-Verdict/burst/) · [Inspect clock uncertainty](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Rehearse the lab handoff](docs/continuation.md)
+[Download the one-tile kit (3.68 MiB)](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-one-tile.zip) · [Verify it offline](docs/downloads.md#replay-the-one-tile-experiment) · [Step through two FPGA simulations](https://nazeeh111.github.io/Silicon-Verdict/burst/) · [Inspect clock uncertainty](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Rehearse the lab handoff](docs/continuation.md)
 
 **[Extended paper](output/pdf/silicon-verdict-full.pdf)** · [Standalone LaTeX](paper/technical/silicon-verdict-full.tar.gz) · [Reproduction guide](paper/technical/README.md). The extended edition includes the decision proofs, placement diagrams, voltage comparisons, and external data analyses.
 

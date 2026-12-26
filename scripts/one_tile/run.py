@@ -202,6 +202,23 @@ def stopped_rebuild(mode):
     print("Verified", mode, len(observed), "stopped read bytes on functional RTL.")
 
 
+def capture():
+    """Recompute the scan streams, voltage changes and plotted TeX values."""
+    from bench.carrytile.targets import portable
+    from paper import input_study, search_study
+
+    portable.audit()
+    search_study.write(ROOT / "paper")
+    for name, value in input_study.products().items():
+        require(
+            (ROOT / "paper" / name).read_bytes() == value.encode("ascii"),
+            "paper figure " + name,
+        )
+    print(
+        "Rebuilt the paper tables, D-pin traces and isolated NOR plot from the compact data."
+    )
+
+
 def replay():
     from asic.carrytile import check_common, read_loads, read_pins
     from bench.carrytile import proof
@@ -247,6 +264,7 @@ def replay():
         sum(row["cycles"] for row in totals),
         "bus cycles.",
     )
+    capture()
     print("The measurements needed to evaluate these predictions are still pending.")
 
 
@@ -287,6 +305,11 @@ def main():
         choices=(*MODES, "all"),
         help="temporary FPGA place, route, bitstream and decoded UART",
     )
+    group.add_argument(
+        "--capture",
+        action="store_true",
+        help="check retained values, sampled voltages, search ledgers and paper data",
+    )
     group.add_argument("--inventory", action="store_true")
     args = p.parse_args()
     print(
@@ -299,7 +322,9 @@ def main():
         return
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(ROOT))
-    if args.example is not None:
+    if args.capture:
+        capture()
+    elif args.example is not None:
         example(args.example)
     elif target := args.rtl or args.sessions or args.rebuild:
         for layout in MODES if target == "all" else (target,):

@@ -34,6 +34,14 @@ Record & Contents & Revision\\
 & Active and inhibited pins on six routed layouts & \code{d03484e}\\[3pt]
 \repo{7d8b6ccc53c8adf619ac7c7fd34a74036b1af043/bench/carrytile}{Clock histories}
 & Stopped scans and symbolic read-pulse checks & \code{7d8b6cc}\\[3pt]
+\repo{061701553ccb4c6403f5e5d02300981d57a67faf/bench/carrytile/targets}{Retained bits}
+& Operand census and three fault-injection policies & \code{0617015}\\[3pt]
+\repo{714eca469d952ecd6cadf868fee3d5a42e4099de/characterization/transient/preload_exchange}{Branch simulation}
+& Voltage archives, solver diagnostics and two readers & \code{714eca4}\\[3pt]
+\repo{2cf174170f06dd113d10335562ed7af0f2629321/characterization/transient/preload_exchange/side_input}{Masked input}
+& Gate intervals and 40 transistor simulations & \code{2cf1741}\\[3pt]
+\repo{e88fa4ab93f54492c8c5f60e303aa48ed5c66f87/characterization/transient/preload_exchange/side_input/receiver}{Receiver}
+& Paired errors and 120 isolated NOR traces & \code{e88fa4a}\\[3pt]
 \repo{dfd1bbd30657bf490399aa449a328184c67c1799/asic/carrytile/metal.py}{Density test}
 & Bare device comparisons and bounds for fixed interconnect & \code{dfd1bbd}\\[3pt]
 \repo{dc6cef3e63922b6c159154c1afe436110828a0eb/manufacturing/loading}{Fill control}
@@ -57,6 +65,8 @@ python3 -B -m manufacturing.loading.compare_fills
 python3 -IB asic/carrytile/check_common.py
 python3 -B -m asic.carrytile.direct
 python3 -B -m bench.carrytile.proof --index 253
+python3 -B -m bench.carrytile.targets.archive
+python3 -B -m characterization.transient.preload_exchange.panel
 \end{verbatim}
 \end{quote}
 
@@ -68,6 +78,134 @@ and division by four give $175.428625\ps$. The witness supplied with
 the data attains this lower bound with a first-lane cost of
 $-88.62075\ps$. This example uses the reported periods before rounding
 the derived quantities for the tables.
+
+\clearpage
+\section{Pin selection and sample resolution}
+\label{app:endpoints}
+For each case in Table~\ref{tab:matched}, each policy preserves the
+sum modulo $2^{32}$. The voltage traces can still differ. To
+compare the same physical endpoints at different operating models,
+we fixed the bit indices before running the transients. An analyst
+who instead asks which reported path is longest at each view can
+select a different endpoint. Table~\ref{tab:allgaps} gives both
+calculations on the same waveforms.
+
+\begin{table}[htbp]
+\centering
+\caption{Direct minus Neural in ps. Bit columns give indices in that
+order. The first two branch differences use the typical nomination.
+The next column reselects bits for each view and uses the modular
+inputs. The final column gives the static path score difference on
+the original inputs at the view-specific bits. It includes a longer
+path and the register constraint. Negative signs favor Direct.}
+\label{tab:allgaps}
+\small
+\setlength{\tabcolsep}{4.3pt}
+\begin{tabular}{@{}llcrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{Bits} & \multicolumn{2}{c}{Fixed branch} &
+ \multicolumn{2}{c}{View-specific} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+View & Layout & $k$ & Fixed & View & Original & Modular & Modular & Static\\
+\midrule
+\selectionRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reading a difference.}
+Let $[a,b]$ and $[c,d]$ be the two saved sample intervals straddling
+the final Direct and Neural crossings in a single transient.
+The range of differences formed from those intervals is
+$[a-d,b-c]$. For the slow swapped layout with $k=31$, the modular
+Direct and Neural crossings at the fixed bits are bracketed by the
+same two samples, giving $[-2,2]\ps$. In the original trace the
+interval of differences is $[-6,-2]\ps$. A gap computed by linear
+interpolation can have a definite sign even when its sample
+interval contains zero. Neither test bounds model error.
+
+\paragraph{Raw audit.}
+Run the readback and branch commands (lines eight and nine of
+Appendix~\ref{app:reproduce}) with
+\code{--raw --fetch} to compare with the archived readbacks and
+voltage traces. The transistor reader also regenerates the decks
+and checks the reference RC and inverter simulations. Use
+\code{--csv} on the voltage command without these flags to export
+all endpoints, the selected and alternative pins, both numerical
+settings and each startup flag.
+
+\clearpage
+\section{Load sensitivity and waveform checks}
+\label{app:boundary}
+\paragraph{Resolving the close pair.}
+After seeing the slow-view result for $k=31$, we
+\repo{65da76aeb74d638c39eed14c3089d61e17dab1f1/characterization/transient/preload_exchange/resolution/plan.md}{fixed a follow-up}
+on this case. The reduced circuit represents receivers beyond
+its boundary by 699 pin capacitances. It also grounds 3,167
+couplings to excluded nets. We varied just these two families by
+a common factor, keeping the transistor models and internal
+parasitics fixed. This intervention tests an assumption about the
+boundary. It does not sample process variation.
+
+\begin{table}[htbp]
+\centering
+\caption{Direct bit 29 minus Neural bit 31 (fixed) or 30 (slow),
+in ps. The last column brackets the modular fixed comparison
+using adjacent samples. Each row comes from the same two operand
+settings at the indicated load. Negative values put Direct first.}
+\label{tab:boundary}
+\small
+\begin{tabular}{@{}crrrrc@{}}
+\toprule
+ & \multicolumn{2}{c}{Original} &
+ \multicolumn{2}{c}{Modular} & Modular, fixed\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Scale & Fixed & Slow & Fixed & Slow & Sample interval\\
+\midrule
+\boundaryRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The \repo{fab456876dac9d49551044c3041d8e5b1f508f24/characterization/transient/preload_exchange/resolution}{12 transients} cover three loads,
+two operand settings and two numerical settings. At steps of
+$1$ and $0.5\ps$ the relative tolerances were $1.25\times10^{-5}$
+and $3.125\times10^{-6}$. We accepted a sign only for single
+crossings with agreeing signs, a fine interval excluding zero
+and $|g_{0.5}|>2|g_{0.5}-g_1|+5$ for gaps $g$ in fs.
+All twelve comparisons passed. The gaps changed by 7 to 10 fs
+between settings. Three jobs completed eight traces before
+output allocation failed for the other four. We repeated only
+those four decks, serially within each job. In all 12 completed
+traces the solver switched initialization methods.
+Two readers checked 450,168 rows.
+
+\paragraph{Paired waveform checks.}
+The gate tests reuse one location. In the first 40 simulations
+the four re-instrumented controls reproduced every printed
+sample of the six D inputs. In 28 runs the solver switched
+initialization methods. Within each matched pair the A1 clamp
+removes the same load. The clamp itself changed D29 by up to
+$0.266\ps$ relative to the corresponding unmodified logic level.
+In the separate NOR experiment the 120 simulations include both
+time grids. Each input edge was centered at 1.5 ns in a 3.2 ns
+record. Let $d_{ij}$ be the propagation time for shape $i$ and
+transition time $j$, indexed by low and high $A_1$. The shape
+contrast at fixed duration $j$ is $d_{0j}-d_{1j}$. Its average
+over both durations plus the average of $d_{i0}-d_{i1}$ over
+both shapes equals $d_{00}-d_{11}$ by construction.
+
+\paragraph{Replaying the follow-ups.}
+Use the following commands from the same checkout. Append
+\code{--raw --fetch} to verify against the public archives.
+\begin{quote}\small
+\begin{verbatim}
+b=characterization.transient.preload_exchange
+python3 -B -m $b.resolution.score
+python3 -B -m $b.side_input.score
+python3 -B -m $b.side_input.receiver.verify
+\end{verbatim}
+\end{quote}
 
 \paragraph{Evidence boundary.}
 The routine block checks use standard-cell black boxes. The released

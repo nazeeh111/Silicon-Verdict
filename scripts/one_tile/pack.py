@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 from asic.carrytile import stage
-from scripts.carry_package import archive, compare, require
+from scripts.carry_package import compare, require
 
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = "silicon-verdict-one-tile/"
@@ -27,11 +27,66 @@ VIEW = [
 ]
 PARTS = {
     "": ("LICENSE", "NOTICE", "CITATION.cff", "benchmark/trace/upstream/LICENSE"),
-    "paper": ("silicon-verdict-source.tar.gz", "arxiv-fields.md"),
+    "paper": (
+        "silicon-verdict-source.tar.gz",
+        "arxiv-fields.md",
+        "input_study.py",
+        "search_study.py",
+        "search.tex",
+        "visibility.tex",
+        "samples.tex",
+    ),
     "output/pdf": ("silicon-verdict.pdf",),
     "docs": ("mark.svg",),
     "docs/one-tile": VIEW,
-    "test": ("one-tile.cjs",),
+    "docs/sparse": ("index.html", "model.js", "study.js", "study.css", "data.js"),
+    "benchmark/sparse": (
+        "upstream/LICENSE",
+        "upstream/release.json",
+        "records/timing.csv",
+        "records/decisions.csv",
+        "records/predictions.json",
+        "records/first/programs.json",
+        "records/replay/programs.json",
+        "orbits/witnesses.json",
+        "orbits/records/scores.json",
+        "orbits/records/trial.json",
+        "orbits/records/first.csv",
+        "fanout/records/timing.csv",
+        "fanout/records/decisions.csv",
+        "fanout/records/scores.json",
+        "fanout/records/agreement.csv",
+        "fanout/records/offsets.csv",
+    ),
+    "docs/bit-lab": (
+        "cell-data.js",
+        "index.html",
+        "engine.js",
+        "lab.js",
+        "lab.css",
+        "readbacks.js",
+        "signals.js",
+    ),
+    "bench/carrytile/targets": (
+        "__init__.py",
+        "portable.py",
+        "records/manifest.json",
+        "findings.json",
+        "records/report.json",
+    ),
+    "characterization/transient/preload_exchange": (
+        "outcomes.json",
+        "resolution/results.json",
+        "resolution/intervals.csv",
+    ),
+    "test": ("one-tile.cjs", "bit-lab.cjs", "sparse.cjs"),
+    "characterization/transient/preload_exchange/side_input": (
+        "scores.json",
+        "receiver/effects.json",
+        "receiver/timing.json",
+        "receiver/comparison.csv",
+        "receiver/inputs.json",
+    ),
     "asic/carrytile": (
         "read_pins.py",
         "check_common.py",
@@ -75,6 +130,23 @@ PARTS = {
         "records/summary.json",
     ),
 }
+
+
+def archive(entries):
+    """Fix member order and metadata, deflate text and store compressed binaries."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, payload in sorted(entries.items()):
+            meta = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            meta.create_system = 3
+            meta.external_attr = 0o100644 << 16
+            method = (
+                zipfile.ZIP_STORED
+                if name.endswith((".gz", ".pdf"))
+                else zipfile.ZIP_DEFLATED
+            )
+            z.writestr(meta, payload, compress_type=method, compresslevel=9)
+    return buf.getvalue()
 
 
 def paths():
@@ -124,6 +196,12 @@ def paths():
                     "summary.json",
                 )
             )
+    files.extend(
+        f"characterization/transient/preload_exchange/records/{folder}{m}-{corner}.json"
+        for folder in ("", "retention/")
+        for m in ("carrytile", "carryfliptile")
+        for corner in ("tt", "ff", "ss")
+    )
     require(len(files) == len(set(files)), "duplicate kit path")
     return files
 
@@ -190,6 +268,11 @@ def projection():
         require(html.count(token) == 1, "viewer navigation changed")
         html = html.replace(token, f'href="{new}"')
     body[page] = html.encode()
+    for viewer in ("bit-lab", "sparse"):
+        page = f"docs/{viewer}/index.html"
+        html = body[page].decode()
+        require(html.count('href="../index.html"') == 1, viewer + " navigation changed")
+        body[page] = html.replace('href="../index.html"', f'href="{ONLINE}"').encode()
     body["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(b).hexdigest()}  {k}\n" for k, b in sorted(body.items())
     ).encode("ascii")
@@ -228,11 +311,13 @@ def exercise(contents, expected, *, rtl=None, rebuild=None, viewer=False):
 
         run("--inventory")
         run("--example", "253")
+        run("--capture")
         run()
         if viewer:
-            subprocess.run(
-                ["node", "test/one-tile.cjs"], check=True, cwd=root, timeout=300
-            )
+            for suite in ("one-tile", "bit-lab", "sparse"):
+                subprocess.run(
+                    ["node", f"test/{suite}.cjs"], check=True, cwd=root, timeout=300
+                )
         if rtl:
             run("--rtl", rtl)
         if rebuild:

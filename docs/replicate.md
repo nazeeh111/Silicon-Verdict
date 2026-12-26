@@ -2,7 +2,7 @@
 
 A second operator can contribute now without purchasing anything. Report through a public [replication issue](https://github.com/nazeeh111/Silicon-Verdict/issues/new?template=replication.yml). Report the exact revision, tool versions, platform, command, hash of results and any divergence. Do not add private lab or student information. A successful maintainer rerun never counts as independent adoption.
 
-**Try the [5 MiB kit](downloads.md#replay-the-one-tile-experiment) without cloning the repository.** Report whether trials 253 and 261 return the same output words under all five histories. Include the archive SHA-256 and Python version. A separate FPGA synthesis attempt can compare the rebuilt image hash and decoded serial replies. Keep a different hash even when the replies agree.
+**Try the [3.68 MiB kit](downloads.md#replay-the-one-tile-experiment) without cloning the repository.** Report whether trials 253 and 261 return the same output words under all five histories. Include the archive SHA-256 and Python version. A separate FPGA synthesis attempt can compare the rebuilt image hash and decoded serial replies. Keep a different hash even when the replies agree.
 
 | Level | Work | What the result establishes |
 |---|---|---|

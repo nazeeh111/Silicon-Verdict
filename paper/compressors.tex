@@ -1,0 +1,322 @@
+
+\clearpage
+\section{When the local optimum is known}
+\label{app:sparse}
+
+\paragraph{The search.}
+We ran the released sparse Boolean policy of Trace-RTL-1B~\cite{tracesparse}
+twice on clean CPU workers. It has $1{,}000{,}503{,}121$ parameters
+and uses $1{,}287{,}121$ per decision. It guides a beam search over
+gates. We kept the first solution at beam width 12, counting misses
+in the denominator. We compared the trained policy with the base
+network alone, a fixed shift of the expert index, and a nonlearned
+compatibility rule. These controls use the same gate language
+and beam width. The numbers of states scored differ.
+
+\paragraph{An exact control.}
+A compressor receives three bits $a,b,c$, each optionally negated.
+The first $p$ bits are products of two independent bits apiece.
+There are four product counts and eight phase masks.
+The outputs satisfy $l+2h=a+b+c$. Count 10 per AND, 17 per XOR
+and zero for inversion. A conventional circuit attains
+$64+10p$. Form $t=a\oplus b$, $l=t\oplus c$ and
+$h=(a\land b)\lor(t\land c)$, using a negated AND of inverted
+signals for the OR.
+
+For a lower bound at $p=0$, store the available truth columns
+modulo complement. Using every pair of columns, add a signed AND
+or an XOR. Duplicate columns and constants cannot improve a solution.
+Keep the cheapest path to each set. Prune if its cost plus 10 per
+missing output exceeds 63. Each gate can add at most one missing
+column. The six nonempty layers contain $1,15,180,1987,8309,243$
+states. None reaches both outputs. Following the exact synthesis
+approach of Soeken et al.~\cite{exact}, we also checked the
+bound by satisfiability without merging sets.
+For each product in turn, set one fresh factor to one.
+That factor was essential and neither output was a literal of it.
+Its first gate now reduces to a constant or a possibly inverted
+wire. Each restriction saves at least ten units in the remaining
+circuit, proving the bound for every $p$.
+
+\begin{table}[htbp]
+\centering
+\caption{Beam search on 32 compressors and 257 different function
+classes. Solved counts any valid first solution. The other columns
+count exact minima. Uniform and Weighted differ in how often each
+truth row appears.}
+\label{tab:programs}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Compressors} & \multicolumn{2}{c}{Other functions}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Search & Solved & Minimum & Uniform & Weighted\\
+\midrule
+\searchRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+All three learned variants missed the eight cases with $p=0$
+(Table~\ref{tab:programs}). The compatibility rule solved them but
+paid 14 extra units on every task. The second build reproduced all
+costs, even though 32 of 104 first solutions changed instruction
+lists. Both builds are ours. Independent laboratory replication
+remains open.
+
+\clearpage
+\subsection{Changing the representation of a fixed task}
+\label{app:weights}
+Why did adding a product help? A product of two bits maps
+three assignments to zero and one to one. We mimicked this
+imbalance without adding an input or a legal gate. We used three
+copies of each truth row with $X_0=0$ and one copy with $X_0=1$.
+The control presents every row twice. Both presentations specify
+all eight assignments with 16 rows. Every program remains valid
+or invalid under both. The weighted presentation recovered all
+eight full adders at minimum cost. The uniform version solved none.
+
+\paragraph{Prospective test.}
+We \repo{c2ea847e7bcdd54059e21251094c5ea8b477fdb7/benchmark/sparse/orbits/plan.md}{fixed this comparison}
+before evaluating different functions. Consider pairs of
+nonconstant, nonliteral three-input Boolean outputs, distinct up
+to complementation, that together depend on all three inputs.
+Normalizing the two output signs and their order leaves 7,596
+pairs. Permutations and negations of the three inputs give
+48 transformations. We removed the entire full-adder class and
+selected one presentation by hash in each of the other 257 classes.
+Each class counts once. The holdout concerns the choice of weighting
+rule. Overlap with model training is unknown.
+
+\paragraph{Reference costs.}
+Explicit circuits attain costs from 20 to 70. An independent
+enumeration used fixed input names and checked all 316,634 reachable
+sets of available functions counted separately by price below 60.
+A cheaper solution would cost at most 69. Its last useful gate must
+produce one required output when the other is available. Deleting
+that gate leaves a prefix of cost at most 59. Trying every such
+completion found no improvement. Raising the full-adder reference
+to 65 as a control produced a counterexample at 64.
+
+\paragraph{Transfer.}
+The sparse policy reached 12 minima only under weighting and 21
+only under uniform repetition. It reached 116 in both and missed
+the minimum in 108 under both. The resulting loss of nine minima
+is a count on this finite test, with no sampling model over
+presentations. Across the 250 cases solved by both searches,
+weighting reduced cost 34 times, raised it 46 times and tied 170
+times. Combining the original eight-row search with the weighted
+search gave \portfolioMin{} minima. Widening the original beam to
+24 gave \wideMin. Equal beam budgets can take different amounts of time.
+
+\paragraph{Verification.}
+The \repo{294dea079680aad5f5be6b943a6eb3ff6d0b17c5/benchmark/sparse/orbits}{class ledger}
+contains all 2,827 searches. The
+\href{https://nazeeh111.github.io/Silicon-Verdict/sparse/\#truth}{interactive view}
+evaluates each gate on any of the eight assignments. In the repository,
+run the following commands to check the programs and cost bounds.
+\begin{quote}\small
+\begin{verbatim}
+python3 -B -m benchmark.sparse.optimum
+python3 -B -m benchmark.sparse.row_audit
+python3 -B -m benchmark.sparse.orbits.judge --lower
+\end{verbatim}
+\end{quote}
+
+\clearpage
+\subsection{From a compressor to a routed circuit}
+\label{app:trees}
+Each solution operates on eight independent columns. We add
+the low byte and twice the high byte to recover the ten-bit sum.
+The controls use inferred addition, propagate/generate, majority
+carry and split carry. The latter three share the final addition.
+The input terms use disjoint bytes and bitwise products.
+We check equivalence after synthesis and routing and require
+an altered circuit to fail. For each task, we
+\repo{286916f9d083c032363b11b45c665cae8e3f66d3/benchmark/sparse}{fixed the choices}
+from mapped typical timing and settling under 65,536 simultaneous
+input transitions. The registered fixture uses a $20\ns$ clock
+and the setup and hold allowances of Section~\ref{sec:widths}.
+The outcome is the larger typical period over the two pin
+assignments. Labels can share a source. The first run gave
+198 distinct sources and the second added 18.
+
+\paragraph{Two interpretations of the first layouts.}
+The original parser rejected every layout for incomplete annotation.
+The tool had inserted balancing inverters with unused outputs.
+After inspecting the reports, we allowed such an output only
+when a separate audit verified the entire input path and its
+extracted load. This qualified 150 sources. All 132 orientations
+of the remaining 66 still failed the fanout limit of eight,
+with 16 loads at the root. Table~\ref{tab:orders} preserves those
+missing comparisons.
+
+\begin{table}[htbp]
+\centering
+\caption{Mapped versus routed typical period. The first four counts
+partition 752 label pairs per inference run. The last column counts
+flips with both absolute gaps above $50\ps$. Original uses the
+conditional audit. Changed uses the strict parser.}
+\label{tab:orders}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Clock tree & Inference & Kept & Flipped & Tied & Missing & Above band\\
+\midrule
+\orderRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{A common clock-tree intervention.}
+We then \repo{33109259187431429e06eaa989c14e4735bf88d5/benchmark/sparse/fanout/plan.md}{fixed a rerouting rule}
+for all sources, changing the buffer spacing and cluster size
+and disabling dummy loads. All 432 new layouts passed.
+Of \clockStrict{} label pairs strictly ordered in both routed
+versions on the first run, \clockFlips{} reversed between trees.
+Collapsing aliases leaves 42 of 355. No flip clears the band
+in both versions. The change can affect data routing as well
+as clock arrival. This is a follow-up on the same programs.
+
+Adding the sparse proposal changed the mapped choice among the
+four controls twice. On the changed tree it saved $25.158\ps$
+on one task and cost $19.127\ps$ on the other. Of 32 programs
+whose instruction lists changed on the second CPU, 31 gave a
+different mapped file and period. Eight of the ten changes over
+$50\ps$ involved the compatibility heuristic.
+
+\clearpage
+\subsection{Checking the timing radii}
+\label{app:agreement}
+Table~\ref{tab:radii} applies Eqs.~\eqref{eq:fixed}
+and~\eqref{eq:order} to the same programs under different
+definitions of context. A row without explicit sides takes
+the maximum over the pin assignments. The two-tree row compares
+the conditional original result with the changed clock tree.
+The other four use the changed tree. Only the two-tree comparison
+has missing tasks. The map-and-route comparison uses the mapped
+typical estimate and the slower routed orientation.
+
+\begin{table}[htbp]
+\centering
+\caption{Largest necessary radius in ps across tasks and numbers of
+incompatible tasks at $25\ps$. Order and Best use $r_*$ and $w_*$.
+Pick refers to $w_{\hat\imath}$ for the mapped-period selector
+using every available method. Only the last column uses the second
+inference build. Rows overlap.}
+\label{tab:radii}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ && \multicolumn{2}{c}{Radius (ps)} &
+ \multicolumn{3}{c}{First build} & Repeat\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-7}
+Contexts & Tasks & Order & Best & Order & Best & Pick & Pick\\
+\midrule
+\radiusRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Aggregation.}
+If one ordering fits both pin assignments, taking the larger
+adjusted period per circuit preserves that ordering and the radius
+bound. The converse fails here. The three corner maxima admit a
+common order on every task at $25\ps$. Keeping both sides
+separately rules out agreement on six. These settings share the
+same circuits and nominal wiring models.
+
+\paragraph{Independent computation.}
+The first reader finds the smallest threshold at which the graph
+is acyclic. It gives the fitted periods and, for a positive optimum,
+a cycle ruling out every smaller radius. A second reader starts
+from the per-pin setup slacks and minimizes the largest backward
+gap by trying each possible last circuit. Let $F(S)$ be twice
+the required radius on a nonempty subset of circuits. With
+$F(\{i\})=0$, the recurrence for $|S|>1$ is
+\[
+ F(S)=\min_{j\in S}
+ \max\left\{F(S\setminus\{j\}),\
+ \max_{\substack{i\in S\setminus\{j\}\\ c}} (t_{ic}-t_{jc})\right\}.
+\]
+Appending $j$ adds exactly the comparison with every earlier
+member. The two readers agree on all complete panels and identify
+the same exclusions in the 320 rows.
+
+\paragraph{Reproduction.}
+The \repo{f9122e2b0f86362795c2b86875ff80af1ca5fd26/benchmark/sparse/fanout}{agreement records}
+include per-task orders and certificates. The last command below
+displays the instance in Section~\ref{sec:compress}.
+\begin{quote}\small
+\begin{verbatim}
+b=benchmark.sparse.fanout
+python3 -B -m $b.score
+python3 -B -m unittest $b.test_agreement
+python3 -B -m $b.agreement --show first p0m2 six
+\end{verbatim}
+\end{quote}
+
+\clearpage
+\subsection{What if one timing error follows each circuit?}
+\label{app:offset}
+The test in Section~\ref{sec:agreement} permits the errors to change
+sign between pin assignments and library corners. As a sensitivity
+check, suppose circuit $i$ instead has a single additive error
+$b_i\in[-r,r]$, so its adjusted period is $t_{ic}+b_i$ in every
+context. A shared bias can only reduce the feasible set.
+Equation~\eqref{eq:fixed} still gives the exact radius for a
+particular winner. Its construction already uses a fixed offset
+for every circuit. The minimum radius for a full order can change.
+
+\paragraph{An exact decision test.}
+Let $g_{ij}=\max_c(t_{ic}-t_{jc})$. If $i$ immediately precedes $j$,
+we require $b_j\ge b_i+g_{ij}$. Adjacent conditions suffice by
+transitivity in each context. Translate $b_i$ to $q_i=b_i+r$
+so that $0\le q_i\le 2r$. For a fixed order, start at zero.
+The smallest possible next value after $i$ is then
+$\max(0,q_i+g_{ij})$.
+
+For each subset $S$ and last circuit $i\in S$, retain only the
+smallest feasible last value $Q(S,i)$. This is sufficient because
+the update is nondecreasing. Set $Q(\{i\},i)=0$. For $j\notin S$,
+\[
+ Q(S\cup\{j\},j)
+   =\min_{i\in S}\max\bigl(0,Q(S,i)+g_{ij}\bigr),
+\]
+discarding values above $2r$ and taking an empty minimum as
+infinite. A feasible final state gives an order and all offsets.
+We search integer caps $2r$ in femtoseconds, then check the result
+against all permutations using constraints to every earlier circuit.
+We separately verify that the 16 excluded rows of the two-tree
+test have missing data.
+
+\begin{table}[htbp]
+\centering
+\caption{Tasks without a common full order across the six settings,
+out of 32. Free permits a separate offset per circuit and setting.
+Shared uses a single offset per circuit. The rows are sensitivity
+calculations on the same data.}
+\label{tab:offset}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{First build} & \multicolumn{2}{c}{Repeat}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Radius (ps) & Free & Shared & Free & Shared\\
+\midrule
+\offsetRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $25\ps$ the shared restriction rules out a common order on four additional
+tasks on the first build and one on the repeat
+(Table~\ref{tab:offset}). One case in both builds needs
+$25.005\ps$. The extra 5 fs describes a numerical threshold
+on the stored reports. No such physical precision has been
+demonstrated. The
+\repo{939807c8811e957e955f1d58d561df41428b9ce8/benchmark/sparse/fanout/offsets.md}{offset records}
+give a feasible permutation and signed offsets for each complete
+row. Use \code{python3 -B -m benchmark.sparse.fanout.offsets}
+to reproduce them.

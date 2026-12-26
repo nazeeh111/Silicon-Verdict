@@ -52,6 +52,10 @@ def prepare():
         "reproduction.tex",
         "values.tex",
         "placement.tex",
+        "visibility.tex",
+        "samples.tex",
+        "compressors.tex",
+        "search.tex",
         "instrument.tex",
         "contrasts.tex",
     }
@@ -73,7 +77,7 @@ def prepare():
             body[item.name] = data.decode()
     info = subprocess.check_output(["pdfinfo", str(PDF)], text=True)
     (pages,) = re.findall(r"^Pages:\s+(\d+)$", info, re.MULTILINE)
-    article = body["main.tex"] + "\n" + body["reproduction.tex"]
+    article = "\n".join(body[k] for k in ("main.tex", "reproduction.tex", "compressors.tex"))
     title, abstract, comments = fields(article, body["values.tex"], int(pages))
     (author,) = re.findall(r"^Author:\s+(.+)$", info, re.MULTILINE)
     require(

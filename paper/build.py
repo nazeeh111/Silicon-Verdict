@@ -13,13 +13,13 @@ import tempfile
 
 HERE=Path(__file__).resolve().parent
 BASE=HERE.parent
-FILES=("main.tex", "references.bib", "values.tex", "contrasts.tex", "instrument.tex", "placement.tex", "reproduction.tex")
+FILES=("main.tex", "references.bib", "values.tex", "contrasts.tex", "instrument.tex", "placement.tex", "reproduction.tex", "visibility.tex", "samples.tex", "compressors.tex", "search.tex")
 ARCHIVE=HERE/"silicon-verdict-source.tar.gz"
 REPORT=BASE/"output"/"pdf"/"silicon-verdict.pdf"
 
 
 # The typesetting clock is a file format choice. Prediction times are in Git.
-TEX_ENV={**os.environ,"SOURCE_DATE_EPOCH":"1797724800",
+TEX_ENV={**os.environ,"SOURCE_DATE_EPOCH":"1798264800",
          "FORCE_SOURCE_DATE":"1","TZ":"UTC"}
 
 
