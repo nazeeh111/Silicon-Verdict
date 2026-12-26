@@ -6,7 +6,7 @@ on:
         required: true
         type: choice
         description: DSP footprint, compiler assignment or programmable product macro
-        options: [one, two, base, exchange, mask, maskwide, mixed, swapped, four, exchange4, fourwide, exchange4wide, offset, offsetswap, offsetwide, offsetswapwide, carryline, carryflip, carrysquare, carryflipsquare, carryseven, carryflipseven, carryspace, carryflipspace, carryspan, carryflipspan, carryspan72, carryflipspan72, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60, carrytile, carryfliptile, carryrace, carryfliprace, carrybase, carryflipbase, carrybase78, carryflipbase78]
+        options: [one, two, base, exchange, mask, maskwide, mixed, swapped, four, exchange4, fourwide, exchange4wide, offset, offsetswap, offsetwide, offsetswapwide, carryline, carryflip, carrysquare, carryflipsquare, carryseven, carryflipseven, carryspace, carryflipspace, carryspan, carryflipspan, carryspan72, carryflipspan72, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60, carrytile, carryfliptile, carryrace, carryfliprace, carrybase, carryflipbase, carrybase78, carryflipbase78, carrybase82, carryflipbase82]
 permissions:
   contents: read
 concurrency:
@@ -33,6 +33,10 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            carrybase82|carryflipbase82)
+              python3 -B -m asic.carrytile.density82.stage --stage "${DESIGN%82}"
+              root="build/density82/${DESIGN%82}"
+              cp "$root/test/Makefile" test/Makefile ;;
             carrybase78|carryflipbase78)
               python3 -B -m asic.carrytile.density78.stage --stage "${DESIGN%78}"
               root="build/density78/${DESIGN%78}"
@@ -138,6 +142,10 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            carrybase82|carryflipbase82)
+              python3 -B -m asic.carrytile.density82.stage --stage "${DESIGN%82}"
+              root="build/density82/${DESIGN%82}"
+              cp "$root/test/Makefile" test/Makefile ;;
             carrybase78|carryflipbase78)
               python3 -B -m asic.carrytile.density78.stage --stage "${DESIGN%78}"
               root="build/density78/${DESIGN%78}"
