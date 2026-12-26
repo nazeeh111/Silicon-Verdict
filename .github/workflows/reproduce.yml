@@ -238,6 +238,9 @@ jobs:
           set -euo pipefail
           python3 -Bu -m unittest -v asic.carrytile.density82.test_loads asic.carrytile.density82.test_verify_loads
           python3 -Bu -m scripts.temporary_replay transfer-networks
+          python3 -m pip install --only-binary=:all: klayout==0.30.14
+          python3 -Bu -m unittest -v asic.carrytile.density82.test_neighbors
+          python3 -Bu -m scripts.temporary_replay placement-panel
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - name: Match the two powered drawings and solve all signal loads under the registered placement follow-up
