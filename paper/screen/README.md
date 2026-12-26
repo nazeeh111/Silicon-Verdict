@@ -16,6 +16,8 @@ python3 -B paper/paired_build.py screen --from-package --render
 python3 -B paper/paired_build.py screen --from-package --texlive --render
 ```
 
+For pdfLaTeX on a slim Debian or Ubuntu installation, include `cm-super` so text symbols can use scalable fonts. The first [minimal TeX Live run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51926857392) compiled all 12 pages but failed the font check. The build requires embedded fonts and rejects Type 3 fonts.
+
 The checked Tectonic build used a local bundle and a fixed typesetting date. Recompiling the extracted files reproduced the sample PDF byte for byte. All 12 rendered pages were visually inspected. The reader also requires embedded fonts, a heading on each page, no overflow or missing reference and equality of the archive's tables to the regenerated data.
 
 ## Evidence and references

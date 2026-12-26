@@ -148,11 +148,10 @@ def build(files, opts, spec, stamp=DATE):
         command("pdftoppm", "-scale-to", "1160", "-png", "main.pdf", "page")
         check(len(list(path.glob("page-*.png"))) == len(pages), "rendered count")
     fonts = command("pdffonts", "main.pdf").splitlines()[2:]
-    check(
-        fonts
-        and all(line.split()[-5] == "yes" and "Type 3" not in line for line in fonts),
-        "unembedded fonts",
-    )
+    bad_fonts = [
+        line for line in fonts if line.split()[-5] != "yes" or "Type 3" in line
+    ]
+    check(fonts and not bad_fonts, "unembedded or bitmap fonts " + str(bad_fonts))
     check(not flags, "layout or citation warnings " + str(flags[:10]))
     anchors = spec["ANCHORS"]
     check(
