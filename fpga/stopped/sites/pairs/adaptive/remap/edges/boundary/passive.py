@@ -128,7 +128,29 @@ def source(name):
     return tr.mode, {**files, "script.txt": script}
 
 
-def verify(mode, name, data):
+def sample_source(name):
+    # Keep the earlier fixture reproducible. Add only non-driving reads of
+    # the same operand at each receiver edge, including the first flush.
+    mode, files = source(name)
+    tb = files["pins_tb.sv"].decode("ascii")
+    updated = wire.replace_once(
+        tb,
+        [
+            (
+                "            ticks=ticks+1;",
+                '            $display("HELD %0d %0d %02x",opened,ticks,observed_operand);\n            ticks=ticks+1;',
+            ),
+            (
+                "            flushed=flushed+1;",
+                '            $display("FLUSH %0d %0d %02x",opened,ticks,observed_operand);\n            flushed=flushed+1;',
+            ),
+        ],
+    )
+    files["pins_tb.sv"] = updated.encode("ascii")
+    return mode, files
+
+
+def verify(mode, name, data, *, samples=True):
     lines = data.splitlines()
     need(
         lines[0] == b"START 0 0"
@@ -140,14 +162,31 @@ def verify(mode, name, data):
     total = 0
     count = 0
     intervals = []
+    sampled = []
+    windows = agenda(mode)
     for row in lines:
         if row.startswith(b"FRAME "):
             match = re.fullmatch(rb"FRAME ([0-9a-f]{16}) ([0-9a-f]{58})", row)
             need(match is not None, "frame syntax")
             out.extend(bytes.fromhex((match[1] + match[2]).decode("ascii")))
+        elif row.startswith((b"HELD ", b"FLUSH ")):
+            need(
+                samples and len(out) == 296 * len(intervals) + 259,
+                "unexpected operand read",
+            )
+            sampled.append(row)
         elif row.startswith(b"ISOLATION "):
             j = len(intervals)
-            a, q, n, k = agenda(mode)[j]
+            need(j < len(windows), "extra comparison")
+            a, q, n, k = windows[j]
+            if samples:
+                expected = [
+                    f"HELD {j + 1} {idx} {a:02x}".encode()
+                    for idx in range(count, count + k)
+                ]
+                expected.append(f"FLUSH {j + 1} {count + k} {a:02x}".encode())
+                need(sampled == expected, "operand changed or missing receiver sample")
+                sampled = []
             total += n
             count += k
             need(
@@ -160,6 +199,7 @@ def verify(mode, name, data):
     _, raw, _, _ = im.published(name)
     need(
         len(intervals) == 9
+        and not sampled
         and len(out) == 2664
         and raw[: len(out)] == healthy == bytes(out),
         "healthy observation",
@@ -170,11 +210,12 @@ def verify(mode, name, data):
         "pulses": total,
         "clocks": count,
         "flush": len(intervals),
+        **({"operand_reads": count + len(intervals)} if samples else {}),
     }
 
 
 def run(name, folder):
-    mode, files = source(name)
+    mode, files = sample_source(name)
     folder.mkdir(parents=True, exist_ok=False)
     for k, v in files.items():
         synthesis.put(folder, k, v)

@@ -100,7 +100,8 @@ def verify(name, item):
         "provenance or evidence class",
     )
     tr, taps, pairs = im.envelope(name)
-    mode, files = passive.source(name)
+    samples = "operand_reads" in sim["results"]["iverilog"]
+    mode, files = passive.sample_source(name) if samples else passive.source(name)
     need(
         sim["inputs"] == {k: sha(v) for k, v in files.items()}
         and set(sim["results"]) == {"verilator", "iverilog"},
@@ -108,7 +109,10 @@ def verify(name, item):
     )
     for key, row in sim["results"].items():
         need(
-            passive.verify(mode, name, item[key + ".log"].encode("ascii")) == row,
+            passive.verify(
+                mode, name, item[key + ".log"].encode("ascii"), samples=samples
+            )
+            == row,
             "pin transcript",
         )
     need(
