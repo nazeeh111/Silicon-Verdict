@@ -98,7 +98,7 @@ def frames(take, mode):
     return {f"{mode}-{c}.rpt": take(f"{mode}-{c}.rpt") for c in CORNERS}
 
 
-def trial(mode, take, reports, fetch):
+def reconstruct(mode, take, reports, fetch):
     info = take(mode + "-delivery.json")
     table = frames(take, mode)
     for corner in CORNERS:
@@ -163,13 +163,19 @@ def trial(mode, take, reports, fetch):
         "decision": "HOLD",
         "model": digest(formatted(replay)),
     }
-    out = timing.REPORTS / mode
-    out.mkdir(exist_ok=False, parents=True)
-    for k, body in {
+    return {
         **outputs,
         "graph.bin": archive,
         "study.json": formatted(result),
-    }.items():
+    }
+
+
+def trial(mode, take, reports, fetch):
+    results = reconstruct(mode, take, reports, fetch)
+    data = json.loads(results["study.json"])["data"]
+    out = timing.REPORTS / mode
+    out.mkdir(exist_ok=False, parents=True)
+    for k, body in results.items():
         with (out / k).open("xb") as f:
             f.write(body)
     print(
