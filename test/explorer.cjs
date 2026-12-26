@@ -38,6 +38,33 @@ const assert=require('node:assert/strict');
   await page.locator('#task').waitFor();
   assert.equal(await page.locator('.result').textContent(),'The order reverses');
   await screen('rankings');
+  {
+   const address=page.url();
+   await page.locator('#catalog-open').click();
+   assert.ok(await page.locator('#catalog-query').evaluate(e=>document.activeElement===e));
+   const entries=await page.locator('#catalog-list a').evaluateAll(a=>a.map(l=>l.getAttribute('href')));
+   const local=require('node:fs').readdirSync(resolve("docs")).filter(s=>require("node:fs").existsSync(resolve("docs",s,"index.html"))).map(s=>s+"/index.html");
+   assert.deepEqual(entries.sort(),local.sort());
+   for(const width of [320,375,640,980,1024,1440]){
+    await size(width,880);
+    assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false,"directory "+width);
+   }
+   await page.locator('#catalog-query').fill('four-term');
+   assert.equal(await page.locator('#catalog-list a:visible').count(),1);
+   assert.equal(await page.locator('#catalog-list a:visible').getAttribute('href'),'choice/index.html');
+   await page.locator('#catalog-query').fill('abcdmissing');
+   assert.equal(await page.locator('#catalog-list section:visible').count(),0);
+   await page.locator('#catalog-query').press('Escape');
+   assert.equal(await page.locator('#catalog-list a:visible').count(),entries.length);
+   await page.locator('#catalog-return').click();
+   assert.equal(page.url(),address);
+   assert.deepEqual(errors,[]);
+   await size(1440,1000);
+   if(process.argv.includes('--directory')){
+    console.log('Verified study directory',entries.length,live?'public':'checkout');
+    return;
+   }
+  }
   const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#csv').click()]);
   assert.equal(d.suggestedFilename(),'fir35-sv1.csv');
   await d.saveAs(resolve(folder,'fir35.csv'));

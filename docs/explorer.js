@@ -313,3 +313,36 @@ window.addEventListener("resize",()=>{
  if(compact!==(innerWidth<=650)){compact=innerWidth<=650;if(mode==="rankings")render();}
 });
 restore();
+
+// The directory is a static list even with scripting disabled. Filtering
+// never overwrites a deep link to a task, host, comparator or holdout.
+{
+ const query=$("catalog-query"),groups=[...$("catalog-list").querySelectorAll("section")];
+ const jump=$("catalog-open"),back=$("catalog-return");
+ const catalog=document.querySelector(".catalog");
+ function updateCatalog(){
+  const words=query.value.toLowerCase().trim().split(/\s+/);
+  let visible=0,total=0;
+  for(const section of groups){
+   let count=0;
+   for(const link of section.querySelectorAll("a")){
+    const text=[section.querySelector("h3").textContent,link.textContent,link.dataset.keywords||"",link.getAttribute("href").split("/")[0]].join(" ").toLowerCase();
+    link.hidden=!words.every(word=>text.includes(word));
+    if(!link.hidden)count++;
+    total++;
+   }
+   section.hidden=!count;visible+=count;
+  }
+  $("catalog-count").textContent=!visible?"No matches. Try another term.":visible===total?total+" interactive studies":visible+" of "+total+" studies";
+ }
+ jump.hidden=query.parentElement.hidden=back.hidden=false;
+ jump.addEventListener("click",()=>{
+  query.focus({preventScroll:true});catalog.scrollIntoView({block:"start"});
+ });
+ back.addEventListener("click",()=>{jump.focus({preventScroll:true});window.scrollTo(0,0);});
+ query.addEventListener("input",updateCatalog);
+ query.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){e.preventDefault();query.value="";updateCatalog();}
+ });
+ updateCatalog();
+}
