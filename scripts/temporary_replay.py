@@ -42,6 +42,8 @@ AUDITS = {
         "bench.carrytile.complement.archive", "--fetch", "--netlists"
     ),
     "filter-interruptions": ("benchmark.sparse.fir.partial", "--fetch"),
+    "filter-routes-export": ("benchmark.sparse.fir.routes", "--fetch", "--export"),
+    "filter-routes": ("benchmark.sparse.fir.routes", "--fetch"),
     "filter-maps": ("benchmark.sparse.fir.evidence", "maps", "--fetch"),
     "filter-screen": ("benchmark.sparse.fir.evidence", "maps", "--fetch", "--export"),
     "placement-panel": ("asic.carrytile.density82.neighbors", "--raw", "--fetch"),
