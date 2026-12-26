@@ -60,10 +60,15 @@ def inspect(mode, fetch=False):
     require(mode in PINS, "unknown mode")
     pin = PINS[mode]
     validate(mode, pin)
-    bundle, files = isolated(mode, pin, fetch, stage, LOCK, prove)
+    return verified(mode, pin, fetch, stage, LOCK, KITS[mode])
+
+
+def verified(mode, pin, fetch, project, registration, kit):
+    """Use one set of physical observations and controls for both requests."""
+    bundle, files = isolated(mode, pin, fetch, project, registration, prove)
     report, net, *_ = bundle
     require(
-        report["kit_sha256"] == KITS[mode]
+        report["kit_sha256"] == kit
         and report["decision"] == "HOLD"
         and report["physical"]
         is report["approved_for_submission"]
@@ -71,9 +76,12 @@ def inspect(mode, fetch=False):
         is False,
         "kit or decision",
     )
-    report.update(mode=mode, applied_max_fanout=10, target_density=78)
+    report.update(mode=mode, applied_max_fanout=10, target_density=project.TARGET)
     report["placement"] = locate(
-        files[f"final/def/{stage.TOP}.def"], net, report["registers"], report["methods"]
+        files[f"final/def/{project.TOP}.def"],
+        net,
+        report["registers"],
+        report["methods"],
     )
     return bundle, files
 
@@ -81,13 +89,17 @@ def inspect(mode, fetch=False):
 def extract(mode, folder, info):
     """Use only an already verified original archive. Never rewrite GDS or ZIP."""
     validate(mode, info["pin"])
+    export(mode, folder, info, stage, KITS[mode])
+
+
+def export(mode, folder, info, project, kit):
     blob = tree(info["pin"]["kit_tree"])["tt_submission.zip"]
     require(
-        digest(blob) == info["kit_sha256"] == KITS[mode] and info["decision"] == "HOLD",
+        digest(blob) == info["kit_sha256"] == kit and info["decision"] == "HOLD",
         "archive identity",
     )
     folder.mkdir(parents=True, exist_ok=False)
-    stage.write(mode, folder / "project")
+    project.write(mode, folder / "project")
     (folder / "tt_submission.zip").write_bytes(blob)
     (folder / "TRACE-LICENSE").write_bytes((UPSTREAM / "upstream/LICENSE").read_bytes())
     (folder / "review.json").write_bytes(formatted(info))

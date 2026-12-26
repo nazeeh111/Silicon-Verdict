@@ -1,4 +1,4 @@
-"""Fixed, explicitly separate fill diagnostics for the two 78% layouts."""
+"""Detached fill diagnostics for each of the matched placement experiments."""
 
 import argparse
 import subprocess
@@ -108,7 +108,7 @@ def advance(start, wires, drawn, base):
     return current, log
 
 
-def placement(mode, original, base):
+def placement(mode, original, base, *, pair=delivery):
     from klayout import db
 
     info, rect = compute.project("as_delivered", original, base)
@@ -184,10 +184,10 @@ def placement(mode, original, base):
     }
     sources = macro.controls(copy, original, new)
     return {
-        "schema": "sv-78-fill-v1",
+        "schema": f"sv-{pair.stage.TARGET}-fill-v1",
         "mode": mode,
-        "plan": stage.PLAN,
-        "inputs": delivery.LOCK,
+        "plan": pair.stage.PLAN,
+        "inputs": pair.LOCK,
         "physical": False,
         "approved": False,
         "integrated": False,
@@ -230,10 +230,10 @@ def restore(selection, original):
     return streams
 
 
-def perform(mode, fetch):
+def perform(mode, fetch, *, pair=delivery):
     # Circuit proofs evaluate the Liberty functions before opening the GDS.
     verify(fetch)
-    bundle, files = delivery.inspect(mode, fetch)
+    bundle, files = pair.inspect(mode, fetch)
     doc = bundle[0]
     require(
         doc["gds_sha256"] == digest(files[GDS])
@@ -243,7 +243,7 @@ def perform(mode, fetch):
     target = transfer.REPORTS
     target.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory() as tmp:
-        item, streams = placement(mode, files[GDS], Path(tmp))
+        item, streams = placement(mode, files[GDS], Path(tmp), pair=pair)
     require(restore(item, files[GDS]) == streams, "different reconstruction")
     with (target / "selection.json").open("xb") as f:
         f.write(formatted(item))
@@ -285,12 +285,12 @@ def perform(mode, fetch):
     for k, raw in streams.items():
         _, networks[k], totals[k] = dsp_pex.extract(k, raw, tools[-1], target)
     output = {
-        "schema": "sv-78-process-v1",
+        "schema": f"sv-{pair.stage.TARGET}-process-v1",
         "mode": mode,
         "top": TOP,
         "source": doc["pin"],
-        "plan": stage.PLAN,
-        "inputs": delivery.LOCK,
+        "plan": pair.stage.PLAN,
+        "inputs": pair.LOCK,
         "delivery": digest(formatted(doc)),
         "selection": selection,
         "streams": item["streams"],
@@ -319,5 +319,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=stage.MODES)
     parser.add_argument("--fetch", action="store_true")
+    parser.add_argument("--target", choices=(78, 82), type=int, default=78)
     args = parser.parse_args()
-    perform(args.mode, args.fetch)
+    if args.target == 82:
+        from ..density82 import delivery as above_floor
+
+        perform(args.mode, args.fetch, pair=above_floor)
+    else:
+        perform(args.mode, args.fetch)

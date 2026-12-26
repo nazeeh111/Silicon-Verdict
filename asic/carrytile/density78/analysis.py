@@ -10,15 +10,16 @@ from manufacturing.comparison import CORNERS
 from manufacturing.records import formatted
 
 from ..proof import prove
-from . import delivery, stage
+from . import delivery
 
 
-def run(sta, fetch):
+def run(sta, fetch, *, pair=delivery):
+    stage = pair.stage
     verify(fetch)
     out = timing.REPORTS
     out.mkdir(parents=True, exist_ok=False)
     for mode in stage.MODES:
-        bundle, _ = delivery.inspect(mode, fetch)
+        bundle, _ = pair.inspect(mode, fetch)
         doc, net, *_ = bundle
         with (out / (mode + "-delivery.json")).open("xb") as f:
             f.write(formatted(doc))
@@ -32,12 +33,12 @@ def run(sta, fetch):
         )
         logic.run(
             mode,
-            stage.ROOT / "build/density78-logic" / mode,
+            stage.ROOT / f"build/density{stage.TARGET}-logic" / mode,
             out,
             routed=net,
             project=stage,
             prover=prove,
-            schema="sv-78-logic-1",
+            schema=f"sv-{stage.TARGET}-logic-1",
         )
         for corner in CORNERS:
             timing.record(mode, bundle, corner, sta)
