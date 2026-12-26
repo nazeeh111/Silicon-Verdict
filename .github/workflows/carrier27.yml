@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, native, diagnostic, diagnostic-live, edges, precheck, branches, isolation]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, native, diagnostic, diagnostic-live, edges, precheck, branches, isolation, routes]
         default: complete
 permissions:
   contents: read
@@ -243,6 +243,53 @@ jobs:
             build/isolation/pins/*.sv
           if-no-files-found: warn
           retention-days: 7
+  routes:
+    if: inputs.plan == 'routes' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [ideal, cells, routed]
+    env:
+      MODEL: ${{ matrix.model }}
+      STUDY: characterization.shuttle27.expanded.branches.routes
+      OUT: build/tt560/forced
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Reconstruct the minimum menu from physical coordinates
+        run: |
+          set -euo pipefail
+          python3 -Bu -m "$STUDY.independent"
+          python3 -Bu -m unittest -v "$STUDY.test_routes" "$STUDY.test_simulate"
+      - name: Restore the pinned public sources and simulator
+        run: |
+          set -euo pipefail
+          python3 -Bu -m characterization.shuttle27.expanded.sources --fetch
+          python3 -m pip install --disable-pip-version-check -r build/tt560/sources/mux/py/requirements.txt
+          bash scripts/ci-toolchain.sh
+      - name: Rebuild the three forced assignments and check both protocols with seven controls each
+        run: |
+          set -euo pipefail
+          python3 -Bu -m "$STUDY.simulate" "$MODEL" "$OUT" --fetch
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: forced-panel-${{ matrix.model }}-${{ github.sha }}
+          path: |
+            build/tt560/forced/inputs.json
+            build/tt560/forced/*/*.json
+            build/tt560/forced/*/*.bin
+            build/tt560/forced/*/*.log
+          if-no-files-found: warn
+          retention-days: 14
   branches:
     if: inputs.plan == 'branches' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

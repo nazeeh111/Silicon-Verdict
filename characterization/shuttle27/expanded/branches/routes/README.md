@@ -71,3 +71,5 @@ python3 -B -m "$p.policies" --lost 289 293 297 301 305 545 549 553 557 561 673 6
 ```
 
 Address 545 is inside the preferred square. Removing it disables that exact panel even though 545 is absent from its eight addresses. The solver changes the square addresses to 678 and 742. The last command removes a minimum blocking set. The output compares all policies and reports a null choice when no assignment remains.
+
+Here all policies minimize branch changes, then address changes, selector-bit changes and the numeric address tuple, starting from the preferred panel. For the eleven ready panels this replaces the earlier [first-survivor order](../menu.py) within this comparison. Review found that removing 416, 418, 420, 422, 424, 428 and 430 made that earlier order change 20 bits when 18 sufficed. The revised comparison also breaks an equal-cost tie by first address 418 after removing 416, 420 and 422. All nine stored examples and the three frozen hardware cases are unchanged.

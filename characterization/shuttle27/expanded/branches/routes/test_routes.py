@@ -57,6 +57,22 @@ class Menu(unittest.TestCase):
                 other.remaining(small, large, {x}, self.routes),
             )
 
+    def test_prepared_ties(self):
+        # The original ready list prioritizes order. This comparison
+        # minimizes bit edits first and uses addresses on an exact tie.
+        for losses, expected in [
+            (
+                [416, 418, 420, 422, 424, 428, 430],
+                [426, 490, 562, 626, 819, 883, 690, 754],
+            ),
+            ([416, 420, 422], [418, 482, 560, 624, 817, 881, 682, 746]),
+        ]:
+            with self.subTest(losses=losses):
+                self.assertEqual(p.ready(losses)["chosen"], expected)
+                original = p.menu.select(p.menu.checked(), losses, include=True)
+                self.assertNotEqual(original["chosen"], expected)
+                self.assertEqual(original["remaining"], p.ready(losses)["remaining"])
+
     def test_wrong_loss(self):
         for group in ([0], [420, 420], [None], [421.0], [True], [-1], ["545"]):
             with self.subTest(losses=group), self.assertRaises(ValueError):

@@ -191,6 +191,23 @@ def witnesses(free):
     return {"strip_cuts": costs, "strip_packings": packs, "small_branch_cuts": drain}
 
 
+def ready(losses):
+    """Rank the prepared panels under this comparison's address rule."""
+    table = menu.checked()
+
+    def penalty(codes):
+        # All eleven assignments have the same branch tuple.
+        pairs = list(zip(codes, ADDRESSES, strict=True))
+        return (
+            sum(x != y for x, y in pairs),
+            sum((x ^ y).bit_count() for x, y in pairs),
+            tuple(codes),
+        )
+
+    ranked = {**table, "disjoint": sorted(table["disjoint"], key=penalty)}
+    return menu.select(ranked, losses, include=True)
+
+
 def evaluate(free, selected, losses):
     return {
         **place.HOLD,
@@ -200,7 +217,7 @@ def evaluate(free, selected, losses):
         ),
         "previous_branches": panels(free, losses, (place.CURRENT,)),
         "preferred_branches": panels(free, losses, (BASE,)),
-        "eleven_ready": menu.select(menu.checked(), losses, include=True),
+        "eleven_ready": ready(losses),
         "three_routes": panels(free, losses, selected),
         "unrestricted": panels(free, losses, TUPLES),
     }

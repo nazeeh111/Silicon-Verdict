@@ -375,7 +375,12 @@ def audit(doc):
             info["remaining"] == len(survivors)
             and info["evaluated"] == 11
             and info["withdrawals"] == sorted(lost)
-            and info["chosen"] == next(iter(survivors), None)
+            and info["chosen"]
+            == min(
+                survivors,
+                default=None,
+                key=lambda vector: sum(price(j, k) for j, k in enumerate(vector[::2])),
+            )
             and example["fixed_preferred_survives"] is (list(FIRST) in survivors),
             "ready comparison",
         )
