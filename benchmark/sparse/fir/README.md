@@ -97,19 +97,29 @@ The four wide reversals are listed below. The difference is first source minus s
 | f6v4 | direct | sparse | 60.920 | -52.273 |
 | f7v6 | contract | majority | -55.010 | 54.231 |
 
+Two wide reversals compare against the same Sparse map on `f6v4`. That map had a fanout warning before routing. Here is a [retrospective sensitivity check](records/pair-review.json). For each subset keep every surviving pair and its original label. No replacement sampling is performed.
+
+| Pair population | Sources | Pairs | Reversals | Ties | Wide |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 640 | 2,880 | 167 | 72 | 4 |
+| No early warnings | 608 | 2,640 | 146 | 72 | 2 |
+| One source per mapped file | 627 | 2,763 | 163 | 51 | 4 |
+| Both restrictions | 595 | 2,527 | 142 | 51 | 2 |
+
 * **Before placement**, 32 ideal maps for magnitudes 1 and 7 had [61 fanout violations](records/limits.json). The limit was eight. Three values were nine, 52 were ten, six were eleven. The original [mapping screen](../choices.py) requires complete checks and correct logic. Final electrical qualification occurs after routing. None of the nine pre-placement rules selected a flagged source. Removing these sources retrospectively leaves the original two choices and zero losses on all eight affected tasks.
 * **After routing**, all 1,280 blocks met the registered checks across 3,840 timing views. The smallest hold slack was 141.263 ps. No task was excluded. The source and registered logic were checked over all 16,777,216 words per source, and the registered comparison was repeated on each routed block. This depends on the netlist translation and Boolean cell models. These checks do not constitute foundry signoff.
 * **Interrupted runs** are preserved in the [repair record](routed-ports.md). The first complete sources in the two partial runs and their later repeats matched in every compared field. They receive no extra weight.
 
 ## Reproduce the results
 
-Python 3.12 or later, from the repository root. The first five commands work offline. The second calculation starts from archived slacks, checks aliases and exclusions, recomputes every cost and pair, and verifies upper bounds by cancellation and lower bounds by explicit assignments. It covers both studies.
+Python 3.12 or later, from the repository root. The first six commands work offline. The second calculation starts from archived slacks, checks aliases and exclusions, recomputes every cost and pair, and verifies upper bounds by cancellation and lower bounds by explicit assignments. It covers both studies.
 
 ~~~sh
 python3 -Bu -m benchmark.sparse.fir.forecast
 python3 -Bu -m benchmark.sparse.fir.score
 python3 -Bu -m benchmark.sparse.fir.audit
 python3 -Bu -m benchmark.sparse.fir.fanout
+python3 -Bu -m benchmark.sparse.fir.diagnostics
 python3 -Bu -m unittest discover -s benchmark/sparse/fir -t . -v
 python3 -Bu -m scripts.temporary_replay filter-maps
 python3 -Bu -m scripts.temporary_replay filter-fanout
