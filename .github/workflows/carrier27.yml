@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, native, diagnostic, diagnostic-live, edges, edgearchive]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, native, diagnostic, diagnostic-live, edges, precheck]
         default: complete
 permissions:
   contents: read
@@ -196,29 +196,18 @@ jobs:
           path: build/ui/fifth/*.png
           if-no-files-found: warn
           retention-days: 7
-  edgearchive:
-    if: inputs.plan == 'edgearchive' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+  precheck:
+    if: inputs.plan == 'precheck' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
+    timeout-minutes: 140
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - mode: exchange4
-            origin: macos
-            artifact: 17788403346
-          - mode: exchange4
-            origin: linux
-            artifact: 17790196445
-          - mode: four
-            origin: linux
-            artifact: 17789371597
-          - mode: four
-            origin: macos
-            artifact: 17788854516
+        image: [original, exchanged, remap, remap_exchange]
+    env:
+      P: fpga.stopped.sites.pairs.adaptive.remap.edges.precheck
+      IMAGE: ${{ matrix.image }}
+      DIR: build/precheck
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -226,19 +215,31 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      - name: Retrieve the stored public simulation from the failed reporter
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ARTIFACT_ID: ${{ matrix.artifact }}
-        run: gh api "repos/nazeeh111/Silicon-Verdict/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/initial.zip"
-      - name: Validate ZIP identity, process logs, controls, driver decisions and both simulators
-        env:
-          MODE: ${{ matrix.mode }}
-          ORIGIN: ${{ matrix.origin }}
+      - name: Install the pinned Linux toolchain
+        run: bash scripts/ci-toolchain.sh
+      - name: Acquire first-rejection paths from decoded pin-level simulations
         run: |
           set -euo pipefail
-          python3 -Bu -m fpga.stopped.sites.pairs.adaptive.remap.edges.recover "$MODE" "$ORIGIN" "$RUNNER_TEMP/initial.zip"
+          python3 -Bu -m "$P.drive" "$IMAGE" "$DIR"
           git diff --exit-code
+      - name: Check raw framing, arithmetic predictions, and the last response of every path
+        run: |
+          set -euo pipefail
+          python3 -Bu -m "$P.readback" "$IMAGE" "$DIR" --emit
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: stop-${{ matrix.image }}-${{ github.sha }}
+          path: |
+            build/precheck/*.json
+            build/precheck/*.bin
+            build/precheck/*.log
+            build/precheck/paths.csv
+            build/precheck/precheck.xz
+          if-no-files-found: warn
+          retention-days: 7
   edges:
     if: inputs.plan == 'edges' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
