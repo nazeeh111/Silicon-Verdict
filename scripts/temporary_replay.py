@@ -38,6 +38,7 @@ AUDITS = {
         "--solve",
     ),
     "placement-transfer": ("asic.carrytile.density82.audit", "--raw", "--fetch"),
+    "filter-maps": ("benchmark.sparse.fir.evidence", "maps", "--fetch"),
     "filter-screen": ("benchmark.sparse.fir.evidence", "maps", "--fetch", "--export"),
     "placement-panel": ("asic.carrytile.density82.neighbors", "--raw", "--fetch"),
     "transfer-networks": ("asic.carrytile.density82.verify_loads", "--raw", "--fetch"),
