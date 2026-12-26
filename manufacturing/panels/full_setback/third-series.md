@@ -13,3 +13,22 @@ python3 -Bu -m manufacturing.panels.full_setback.selection --fetch
 ~~~
 
 This does not write manufacturing files. The mask decision remains **HOLD**.
+
+## Foundry-deck results
+
+The [fresh process run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51931349691) recovered the frozen streams. The detached layout still fails. Independent KLayout readback found no interference in 1,152 neighbor settings and verified the 420 nm setback. Four density markers on the bare macro became one remaining **M2.j** marker on the altered macro. Neither count qualifies the final carrier. The [raw reports](https://github.com/nazeeh111/Silicon-Verdict/tree/fa24b175820f0628cf30da474ec06444bb236838/audit/carrier27/tile-edge/reports) are pinned by a [receipt](records/control/receipt.json).
+
+Both layout comparisons matched 7,500 pMOS, 7,500 nMOS and two diodes. Both rejected a changed flip-flop and a device-width change. The bare extracted SPICE text reproduced the earlier network exactly. Intermediate files can differ.
+
+| Magic extraction | Capacitance entries | Sum of reported values (fF) |
+| --- | ---: | ---: |
+| As delivered | 233,013 | 18,778.36737 |
+| Fill purpose | 229,647 | 18,707.41909 |
+| Drawing-purpose control | 332,658 | 22,899.46196 |
+
+These are inventories of terms in three extracted networks. A smaller sum does not establish lower switched energy or faster operation. The purpose control tests sensitivity to the extractor's interpretation of the inserted rectangles.
+
+~~~sh
+python3 -Bu -m unittest -v manufacturing.panels.full_setback.test_receipt
+python3 -Bu -m manufacturing.panels.full_setback.verify_control --raw --fetch
+~~~
