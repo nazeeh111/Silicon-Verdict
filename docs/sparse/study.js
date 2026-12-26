@@ -302,6 +302,10 @@
         cell.append(bar);
       }
       tr.append(cell);
+      for (const td of tr.querySelectorAll("td")) {
+        td.dataset.label =
+          $("results").tHead.rows[0].cells[td.cellIndex].textContent;
+      }
       tbody.append(tr);
     }
     $("distinct").textContent =

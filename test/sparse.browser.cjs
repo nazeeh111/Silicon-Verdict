@@ -14,7 +14,7 @@ const url = root + "sparse/?rev=" + (process.env.GITHUB_SHA || "check");
 const tag = "build/ui/sparse-" + (live ? "public" : "checkout");
 const widths = [
   320, 330, 360, 375, 390, 410, 411, 435, 480, 525, 600, 710, 711, 750, 768,
-  820, 912, 979, 980, 1024, 1050, 1110, 1111, 1180, 1280, 1440, 1600,
+  820, 905, 906, 912, 979, 980, 1024, 1050, 1110, 1111, 1180, 1280, 1440, 1600,
 ];
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 const published = [
@@ -81,7 +81,7 @@ async function inspect() {
         const bad = await page.evaluate(() => {
           const problems = [];
           for (const e of document.querySelectorAll(
-            "html, main, .wrap, .tabs, .split, .box, .options, .caption, .matrix, button, #comparison, .pager, .legend, #atlas, #steps, .modes, #op, .drawing, .gate-detail, .truth-table, .tier, .analysis, .report, #files, #key, #matches, #outputs, #circuit",
+            "html, main, .wrap, .tabs, .split, .box, .options, .caption, .matrix, button, #comparison, .pager, .legend, #atlas, #steps, .modes, #op, .drawing, .gate-detail, .truth-table, .tier, .analysis, .report, .scroll, #files, #key, #matches, #outputs, #circuit",
           )) {
             if (e.clientWidth && e.scrollWidth > e.clientWidth + 2)
               problems.push([
@@ -231,7 +231,7 @@ async function inspect() {
     await click("#row7");
     await click("#step1");
     assert.match(await txt("#matches"), /Row 7 agrees/);
-    assert.match(await txt("#op"), /G2/);
+    assert.match(await el("#op").textContent(), /G2/);
     const cls = Number((await txt("#class-name")).match(/\d+/)[0]);
     const pkg = JSON.parse(
       await download("#program-json", "class-" + cls + "-exact.json"),
@@ -244,12 +244,12 @@ async function inspect() {
     const trace = page.url();
     await page.reload({ waitUntil: "load" });
     assert.equal(page.url(), trace);
-    assert.match(await txt("#op"), /G2/);
+    assert.match(await el("#op").textContent(), /G2/);
     await click("#nav-layout");
     assert.equal(page.url(), saved);
     await page.goBack();
     assert.equal(page.url(), trace);
-    assert.match(await txt("#op"), /G2/);
+    assert.match(await el("#op").textContent(), /G2/);
     await page.goForward();
     assert.equal(page.url(), saved);
     await page.goto(
