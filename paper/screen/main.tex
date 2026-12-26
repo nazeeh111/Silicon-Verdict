@@ -1,0 +1,689 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,headsep=14pt,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{24,42,54}
+\definecolor{blue}{RGB}{20,83,118}
+\definecolor{muted}{RGB}{67,85,99}
+\definecolor{accent}{RGB}{141,69,34}
+\definecolor{pale}{RGB}{235,243,246}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue,citecolor=blue,pdfauthor={},
+  pdftitle={Stopping costs for arithmetic checks on remapped FPGA logic}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus .2pt minus .5pt}
+\setlength{\emergencystretch}{1.7em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\pagepart}[2]{\clearpage{\small\bfseries\color{blue}#1\par}
+  {\Large\bfseries #2\par}\vspace{1pt}}
+\newcommand{\lead}[1]{\par\textbf{\color{blue}#1}\enspace}
+\newcommand{\aside}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\boxnote}[1]{\par\begingroup\setlength\fboxsep{7pt}%
+  \colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small#1}}\par\endgroup}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\nolinkurl{#1}}}
+\newcommand{\commit}{ce0f0ef667caad533f81dbcb3799833ca717322c}
+\newcommand{\link}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\commit/#1}{#2}}
+\newcommand{\job}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/#1}{#2}}
+\newcommand{\region}{fpga/stopped/sites/pairs/adaptive}
+\newcommand{\repo}[2]{\link{\region/#1}{#2}}
+\newcommand{\rec}[2]{\repo{remap/edges/#1}{#2}}
+\newcommand{\num}[1]{\texttt{#1}}
+\newcommand{\tighttable}{\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.1}\small}
+\input{values}
+
+
+\begin{document}
+\color{ink}
+\begin{center}
+{\LARGE\bfseries Stopping costs for arithmetic checks\\[3pt]
+on remapped FPGA logic\par}
+\vspace{5pt}
+{\large Exact bounds from decoded circuits and serial replies\par}
+\end{center}
+
+\begin{abstract}
+A timing experiment can report a plausible answer after the wrong state
+transition. How many comparisons suffice to reject every observable intervention
+in a specified family? We study this question on four decoded FPGA images
+with an eight-lane arithmetic bank. Each label selects zero, one or two
+shared logic outputs to invert during a burst. We require one common
+schedule and stop each run at its first mismatch. Of 3,170 labels, 3,117
+can be detected. Three operand pairs are necessary and sufficient. At
+that length the minimum total is 3,782 comparisons, including every run
+that passes. A proof based on arithmetic alone would charge 40 more.
+We derive the sharper result by separating control paths, proving a
+receiver invariant and checking an exact search over 65,536 addresses.
+An adaptive diagnosis that continues after rejection solves a different
+problem. Its class count and its stopping cost change sharply after a
+synthesis change. All evidence comes from digital models.
+\end{abstract}
+
+\lead{Why stop early?}
+A comparison between functionally equivalent circuits relies on the
+correctness of the surrounding instrument. If its command or preload is
+wrong, repeating a speed test can reproduce the wrong experiment.
+A first discrepancy should block a comparison. A subsequent attempt to
+localize a cause belongs to a separate experiment.
+
+We make that distinction precise. First, we optimize a decision tree
+that may follow either a correct or an incorrect answer. We then follow
+its behavior when the implementation changes. Finally, we constrain
+the instrument to end a run on the first discrepancy and charge for
+the actual sequence of independent reset and capture operations.
+
+\lead{A motivating discrepancy.}
+On one remapped circuit, four successive inputs produced the expected
+one-edge results at the serial connector. Returning to the first input
+and requesting two edges exposed the intervention. Two other labels
+survived all three edge counts at all four inputs. They were detected
+at a fifth. We use this difference to ask which checks could be
+eliminated while preserving coverage across implementations.
+
+\boxnote{\textbf{Scope.} The unit of analysis is a specified digital
+intervention. Results below establish finite optima for these tables and
+protocols. They do not measure silicon defect probabilities, board
+timing, energy, yield or the quality of any circuit generator.}
+
+\pagepart{1 \quad Experimental domain}{The four images and the two questions}
+
+The bank updates eight byte lanes. An input is a byte $A$ and a preload
+$Q$. Let $x=A+256Q$ and let $h$ be the healthy update. The transition of
+an address under repeated edges is
+\[
+ h(A,Q)=(21A+25Q)\bmod 256,\qquad H(x)=A+256h(A,Q).
+\]
+Each trial starts from a new broadcast of $Q$. Within a burst the bank
+holds $A$ and applies the transition at each edge. We compare output
+words directly to the intended arithmetic. Agreement among the lanes
+alone could conceal a common error.
+
+\begin{center}
+\tighttable
+\begin{tabular}{lrrrr}
+\toprule
+Decoded image & Shared outputs & Labels & Classes & Healthy class\\
+\midrule
+First & 41 & 862 & 486 & 13\\
+Exchange & 41 & 862 & 426 & 19\\
+LUT first & 38 & 742 & 453 & 11\\
+LUT exchange & 37 & 704 & 397 & 15\\
+\midrule
+Total & 157 & 3,170 & 1,762 & 58\\
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{A class is local to one image. Its members have equal eight-byte
+responses for every one-edge input. The last column counts labels,
+including the healthy control.}
+
+An intervention targets a primitive output in the data cones of at
+least two arithmetic bytes. For $s$ sites we enumerate $1+s+\binom{s}{2}$
+labels. Selected outputs are complemented on all fan-outs while the
+arithmetic command is active. This is a persistent choice across
+comparisons. The switches exist only in instrumented models.
+The original flow places two copies of each of four methods at
+addresses 6 through 13. Their role sequence is $(0,1,1,0,2,3,3,2)$
+on the first image. The exchange interchanges 0 with 1 and 2 with 3.
+The two LUT remaps disable dedicated carry inference through the Yosys
+\num{-nocarry} option \cite{yosys}. We use decoded iCE40 logic
+\cite{ice} and passive state histories to associate registers with bytes.
+
+\lead{Diagnosis.}
+A probe returns eight arithmetic bytes. A policy may branch on any
+answer. It must leave at most one class per image. We supply the image
+only at final interpretation.
+
+\lead{Screening.}
+A trial returns an entire checked reply. Every discrepancy is terminal.
+We require a common operand list, with one-, two- and three-edge
+trials in that order for each operand that is reached. Loss of a command
+or an unusable trace invalidates the experiment.
+
+\pagepart{2 \quad Diagnostic depth}{A binary obstruction inside a 64-bit reply}
+
+Consider the two original images alone. A class in image $i$ specifies
+a function $f_{ic}\colon\{0,\ldots,65535\}\to\{0,1\}^{64}$.
+Two classes with different functions need a separating probe within
+that image. A response-only tree must distinguish classes even if the
+image remains unknown until the leaf. This is a finite test selection
+problem \cite{moret,trees}, with a terminal condition that permits a
+cross-image tie.
+
+\lead{Worst case.}
+The \repo{lower.py}{direct reader} exhibits 17 original functions with
+at most two distinct words at every input. The words themselves may
+vary by input. Among the 65,536 addresses it finds splits of sizes
+$5+12$, $6+11$, $7+10$ and $8+9$ at 9,216, 3,072, 8,192 and 45,056
+addresses respectively. Restrict any adaptive policy to these functions.
+Its depth-$d$ tree has at most $2^d$ leaves. Four questions cannot
+provide 17 leaves. A nine-function witness gives depth at least four
+on the exchange. The five-input upper witness below can be used without
+conditioning on any previous response. Thus adaptation saves no probes
+at the worst clean leaf.
+
+\[
+  \lceil\log_2 17\rceil=5,\qquad
+  (17,31,61,77,122)\quad\hbox{separates both dictionaries.}
+\]
+
+\lead{One flagged loss.}
+Erasing the first reply leaves the full problem. Thus at least six
+probes may be necessary. In the displayed list, replace the lost input
+$x$ immediately by $x+128$. For each of the five possible replacements
+the joint equality partition of the 912 functions is unchanged. Decode
+using the replacement's own words. The new address is unspent and
+six probes suffice. This concerns a flagged erasure only.
+
+\lead{A healthy transcript.}
+For the original image, the supports separating the healthy function
+from rows 299, 43 and 1 have sizes 8,192, 16,384 and 16,384. They are
+pairwise disjoint, so every successful healthy path costs at least
+three. The adaptive inputs $(79,83,94)$ attain it. A loss at the first
+probe gives a lower bound of four. A replacement strategy attains four
+for this transcript while retaining the six-probe global bound.
+
+\aside{Indices refer to the immutable raw tables. In the two original
+tables the extra single-lane control at zero-based row 42 is excluded.
+The \repo{plan.md}{initial four-probe prediction} was false.}
+
+
+\pagepart{3 \quad Diagnostic cost}{The cost of early stopping}
+
+Let $S$ be the surviving image--class pairs. Denote by $S_{x,w}$ those
+that give word $w$ at input $x$. The terminal cost is zero if at most
+one class per image survives. Otherwise let $d$ be the remaining depth
+and $b$ the remaining depth for a healthy transcript. For nonterminal
+states with positive budgets, equal class weight gives
+\[
+ C(S,d,b)=|S|+\min_x\sum_{w:S_{x,w}\ne\emptyset}
+                  C(S_{x,w},d-1,b-1).
+\]
+A nonterminal state with no depth costs infinity. The same applies
+when $b=0$ and a healthy class remains. Reset $b$ to $d$ once no healthy
+class remains. A successful query is constant on later nodes, so an
+optimal policy need only consider partitions with at least two parts.
+There are 781 joint partitions over the input domain. Two independent
+implementations agree on the 915 nonterminal choices for the four
+fitted trees, including both trees specialized to a known image.
+
+\begin{center}
+\tighttable
+\begin{tabular}{lrrrrrr}
+\toprule
+&\multicolumn{3}{c}{Clean}&\multicolumn{3}{c}{One flagged loss}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Policy & Max & Classes & Labels & Max & Classes & Unresolved\\
+\midrule
+\Trees
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Class and label columns sum the probe counts over 912 functions
+and 1,724 labels. Loss columns take the worst position separately for
+each class. Unresolved cases preclude a finite total. The ranked list
+uses the first five addresses of the earlier identification order.}
+
+The first tree allows a healthy history of length four. Imposing three
+raises the clean class sum by two but reduces the label sum by 28. These
+populations give different weights to repeated functions. Greedy chooses
+the largest immediate reduction in unresolved same-image pairs. It
+leaves 337 classes pending after two probes, against 236 for the first
+tree.
+
+A lost first probe costs every class once. The lower bound on the
+remaining sum is the clean optimum at the reduced depth. In the fitted
+trees we attain the bound by replacing a loss with a new input inducing
+the same partition on the surviving set. Exhaustive replay checks that
+such a replacement exists and reads it using its own response table.
+
+\pagepart{4 \quad Implementation transfer}{A change of implementation}
+
+We froze the two common trees before mapping the same arithmetic
+without carry primitives. The remap holds the package, target clock,
+placement seed, RTL and constraints fixed. This tests whether a
+diagnostic policy survives a synthesis change within one function.
+The two new dictionaries contain 453 and 397 distinct arithmetic
+functions. On each new label, the instrumented simulator and a separate
+reader of decoded equations agreed on eight result bytes and two
+echoes at every address.
+
+\begin{center}
+\tighttable
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & Limit & Unique & Tied & Unsupported & Probes\\
+\midrule
+\Transfer
+\bottomrule
+\end{tabular}
+\end{center}
+
+We replay the frozen branches. A word absent at a node ends the
+simulation as unsupported. Among supported transcripts, uniqueness
+requires a singleton when compared with all other functions in the
+\emph{new} dictionary of the true image. A unique trace does not let
+an old decoder name a newly mapped site. A fixed list runs without
+branch checks, so its unsupported count is necessarily zero.
+
+\lead{The budget matters.}
+At a cap of five the short fixed list yields 738 unique classes and the
+minimum-sum tree yields 301. The former spends 4,250 probes and the
+latter spends 1,622. Some of the tree's apparent economy is forced
+early termination. At equal total cost of 850 for a single probe, the
+minimum-sum input yields 131 supported singletons, while the ranked
+list's first input gives 267 unique responses. These finite comparisons
+do not order all possible policies at a fixed average cost.
+
+\boxnote{\textbf{What transferred?} The healthy update held on both
+remaps. The partition of intervention responses changed. A method that
+selects tests on one implementation needs an explicit rule for unsupported
+responses, even when it starts from equivalent RTL.}
+
+The \repo{transfer-plan.md}{transfer protocol} preceded the remaps.
+The analysis of ambiguous healthy paths that follows used those results
+to select examples.
+
+\pagepart{5 \quad A second transfer question}{Following a gate across layouts}
+
+A location-sorted index can change even when the Boolean circuit has
+a consistent correspondence. The two no-carry designs were rebuilt
+on a second host. Both hosts used the same circuit specifications.
+Bitstream equality was unnecessary for the following test. The aim was
+to translate an intervention before comparing the resulting words.
+
+\lead{Method.}
+We refine candidate correspondences by graph incidence, in the spirit
+of colour refinement \cite{refine}. We then check the remaining
+permutations against the full decoded logic, including the Boolean
+functions under their induced input order. This is a stronger test than
+matching names or location counts. Physical-netlist comparison also
+arises in verification of bitstreams \cite{mapping}. Here the object
+being transported is an experiment on a switched gate.
+
+There are four and eight residual candidate bijections. Incidence
+rejects two and four respectively. Truth tables reject one and three
+more. Each image has a unique surviving mapping among these candidates.
+The check visits 1,633 and 1,656 LUTs and all 533 register definitions
+per image. Translate both members of each pair, then sort their indices.
+
+\begin{center}
+\tighttable
+\begin{tabular}{lrrrrrr}
+\toprule
+Image & Sites & Moved & Truth rows & Blind & Incidental & Mapped\\
+\midrule
+\Mapping
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Moved counts changes in site index. Blind counts equal rows at
+the same index. Incidental counts such matches between different labels.
+Mapped counts equal ten-field functions after translating each label.}
+
+Of 1,446 rows, only 147 match blindly. Of those, 77 have a changed
+identity. Translation restores agreement on all
+$1{,}446\cdot 65{,}536\cdot10=947{,}650{,}560$ bytes. This illustrates
+why even exact agreement of responses need not identify a gate.
+
+The \repo{remap/ports/}{permutations} used passive captures. The second
+host's jobs had started, but we froze the maps before reading the
+intervention results. Both sets of serial experiments subsequently ran
+on Linux. The evidence supports these specific correspondences. Routing
+delay and physical fault sensitivity can differ under such a map.
+
+
+\pagepart{6 \quad Deliberate discrepancies}{Why a second edge can replace a fifth probe}
+
+After seeing a remapped collision we selected every responsive label
+that could imitate the original minimum-sum tree's healthy sequence
+$(79,57,107,28)$ at one edge. Three labels qualified. The
+\repo{remap/guard-forecasts.json}{fifth-input prediction} was recorded
+before the serial follow-up. With $x=266$ the healthy result is
+\num{EB} in hexadecimal and the two echoes are \num{0A} and \num{F5}.
+
+\begin{center}
+\tighttable
+\begin{tabular}{lrrll}
+\toprule
+Image & Sites & Mapped & At 266 & Earliest slow failure\\
+\midrule
+LUT first & $9,11$ & $17,28$ & \num{AB} at 6, 9 & 266, one edge\\
+LUT exchange & $22$ & $30$ & \num{CB} at 7, 8 & 79, two edges\\
+LUT exchange & $26,30$ & $22,27$ & \num{AB} at 7, 8 & 266, one edge\\
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Each two-index entry in the Sites column represents a simultaneous
+pair. Numbers 6 through 13 name byte addresses. Neither echo changed.}
+
+Both pairs respond on the same 16 residues of $A$ modulo 64. The single
+responds when $Q_0\oplus Q_1\oplus Q_4=1$, numbering bits from zero at
+the least significant bit. Enumeration gives $64\cdot128=8{,}192$
+addresses exposing all three at one edge. The least is 266. Address
+79 has $Q=0$ but its first output is 123, whose three selected bits
+have odd parity. The two-edge trial therefore rejects the single.
+As $A$ stays fixed, the pairs can still pass all three counts at each
+of the four earlier inputs.
+
+\lead{Recalibration.}
+For a different objective we fitted a fixed list after observing all
+four dictionaries. Prefixes of lengths 3, 6, 8 and 12 suffice respectively
+to detect an arithmetic difference, identify the class, identify it
+with one flagged loss and correct one substituted word. These guarantees
+use one edge per question. The distance unit is a whole eight-byte
+symbol \cite{hamming}. The \repo{remap/fixed.py}{separate reader}
+checks the lower bounds. Four disjoint pair supports force at least
+eight and twelve for distances two and three respectively.
+
+\boxnote{An unflagged substitution can mislead an adaptive tree. Replacing
+the original healthy reply to 79 by eight zeros immediately selects a
+wrong class containing 72 labels. This arithmetic-channel example makes
+no claim about which corrupt frames pass the serial checks.}
+
+\pagepart{7 \quad Serial experiments}{What the controller saw}
+
+A policy may be useful for fault localization after a mismatch
+\cite{ye}. An instrument deciding whether to accept a performance
+measurement must stop on that mismatch. We ran the two experiments
+separately. No test in this study drives a physical clock or device.
+
+\begin{center}
+\tighttable
+\begin{tabular}{lrrrrr}
+\toprule
+Diagnostic run & Paths & Probes & Unique label & Stop & Later probes\\
+\midrule
+\Live
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{An erasure run suppresses one answer after transmission. Every
+position of the corresponding clean path has its own run. Stop counts
+paths that would have rejected. Later probes were simulated only.}
+
+\lead{Diagnosis on the two development images.}
+An isolated process takes each next input from the policy, which has no
+access to the selected intervention, the path length or future answers.
+It sees eight bytes or the loss flag. All 10,318 paths reached the
+correct class in the true image. Only 3,954 isolated a single label.
+Of 30,168 probes, 18,277 came after the first strict rejection. Their
+answers help assess a diagnostic algorithm but cannot justify a
+subsequent hardware measurement. The 8,929,728 transmitted bytes include
+the withheld answers.
+
+\lead{Screen on four images.}
+The second experiment never continues after a rejection. The serial
+driver executes separate reset, broadcast, hold and arithmetic commands
+for each trial. Every command has an ARM and a SEAL exchange. The
+request has eight bytes and the reply has 29, so a trial costs
+$4\cdot2\cdot(8+29)=296$ wire bytes. We include three independent trials
+per address on the nominal path. The fourth packet normally used for a
+timing measurement is outside this functional screen.
+
+\begin{center}
+\tighttable
+\begin{tabular}{rrrrrr}
+\toprule
+Address & $A$ & $Q$ & One edge & Two edges & Three edges\\
+\midrule
+\Words
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Healthy bytes are hexadecimal. The common order was fitted using
+the arithmetic dictionaries and then frozen before full serial replay.}
+
+\pagepart{8 \quad State isolation}{When can a control error persist?}
+
+The arithmetic tables predict 58 labels that always imitate their
+image's healthy result. Five changed a control field in the serial
+test. To bound the others we examine the state that can carry an error
+into a later reply. The argument is conditional on a two-state model,
+settled armed command 47, six fitted control bits held low and a stable
+operand. We assume zero propagation delay at this boundary. A token
+may vary. Interventions are inactive during command exchange and
+removed before the first flush edge, with the same boundary held until
+that edge.
+
+\lead{Cut at the registers.}
+Each image has 533 flip-flops, including 64 arithmetic bits. We trace the
+data, enable and synchronous reset expressions for the remaining 469,
+and all three output pins. If neither selected site occurs in this
+fan-in, a control difference requires an earlier state difference. That
+excludes 39 of the 53 passes from ever being detected. Fourteen have
+a structural path and require another argument.
+
+\begin{center}
+\tighttable
+\begin{tabular}{lrrr}
+\toprule
+Image & Armed net & Triple in order & Isolated passes\\
+\midrule
+First & 629 & 1118, 1119, 1121 & 3\\
+Exchange & 541 & 1145, 1147, 1146 & 5\\
+LUT first & 635 & 1143, 1144, 1145 & 3\\
+LUT exchange & 402 & 887, 888, 886 & 3\\
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Numbers are the integer suffixes of the decoded net names.
+Isolated passes are those with a structural path into control.}
+
+\lead{Receiver invariant.}
+Let $r$ denote the fitted armed bit and $z$ the ordered triple in the
+\rec{boundary/plan.md}{declared guard}. Set
+\[
+       I(s) = \neg(r=1\ \land\ z=110_2).
+\]
+The decoded initialization sets these four bits to zero. They change
+only on receiver edges. For each of the other 15 patterns, fix that
+pattern before the edge and $1110_2$ after it. Propagating the local
+Boolean truth tables to contradiction refutes all 60 cases across the
+four images. A separate SAT check proves the one-step implication
+$I(s)\Rightarrow I(s')$ with arbitrary other registers and pins.
+
+\lead{Two copies.}
+Give eight temporary receiver bits arbitrary independent values.
+Equate the other 525 bits. Under $I$ and the command boundary, switching
+any of the 14 pairs preserves the equality of all other next values
+and the pins. The next receiver edge with switching off restores all
+533 equalities. Substitution checks the control expressions separately.
+The complete miter uses the switched Verilog. Induction across successive
+intervals gives identical replies for any allowed list.
+
+\aside{Dropping $I$ permits differing receiver updates at a flush
+edge. Replaying the four counterexamples gives 3, 1, 1 and 4 differing
+bits. Those starting states are unreachable in the nominal models.}
+
+
+\pagepart{9 \quad Exact minimum}{The minimum including control errors}
+
+\textbf{Proposition.} On the initialized digital images under the stated
+protocol, 3,117 of the 3,170 labels can be rejected. The minimum common
+list achieving this count has three addresses. At that length the minimum
+sum of comparison counts over all labels is 3,782.
+
+\lead{Required coverage.}
+The 53 indistinguishable labels exhaust the allowed passes. Among the
+others, consider original site 1, original pair $(7,39)$ and remapped
+first pair $(6,9)$. None reaches control directly. Let $D(x)$ denote the
+labels deviating on a single edge. One complete address detects the union
+$D(x)\cup D(Hx)\cup D(H^2x)$ on the arithmetic channel. Each shorter
+prefix is checked from the same preload before a longer experiment can
+cancel a difference. The three witnesses occupy disjoint supports
+of 32, 16 and 16 residues of $A$ modulo 128. The checker also verifies
+disjointness on every full address. At least three are necessary.
+
+\lead{Lower bound.}
+Project to the 2,246 responsive labels outside the control fan-in.
+Let $P_j(x)$ be the labels still passing through trial $j$ at this
+address, for $j=1,2,3$. On the surviving set $S$ the step cost and
+successor are
+\[
+  c_x(S)=|S|+|S\cap P_1(x)|+|S\cap P_2(x)|,\quad
+  S'=S\cap P_3(x).
+\]
+The common schedule has no branch on which a rejected label returns.
+For the same $S'$, all suffixes have the same cost regardless of how
+we got there. Keep the least prefix cost for each $S'$ and charge each
+survivor at least one further comparison. A strict search below 2,434, allowing
+repeated addresses and requiring no survivors after step three, gives
+
+\begin{center}
+\tighttable
+\begin{tabular}{rrr}
+\toprule
+Starting states & Extensions checked & States remaining\\
+\midrule
+\Frontier
+\bottomrule
+\end{tabular}
+\end{center}
+
+The other 871 detectable labels must pay for at least one comparison
+each. Each pass costs nine. The lower bound is therefore
+\[
+    2{,}434+871+53\cdot9=\mathbf{3{,}782}.
+\]
+The observed screen attains it. On the projection, 2,193, 2, 40 and 11
+labels stop at comparisons 1, 2, 4 and 7. The 871 remaining detections
+all occur at the first comparison.
+
+\aside{The lower bound gives each of the 871 labels the most favorable
+possible stop. It needs no estimate of how often a control discrepancy
+would occur at another input. Every shorter projected schedule has been
+ruled out even under this optimistic treatment.}
+
+\pagepart{10 \quad Checks and interpretation}{Limits of the result}
+
+\begin{center}
+\tighttable
+\begin{tabular}{lrrrrrr}
+\toprule
+Image & Labels & Arithmetic & Both & Control & Pass & Trials\\
+\midrule
+\Observed
+\midrule
+Total & 3,170 & 2,769 & 343 & 5 & 53 & 3,782\\
+\bottomrule
+\end{tabular}
+\end{center}
+\aside{Categories describe the first mismatch. Arithmetic and control
+columns count cases affecting only that part of the payload. The
+\job{51903324083}{first-stop experiment} retained 1,119,472 serial
+bytes. The reader compared each path with its own arithmetic table.}
+
+\lead{What the control fields add.}
+The fitted arithmetic order cost 3,822 when we ignored control fields.
+Five additional first-trial stops each saved eight trials. All five
+changed byte 15 from \num{A1} to \num{A0} while preserving a valid
+frame checksum. In this setting the sum of first-hit positions resembles
+min-sum cover \cite{feige} and abort-on-fail scheduling \cite{larsson}.
+The repeated-edge constraint couples trials in blocks. Equal weight
+over labels is a declared counting measure. An application with measured
+priors or time-dependent costs would require a new optimization.
+
+\lead{Reproducibility.}
+The \rec{boundary/}{certificate} includes an independent search over
+uncompressed addresses and a count using 4,966 distinct prefix masks.
+There are 8,388,608 optimal ordered triples for the projection alone.
+The \job{51921741322}{passive repeat} checked the healthy schedule in
+Icarus and Verilator. Per run, 18 burst edges, 37 active receiver
+edges and nine first inactive edges met the declared conditions.
+A pair of earlier acquisition failures traced to cumulative indexing
+and a log filename collision. The corrections and transcripts are
+retained. The repeat also compared the operand at each of 368 receiver
+samples across both simulators and all four images. The protocol still requires independent hardware evaluation.
+
+\lead{Interpretation.}
+The three-address order is fitted on these four images. Its
+control-aware optimality argument follows the observed outcomes.
+The serial replay checks implementation fidelity within that population.
+Transfer to a new arithmetic function, real voltage or temperature
+variation, intermittent faults and measurement overhead in seconds
+remain open. Any invalid reset, missing reply, failed reference or
+unsupported configuration requires abstention.
+
+\aside{Reproduction revision \href{https://github.com/nazeeh111/Silicon-Verdict/tree/\commit}{\texttt{\commit}}.}
+
+\clearpage
+{\small\bfseries\color{blue}11 \quad Sources and data\par}
+\begingroup
+\small
+\begin{thebibliography}{10}
+\setlength{\itemsep}{6pt}
+\bibitem{moret}
+B.~M.~E. Moret and H.~D. Shapiro.
+On minimizing a set of tests.
+\emph{SIAM Journal on Scientific and Statistical Computing} 6(4),
+983--1003 (1985). \doi{10.1137/0906067}.
+
+\bibitem{trees}
+V.~T. Chakaravarthy, V. Pandit, S. Roy and Y. Sabharwal.
+Approximating decision trees with multiway branches.
+\emph{ICALP}, Part I, LNCS 5555, 210--221 (2009).
+\href{https://doi.org/10.1007/978-3-642-02927-1_19}{doi:10.1007/978-3-642-02927-1\_19}.
+
+\bibitem{ye}
+F. Ye, Z. Zhang, K. Chakrabarty and X. Gu.
+Adaptive board-level functional fault diagnosis using incremental decision
+trees. \emph{IEEE Transactions on Computer-Aided Design of Integrated
+Circuits and Systems} 35(2), 323--336 (2016).
+\doi{10.1109/TCAD.2015.2459046}.
+
+\bibitem{feige}
+U. Feige, L. Lov\'asz and P. Tetali.
+Approximating min sum set cover.
+\emph{Algorithmica} 40(4), 219--234 (2004).
+\doi{10.1007/s00453-004-1110-5}.
+
+\bibitem{larsson}
+E. Larsson, J. Pouget and Z. Peng.
+Abort-on-fail based test scheduling.
+\emph{Journal of Electronic Testing} 21(6), 651--658 (2005).
+\doi{10.1007/s10836-005-4597-z}.
+
+\bibitem{hamming}
+R.~W. Hamming.
+Error detecting and error correcting codes.
+\emph{Bell System Technical Journal} 29(2), 147--160 (1950).
+\doi{10.1002/j.1538-7305.1950.tb00463.x}.
+
+\bibitem{mapping}
+R. McKendrick, K. Faulkner and J. Goeders.
+Assuring netlist-to-bitstream equivalence using physical netlist
+generation and structural comparison.
+\emph{ICFPT}, 142--151 (2023).
+\doi{10.1109/ICFPT59805.2023.00021}.
+
+\bibitem{refine}
+C. Berkholz, P. Bonsma and M. Grohe.
+Tight lower and upper bounds for the complexity of canonical colour
+refinement. \href{https://arxiv.org/abs/1509.08251}{arXiv:1509.08251}
+(2015).
+
+\bibitem{yosys}
+YosysHQ. \href{https://yosyshq.readthedocs.io/projects/yosys/en/latest/cmd/index_techlibs_ice40.html}{iCE40 synthesis commands}, documentation for
+\num{synth\_ice40}. Consulted December 2026.
+
+\bibitem{ice}
+Project IceStorm.
+\href{https://prjicestorm.readthedocs.io/en/latest/overview.html}{iCE40
+bitstream and analysis tools}, project documentation. Consulted December 2026.
+\end{thebibliography}
+\endgroup
+\aside{The \repo{live/returns/}{adaptive captures},
+\repo{remap/records/}{remapped dictionaries},
+\repo{remap/ports/}{site maps} and
+\rec{precheck/returns/}{stopped captures} are public digital records.}
+
+\lead{Offline verification.}
+From the pinned source tree, the following two commands check the
+bound and then audit the eight passive runs. Neither command needs
+network access or a simulator.
+\begin{quote}\small\ttfamily
+p=fpga.stopped.sites.pairs.adaptive.remap.edges.boundary\\
+python3 -B -m "\$p.certificate"\\
+python3 -B -m "\$p.evidence"
+\end{quote}
+\end{document}

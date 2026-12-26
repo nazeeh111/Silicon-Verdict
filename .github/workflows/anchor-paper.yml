@@ -41,7 +41,7 @@ jobs:
       - name: Verify the mapping, fill, workload, stopped-clock and diagnosis papers from their archives
         run: |
           set -euo pipefail
-          for study in cutmap toggles mixture preload sites; do
+          for study in cutmap toggles mixture preload sites screen; do
             python3 -B paper/paired_build.py "$study" --check
             python3 -B paper/paired_build.py "$study" --from-package --texlive --render
           done
@@ -63,5 +63,7 @@ jobs:
             build/paper-preload/*/page-*.png
             build/paper-sites/*/main.pdf
             build/paper-sites/*/page-*.png
+            build/paper-screen/*/main.pdf
+            build/paper-screen/*/page-*.png
           if-no-files-found: error
           retention-days: 5
