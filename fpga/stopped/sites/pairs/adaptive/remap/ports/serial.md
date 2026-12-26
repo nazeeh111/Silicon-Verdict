@@ -1,5 +1,7 @@
 # A site translation tested at the serial pins
 
+Each probe here covers **one** arithmetic edge. The [subsequent comparison](../edges/) used one, two and three edges per input and caught the exchange single at the second edge of input 79.
+
 The [two predicted maps](https://github.com/nazeeh111/Silicon-Verdict/commit/ecb270b3d413dbf940dbff93b643fd58837a2cae) moved the three historical challenges to the Linux layouts. The [fresh reroute and serial runs](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51629276652) used [dbcc141e](https://github.com/nazeeh111/Silicon-Verdict/commit/dbcc141e4f4900d52287a25412fbc338d7438933). Each reroute had to match its first Linux bitstream. The tests then used the pinned decoded Linux networks. Only the two simulation-only inversion selectors changed between a case and its healthy reference.
 
 | Layout | Original IDs | Translated IDs | Addresses 79, 57, 107, 28 | Address 266 |

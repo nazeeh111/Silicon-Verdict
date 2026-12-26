@@ -4,7 +4,7 @@ An instrument returning healthy arithmetic can stop after **three probes**, even
 
 This is an in-sample result on [two simulated FPGA images](../recordings). The [initial prediction](plan.md) of four probes for every clean case failed. The later [healthy-stop and total-cost predictions](stopping-plan.md) are separate. The evidence does not establish a physical fault rate, a safe operating point or a device diagnosis. A failed hardware control requires review.
 
-[Formal depth argument](lower.md) · [Machine-readable results](study.json) · [Mapping transfer protocol](transfer-plan.md)
+[Formal depth argument](lower.md) · [Machine-readable results](study.json) · [Mapping transfer protocol](transfer-plan.md) · [10,318 simulated serial paths](live/) · [Test on remapped logic](remap/) · [Stop at the first bad slow trial](remap/edges/)
 
 ## Try the controller
 

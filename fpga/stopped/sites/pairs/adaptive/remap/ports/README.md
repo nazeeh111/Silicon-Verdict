@@ -22,6 +22,17 @@ The two Linux captures are the unmodified passive archives from jobs [1595762583
 
 The `perm` arrays map macOS to Linux and reserve zero for an absent selector. Apply them to **both** indices and sort two nonzero indices. Singletons retain zero as the second entry. We expect all 947,650,560 ten-field response bytes to match after translation. In particular, the historical first pair (9, 11) should become (17, 28), the exchange pair (26, 30) should become (22, 27), and exchange single 22 should become 30. We expect each to pass all four earlier probes and fail at input 266.
 
+## Outcome
+
+The [comparison](comparison.json) and [fresh Linux reroute](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51635134924) agreed with both [frozen permutations](https://github.com/nazeeh111/Silicon-Verdict/commit/ecb270b3d413dbf940dbff93b643fd58837a2cae). Every translated label matched on all ten channels at all 65,536 addresses. That accounts for 947,650,560 response bytes. Only 147 of 1,446 matched when compared at the same row number. Of these 147, 77 matched despite being different labels with coincident responses.
+
+| Build | All labels | Same row matched | Same row matched despite label change | Translated matches |
+|---|---:|---:|---:|---:|
+| First | 742 | 79 | 41 | 742 |
+| Exchange | 704 | 68 | 36 | 704 |
+
+The [one-edge serial check](serial.md) and [three slow counts](../edges/) used the same translation. The host names describe the origins of the layouts. Both sets of serial simulations ran on Linux. The match leaves the [failure of the original policy](../README.md) on the no-carry logic unchanged.
+
 ## How to check it
 
 Run from the repository root. The first command reads the four pinned decoded networks without loading the matching code or any old or new intervention responses. The second reconstructs the proposed permutations. Neither requires an FPGA toolchain.
@@ -30,6 +41,8 @@ Run from the repository root. The first command reads the four pinned decoded ne
 python3 -IBu fpga/stopped/sites/pairs/adaptive/remap/ports/check.py
 p=fpga.stopped.sites.pairs.adaptive.remap.ports
 python3 -Bu -m "$p.match"
+python3 -Bu -m "$p.raw"
+python3 -Bu -m "$p.outcomes"
 python3 -Bu -m unittest -v "$p.test_ports"
 ```
 

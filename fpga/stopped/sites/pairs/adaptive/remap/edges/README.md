@@ -4,6 +4,28 @@ A controller needs to know when to stop *before* using a circuit to compare cloc
 
 [Question and scope](plan.md) · [Costs](costs.json) · [Serial validation protocol](trial-plan.md)
 
+## Did the full slow comparison change the result?
+
+**Yes, for the single inversion.** Address 79 sets A = 79 and Q = 0. The first edge returns 123. Its bits 0, 1 and 4 have odd parity, activating the exchange single on the next arithmetic edge. Unlike that site, the two pairs respond to A alone in the [one-step table](../parity.py).
+
+Each column below is a fresh address. The entry is the **first failing slow edge count** among 1, 2 and 3, with a reset and reload for each count. A dash means all three passed. The last column counts transactions from the start of the digital stream, including the fourth packet at each earlier address. Both healthy controls passed all 20 transactions. No control field changed on any of these paths.
+
+| Layout and macOS sites | Linux sites | 79 | 57 | 107 | 28 | 266 | First rejected transaction |
+|---|---|---:|---:|---:|---:|---:|---:|
+| First 9 + 11 | 17 + 28 | — | — | — | — | 1 | 17 |
+| Exchange 22 | 30 | 2 | 2 | — | 3 | 1 | 2 |
+| Exchange 26 + 30 | 22 + 27 | — | — | — | — | 1 | 17 |
+
+Each fourth packet repeated the two-edge arithmetic digitally. All 25 repeats matched their corresponding second payloads. No period was measured. The simulation continued past rejection to test every [prediction](plan.md). On hardware the first failure ends testing. The [first build](returns/macos/) and [translated build](returns/linux/) each have five process records per simulator. Icarus and Verilator agreed byte for byte on 29,600 bytes per build origin.
+
+### First run and repetition
+
+The [first workflow](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51636407803) **failed** after simulation. A printer requested `trials` on a record with `cases`. Both engines had already saved their outputs. The [repair](https://github.com/nazeeh111/Silicon-Verdict/commit/58173a7652a0e61fd1df59318ec9c5de0dd9ecc4) moved this study-specific display out of the shared reader. A [separate read](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51903128279) matched all four original archive digests and sizes, compiler logs, run logs, wire digests and recomputed scores before exporting the records. [Original ZIP identities](first-run.json) and [recovery code](recover.py) document that step.
+
+The [successful repeat](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51638476519) is retained independently in its [original transport format](repeat/). The Icarus program digests differed. The Verilator compiler logs and final two resource lines differed. All 118,400 simulated wire bytes and all decisions matched across runs, counting two build origins and two engines. This is a repeat on the same examples. Archive identity is a provenance check, not independent hardware validation.
+
+From the root run `python3 -Bu -m fpga.stopped.sites.pairs.adaptive.remap.edges.repeat`. No hosted ZIP or board is required. To regenerate a single simulation on a fresh machine with the pinned toolchain, replace `repeat` with `panel --mode exchange4 --origin linux --run build/edge-exchange` and choose an unused directory.
+
 ## Three operand pairs, up to nine reset-and-capture trials
 
 The same order minimizes both sums for this finite arithmetic model among the shortest complete screens. The example assumes an unchanged selector through the entire run and a uniform preload before **each** slow trial. Each address is A + 256 Q. Addresses, A and Q are decimal. Healthy bytes are hexadecimal.

@@ -47,9 +47,11 @@ At input 266 the operand is A = 10 and preload Q = 1. Healthy arithmetic gives h
 | Exchange | 22 | Identical to healthy | CB at 7 and 8 | [Icarus](pin-traces/exchange4/iverilog/wire.bin) · [Verilator](pin-traces/exchange4/verilator/wire.bin) |
 | Exchange | 26 and 30 | Identical to healthy | AB at 7 and 8 | [Icarus](pin-traces/exchange4/iverilog/wire.bin) · [Verilator](pin-traces/exchange4/verilator/wire.bin) |
 
-The strict driver accepted all four earlier transactions for every challenge. It rejected the fifth in each case. Each engine exercised 25 transactions including separate healthy controls, 200 request and reply pairs and 7,400 bytes. Every transaction contained four ARM and SEAL exchanges. The archive preserves full responses, CRCs, status, controls, process identities and the five recorded results per run.
+The strict comparison accepted four **one-edge** transactions and rejected the fifth for each challenge. During [the three slow trials used by the driver](edges/), input 79 exposed the exchange single at count two. The pairs still needed the fifth input. Each engine exercised 25 transactions including separate healthy controls, 200 request and reply pairs and 7,400 bytes. Every transaction contained four ARM and SEAL exchanges. The archive preserves full responses, CRCs, status, controls, process identities and the five recorded results per run.
 
 An exhaustive [check](parity.py) gives a short description specific to these data. Both paired interventions become visible on exactly 16 residues of A modulo 64. The single-site intervention becomes visible when the exclusive OR of bits 0, 1 and 4 of Q is one. The conditions are independent choices of the two inputs. Exactly 64 × 128 = 8,192 input addresses expose all three. The lowest is 266. Matching the four original answers and passing this one extra check protects only this healthy path under the included mechanisms.
+
+A [second pair of placements](ports/) changed 60 of 75 shared-output indices. Matching the logic before comparing responses preserved every recorded ten-byte function. [Replay the one-edge serial translation](ports/serial.md) or [compare all three slow counts](edges/).
 
 ## Recalibrating the instrument
 
