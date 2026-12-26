@@ -6,7 +6,7 @@ on:
         type: choice
         required: true
         description: Run the carrier, challenge, FPGA serial or register-site tests
-        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, native, diagnostic, diagnostic-live, edges, precheck, branches, isolation, routes]
+        options: [complete, quick, identity, uart, sites, boundary, proof, shared, pairs, pairedwire, serialrecord, pairproof, viewer, expanded, writes, ordering, probes, livepins, remap, native, diagnostic, diagnostic-live, edges, precheck, branches, isolation, routes, routeproof]
         default: complete
 permissions:
   contents: read
@@ -243,6 +243,38 @@ jobs:
             build/isolation/pins/*.sv
           if-no-files-found: warn
           retention-days: 7
+  routeproof:
+    if: inputs.plan == 'routeproof' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    env:
+      STUDY: characterization.shuttle27.expanded.branches.routes
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Retrieve the three pinned simulation archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/archives"
+          for pair in ideal:17915005253 cells:17913479784 routed:17914009407; do
+            gh api "repos/nazeeh111/Silicon-Verdict/actions/artifacts/${pair#*:}/zip" > "$RUNNER_TEMP/archives/${pair%:*}.zip"
+          done
+      - name: Compare all carrier bytes, simulation messages and injection results
+        run: |
+          set -euo pipefail
+          python3 -Bu -m "$STUDY.archive" --raw "$RUNNER_TEMP/archives" --export "$RUNNER_TEMP/verified"
+          python3 -Bu -m unittest -v "$STUDY.test_archive" "$STUDY.test_simulate"
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
   routes:
     if: inputs.plan == 'routes' && github.repository == 'nazeeh111/Silicon-Verdict' && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
