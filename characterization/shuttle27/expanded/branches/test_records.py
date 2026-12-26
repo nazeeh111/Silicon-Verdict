@@ -4,6 +4,9 @@ import io
 import unittest
 import zipfile
 from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from manufacturing.records import digest
 
@@ -16,7 +19,8 @@ class Public(unittest.TestCase):
         cls.doc = r.read("receipts.json", r.LOG)
         cls.body = r.read("assembly.json", r.trial.INPUTS)
         cls.data = r.earlier.expected_streams()
-        cls.payload = r.files(cls.doc, cls.body, cls.data)
+        with TemporaryDirectory() as tmp, patch.object(r.panel.s, "CACHE", Path(tmp)):
+            cls.payload = r.files(cls.doc, cls.body, cls.data)
 
     def test_model(self):
         change = deepcopy(self.doc)

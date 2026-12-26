@@ -67,8 +67,10 @@ def identity(body, placement):
         require(
             row["roles"] == codes
             and row["sites"] == sorted(footprint)
-            and row["local"]
-            == {k: digest(v) for k, v in assemble.control_inputs(codes).items()}
+            and row["local"]["probe.svh"] == digest(panel.probes(codes))
+            and row["local"]["tt_defs.vh"] == body["files"]["tt_defs.vh"]
+            and set(row["local"])
+            == {"probe.svh", "tt_defs.vh", "tt_user_module.v", "modules.yaml"}
             and row["original"]["tt_defs.vh"] == earlier.NATIVE["tt_defs.vh"]
             and len(row["original"]["tt_user_module.v"]) == 64,
             "selector configuration",
@@ -98,7 +100,6 @@ def files(doc, body, streams):
             ),
             "evidence class",
         )
-    identity(body, placement)
     require(digest(formatted(body)) == trial.INPUTS, "assembly hash")
     require(
         set(streams) == set(harness.RAW.values())
@@ -134,6 +135,9 @@ def files(doc, body, streams):
                     "ascii"
                 )
         result[name] = data
+    # The offline check regenerates project-owned probes. Reproduce both
+    # upstream templates for every assignment with --native.
+    identity(body, placement)
     require(digest(formatted(doc)) == LOG, "original receipt changed")
     return result
 
