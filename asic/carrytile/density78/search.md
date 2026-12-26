@@ -1,0 +1,10 @@
+# Base search for the 78% pair
+
+This fixes the search menu before either build. Run the same procedure in the same order for both designs in the [experiment](plan.md). Never carry the more favorable of the old and new scores into the placement comparison.
+
+1. Read the standard-cell GDS hierarchy in KLayout. Compute each drawing-purpose area as a merged region. Compare Metal2 with the union from the independent stream reader. Use the original outline and 5 nm grid. The unmodified stream is the only source for static timing.
+2. Retain the two strict Metal2 scans as a separate control. Build the manual proposal by the [26-scan solver](../../../manufacturing/density/refine.py), using the same limit and mode order, merging and thinning as in `optimize`. Keep a 420 nm perimeter on every side. For Metal3, Metal4 and TopMetal1 use `place.place` without refinement and preserve the achieved result, including a failure.
+3. If the Metal2 threshold is missed, apply the [line solver](../../../manufacturing/panels/perimeter/strip.cpp) at 420 nm for its four cycles. If still below, try the [finite-cut solver](../../../manufacturing/panels/full_setback/joint.cpp) with the same [eight parameter tuples](../../../manufacturing/panels/full_setback/patches.py) in order on the current state, accepting only strict gains. Each method keeps all routed conductors unchanged. Preserve the first geometry covering at least 35% of the tile on Metal2 or the last incumbent if no method succeeds. No other search contributes to this comparison.
+4. Record source, fill and drawing-purpose digests before device and parasitic evaluation. Check the dimensions, perimeter, spacing and absence of changes outside the insertions. Preserve decisions separately for the two instances.
+
+The interpretation of allowable fill, standalone constraints and actual integrated requirements remains open. The comparison is a diagnostic even if both geometries meet this working definition. All inputs are computational. No device use, reservation, purchase or submission is authorized.
