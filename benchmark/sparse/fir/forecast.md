@@ -42,6 +42,6 @@ python3 -B -m unittest discover -s benchmark/sparse/fir -t . -v
 python3 -Bu -m scripts.temporary_replay filter-maps
 ~~~
 
-The [Linux driver](run.sh) uses the pinned image and the same byte-oriented pin fixture as the prior study. On a clean workspace with the toolchain from the [manual workflow](../../../.github/workflows/reproduce.yml), pass `map-a` through `map-d` for the four mapping sets. Use `a` through `h` for the eight separate placement sets. Each stage needs its own empty build directory.
+The [Linux driver](run.sh) uses the pinned image and the same byte-oriented pin fixture as the prior study. On a clean workspace with the toolchain from the [manual workflow](../../../.github/workflows/reproduce.yml), pass `map-a` through `map-d` for the four mapping sets. For the eight placement sets, use the [routed port reader](routed-ports.md) with `place.sh` and arguments `a` through `h`. Each stage needs its own empty build directory.
 
 SHA-256 of the freeze is `c49bf6db51a23c71b87a44ad0e760de58932548ee1bdf9bc4fed626b87fb3f45`. The prediction file is `1ae9f89119cb75fe74d57514ba963819444fc02c6850d07072d33f332314caa4`. Both digests are checked before routing.

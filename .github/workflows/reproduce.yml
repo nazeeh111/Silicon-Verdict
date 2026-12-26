@@ -305,7 +305,7 @@ jobs:
           echo 'c49bf6db51a23c71b87a44ad0e760de58932548ee1bdf9bc4fed626b87fb3f45  benchmark/sparse/fir/freeze.json' | sha256sum -c -
           echo '1ae9f89119cb75fe74d57514ba963819444fc02c6850d07072d33f332314caa4  benchmark/sparse/fir/predictions.json' | sha256sum -c -
           python3 -Bu -m unittest -v benchmark.sparse.fir.test_policy benchmark.sparse.fir.test_forecast
-          if ! bash benchmark/sparse/fir/run.sh "${RUN#process-fir-}" 2>&1 | tee "$RUNNER_TEMP/fir-run.log"; then
+          if ! bash benchmark/sparse/fir/place.sh "${RUN#process-fir-}" 2>&1 | tee "$RUNNER_TEMP/fir-run.log"; then
             python3 - "$RUNNER_TEMP/fir-run.log" <<'PY'
           import re, sys
           from pathlib import Path
