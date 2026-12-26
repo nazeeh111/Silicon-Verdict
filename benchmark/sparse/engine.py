@@ -87,12 +87,12 @@ def jobs(phase):
     return {k: v for k, v in entries.items() if v[0] == int(phase[-1])}
 
 
-def layout(folder, p, mask, side):
+def layout(folder, p, mask, side, script):
     arm = folder / side
     arm.mkdir()
     asic.tool(
         arm,
-        ["openroad", "-no_init", "-threads", "1", "-exit", str(HERE / "route.tcl")],
+        ["openroad", "-no_init", "-threads", "1", "-exit", str(script)],
         "route.log",
         SCRIPT=HERE,
         MIRROR=side,
@@ -123,7 +123,7 @@ def sta(folder, net, view):
         src.rename(target)
 
 
-def build(folder, p, m, text, expected):
+def build(folder, p, m, text, expected, script):
     put(folder / "dut.v", text.encode())
     put(folder / "wrapper.v", rtl.wrapper(p).encode())
     put(folder / "map.ys", mapping(library(folder)).encode())
@@ -134,7 +134,7 @@ def build(folder, p, m, text, expected):
         return
     need(sha(folder / "net.v") == expected["map"], "mapper drift")
     for side in SIDES:
-        layout(folder, p, m, side)
+        layout(folder, p, m, side, script)
 
 
 def contents(folder):
@@ -177,7 +177,7 @@ def toolchain(phase):
     return details
 
 
-def run(phase):
+def run(phase, *, branch=False):
     from . import reports
 
     asic.flow.pdk(False)
@@ -187,16 +187,26 @@ def run(phase):
 
         expected = choices.read()["screen"]
     RECORDS.mkdir(exist_ok=False, parents=True)
-    put(RECORDS / "tools.json", canonical(toolchain(phase)))
+    tools = toolchain(phase)
+    script = HERE / "route.tcl"
+    if branch:
+        from .fanout import recipe
+
+        script = recipe.install(phase)
+        tools.update(tcl=sha(script), parent=tools["tcl"], plan=recipe.PLAN)
+    put(RECORDS / "tools.json", canonical(tools))
     for index, (label, (p, m, text)) in enumerate(jobs(phase).items()):
         with tempfile.TemporaryDirectory(dir=BUILD, prefix="circuit-") as tmp:
             folder = Path(tmp)
             error = None
             try:
-                build(folder, p, m, text, None if expected is None else expected[label])
+                prior = None if expected is None else expected[label]
+                build(folder, p, m, text, prior, script)
             except (RuntimeError, subprocess.TimeoutExpired) as exc:
                 error = str(exc)
             data = contents(folder)
+            if branch:
+                data["tree.tcl"] = script.read_text()
             if phase == "map":
                 data.update(
                     {
@@ -222,5 +232,9 @@ if __name__ == "__main__":
 
     if sys.argv[1] == "simulate":
         simulate_frame()
+    elif sys.argv[1].startswith("fanout-"):
+        from .fanout import recipe
+
+        run(recipe.phase(sys.argv[1]), branch=True)
     else:
         run(sys.argv[1])

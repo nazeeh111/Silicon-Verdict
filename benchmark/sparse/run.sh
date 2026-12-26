@@ -6,7 +6,7 @@ python3 -B -m unittest -v benchmark.sparse.test_program benchmark.sparse.test_is
 python3 -B -m benchmark.sparse.population
 case "$1" in
   map) python3 -Bu -m benchmark.sparse.engine simulate ;;
-  route[0-3]) python3 -B -m benchmark.sparse.choices ;;
+  route[0-3]|fanout-[abcd]) python3 -B -m benchmark.sparse.choices ;;
   *) exit 2 ;;
 esac
 python3 benchmark/portability/flow.py libraries
