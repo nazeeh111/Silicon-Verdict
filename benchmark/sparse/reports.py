@@ -108,7 +108,7 @@ def geometry(data, side, p):
     return int(one(r"^NETS (\d+) ;", data)), int(one(r"^COMPONENTS (\d+) ;", data))
 
 
-def proof(files, prefix, p, m):
+def proof(files, prefix, p, m, *, oracle=rtl.oracle):
     compiled = prefix != "logic/"
     up = "../" * (3 + int(bool(prefix)))
     lib = (
@@ -118,7 +118,7 @@ def proof(files, prefix, p, m):
     )
     net = "dut.v" if not compiled else "routed.v" if prefix else "net.v"
     need(
-        files[prefix + "oracle.v"] == rtl.oracle(p, m, compiled)
+        files[prefix + "oracle.v"] == oracle(p, m, compiled)
         and files[prefix + "proof.ys"] == rtl.proof(net, lib),
         "proof inputs",
     )
@@ -131,14 +131,16 @@ def proof(files, prefix, p, m):
     return lib
 
 
-def mapped(files, p, m):
-    proof(files, "logic/", p, m)
-    lib = proof(files, "", p, m)
+def mapped(
+    files, p, m, *, oracle=rtl.oracle, mixed=vectors.hex_file, reference=vectors.golden
+):
+    proof(files, "logic/", p, m, oracle=oracle)
+    lib = proof(files, "", p, m, oracle=oracle)
     need(
         files["logic/dut.v"] == files["dut.v"]
         and files["logic/trial.sv"] == rtl.testbench(p, m)
         and files["logic/simulate.log"].splitlines().count("PASS 4096 mixed words") == 1
-        and files["logic/inputs.txt"] == lock.digest(vectors.hex_file(p, m)) + "\n",
+        and files["logic/inputs.txt"] == lock.digest(mixed(p, m)) + "\n",
         "mixed stimuli",
     )
     log = files["map.log"]
@@ -157,14 +159,14 @@ def mapped(files, p, m):
         "map": lock.digest(files["net.v"]),
         "area_um2": area,
         "ideal": times,
-        "logic": vectors.transport(generic, p, m),
+        "logic": vectors.transport(generic, p, m, reference=reference),
         "proof": True,
     }
 
 
-def placed(files, side, p, m):
+def placed(files, side, p, m, *, oracle=rtl.oracle):
     prefix = side + "/"
-    proof(files, prefix, p, m)
+    proof(files, prefix, p, m, oracle=oracle)
     log = files[prefix + "route.log"]
     need("PORT_COMPLETE " + side in log.splitlines(), "route completion")
     design = files[prefix + "routed.def"]

@@ -106,14 +106,14 @@ def graph(top, p):
     return x, y, ordered, max(depth.values())
 
 
-def transport(top, p, mask):
+def transport(top, p, mask, *, reference=golden):
     """One unit per generic primitive, simultaneous inputs, full glitch propagation."""
     x, y, sequence, depth = graph(top, p)
     target = inputs(p)
     state = {"0": 0, "1": MASK, **dict(zip(x, (MASK ^ v for v in target), strict=True))}
     for k, op, sources in sequence:
         state[k] = gate(op, *(state[s] for s in sources))
-    need(tuple(state[k] for k in y) == golden(p, mask, True), "initial truth")
+    need(tuple(state[k] for k in y) == reference(p, mask, True), "initial truth")
     state.update(zip(x, target, strict=True))
     changes = []
     last = [0] * len(y)
@@ -132,7 +132,7 @@ def transport(top, p, mask):
         state = new
     else:
         raise ValueError("no settling")
-    need(tuple(state[k] for k in y) == golden(p, mask, False), "final truth")
+    need(tuple(state[k] for k in y) == reference(p, mask, False), "final truth")
     counts = {}
     covered = 0
     for tick in range(len(changes), 0, -1):
