@@ -4,6 +4,41 @@ The first joint search recovered 18.240425 µm² in the one layout where the ear
 
 [Registered conditions](https://github.com/nazeeh111/Silicon-Verdict/blob/a6d8eff4d877c9a41d73bddba16611829ed7e17d/manufacturing/panels/full_setback/plan.md) · [Move log and all 32 states](records/strip_trials.json) · [Independent enumeration](oracle.py)
 
+## Second series
+
+The [second record](records/axis.json) reaches **34.962395%** with 1,111 islands. The total is 10,949.648250 µm², still 11.777190 µm² short. The complete geometry can be recovered from the source stream and compact move logs. No circuit, reference timing file or manufacturing submission has changed.
+
+| Starting point or search | Deficit (µm²) |
+| --- | ---: |
+| First series | 15.077440 |
+| Three wider scans | 13.248490 |
+| One fixed rectangle and up to four cut rectangles | 12.384640 |
+| Larger quota at the same stage | 12.384640 |
+| Revisit one grid line at a time | 12.089765 |
+| Alternative anchor positions | 12.084440 |
+| Optimize all horizontal faces, then vertical | 11.777190 |
+| Vertical first, then horizontal | 11.777190 |
+
+[Anchor search](pivot.cpp) ranks a proposed rectangle by how much area it could preserve if the surrounding islands only shrank. It removes the conflicting islands and evaluates joint replacements with the chosen rectangle fixed. This is a heuristic. The second anchor setting checked 8,122 candidates with no accepted change.
+
+### An independently checkable bound along one axis
+
+Fix the vertical extents of every island. Keep the left-to-right order of every pair of shapes whose vertical separation is less than 420 nm, including wires. Integer horizontal coordinates then obey inequalities of the form `u − v ≤ c`. For two islands with vertical separation `d` in grid units, their horizontal gap must be at least `ceil(sqrt(84² − d²))`. A reference coordinate supplies the fixed wire and block boundaries. Each island contributes its height times its right coordinate minus its height times its left coordinate.
+
+For any tight inequality a unit increase of `u` forces an increase of `v`. [The optimizer](axis.hpp) finds a maximum-weight set closed under those implications by a minimum cut. If the reference vertex moves, translate all coordinates back by the same amount. Take a positive-gain move up to the next active constraint. Keep the incumbent on ties.
+
+[The Python verifier](dual.py) checks every proposed coordinate. It enumerates collisions one physical grid step beyond the candidate geometry, then tries to balance the face weights with nonnegative flows along the resulting tight inequalities. If the balance succeeds, the objective change of **any** feasible ordered motion is the sum over these flows times `Δu − Δv`. Every term is nonpositive. This independently proves an upper bound equal to the reported area for that direction. The argument applies after transposition as well. [Small grids](check_axis.py) and [negative controls](test_dual.py) test both readers.
+
+Both orders reached the same coordinate hash. Further individual axis passes could not improve the area. The certificate permits no change to the fixed projections, relative orders or island count. Rearrangements and coordinated changes on both axes remain open.
+
+```sh
+python3 -B -m unittest manufacturing.panels.full_setback.test_dual
+python3 -Bu -m manufacturing.panels.full_setback.motion --fetch
+python3 -Bu -m manufacturing.panels.full_setback.motion --solve --fetch
+```
+
+The first replay checks the archived moves and both direction certificates. The last command also compiles the C++17 programs, runs the 264 small-grid comparisons and repeats the second series. Use the separate first-series command below to recompute its starting point. The density test remains failed. **HOLD** applies to every diagnostic.
+
 ## First series
 
 The target was 10,961.425440 µm². Each rectangular island had sides from 1 through 5 µm on the 5 nm grid. All kept at least 420 nm to the four sides of the block and at least 420 nm Euclidean distance to each other and to drawn Metal2. The experiment uses the manual dimension interpretation. The [strict-class obstruction](../tile-repair.md) remains.
