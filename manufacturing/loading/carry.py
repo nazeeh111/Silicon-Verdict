@@ -195,6 +195,11 @@ def trace_packet(mode, fetch):
         job = "feedback-carry-" + group
         reports = archives.raw(pin, job, fetch)
         info = assay.document(group, mode)
+    return read_paths(mode, group, info, summaries, reports)
+
+
+def read_paths(mode, group, info, summaries, reports):
+    """Resolve all path endpoints against one selected timing archive."""
     census = info["registers"]
     model = timing if group in ("span", "tile") else large
     path_groups = timing.groups(bank_width(mode)) if model is timing else large.groups()
@@ -270,13 +275,14 @@ def membership(mode, refs, pins):
     return {"hops": hops, "paths": incidence}, groups
 
 
-def physical(mode, source_bytes, refs):
+def physical(mode, source_bytes, refs, *, antenna_count=None):
     antennas = {}
     left, pins, desc = graph.schematic_graph(
         source_bytes, schematic.DEFAULT.read_bytes(), antennas=antennas
     )
     require(
-        len(antennas) == ANTENNAS[original(mode)],
+        len(antennas)
+        == (ANTENNAS[original(mode)] if antenna_count is None else antenna_count),
         "antenna count",
     )
     diodes = placed_diodes(antennas)
@@ -297,7 +303,19 @@ def build(mode, fetch):
             "different extraction",
         )
     refs = trace_packet(mode, fetch)
-    left, pins, desc, diodes, index, groups, table = physical(mode, pnl, refs)
+    evidence = archives.raw(rcpt, extract.STAGE, fetch)
+    return prepare(
+        mode, pnl, rcpt, response, refs, evidence, extract.PREFIX, protocol(mode)
+    )
+
+
+def prepare(
+    mode, pnl, rcpt, response, refs, evidence, prefix, plan, *, antenna_count=None
+):
+    """Build a graph certificate from one bound netlist, path set and extraction."""
+    left, pins, desc, diodes, index, groups, table = physical(
+        mode, pnl, refs, antenna_count=antenna_count
+    )
     signals = set.union(*groups.values())
     print(
         mode,
@@ -310,12 +328,11 @@ def build(mode, fetch):
         sum(diodes.values()),
         flush=True,
     )
-    evidence = archives.raw(rcpt, extract.STAGE, fetch)
     models = {}
     base = None
     for case in MODELS:
         item = response["records"][case]
-        text = dsp_pex.unpack(json.loads(evidence[extract.PREFIX + case + ".json"]))
+        text = dsp_pex.unpack(json.loads(evidence[prefix + case + ".json"]))
         require(digest(text.encode()) == item["text_sha256"], "different SPICE")
         cleaned, rail = split(text)
         cur = network.Extracted(cleaned)
@@ -358,7 +375,7 @@ def build(mode, fetch):
         del cur, text, cleaned
     return {
         "schema": "sv-carry-loads-1",
-        "plan": protocol(mode),
+        "plan": plan,
         "source": rcpt["pin"]["commit"],
         "mode": mode,
         "physical": False,
@@ -384,6 +401,10 @@ def expand(mode, membership_record):
         tables, _ = repeated(mode)
     else:
         tables, _ = assay.receipt(GROUP[mode])
+    return check_membership(mode, membership_record, tables)
+
+
+def check_membership(mode, membership_record, tables):
     records = []
     look = {}
     for c, view, sign in product(CORNERS, large.OBSERVATIONS, large.DIRECTIONS):
@@ -484,18 +505,37 @@ def selected_paths(design, membership):
     return result
 
 
-def solve(mode, cert, pnl, response, receipt, rematch=True):
+def solve(
+    mode,
+    cert,
+    pnl,
+    response,
+    receipt,
+    rematch=True,
+    *,
+    frames=None,
+    plan=None,
+    antenna_count=None,
+):
+    if plan is None:
+        plan = protocol(mode)
     require(
         cert["schema"] == "sv-carry-loads-1"
         and cert["mode"] == mode
-        and cert["plan"] == protocol(mode)
+        and cert["plan"] == plan
         and cert["physical"] is cert["approved"] is False
         and cert["pnl"] == digest(pnl)
         and cert["source"] == receipt["pin"]["commit"],
         "identity",
     )
-    refs = expand(mode, cert["membership"])
-    left, pins, desc, diodes, index, groups, table = physical(mode, pnl, refs)
+    refs = (
+        expand(mode, cert["membership"])
+        if frames is None
+        else check_membership(mode, cert["membership"], frames)
+    )
+    left, pins, desc, diodes, index, groups, table = physical(
+        mode, pnl, refs, antenna_count=antenna_count
+    )
     mapping = cert["mapping"]
     require(
         index == cert["membership"] and desc == cert["cells"],
@@ -593,7 +633,7 @@ def solve(mode, cert, pnl, response, receipt, rematch=True):
     summary = {
         "mode": mode,
         "source": cert["source"],
-        "plan": protocol(mode),
+        "plan": plan,
         "units": "1e-24 F",
         "physical": False,
         "approved": False,
