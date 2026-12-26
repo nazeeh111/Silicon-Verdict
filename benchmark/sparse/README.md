@@ -1,5 +1,7 @@
 # What a minimum-cost compressor tells us about timing
 
+[Four-term holdout](accumulate/) · Frozen choices, all 380 placements, an independent check of the losses and sharp error bounds.
+
 [Try a timing decision](https://nazeeh111.github.io/Silicon-Verdict/sparse/) · [Step through the gates](https://nazeeh111.github.io/Silicon-Verdict/sparse/#truth) · [Frozen choices](https://github.com/nazeeh111/Silicon-Verdict/tree/286916f9d083c032363b11b45c665cae8e3f66d3/benchmark/sparse) · [Timing ledger](records/timing.csv) · [Decision loss](records/decisions.csv) · [All pairs](records/pairs.csv)
 
 On one task, the learned policy found a circuit of cost **74**, the lowest possible. The compatibility heuristic needed **88**. Repeated across eight bit positions and implemented in IHP SG13 CMOS5L, the cheaper solution required **98.652 ps more** in the first audited timing comparison. The difference includes registers, a final addition and the clock network. [Inspect the exact two sources](https://nazeeh111.github.io/Silicon-Verdict/sparse/#layout?task=p1m2&method=sparse&series=first&corner=tt&side=both&audit=connected).
