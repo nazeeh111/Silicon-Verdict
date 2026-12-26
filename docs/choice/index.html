@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f3" />
+    <meta
+      name="description"
+      content="Inspect 190 routed arithmetic circuits, four changes to a frozen selection and the exact timing error at which the average advantage can disappear."
+    />
+    <title>Timing sensitivity · Silicon Verdict</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="choice.css?v=1" />
+    <script defer src="data.js?v=1"></script>
+    <script defer src="model.js?v=1"></script>
+    <script defer src="choice.js?v=1"></script>
+  </head>
+  <body>
+    <a href="#analysis" class="skip">Skip to the analysis</a>
+    <header>
+      <div class="wrap bar">
+        <a href="../index.html" class="word"
+          ><img src="../mark.svg" alt="" width="26" height="26" />Silicon
+          Verdict</a
+        >
+        <span class="subtitle">Timing sensitivity</span>
+        <nav aria-label="Research">
+          <a href="../sparse/index.html">Earlier study</a
+          ><a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/benchmark/sparse/accumulate"
+            >Methods <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="analysis" class="wrap" tabindex="-1">
+      <section class="lead" aria-labelledby="main-title">
+        <div>
+          <div class="eyebrow">
+            <i></i>Simulated ASIC <b>·</b> Four-term holdout
+          </div>
+          <h1 id="main-title">How robust is the timing advantage?</h1>
+          <p>
+            We trained a correction on three-term sums, then froze its choices
+            for 24 four-term tasks. It changed four decisions. All four reduced
+            worst-case timing loss after routing.
+          </p>
+        </div>
+        <div
+          class="score"
+          aria-label="Mean worst-case timing loss before hypothetical errors"
+        >
+          <span>Mean loss per task</span>
+          <div>
+            <strong>26.07</strong><span aria-hidden="true"> → </span
+            ><strong>18.59</strong><small> ps</small>
+          </div>
+          <p>Mapped <span>to</span> fitted</p>
+        </div>
+      </section>
+      <noscript
+        ><p>
+          This interactive analysis needs JavaScript. The
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/benchmark/sparse/accumulate"
+            >static report</a
+          >
+          includes the tables and reproduction instructions.
+        </p></noscript
+      >
+      <p id="fault" role="alert" hidden>
+        These files did not pass the internal consistency checks. Open the
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/benchmark/sparse/accumulate"
+          >archived result</a
+        >
+        or restore the full explorer directory.
+      </p>
+      <div id="study" hidden>
+        <section class="instrument" aria-labelledby="chart-title">
+          <div class="plot">
+            <div class="split">
+              <h2 id="chart-title">Mean reduction in loss</h2>
+              <span class="unit">ps · 24 tasks</span>
+            </div>
+            <div class="legend">
+              <span><i class="gain"></i>Fitted can lead</span
+              ><span><i class="loss"></i>Mapped can lead</span>
+            </div>
+            <svg id="band" role="img" aria-describedby="explanation"></svg>
+            <div class="axis-title">Allowed error per period (ps)</div>
+            <p id="explanation">
+              The band shows every possible mean difference at each error limit.
+              A positive value favors the fitted rule. The shaded range is a
+              sensitivity calculation, with no probability assigned.
+            </p>
+          </div>
+          <div class="controls">
+            <div class="split">
+              <label for="radius">Error per period</label
+              ><output for="radius" id="amount"></output>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1400000"
+              value="280000"
+              step="1"
+              id="radius"
+              aria-describedby="radius-help"
+            />
+            <span class="sr" id="radius-help"
+              >Use the left or right arrow for a quarter picosecond, Page Up or
+              Page Down for five. Choose First tie to inspect the exact
+              crossing.</span
+            >
+            <div id="presets" class="presets" aria-label="Error presets">
+              <button data-ps="0">0</button><button data-ps="5">5</button
+              ><button data-ps="10">10</button><button data-ps="25">25</button
+              ><button data-ps="50">50</button>
+            </div>
+            <label for="sharing">How do errors vary?</label>
+            <select id="sharing" aria-describedby="model-reading">
+              <option value="free">Independent by setting</option>
+              <option value="side">Shared by pin side</option>
+              <option value="corner">Shared by corner</option>
+              <option value="shared">One error per circuit</option>
+            </select>
+            <p id="model-reading"></p>
+            <div class="verdict" aria-live="polite" aria-atomic="true">
+              <div id="range"></div>
+              <p id="reading"></p>
+            </div>
+            <button id="tie" class="cross">
+              <span>First tie</span><strong id="threshold"></strong
+              ><span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </section>
+        <div class="meta">
+          <span>190 sources · 380 placements · 1,140 periods</span>
+          <div>
+            <button id="reset">Reset</button
+            ><button id="share">Copy view link</button>
+          </div>
+        </div>
+        <section class="decisions" aria-labelledby="picks">
+          <div class="eyebrow">Decision detail <b>·</b> 4 of 24 changed</div>
+          <h2 id="picks">Where the difference comes from</h2>
+          <p>
+            The four changes below explain the full result. Choose one to see
+            how every circuit performed. The reductions on these buttons use the
+            original timing estimates.
+          </p>
+          <div class="cards" id="changed" aria-label="Changed decisions"></div>
+          <div class="ledger">
+            <div class="filters">
+              <label>Task<select id="task"></select></label>
+              <label
+                >Timing table<select id="view">
+                  <option value="base">Original periods</option>
+                  <option value="low">Least favorable to fitted</option>
+                  <option value="high">Most favorable to fitted</option>
+                </select></label
+              >
+              <label
+                >Cell values<select id="metric">
+                  <option value="gap">Gap to fastest</option>
+                  <option value="period">Required period</option>
+                  <option value="offset">Applied error</option>
+                </select></label
+              >
+            </div>
+            <div class="task-label">
+              <strong id="task-desc"></strong><span id="scenario"></span>
+            </div>
+            <div
+              class="scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Circuit timing table, scroll horizontally on narrow screens"
+            >
+              <table id="timings">
+                <caption class="sr">
+                  All times in picoseconds, sorted by worst loss. Fastest
+                  circuits can tie in each setting.
+                </caption>
+                <thead>
+                  <tr>
+                    <th rowspan="2" scope="col">Implementation</th>
+                    <th colspan="2" scope="colgroup">Typical</th>
+                    <th colspan="2" scope="colgroup">Slow</th>
+                    <th colspan="2" scope="colgroup">Fast</th>
+                    <th rowspan="2" scope="col">Worst loss</th>
+                  </tr>
+                  <tr>
+                    <th scope="col">Left</th>
+                    <th scope="col">Right</th>
+                    <th scope="col">Left</th>
+                    <th scope="col">Right</th>
+                    <th scope="col">Left</th>
+                    <th scope="col">Right</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="key">
+              <span><b class="badge mapped">M</b> Mapped choice</span
+              ><span><b class="badge fitted">F</b> Fitted choice</span
+              ><span><i class="underline"></i> Largest gap in row</span
+              ><span>All values in ps</span>
+            </div>
+            <div class="detail">
+              <p id="difference" aria-live="polite"></p>
+              <button id="save">Export table ↓</button>
+            </div>
+          </div>
+          <details>
+            <summary>How the table and error limits work</summary>
+            <p>
+              Each task adds four unsigned byte terms. The first terms can be
+              bitwise products of independent byte pairs. The mask complements
+              selected terms before addition. Each source was placed with two
+              input pin assignments and analyzed at three cell-library corners.
+            </p>
+            <p>
+              Within a column, subtract the smallest required period from each
+              entry. A circuit pays its largest gap across the six columns. The
+              oracle is the circuit with the smallest of these worst losses.
+              Different circuits can be fastest in different columns.
+            </p>
+            <p>
+              At either bound, both choices are scored on one shared table of
+              perturbed periods. The fastest entry in each column is
+              recalculated. For an unchanged decision the difference is always
+              zero, so the explorer leaves that task unperturbed. Several tables
+              can attain the same bound.
+            </p>
+            <p id="alias-note"></p>
+            <p>
+              Each download preserves integer times in units of 1/28,000 ps so
+              the first mean tie can be checked exactly. This scale represents
+              the calculation alone. It says nothing about measurement
+              precision.
+            </p>
+          </details>
+        </section>
+        <section class="comparison" aria-labelledby="rules-title">
+          <div class="eyebrow">Original periods <b>·</b> No added error</div>
+          <h2 id="rules-title">Eight rules, one fixed menu</h2>
+          <p>
+            Every rule chose once per task before routing. The bars show its
+            mean worst loss in picoseconds. The last column counts how often it
+            matched the best possible fixed choice.
+          </p>
+          <div
+            class="ranking"
+            id="ranking"
+            role="table"
+            aria-label="Unperturbed policy comparison"
+          ></div>
+          <p class="takeaway">
+            One task, <strong>a1m0</strong>, accounts for 52% of the total
+            reduction. All four new choices are conventional designs. The study
+            tests the selection rule within a related circuit family. Hardware
+            performance remains unknown.
+          </p>
+        </section>
+      </div>
+      <footer>
+        <span>Silicon Verdict · Computational evidence only</span>
+        <nav aria-label="Evidence">
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/616966248061d17c3fbe1a05a6553cb5558f184c/benchmark/sparse/accumulate/plan.md"
+            >Protocol ↗</a
+          >
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/cb553b0fd4b65b3f2824a6cedb12e2eb58763729/benchmark/sparse/accumulate"
+            >Freeze ↗</a
+          >
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/benchmark/sparse/accumulate/records"
+            >Records ↗</a
+          >
+          <a href="https://github.com/nazeeh111/Silicon-Verdict/issues/1"
+            >Replicate ↗</a
+          >
+        </nav>
+      </footer>
+    </main>
+  </body>
+</html>
