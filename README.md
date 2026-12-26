@@ -14,6 +14,8 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **[Choose before placement](https://nazeeh111.github.io/Silicon-Verdict/assignment/)**. On the two recorded one-tile layouts, Signed minimizes the worst extra modeled period across three corners. The first possible tie is with Direct under separate timing errors and with Binary under a shared bias per program. [Recheck all 384 endpoint estimates](benchmark/assignment/). The result applies to the six known contexts.
 
+**[Does the cheapest circuit win?](https://nazeeh111.github.io/Silicon-Verdict/sparse/)** We ran the released Trace-RTL-1B Boolean policy twice and checked 216 distinct Verilog implementations. A change that recovered eight full adders lost nine exact minima on net across 257 other function classes. [Inspect the timing exclusions, paired decisions and exact cost proofs](benchmark/sparse/).
+
 ## What does a win tell us?
 
 **[Follow a carry decision](https://nazeeh111.github.io/Silicon-Verdict/carry/).** We reproduced a [released Trace-RTL carry pilot](benchmark/trace/), tested 420 programs and [froze predictions](benchmark/trace/forecast.md) before the 522 held-out IHP layouts. The fitted selector and uncorrected product made the same 12 reference choices. Both won 11 times with 0.809% mean regret. Mapped period alone won nine times with 0.463%. The expensive miss was a 23-bit add/subtract circuit. [See every decision and qualification flag](benchmark/trace/results.md).
