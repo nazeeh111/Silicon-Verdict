@@ -335,6 +335,47 @@ def program(folder, src, name, small=False):
     return out
 
 
+def original_control(wires, initial, evidence, forward=None, reverse=None):
+    """Run the finer bottom trial on the original 37 neighbors, independently."""
+    path = ROOT / "original.json"
+    raw = path.read_bytes()
+    require(digest(raw) == FINE, "original control digest")
+    doc = json.loads(raw)
+    row = doc["step"]
+    ref = evidence["history"][1]["steps"][16]
+    bounds = doc["reverse"]
+    check_limit(bounds, row, initial)
+    pitch = 1 + TARGET_SLACK // (bounds["width_nm"] * 5)
+    target = {k: v for k, v in ref.items() if k not in ("remove", "insert")}
+    target.update(parameters=[0, 1, 1, pitch], options=row["options"])
+    require(
+        row == target
+        and row["neighbors"] == 37
+        and row["options"] > ref["options"]
+        and bounds["minimum_deficit_nm2"] > 0,
+        "original control changed",
+    )
+    if forward is not None:
+        data = tile.encode(wires, initial)
+        require(digest(data) == START, "original frame")
+        experiment = [row["parameters"]]
+        trial, _ = transcript(
+            forward(None, experiment, data), experiment, initial, wires
+        )
+        require(
+            trial["output"] == IMPROVED and trial["stdout"] == doc["trace"],
+            "fine trial changed",
+        )
+        (observed,) = trial["steps"]
+        require(
+            row == {k: v for k, v in observed.items() if k not in ("remove", "insert")},
+            "finer step",
+        )
+        actual = reverse_lines(reverse("original", [row], data), [row], initial)
+        require(actual == [bounds], "original bound")
+    return bounds["minimum_deficit_nm2"]
+
+
 def repeat(wires, initial, folder):
     tiny1 = program(folder, "tiny.cpp", "small")
     tiny2 = program(folder, "reverse.cpp", "small-other", True)
@@ -359,7 +400,9 @@ def repeat(wires, initial, folder):
         ]
         return run(reader, args, data)
 
-    return compute(wires, initial, small, forwards, backwards)
+    doc = compute(wires, initial, small, forwards, backwards)
+    original_control(wires, initial, doc, forwards, backwards)
+    return doc
 
 
 def compact(doc, wires, initial):
@@ -451,19 +494,23 @@ def main():
     doc = published()
     wires, initial = patches.run(opt.fetch)
     compact(doc, wires, initial)
+    finer = original_control(wires, initial, doc)
     if opt.solve:
         with TemporaryDirectory() as root:
             actual = repeat(wires, initial, Path(root))
             require(formatted(actual) == BIND.read_bytes(), "solver replay changed")
     print(
         doc["best"],
-        "Smallest certified deficit",
+        "Minimum deficit for the twelve improved-frame trials",
         min(r["minimum_deficit_nm2"] for r in doc["bounds"]),
+        "nm2. Original frame, 37 neighbors",
+        finer,
         "nm2. HOLD.",
     )
 
 
 EXPECTED = "3f2175ef94fec1c8d591fe1864d18ae126afb100321d1e44c1b55bf9ca082e1b"
+FINE = "9acb588151a8bd724578d2e2f5996723de9111ce2eebf795fa9ed78b2faba885"
 
 
 if __name__ == "__main__":

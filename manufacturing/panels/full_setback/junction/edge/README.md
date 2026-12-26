@@ -53,6 +53,10 @@ $$
 
 Rounding up to the end of a bin only improves clearance to the edge row and costs at most $5(p-1) W$ nm² over all neighbors. For a tighter bound the reverse calculation gives every bin the **area at its first depth and clearance at its last**. This optimistic alternative dominates every member of the bin. Its optimum therefore bounds the full integer search from above. The table uses the largest such bound for each side. The earlier adaptive passes used different menus. For the original 37-neighbor bottom trial the coarse relaxation allows 11,172.757825 µm² including drawn metal. That calculation alone cannot settle its full-grid case. The improved frame selects 35 neighbors along this edge.
 
+## Return to the initial row
+
+The 37-neighbor trial is worth checking separately because the accepted edit changes which neighbors are selected. After reviewing the coarse result we [ran both directions again](original.json) on the **starting** frame with pitch 22. The total menu grew from 140 to 1,203 choices including deletions. Both sweeps recovered the same optimum. The forward sweep even chose the same 21 replacements. With the optimistic bin rule the new cap on fill alone is 5,745.980100 µm². Adding the fixed drawing gives 10,957.989200 µm², at least **3.436240 µm² short** for the original selection. This check leaves the earlier history and the twelve later bounds unchanged.
+
 ## Reproduce
 
 From the repository root use Python 3.11 or newer, KLayout 0.30.14 and a C++17 compiler. The fetch option obtains the pinned public comparison inputs when absent.

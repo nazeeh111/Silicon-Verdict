@@ -1,8 +1,10 @@
 """Guard the area accounting, exact contacts and the scope of the row bound."""
 
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from . import audit as a
 from . import miniature as tiny
@@ -97,6 +99,19 @@ class Edge(unittest.TestCase):
         for key in limit:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 a.check_limit({**limit, key: limit[key] + 25}, one, BOXES)
+
+    def test_original_vs_changed_neighbor_pool(self):
+
+        evidence = a.published()
+        raw = (a.ROOT / "original.json").read_bytes()
+
+        trial = json.loads(raw)
+        self.assertEqual(trial["step"]["neighbors"], 37)
+        self.assertEqual(evidence["independent_trials"][0]["steps"][0]["neighbors"], 35)
+        with TemporaryDirectory() as tmp, patch.object(a, "ROOT", Path(tmp)):
+            (Path(tmp) / "original.json").write_bytes(raw + b" ")
+            with self.assertRaisesRegex(ValueError, "original control digest"):
+                a.original_control([], [], evidence)
 
     def test_leftmost_cell_and_exact_corner(self):
         case = (14, [(7, 6, 9, 7)], [])
