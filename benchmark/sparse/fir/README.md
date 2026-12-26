@@ -2,7 +2,7 @@
 
 The [frozen prediction](forecast.md) was **wrong**. The correction that helped on [four-term accumulators](../accumulate/) raised mean worst-case loss on 64 new four-tap filters. Choosing the shortest mapped period cost 18.506 ps on average. Choosing with the correction cost 25.854 ps. Of 11 changes, two helped and nine hurt. On the other 53 tasks both rules chose the same source.
 
-[Registration](plan.md) · [Forecast before routing](https://github.com/nazeeh111/Silicon-Verdict/tree/dd5dc5d0aa30ea2dba0dafffe2994a4ec00a0f23/benchmark/sparse/fir) · [All decisions](records/tasks.csv) · [Each candidate and setting](records/timing.csv) · [Machine-readable outcome](records/summary.json) · [Pair census](records/pairs.csv.z)
+[Explore all 64 filters](https://nazeeh111.github.io/Silicon-Verdict/filters/) · [Registration](plan.md) · [Forecast before routing](https://github.com/nazeeh111/Silicon-Verdict/tree/dd5dc5d0aa30ea2dba0dafffe2994a4ec00a0f23/benchmark/sparse/fir) · [All decisions](records/tasks.csv) · [Each candidate and setting](records/timing.csv) · [Machine-readable outcome](records/summary.json) · [Pair census](records/pairs.csv.z)
 
 These are **static timing estimates** for routed IHP SG13 CMOS5L blocks. A choice is a single implementation made before placement. At each of two opposite pin assignments and three cell corners, subtract the shortest required period in that setting. Its largest shortfall across all six settings is its loss. Positive differences below favor the correction. No programmed board or chip was measured.
 
@@ -75,6 +75,12 @@ The task population exhausts the [specified family](plan.md#input-family). Each 
 
 Under independent offsets bounded by 10 ps per period the possible mean difference runs from −12.141 to −1.986 ps. Both rules, the context winners and all competitors use the **same perturbed timing table**. The earliest possible aggregate tie is 253563/19000 ps (13.345421 ps) per estimate. With one common shift per source across all settings the corresponding threshold is 13.9005 ps. Pooling identical maps leaves these two thresholds unchanged. These are deterministic [sensitivity bounds](records/intervals.csv). They assign no probabilities to error sizes or hardware outcomes. See the [witnesses](records/offsets.json.z) and [second derivation](certificate.py).
 
+### Changing the family mix
+
+This [additional calculation](composition.py) came after the outcomes. Give every variant within a family equal weight but let the family frequencies change. Starting at one eighth per filter family, the smallest probability mass that must move to erase the aggregate disadvantage is **20.9576%**. Move the entire 12.5% from magnitudes 2 and 5 and another 8.4576% from magnitudes 2 and 3 to magnitudes 1 and 4. For accumulators all three group means favor the fitted choice, so no shift of group weights alone can erase that result.
+
+Allowing ±10 ps of independent timing error per estimate reduces the required shift to 6.3378% for filters and 10.7188% for accumulators. Each case uses the same timing realization for both choices. The [exact distributions](records/composition.json) include a certificate of minimality. For the group scores oriented toward reversal, let `g` be the gain from replacing a group by the highest scoring one. Moving mass `d` can gain at most `d z + mean(max(g − z, 0))` for any positive price `z`. At the reported distance the attained gain meets that bound. This sensitivity calculation supplies no estimate of the frequency of any task in practice.
+
 ## Pair rankings and qualification
 
 The comparison is ideal mapped period against the slower of the two routed typical periods. A wide reversal requires a strict difference exceeding 50 ps at both stages.
@@ -112,7 +118,7 @@ Two wide reversals compare against the same Sparse map on `f6v4`. That map had a
 
 ## Reproduce the results
 
-Python 3.12 or later, from the repository root. The first six commands work offline. The second calculation starts from archived slacks, checks aliases and exclusions, recomputes every cost and pair, and verifies upper bounds by cancellation and lower bounds by explicit assignments. It covers both studies.
+Python 3.12 or later, from the repository root. The first seven commands work offline. The second calculation starts from archived slacks, checks aliases and exclusions, recomputes every cost and pair, and verifies upper bounds by cancellation and lower bounds by explicit assignments. It covers both studies.
 
 ~~~sh
 python3 -Bu -m benchmark.sparse.fir.forecast
@@ -120,6 +126,7 @@ python3 -Bu -m benchmark.sparse.fir.score
 python3 -Bu -m benchmark.sparse.fir.audit
 python3 -Bu -m benchmark.sparse.fir.fanout
 python3 -Bu -m benchmark.sparse.fir.diagnostics
+python3 -Bu -m benchmark.sparse.fir.composition
 python3 -Bu -m unittest discover -s benchmark/sparse/fir -t . -v
 python3 -Bu -m scripts.temporary_replay filter-maps
 python3 -Bu -m scripts.temporary_replay filter-fanout
