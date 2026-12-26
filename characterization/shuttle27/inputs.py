@@ -43,37 +43,56 @@ def verify_bytes(b, entry):
     )
 
 
+def download(org, commit, path, entry):
+    """Accept only the locked public bytes, whichever GitHub service answered."""
+    cmd = [
+        "curl",
+        "-fsSL",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--retry",
+        "4",
+        "--max-time",
+        "180",
+        "--max-filesize",
+        str(entry["bytes"] + 10000),
+    ]
+    url = f"https://raw.githubusercontent.com/{org}/{commit}/{path}"
+    try:
+        payload = subprocess.check_output([*cmd, url], timeout=960)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        # Connection failure, timeout, incomplete transfer or HTTP error.
+        # Local errors and overlarge responses must not trigger a retry.
+        if isinstance(
+            error, subprocess.CalledProcessError
+        ) and error.returncode not in (5, 6, 7, 18, 22, 28, 52, 56):
+            raise
+        object_url = f"https://api.github.com/repos/{org}/git/blobs/{entry['blob']}"
+        print("Reading pinned Git object", org, entry["blob"], flush=True)
+        payload = subprocess.check_output(
+            [*cmd, "-H", "Accept: application/vnd.github.raw+json", object_url],
+            timeout=960,
+        )
+    verify_bytes(payload, entry)
+    return payload
+
+
 def one(name, entry, repos, fetch):
     k, path = name.split("/", 1)
     org, commit = repos[k]
     loc = DATA / name
-    if not loc.exists():
-        require(fetch, "use --fetch to restore " + name)
-        url = f"https://raw.githubusercontent.com/{org}/{commit}/{path}"
-        b = subprocess.check_output(
-            [
-                "curl",
-                "--proto",
-                "=https",
-                "-fsSL",
-                "--retry",
-                "4",
-                "--max-time",
-                "180",
-                "--max-filesize",
-                str(entry["bytes"] + 10000),
-                url,
-            ],
-            timeout=960,
-        )
-        verify_bytes(b, entry)
-        loc.parent.mkdir(exist_ok=True, parents=True)
-        with loc.open("xb") as stream:
-            stream.write(b)
     require(
         not loc.is_symlink() and loc.resolve().is_relative_to(DATA.resolve()),
         "unexpected source location",
     )
+    if not loc.exists():
+        require(fetch, "use --fetch to restore " + name)
+        b = download(org, commit, path, entry)
+        loc.parent.mkdir(exist_ok=True, parents=True)
+        with loc.open("xb") as stream:
+            stream.write(b)
     verify_bytes(loc.read_bytes(), entry)
 
 

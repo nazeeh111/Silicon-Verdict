@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
@@ -67,23 +66,7 @@ def restore(fetch=False):
             else:
                 kind, part = k.split("/", 1)
                 repo, rev = manifest["repositories"][kind]
-                url = f"https://raw.githubusercontent.com/{repo}/{rev}/{part}"
-                b = subprocess.check_output(
-                    [
-                        "curl",
-                        "-fsSL",
-                        "--proto",
-                        "=https",
-                        "--retry",
-                        "4",
-                        "--max-time",
-                        "180",
-                        "--max-filesize",
-                        str(row["bytes"] + 10000),
-                        url,
-                    ],
-                    timeout=950,
-                )
+                b = old.download(repo, rev, part, row)
             old.verify_bytes(b, row)
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("xb") as f:
