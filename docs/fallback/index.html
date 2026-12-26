@@ -1,0 +1,2299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Site loss planner · Silicon Verdict</title>
+  <meta name="description" content="Remove sites on a dated IHP 27a layout and recompute where eight matched test blocks can fit. Compare prepared panels to three flexible branch assignments.">
+  <style>* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #142d3d;
+  --secondary: #455e69;
+  --muted: #516975;
+  --line: #d9e2e2;
+  --rule: #e9eeee;
+  --teal: #086c60;
+  --deep: #045249;
+  --pale: #c0e7df;
+  --plate: #f2f6f5;
+  --alert: #a03424;
+  --removed: #fae6df;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  color: var(--ink);
+  background: var(--plate);
+  font:
+    15px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+figure {
+  margin: 0;
+}
+a {
+  color: var(--teal);
+  text-underline-offset: 3px;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+select,
+textarea,
+button {
+  border-radius: 7px;
+  background: #fff;
+  border: 1px solid #b3c3c4;
+  font-size: 14px;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+button,
+select {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-weight: 560;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+button:not(:disabled):hover,
+select:hover,
+textarea:hover {
+  border-color: var(--secondary);
+}
+button:not(:disabled):active {
+  background: #e6efed;
+}
+button:disabled {
+  cursor: default;
+  color: #687d87;
+}
+button svg {
+  flex: none;
+}
+button.quiet {
+  background: transparent;
+  border-color: transparent;
+}
+:focus-visible {
+  outline: 3px solid #ab5913;
+  outline-offset: 2px;
+  z-index: 2;
+}
+[hidden],
+.compact,
+#halves {
+  display: none !important;
+}
+.skip {
+  position: fixed;
+  top: -120px;
+  left: 16px;
+  background: white;
+  padding: 8px;
+  z-index: 10;
+}
+.skip:focus {
+  top: 4px;
+}
+h1,
+h2,
+h3,
+th,
+strong {
+  font-weight: 600;
+}
+h1 {
+  font-size: 25px;
+  line-height: 1.25;
+  letter-spacing: -0.5px;
+}
+h2 {
+  font-size: 16px;
+  line-height: 1.3;
+}
+h3 {
+  font-size: 14px;
+}
+main:focus {
+  outline: 0;
+}
+.app {
+  /* Desktop uses a 244px rail, an 8px outer inset and a fluid sheet.
+     Inside a 1440px window the sheet is 1188px. Its two equal detail
+     columns share 1186 - 64px of padding - 32px gap = 1090px. */
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  grid-template-rows: 48px 1fr;
+  margin: auto;
+  max-width: 1616px;
+  min-height: 100vh;
+  padding: 0 8px 8px 0;
+}
+header {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 20px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 650;
+  width: 224px;
+  letter-spacing: -0.3px;
+}
+.crumb {
+  font-size: 14px;
+  color: var(--secondary);
+}
+.crumb span {
+  color: #89a0a6;
+  margin-inline: 8px;
+}
+nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-left: auto;
+}
+.headlink {
+  font-size: 13px;
+  color: var(--secondary);
+  text-decoration: none;
+}
+.headlink:hover {
+  text-decoration: underline;
+}
+#export {
+  min-height: 32px;
+  font-size: 13px;
+  padding: 4px 11px;
+  background: transparent;
+}
+aside {
+  min-width: 0;
+  padding: 28px 16px 16px;
+  align-self: start;
+  position: sticky;
+  top: 0;
+}
+aside h2 {
+  font-size: 14px;
+  margin-left: 8px;
+  margin-bottom: 12px;
+}
+#presets {
+  display: grid;
+  gap: 4px;
+}
+#presets button {
+  border: 0;
+  background: transparent;
+  justify-content: space-between;
+  padding: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 450;
+  text-align: left;
+  gap: 6px;
+}
+#presets button:hover {
+  background: #e7eeed;
+}
+#presets button[aria-pressed="true"] {
+  background: #dfe9e7;
+  font-weight: 600;
+}
+#presets button span:last-of-type {
+  font: 12px var(--mono);
+  color: var(--secondary);
+}
+#manual {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding: 20px 8px 0;
+}
+#manual label,
+.mode label {
+  font-size: 13px;
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+#quantity {
+  color: var(--secondary);
+  font: 12px var(--mono);
+}
+textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: 84px;
+  padding: 8px;
+  line-height: 1.6;
+  font: 13px/1.55 var(--mono);
+}
+textarea[aria-invalid="true"] {
+  border-color: var(--alert);
+}
+.small,
+#invalid {
+  font-size: 12px;
+  color: var(--secondary);
+  margin-top: 6px;
+}
+#invalid {
+  color: var(--alert);
+}
+.manual-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+#apply {
+  flex: 1;
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+#apply:hover {
+  background: #254657;
+}
+#clean {
+  background: transparent;
+}
+.context {
+  margin: 24px 8px 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.context h3 {
+  font-size: 13px;
+  color: var(--ink);
+}
+#locator svg {
+  display: block;
+  width: 50px;
+  height: 70px;
+}
+.context a {
+  display: inline-block;
+  margin-top: 4px;
+  font-weight: 550;
+}
+main {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px 32px 16px;
+}
+.title,
+.decision,
+.map-head,
+.map-title,
+.readout,
+.subhead,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.title {
+  align-items: flex-start;
+}
+.reset-controls {
+  display: flex;
+  gap: 4px;
+}
+#scope,
+.subhead span {
+  color: var(--muted);
+  font-size: 13px;
+}
+#scope {
+  margin-top: 4px;
+}
+.decision {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+#countline {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-weight: 520;
+  font-size: 17px;
+}
+#count {
+  font:
+    590 32px/1.15 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.65px;
+}
+#count.zero {
+  color: var(--secondary);
+}
+#unit {
+  line-height: 1.2;
+}
+#finding {
+  color: var(--secondary);
+  font-size: 14px;
+  margin-top: 6px;
+}
+#limit {
+  display: block;
+  color: var(--secondary);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.mode {
+  flex: none;
+  width: 212px;
+}
+.mode select {
+  width: 100%;
+  min-height: 38px;
+  padding-left: 8px;
+}
+.mode label {
+  margin: 0 0 4px;
+  color: var(--secondary);
+}
+.plan {
+  margin-top: 24px;
+}
+.map-title h2 span {
+  font-weight: 450;
+  font-size: 14px;
+  color: var(--secondary);
+  margin-left: 8px;
+}
+#mapHow {
+  font-size: 13px;
+  color: var(--muted);
+}
+.map-head {
+  margin: 10px 0 12px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--secondary);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.legend i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+  position: relative;
+}
+.anchor {
+  background: var(--teal);
+  color: white;
+}
+.partner {
+  background: var(--pale);
+  border: 1px solid var(--teal);
+  color: var(--deep);
+}
+.removed {
+  background: var(--removed);
+  color: var(--alert);
+  border: 1px solid #e1a89c;
+}
+.unpaired {
+  color: #596e76;
+  background: white;
+  border: 1px dashed #97a8ac;
+}
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
+  align-items: stretch;
+  position: relative;
+}
+.half {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-auto-rows: clamp(28px, 2.26vw, 36px);
+  gap: 3px;
+}
+.spine {
+  width: 2px;
+  background: #d9e4e3;
+  justify-self: center;
+}
+.cell {
+  display: grid;
+  place-content: center;
+  font: 12px/1.15 var(--mono);
+  letter-spacing: 0;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  position: relative;
+  overflow: visible;
+  background: #eff4f3;
+  color: #2c4954;
+  border: 1px solid #dfe8e7;
+  border-radius: 4px;
+  transition: background-color 0.11s ease;
+}
+.cell.anchor {
+  color: white;
+  background: var(--teal);
+  border-color: var(--teal);
+  font-weight: 600;
+}
+.cell.partner {
+  color: #07574e;
+  background: #caebe4;
+  border-color: #81b7ae;
+}
+.cell.unpaired {
+  background: #fcfdfd;
+  border: 1px dashed #adbec2;
+  color: #506570;
+}
+.cell.removed {
+  color: #922a1c;
+  background: var(--removed);
+  border-color: #e7b8ad;
+}
+.cell.removed::before,
+.legend .removed::before {
+  content: "";
+  position: absolute;
+  left: 4%;
+  width: 92%;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: #a43422;
+  transform: rotate(-22deg);
+  opacity: 0.58;
+  pointer-events: none;
+}
+.legend .removed::before {
+  opacity: 1;
+}
+.cell.vacant {
+  border: 1px solid transparent;
+  background: #f7f9f9;
+}
+.cell.vacant:after {
+  content: "";
+  width: 6px;
+  height: 1px;
+  background: #bfcccd;
+}
+.cell.support::after {
+  content: "";
+  position: absolute;
+  inset: -2.5px;
+  pointer-events: none;
+  border: 0 solid var(--deep);
+  border-radius: 0;
+}
+.cell.north::after {
+  border-top-width: 2px;
+}
+.cell.south::after {
+  border-bottom-width: 2px;
+}
+.cell.west::after {
+  border-left-width: 2px;
+}
+.cell.east::after {
+  border-right-width: 2px;
+}
+.cell.match {
+  box-shadow: 0 0 0 1.5px var(--ink);
+  z-index: 1;
+}
+.cell:not(:disabled):hover {
+  color: #fff;
+  background: #294553;
+  border-color: #294553;
+  z-index: 2;
+}
+.cell:focus-visible {
+  outline-width: 2px;
+  outline-offset: 1px;
+}
+.readout {
+  font: 12px/1.4 var(--mono);
+  color: var(--muted);
+  margin: 10px 0 0;
+  min-height: 20px;
+}
+#tileInfo {
+  color: var(--secondary);
+}
+#crop {
+  font:
+    12px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  flex: none;
+}
+#explain,
+.warning,
+#failure {
+  font-size: 14px;
+  background: #fcf2eb;
+  color: #7e311d;
+  padding: 12px;
+  margin: 12px 0;
+}
+.detail {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.detail section {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.subhead {
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 24px;
+  margin-bottom: 10px;
+}
+table {
+  border-collapse: collapse;
+  table-layout: auto;
+  width: 100%;
+  font-size: 14px;
+}
+th,
+td {
+  text-align: right;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--rule);
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+tbody th {
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 450;
+}
+td {
+  font-variant-numeric: tabular-nums;
+}
+#roles td {
+  font: 13px var(--mono);
+}
+#roles td.moved {
+  color: var(--teal);
+  font-weight: 650;
+}
+#policies tr.active {
+  box-shadow: inset 2px 0 var(--teal);
+  background: #f1f7f6;
+}
+#policies tr.active td {
+  font-weight: 600;
+}
+#policies td,
+#policies th {
+  padding-block: 5px;
+}
+#policies td:last-child {
+  padding-right: 6px;
+}
+#policies button {
+  font-size: 14px;
+  font-weight: 450;
+  background: transparent;
+  border: 0;
+  min-height: 27px;
+  text-align: left;
+  line-height: 1.2;
+  display: block;
+  padding: 4px 8px;
+}
+#policies button:hover {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#policies tr.active button {
+  font-weight: 600;
+  color: var(--deep);
+}
+#changes,
+.provenance,
+.footnote {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+#changes {
+  color: var(--ink);
+}
+.provenance a {
+  font-weight: 550;
+}
+details {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin-top: 24px;
+  padding: 14px 0;
+}
+summary {
+  font-weight: 550;
+  font-size: 14px;
+}
+.notes {
+  margin: 16px 0 4px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.notes p {
+  margin-top: 6px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+footer {
+  color: var(--muted);
+  font-size: 12px;
+  padding-top: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 1230px) {
+  main {
+    padding: 24px;
+  }
+  .app {
+    grid-template-columns: 218px minmax(0, 1fr);
+  }
+  .brand {
+    width: 198px;
+  }
+  aside {
+    padding-inline: 12px;
+  }
+  .detail {
+    gap: 24px;
+  }
+  .cell {
+    font-size: 11px;
+  }
+}
+@media (max-width: 1080px) {
+  .app {
+    grid-template-columns: 1fr;
+    padding: 0;
+    display: block;
+  }
+  header {
+    height: 48px;
+  }
+  aside {
+    padding: 8px 24px 12px;
+    position: static;
+  }
+  .compact {
+    display: inline-flex !important;
+  }
+  .presets {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .presets label {
+    color: var(--secondary);
+    font-size: 13px;
+  }
+  #scenario {
+    flex: 1;
+    max-width: 420px;
+  }
+  #presets,
+  #presetsHeading,
+  .context {
+    display: none;
+  }
+  #manual {
+    display: none;
+    border: 0;
+    margin: 12px 0 0;
+    padding: 0;
+  }
+  #manual.open {
+    display: block;
+  }
+  .manual-actions {
+    max-width: 320px;
+  }
+  main {
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+  .cell {
+    font-size: 12px;
+  }
+  .half {
+    grid-auto-rows: 32px;
+  }
+}
+@media (max-width: 880px) {
+  .detail {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .notes {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .cell {
+    font-size: 11px;
+  }
+}
+@media (max-width: 719px) {
+  .board {
+    display: block;
+  }
+  .half {
+    grid-auto-rows: 34px;
+  }
+  .spine,
+  .half[aria-hidden="true"],
+  .crumb,
+  .headlink,
+  #crop {
+    display: none;
+  }
+  #halves {
+    display: flex !important;
+    gap: 0;
+    min-width: 0;
+    margin-left: auto;
+  }
+  #halves button {
+    font-size: 13px;
+    border-radius: 0;
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+  #halves button:first-child {
+    border-radius: 6px 0 0 6px;
+  }
+  #halves button:last-child {
+    border-radius: 0 6px 6px 0;
+    margin-left: -1px;
+  }
+  #halves button[aria-pressed="true"] {
+    background: #203d4b;
+    border-color: #203d4b;
+    color: white;
+    z-index: 1;
+  }
+  .map-head {
+    display: block;
+    margin: 6px 0 10px;
+  }
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  main {
+    padding: 16px;
+  }
+  header {
+    padding-inline: 16px;
+  }
+  aside {
+    padding-inline: 16px;
+    padding-top: 4px;
+  }
+  .brand {
+    width: auto;
+    font-size: 16px;
+  }
+  nav {
+    gap: 8px;
+  }
+  .cell {
+    font-size: 12px;
+  }
+  .decision {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    align-items: start;
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  .mode {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .mode label {
+    margin: 0;
+  }
+  #limit {
+    width: 100%;
+    margin: -3px 0 0;
+  }
+  .mode select {
+    width: auto;
+    flex: 1;
+    max-width: 300px;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  .title {
+    position: relative;
+    gap: 8px;
+  }
+  .reset-controls {
+    position: absolute;
+    top: 0;
+    right: 0;
+    gap: 2px;
+  }
+  .reset-controls button {
+    min-height: 29px;
+    font-size: 13px;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  #scope {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  #countline {
+    font-size: 15px;
+  }
+  #count {
+    font-size: 28px;
+  }
+  #finding {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  #mapHow {
+    font-size: 12px;
+    display: block;
+    margin: 4px 0 8px;
+  }
+  .map-title {
+    display: block;
+  }
+  .plan,
+  .detail {
+    margin-top: 16px;
+  }
+  .readout {
+    font-size: 12px;
+    min-height: 18px;
+  }
+  .presets {
+    gap: 6px;
+  }
+  .presets label {
+    display: none !important;
+  }
+  .presets button,
+  .presets select {
+    min-height: 39px;
+  }
+  table,
+  tbody th,
+  #policies button {
+    font-size: 13px;
+  }
+  th,
+  td {
+    padding: 8px 4px;
+  }
+  #policies button {
+    min-height: 34px;
+  }
+  #quantity {
+    font-size: 13px;
+  }
+  .notes p {
+    font-size: 14px;
+  }
+  footer {
+    display: grid;
+    gap: 6px;
+  }
+}
+@media (max-width: 375px) {
+  .half {
+    gap: 3px;
+    grid-auto-rows: 31px;
+  }
+  .cell {
+    font-size: 11px;
+  }
+  .title {
+    display: grid;
+  }
+  .reset-controls {
+    position: static;
+    justify-content: flex-start;
+  }
+  .mode label {
+    display: none;
+  }
+  .mode select {
+    width: 100%;
+    max-width: none;
+  }
+  #roles td {
+    font-size: 12px;
+  }
+  #scenario {
+    padding-inline: 5px;
+  }
+  #export {
+    padding-inline: 8px;
+  }
+  .subhead span {
+    font-size: 12px;
+  }
+  h1 {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+@media print {
+  @page {
+    size: landscape;
+    margin: 9mm;
+  }
+  body,
+  .app,
+  main {
+    display: block;
+    background: white;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+  nav,
+  .presets,
+  .manual-actions,
+  aside,
+  .reset-controls,
+  #halves,
+  #mapHow,
+  details,
+  .crumb {
+    display: none !important;
+  }
+  header {
+    height: 28px;
+    padding: 0;
+  }
+  .board {
+    display: grid;
+  }
+  .half[aria-hidden],
+  .half {
+    display: grid !important;
+    grid-auto-rows: 21px;
+  }
+  .cell {
+    font-size: 10px;
+  }
+  .detail {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .decision,
+  .plan,
+  .detail {
+    margin-top: 10px;
+  }
+  .decision,
+  .detail section {
+    padding-top: 8px;
+  }
+  .plan,
+  .detail {
+    break-inside: avoid;
+  }
+  * {
+    print-color-adjust: exact;
+  }
+}</style>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to the layout</a>
+<div class="app">
+<header>
+  <a class="brand" href="../index.html">
+    <svg width="25" height="25" viewBox="0 0 44 44" aria-hidden="true"><path d="M2 9h10l21 26h10M2 35h9l8-10M25 18l8-9h10" fill="none" stroke="currentColor" stroke-width="4"/><path fill="#007665" d="M0 5h8v8H0zM36 31h8v8h-8z"/></svg>
+    Silicon Verdict
+  </a>
+  <span class="crumb">IHP 27a <span>/</span> Placement</span>
+  <nav>
+    <a class="headlink" href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/shuttle27/expanded/branches/routes">Proof &amp; code ↗</a>
+    <button id="export" disabled><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/></svg>Export JSON</button>
+  </nav>
+</header>
+<aside id="settings">
+  <div class="presets">
+    <h2 id="presetsHeading">Loss scenarios</h2>
+    <div id="presets" aria-labelledby="presetsHeading" role="group"></div>
+    <label class="compact" for="scenario">Scenario</label>
+    <select class="compact" id="scenario" aria-label="Loss scenario"></select>
+    <button class="compact" id="editList" aria-expanded="false" aria-controls="manual">Edit list</button>
+  </div>
+  <form id="manual">
+    <label for="list">Withdrawn sites <span id="quantity"></span></label>
+    <textarea id="list" rows="4" inputmode="text" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="hint invalid"></textarea>
+    <p class="small" id="hint">Separate IDs with spaces or commas.</p>
+    <p role="alert" id="invalid" hidden></p>
+    <div class="manual-actions"><button type="submit" id="apply">Apply list</button><button type="button" id="clean">Clear</button></div>
+  </form>
+  <div class="context"><div id="locator"></div><div><h3>Recorded map</h3><div id="inventory"></div><a href="https://app.tinytapeout.com/shuttles/ttihp27a">Check current map ↗</a></div></div>
+</aside>
+<main id="workspace" tabindex="-1">
+  <noscript><p class="warning">Enable JavaScript to calculate a layout offline. <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/shuttle27/expanded/branches/routes/certificate.json">Read the verified cases</a>.</p></noscript>
+  <div id="failure" role="alert" hidden></div>
+  <div class="title">
+    <div><h1>Site loss planner</h1>
+    <p id="scope">IHP 27a · Simulation only · No sites reserved</p></div>
+    <div class="reset-controls">
+      <button class="quiet" id="undo" disabled><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4 3 9l5 5M3 9h9a5 5 0 0 1 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Undo</button>
+      <button id="reset">Restore all</button>
+    </div>
+  </div>
+  <section class="decision" aria-label="Placement result" aria-live="polite" aria-atomic="true">
+    <div>
+      <div id="countline"><strong id="count">—</strong><span id="unit">eligible panels</span></div>
+      <p id="finding">Computing the available placements…</p>
+    </div>
+    <div class="mode">
+      <label for="policy">Placement policy</label>
+      <select id="policy" aria-describedby="limit"></select>
+      <span id="limit"></span>
+    </div>
+  </section>
+  <section aria-labelledby="gridHeading" class="plan">
+    <div class="map-title">
+      <h2 id="gridHeading">Tile map <span id="lostLabel"></span></h2>
+      <span id="mapHow">Select any numbered site to remove or restore it.</span>
+    </div>
+    <div class="map-head">
+      <div id="halves" role="group" aria-label="Visible half of the chip">
+        <button id="left" aria-pressed="true">Left half</button><button id="right" aria-pressed="false">Right half</button>
+      </div>
+      <div class="legend">
+        <span><i class="anchor"></i>Selector</span>
+        <span><i class="partner"></i>Square interior</span>
+        <span><i class="removed"></i>Withdrawn</span>
+        <span><i class="unpaired"></i>No mirror</span>
+      </div>
+    </div>
+    <div class="board" id="board" role="group" aria-label="Numbered free sites, lower ten rows. Arrow keys move, Enter or Space toggles." aria-describedby="mapHow"></div>
+    <div class="readout">
+      <div id="tileInfo"></div><span id="crop">Lower 10 rows · Schematic view</span>
+    </div>
+    <p id="explain" hidden></p>
+  </section>
+  <div class="detail">
+    <section class="placement">
+      <div class="subhead"><h2>Selected layout</h2><span id="extent"></span></div>
+      <table>
+        <thead><tr><th scope="col">Test pair</th><th scope="col">Left</th><th scope="col">Right</th><th scope="col">Branches</th></tr></thead>
+        <tbody id="roles"></tbody>
+      </table>
+      <p id="changes"></p>
+      <p class="provenance" id="provenance"></p>
+    </section>
+    <section class="comparison">
+      <div class="subhead"><h2>Compare policies</h2><span id="nLeft"></span></div>
+      <table><thead><tr><th scope="col">Choose a policy</th><th scope="col">Guaranteed losses</th><th scope="col">Panels left</th></tr></thead><tbody id="policies"></tbody></table>
+      <p class="footnote">A guarantee covers every loss list up to that size. The count uses your current list.</p>
+    </section>
+  </div>
+  <details id="method">
+    <summary>How to read this result</summary>
+    <div class="notes">
+      <section><h3>One experiment at a time</h3><p>Each of the four designs has a partner with the order reversed. Three pairs use single tiles and the last uses two 2×2 blocks. Every panel needs 14 physical tiles. Losing any tile inside a square rules out that square.</p><p id="cost"></p></section>
+      <section><h3>Why three assignments?</h3><p id="proof"></p><p>A branch selects a group of local slots. Within the allowed groups we prefer fewer branch changes, then fewer new addresses, fewer bit changes and finally the smallest address list.</p></section>
+      <section><h3>What still needs a check?</h3><p>These examples use the December 26 drawing. New addresses need fresh placement, wiring and simulation checks. Each digital record applies only to the eight addresses shown. No layout here has a reservation or fabrication approval.</p><p><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/shuttle27/expanded/branches/routes">Verify the results ↗</a> · <a href="../shuttle/index.html">Earlier digital tests</a></p></section>
+    </div>
+  </details>
+  <footer><span id="freshness"></span><span>Research only · Fabrication on hold</span></footer>
+</main>
+</div>
+<script id="data" type="application/json">{"certificate":"79dc53d77ebf25d5d8129ddc942ac088975bae954c78db1ed5d807d92f732ad7","earlier":[[420,484,544,608,800,864,674,738],[420,484,544,608,672,736,291,355]],"eligible":12096,"grid":{"inactive":[2,5,10,12],"rows":["--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","--------------------","-----------FFFFFFFFF","FFFFFFFFFFFFFFFFFFFF","FFFFFFFFFFFFFFFFFFFF","-----------FFFFFFFFF","FFFFFFFFFFFFFFFFFFFF","FFFFFFFFFFFFFFFFFFFF","FFFFFFFFFFFFFFFFFFFF","FFFFFFFFFFFFFFFFFFFF","FFFFFFFFFFFFFFFFFFFF","FFFFFFFFFFFFFFFFFFFF"]},"guarantees":{"any":14,"fixed":0,"preferred":9,"previous":4,"ready":9,"three":14},"map":{"analog_slots":{"allocated":6,"available":10,"total":16},"approved":false,"assigned":false,"calculation":{"app_revision":"ecf8ad5","area_tiles":14,"category":"IHP, digital, academic/industry","devkits_eur":900,"displayed_eur":2065,"kits":3,"tiles_eur":1120,"url":"https://app.tinytapeout.com/calculator?shuttle=ihp&tiles=14&pcbs=3","worldwide_economy_eur":45},"carrier_comparison":{"commits_ahead":1,"commits_behind":0,"current":"3c66f7c4593b62ca7990b1f4016b801352a6e5d4","outside_projects":[],"paths":10,"previous":"0fe4b89f402e328bfa6e96f3116ce06ccfb6ebec"},"decision":"HOLD","free_sha256":"4af00c49224b6378634380f09afba04bf9d7cc7a671ca0826e8ebbaf2ed0c45b","observed_minutes_utc":["2026-12-26T05:36Z","2026-12-26T05:37Z"],"physical":false,"previous_free_sha256":"dd1d792a326695fb345a881dfd09103c60548f6c6263c89cdaa3dfb040ddbc16","public_page":"https://app.tinytapeout.com/shuttles/ttihp27a","quotation":false,"shuttle":"TTIHP27a","submitted":false,"subsidized_pcbs":{"allocated":18,"available":82,"total":100},"tile_source":"Free 202.08 by 154.98 rectangles in the public map. Sort by increasing y then x. Drawing units scaled by 1000.","tiles":{"allocated":382,"available":178,"total":560}},"previous":[13,17,21,9],"ready":[[420,484,544,608,800,864,674,738],[420,484,544,608,801,865,674,738],[416,480,546,610,803,867,675,739],[422,486,548,612,805,869,678,742],[428,492,552,616,809,873,679,743],[418,482,560,624,817,881,682,746],[424,488,550,614,807,871,683,747],[430,494,554,618,811,875,686,750],[432,496,556,620,813,877,687,751],[426,490,562,626,819,883,690,754],[434,498,558,622,815,879,691,755]],"routes":[[9,17,25,21],[13,17,25,9],[13,17,25,21]],"scenarios":{"all_blocked":[289,293,297,301,305,545,549,553,557,561,673,677,681,685,689],"inside_square":[545],"no_loss":[],"only_new_lower_route":[416,418,420,422,424,426,428,430,432,434,673,677,681,685],"only_preferred":[289,291,293,295,297,299,301,303,305,307,545,549,553,557],"only_upper_route":[289,293,297,301,545,549,553,557,561,673,677,681,685,689],"preferred_lost":[420],"previous_blocked":[289,293,297,301,305],"two_lower_strips":[545,549,553,557,561,673,677,681,685,689]},"total":280840,"trial_inputs":{"only_new_lower_route":[293,357,544,608,800,864,674,738],"only_preferred":[420,484,544,608,800,864,690,754],"only_upper_route":[420,484,544,608,800,864,307,371]}}</script>
+<script>// The same functions run in the offline viewer and its exhaustive Node checks.
+"use strict";
+const ShuttleGrid = (() => {
+  const sizes = {
+    2: {
+      shape: [1, 1],
+      label: "Two single tiles",
+      intent: "Compare one pair of adders in both orders.",
+    },
+    4: {
+      shape: [1, 2],
+      label: "Two strips",
+      intent: "Rank four methods in both orders. One copy of each per block.",
+    },
+    6: {
+      label: "Six single tiles",
+      intent:
+        "Compare every pair among Direct, Neural and Skip 8 in both orders.",
+    },
+    8: {
+      shape: [2, 2],
+      label: "Two squares",
+      intent:
+        "Compare all four methods with two copies of each in every block.",
+    },
+    14: {
+      label: "Six singles and two squares",
+      intent:
+        "Compare three methods across both block sizes. Keep Stagger on the squares.",
+    },
+  };
+  function grid(record, omit = -1) {
+    const h = record.rows.length,
+      w = record.rows[0].length;
+    const free = [],
+      cells = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const r = y < h / 2 ? h / 2 - 1 - y : y - h / 2,
+          c = x < w / 2 ? w / 2 - 1 - x : x - w / 2;
+        const mux =
+          4 * Math.floor(r / 2) + 2 * Number(x >= w / 2) + Number(y >= h / 2);
+        const block = 2 * c + (r % 2);
+        const live = !record.inactive.includes(mux);
+        const addr = live ? 32 * mux + block : null;
+        const state = record.rows[y][x];
+        const removed = live && addr === omit && state === "F";
+        const p = {
+          x,
+          y,
+          branch: mux,
+          block,
+          addr,
+          index: y * w + x,
+          free: live && state === "F" && !removed,
+          state,
+          removed,
+        };
+        cells.push(p);
+        if (p.free) free.push(p);
+      }
+    }
+    free.sort((a, b) => a.addr - b.addr);
+    return { cells, free, w, h, omit };
+  }
+  function shapes(g, [dx, dy]) {
+    let arms = [];
+    for (const p of g.free) {
+      const members = [];
+      for (let j = 0; j < dy; j++)
+        for (let i = 0; i < dx; i++) {
+          const y = p.y + (p.y % 2 ? j : -j),
+            x = p.x + (p.x >= g.w / 2 ? -i : i);
+          const k = g.w * y + x;
+          if (
+            x >= 0 &&
+            x < g.w &&
+            y >= 0 &&
+            y < g.h &&
+            x >= g.w / 2 === p.x >= g.w / 2 &&
+            g.cells[k].free
+          )
+            members.push(k);
+        }
+      if (members.length !== dx * dy) continue;
+      members.sort((a, b) => a - b);
+      arms.push({ ...p, members, key: members.join(".") });
+    }
+    return arms;
+  }
+  const overlap = (a, b) => a.members.some((k) => b.members.includes(k));
+  function reflected(g, arms) {
+    const lookup = new Map(arms.map((p) => [p.index, p]));
+    const pairs = [];
+    for (const left of arms) {
+      if (left.x >= g.w / 2) continue;
+      const right = lookup.get(left.y * g.w + g.w - left.x - 1);
+      if (
+        right &&
+        left.block === right.block &&
+        left.branch !== right.branch &&
+        !overlap(left, right)
+      )
+        pairs.push([left, right]);
+    }
+    return pairs;
+  }
+  function pairList(g, arms, mirror) {
+    const unique = new Map();
+    function remember(a, b) {
+      const key = a.key < b.key ? a.key + "/" + b.key : b.key + "/" + a.key;
+      if (!unique.has(key)) unique.set(key, [a, b]);
+    }
+    if (mirror) for (const pair of reflected(g, arms)) remember(...pair);
+    else
+      for (let i = 0; i < arms.length; i++)
+        for (let j = i + 1; j < arms.length; j++) {
+          const a = arms[i],
+            b = arms[j];
+          if (a.branch !== b.branch && !overlap(a, b)) remember(a, b);
+        }
+    return [...unique.values()];
+  }
+  function plan(g, tiles, mirror = true) {
+    if (!sizes[tiles]) throw new RangeError("unknown experiment");
+    const simple = sizes[tiles].shape;
+    if (simple) {
+      const list = pairList(g, shapes(g, simple), mirror);
+      return {
+        count: list.length,
+        unit: "footprint pairs",
+        at(index) {
+          if (!Number.isInteger(index) || index < 0 || index >= list.length)
+            throw new RangeError("option");
+          return [list[index]];
+        },
+      };
+    }
+    const slots = reflected(g, shapes(g, [1, 1]));
+    const squares = tiles === 6 ? [null] : reflected(g, shapes(g, [2, 2]));
+    let count = 0;
+    const spans = [];
+    for (const square of squares) {
+      const groups = new Map();
+      for (const pair of slots) {
+        if (
+          square &&
+          pair.some((p) =>
+            square.some((q) => p.branch === q.branch || overlap(p, q)),
+          )
+        )
+          continue;
+        if (!groups.has(pair[0].branch)) groups.set(pair[0].branch, []);
+        groups.get(pair[0].branch).push(pair);
+      }
+      const arr = [...groups.values()];
+      for (let i = 0; i < arr.length; i++)
+        for (let j = i + 1; j < arr.length; j++)
+          for (let k = j + 1; k < arr.length; k++) {
+            const nx = arr[i].length,
+              ny = arr[j].length,
+              nz = arr[k].length;
+            spans.push({
+              start: count,
+              size: nx * ny * nz,
+              x: arr[i],
+              y: arr[j],
+              z: arr[k],
+              square,
+            });
+            count += nx * ny * nz;
+          }
+    }
+    return {
+      count,
+      unit: "address sets",
+      at(index) {
+        if (!Number.isInteger(index) || index < 0 || index >= count)
+          throw new RangeError("option");
+        let l = 0,
+          h = spans.length;
+        while (l + 1 < h) {
+          const mid = (l + h) >> 1;
+          if (spans[mid].start <= index) l = mid;
+          else h = mid;
+        }
+        const { x, y, z, start, square } = spans[l];
+        let offset = index - start;
+        let c = z[offset % z.length];
+        offset = Math.floor(offset / z.length);
+        let b = y[offset % y.length];
+        offset = Math.floor(offset / y.length);
+        const out = [x[offset], b, c];
+        if (square) out.push(square);
+        return out;
+      },
+      spans,
+    };
+  }
+  function addresses(pairs) {
+    return pairs.flat().map((p) => p.addr);
+  }
+  function selected(pairs) {
+    const marked = new Map();
+    for (let j = 0; j < pairs.length; j++)
+      for (let i = 0; i < 2; i++) {
+        const block = pairs[j][i];
+        for (const tile of block.members) {
+          if (marked.has(tile)) throw new Error("overlapping blocks");
+          marked.set(tile, {
+            group: j + 1,
+            side: i,
+            anchor: tile === block.index,
+            addr: block.addr,
+          });
+        }
+      }
+    return marked;
+  }
+  return { sizes, grid, shapes, reflected, plan, selected, addresses };
+})();
+if (typeof module !== "undefined") module.exports = ShuttleGrid;
+
+// Use the existing carrier's physical reflection and 2×2 overlap tests.
+// A span is one square and three disjoint sets of singleton pairs.
+"use strict";
+const Fallback = ((carrier) => {
+  const orders = [
+    [0, 1, 2],
+    [0, 2, 1],
+    [1, 0, 2],
+    [1, 2, 0],
+    [2, 0, 1],
+    [2, 1, 0],
+  ];
+  const keys = ["fixed", "ready", "previous", "preferred", "three", "any"];
+  const compare = (x, y) => {
+    for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
+    return 0;
+  };
+  const bits = (a) => {
+    let n = 0;
+    while (a) {
+      n++;
+      a &= a - 1;
+    }
+    return n;
+  };
+  function catalog(data) {
+    const grid = carrier.grid(data.grid);
+    const available = new Set(grid.free.map((p) => p.addr));
+    const byAddress = new Map(grid.free.map((p) => [p.addr, p]));
+    if (
+      available.size !== data.map.tiles.available ||
+      available.size !== grid.free.length
+    )
+      throw Error("The saved grid does not match its inventory.");
+    const anchorSets = [
+      [1, 1],
+      [2, 2],
+    ].map(
+      (size) =>
+        new Map(
+          carrier
+            .reflected(grid, carrier.shapes(grid, size))
+            .map((pair) => [pair[0].addr, pair]),
+        ),
+    );
+    if (anchorSets[0].size !== 80 || anchorSets[1].size !== 54)
+      throw Error("Unexpected reflected positions.");
+    const ready = data.ready.map((ids) => {
+      const set = [0, 1, 2, 3].map((j) =>
+        anchorSets[+(j === 3)].get(ids[2 * j]),
+      );
+      if (
+        set.includes(undefined) ||
+        compare(carrier.addresses(set), ids) !== 0 ||
+        carrier.selected(set).size !== 14
+      )
+        throw Error("Check the prepared panel.");
+      return set;
+    });
+    return { grid, available, byAddress, ready, data };
+  }
+
+  function parse(raw, available) {
+    if (typeof raw !== "string" || raw.length > 4096)
+      throw Error("Enter a shorter list of site numbers.");
+    const s = raw.trim();
+    if (!s) return [];
+    if (!/^\d+(?:(?:\s+|\s*,\s*)\d+)*$/.test(s))
+      throw Error("Use whole site numbers separated by commas or spaces.");
+    const ids = s.split(/[\s,]+/).map(Number);
+    const seen = new Set();
+    for (const id of ids) {
+      if (!Number.isSafeInteger(id) || id > 1023)
+        throw Error("Enter a site number from 0 to 1,023.");
+      if (!available.has(id))
+        throw Error("Site " + id + " was not free on this map.");
+      if (seen.has(id)) throw Error("Site " + id + " appears twice.");
+      seen.add(id);
+    }
+    return [...seen].sort((a, b) => a - b);
+  }
+
+  const branches = (panel) => panel.map((p) => p[0].branch).join(".");
+  function score(panel, base) {
+    const ids = carrier.addresses(panel);
+    let moves = 0,
+      edits = 0,
+      flips = 0;
+    ids.forEach((a, i) => {
+      if (i % 2 === 0 && a >> 5 !== base[i] >> 5) moves++;
+      if (a !== base[i]) edits++;
+      flips += bits(a ^ base[i]);
+    });
+    return [moves, edits, flips, ...ids];
+  }
+
+  function solve(model, losses) {
+    if (
+      !Array.isArray(losses) ||
+      losses.length !== new Set(losses).size ||
+      losses.some((a) => !Number.isSafeInteger(a) || !model.available.has(a))
+    )
+      throw Error("Invalid withdrawal list.");
+    const { data, grid, ready } = model;
+    const omitted = new Set(losses);
+    const cells = grid.cells.map((p) => ({
+      ...p,
+      free: p.free && !omitted.has(p.addr),
+    }));
+    const current = {
+      ...grid,
+      cells,
+      free: grid.free.filter((p) => !omitted.has(p.addr)),
+    };
+    const best = Object.fromEntries(
+      keys.map((k) => [k, { count: 0, routes: new Set(), option: null }]),
+    );
+    function add(key, panel, n, rank, route) {
+      const q = best[key];
+      q.count += n;
+      q.routes.add(route);
+      if (!q.option || compare(rank, q.option.rank) < 0)
+        q.option = { panel, rank };
+    }
+    const base = data.ready[0];
+    ready.forEach((panel, i) => {
+      const sites = [...carrier.selected(panel).keys()];
+      if (sites.some((k) => !cells[k].free)) return;
+      const value = score(panel, base),
+        route = branches(panel);
+      add("ready", panel, 1, value, route);
+      if (i === 0) add("fixed", panel, 1, value, route);
+    });
+    const labels = new Set(data.routes.map((r) => r.join(".")));
+    const preferred = branches(ready[0]),
+      previous = data.previous.join(".");
+    const space = carrier.plan(current, 14, true);
+    for (const { x, y, z, square, size } of space.spans) {
+      // Local addresses on different branches cannot conflict once
+      // the square is fixed. Minimize each additive cost separately.
+      const perRole = [x, y, z].map((pool) =>
+        [0, 1, 2].map((j) => {
+          const a = base[2 * j],
+            b = base[2 * j + 1];
+          let chosen = null,
+            low = Infinity;
+          for (const pair of pool) {
+            const u = pair[0].addr,
+              v = pair[1].addr;
+            const value =
+              (((u !== a) + (v !== b)) * 21 + bits(u ^ a) + bits(v ^ b)) *
+                1024 +
+              u;
+            if (value < low) {
+              low = value;
+              chosen = pair;
+            }
+          }
+          return chosen;
+        }),
+      );
+      for (const seq of orders) {
+        const panel = [...seq.map((axis, j) => perRole[axis][j]), square];
+        const route = branches(panel),
+          value = score(panel, base);
+        add("any", panel, size, value, route);
+        if (labels.has(route)) add("three", panel, size, value, route);
+        if (route === preferred) add("preferred", panel, size, value, route);
+        if (route === previous) add("previous", panel, size, value, route);
+      }
+    }
+    if (best.any.count !== space.count * 6)
+      throw Error("Ordered panel count changed.");
+    for (const k of keys) {
+      const row = best[k],
+        placements = row.option
+          ? carrier.selected(row.option.panel)
+          : new Map();
+      if (
+        row.count &&
+        (placements.size !== 14 ||
+          [...placements.keys()].some((idx) => !cells[idx].free))
+      )
+        throw Error("Placement touches an unavailable site.");
+      row.selected = placements;
+      row.routes = row.routes.size;
+    }
+    return best;
+  }
+
+  function record(model, losses, key, state = solve(model, losses)) {
+    if (!keys.includes(key)) throw Error("Unknown policy.");
+    const rows = {};
+    for (const k of keys) {
+      const r = state[k];
+      rows[k] = {
+        panels: r.count,
+        branches: r.routes,
+        addresses: r.option ? r.option.rank.slice(3) : null,
+        sites: [...r.selected.keys()]
+          .map((i) => model.grid.cells[i].addr)
+          .sort((a, b) => a - b),
+      };
+    }
+    return {
+      schema: "sv-branch-export-1",
+      map: model.data.map.free_sha256,
+      certificate: model.data.certificate,
+      selected: key,
+      lost: losses.slice().sort((a, b) => a - b),
+      policies: rows,
+      decision: "HOLD",
+      physical: false,
+      submitted: false,
+      assigned: false,
+      approved: false,
+    };
+  }
+  return { catalog, parse, solve, keys, record };
+})(
+  typeof ShuttleGrid === "undefined"
+    ? require("../../../view/logic.js")
+    : ShuttleGrid,
+);
+if (typeof module !== "undefined") module.exports = Fallback;
+"use strict";
+(() => {
+  const $ = (key) => document.getElementById(key);
+  const text = (id, value) => {
+    $(id).textContent = value;
+  };
+  const el = (tag, label, cls = "") => {
+    const node = document.createElement(tag);
+    if (label !== null) node.textContent = label;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const number = (n) => n.toLocaleString("en-US");
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const titles = {
+    fixed: "Frozen addresses",
+    ready: "Eleven ready panels",
+    previous: "Dec 24 branches",
+    preferred: "Best single assignment",
+    three: "Three assignments",
+    any: "All 120 assignments",
+  };
+  const samples = {
+    no_loss: "No withdrawals",
+    preferred_lost: "Selector 420",
+    inside_square: "Square interior 545",
+    previous_blocked: "Block Dec 24 plan",
+    two_lower_strips: "Block lower strips",
+    only_upper_route: "Move the squares",
+    only_new_lower_route: "Move the first pair",
+    only_preferred: "Keep the branches",
+    all_blocked: "Block every panel",
+  };
+  const roles = [
+    "Direct / Neural",
+    "Neural / Skip 8",
+    "Direct / Skip 8",
+    "Four methods × 2",
+  ];
+  const narrow = matchMedia("(max-width: 719px)");
+  const source =
+    "https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/shuttle27/expanded/branches";
+  function init() {
+    const data = JSON.parse($("data").textContent),
+      model = Fallback.catalog(data);
+    const home = data.ready[0],
+      offered = data.map.tiles.available,
+      all = data.map.tiles.total;
+    const when = new Date(data.map.observed_minutes_utc[0]),
+      stamp = when.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+    const presets = new Map(),
+      policyRows = new Map(),
+      tiles = new Map(),
+      sidePanels = [];
+    const history = [];
+    let policy = "three",
+      lost = [],
+      omitted = new Set(),
+      side = 0,
+      activeId = home[0],
+      current,
+      selected;
+    function pick(label, key) {
+      const opt = el("option", label);
+      opt.value = key;
+      return opt;
+    }
+    function pressed(button, on) {
+      button.setAttribute("aria-pressed", String(on));
+    }
+    function action(title, fn) {
+      const b = el("button", title);
+      b.type = "button";
+      b.addEventListener("click", fn);
+      return b;
+    }
+    function tell(message) {
+      text("invalid", message);
+      $("invalid").hidden = !message;
+      $("list").setAttribute("aria-invalid", String(!!message));
+    }
+    function canonical(ids) {
+      return ids.join(", ");
+    }
+    function showScenarios() {
+      for (const [id, title] of Object.entries(samples)) {
+        const items = data.scenarios[id];
+        const item = action(null, () => update(items));
+        item.dataset.case = id;
+        item.append(el("span", title), el("span", number(items.length)));
+        item.setAttribute(
+          "aria-label",
+          title +
+            ", " +
+            items.length +
+            (items.length === 1 ? " withdrawal" : " withdrawals"),
+        );
+        presets.set(id, item);
+        $("presets").append(item);
+        $("scenario").append(pick(title + " · " + items.length, id));
+      }
+      const manual = pick("Custom withdrawals", "custom");
+      manual.disabled = true;
+      $("scenario").append(manual);
+      $("scenario").addEventListener("change", (e) =>
+        update(data.scenarios[e.target.value]),
+      );
+      for (const key of Fallback.keys) {
+        $("policy").append(pick(titles[key], key));
+        const row = el("tr", null),
+          name = el("th", null),
+          value = el("td", null);
+        name.scope = "row";
+        const button = action(titles[key], () => selectPolicy(key));
+        name.append(button);
+        row.dataset.policy = key;
+        row.append(name, el("td", number(data.guarantees[key])), value);
+        $("policies").append(row);
+        policyRows.set(key, { row, value, button });
+      }
+      $("policy").addEventListener("change", (e) =>
+        selectPolicy(e.target.value),
+      );
+    }
+    function locator() {
+      const svg = (tag, attrs) => {
+        const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+        return n;
+      };
+      const icon = svg("svg", { viewBox: "0 0 62 86", "aria-hidden": "true" });
+      icon.append(
+        svg("rect", {
+          x: 0,
+          y: 0,
+          width: 62,
+          height: 86,
+          fill: "#dce5e4",
+          rx: 2,
+        }),
+      );
+      model.grid.cells.forEach((p) =>
+        icon.append(
+          svg("rect", {
+            x: 1 + 3 * p.x,
+            y: 1 + 3 * p.y,
+            width: 2.2,
+            height: 2.2,
+            fill: p.free ? "#086c60" : "#bac9ca",
+          }),
+        ),
+      );
+      icon.append(
+        svg("rect", {
+          x: 0.8,
+          y: 54.5,
+          width: 60.5,
+          height: 30.5,
+          fill: "none",
+          stroke: "#045249",
+          "stroke-width": 1.5,
+        }),
+      );
+      $("locator").append(icon);
+      text("inventory", offered + " of " + all + " sites free");
+      text("scope", "IHP 27a · " + stamp + " · No reservation");
+      text(
+        "freshness",
+        "IHP 27a drawing · " +
+          stamp +
+          " at " +
+          when.toISOString().slice(11, 16) +
+          " UTC",
+      );
+      const c = data.map.calculation;
+      text(
+        "cost",
+        "The " +
+          stamp +
+          " calculator showed €" +
+          number(c.displayed_eur) +
+          " for " +
+          c.area_tiles +
+          " tiles, " +
+          c.kits +
+          " kits and economy shipping. Request a fresh quote before considering a purchase.",
+      );
+      text(
+        "proof",
+        number(data.eligible) +
+          " of " +
+          number(data.total) +
+          " triples survive every set of " +
+          data.guarantees.three +
+          " losses. Only one of those keeps the preferred arrangement and changes just one pair of branches in each fallback. Fifteen targeted losses block every policy.",
+      );
+    }
+    function mirror(p) {
+      return model.grid.cells[p.y * 20 + 19 - p.x];
+    }
+    function detail(p, member) {
+      const peer = mirror(p);
+      if (omitted.has(p.addr)) return "Withdrawn · select to restore";
+      if (member)
+        return (
+          "Pair " +
+          member.group +
+          " · " +
+          (member.anchor ? "selector" : "inside square " + member.addr)
+        );
+      if (!peer.free) return "No free partner on the other half";
+      if (omitted.has(peer.addr)) return "Partner " + peer.addr + " withdrawn";
+      return "Free · mirror " + peer.addr;
+    }
+    function hint(p) {
+      for (const item of tiles.values()) item.classList.remove("match");
+      if (p) {
+        const entry = selected.get(p.index);
+        for (const q of model.grid.free) {
+          const row = selected.get(q.index);
+          if (entry ? row && row.group === entry.group : q === mirror(p))
+            tiles.get(q.addr).classList.add("match");
+        }
+        text("tileInfo", p.addr + " · " + detail(p, entry));
+      } else
+        text(
+          "tileInfo",
+          number(offered - lost.length) +
+            " of " +
+            offered +
+            " sites remain available",
+        );
+    }
+    function rove(addr) {
+      if (!tiles.has(addr)) return;
+      tiles.get(activeId).tabIndex = -1;
+      activeId = addr;
+      tiles.get(addr).tabIndex = 0;
+    }
+    function setSide(next, focus = false) {
+      side = next;
+      for (let j = 0; j < 2; j++) {
+        pressed($(j === 0 ? "left" : "right"), j === side);
+        sidePanels[j].setAttribute(
+          "aria-hidden",
+          String(narrow.matches && j !== side),
+        );
+      }
+      const p = model.byAddress.get(activeId);
+      if (narrow.matches && +(p.x >= 10) !== side) {
+        const other = mirror(p);
+        rove(
+          other.free
+            ? other.addr
+            : model.grid.free.find((q) => +(q.x >= 10) === side).addr,
+        );
+      }
+      if (focus) tiles.get(activeId).focus();
+      hint(null);
+    }
+    function move(p, event) {
+      const delta = {
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        Home: [1, 0],
+        End: [-1, 0],
+      }[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      let x = event.key === "Home" ? -1 : event.key === "End" ? 20 : p.x,
+        y = p.y;
+      for (;;) {
+        x += delta[0];
+        y += delta[1];
+        if (x < 0 || x >= 20 || y < 18 || y >= 28) return;
+        const target = model.grid.cells[y * 20 + x];
+        if (!target.free) continue;
+        if (narrow.matches && side !== +(target.x >= 10))
+          setSide(+(target.x >= 10));
+        rove(target.addr);
+        tiles.get(target.addr).focus();
+        return;
+      }
+    }
+    function buildBoard() {
+      for (let i = 0; i < 2; i++) {
+        const half = el("div", null, "half");
+        half.setAttribute("role", "group");
+        half.setAttribute("aria-label", i ? "Right half" : "Left half");
+        sidePanels.push(half);
+        if (i) $("board").append(el("div", null, "spine"));
+        $("board").append(half);
+        for (const p of model.grid.cells) {
+          if (p.y < 18 || +(p.x >= 10) !== i) continue;
+          if (!p.free) {
+            const blank = el("span", null, "cell vacant");
+            blank.setAttribute("aria-hidden", "true");
+            half.append(blank);
+            continue;
+          }
+          const key = p.addr;
+          const btn = action(String(key), () => {
+            rove(key);
+            update(
+              omitted.has(key) ? lost.filter((k) => k !== key) : [...lost, key],
+            );
+            hint(p);
+          });
+          btn.dataset.site = key;
+          btn.tabIndex = -1;
+          btn.addEventListener("keydown", (e) => move(p, e));
+          btn.addEventListener("mouseenter", () => hint(p));
+          btn.addEventListener("mouseleave", () => hint(null));
+          btn.addEventListener("focus", () => {
+            rove(key);
+            hint(p);
+          });
+          btn.addEventListener("blur", () => hint(null));
+          half.append(btn);
+          tiles.set(key, btn);
+        }
+      }
+      rove(activeId);
+      $("left").onclick = () => setSide(0);
+      $("right").onclick = () => setSide(1);
+      narrow.addEventListener("change", () => setSide(side));
+    }
+    function drawBoard() {
+      for (const p of model.grid.free) {
+        const peer = mirror(p),
+          node = tiles.get(p.addr),
+          item = selected.get(p.index);
+        const down = omitted.has(p.addr);
+        node.className = "cell";
+        if (down) node.classList.add("removed");
+        else if (!peer.free || omitted.has(peer.addr))
+          node.classList.add("unpaired");
+        if (item) {
+          node.classList.add(item.anchor ? "anchor" : "partner");
+          if (item.group === 4) {
+            node.classList.add("support");
+            for (const [dx, dy, edge] of [
+              [-1, 0, "west"],
+              [1, 0, "east"],
+              [0, -1, "north"],
+              [0, 1, "south"],
+            ]) {
+              const q =
+                p.x + dx >= 0 && p.x + dx < 20
+                  ? selected.get(p.index + dx + 20 * dy)
+                  : null;
+              if (!q || q.group !== 4 || q.side !== item.side)
+                node.classList.add(edge);
+            }
+          }
+        }
+        const label = "Site " + p.addr + ", " + detail(p, item);
+        node.setAttribute("aria-label", label);
+        node.title = label;
+        pressed(node, down);
+      }
+      const focus = document.activeElement?.dataset?.site;
+      hint(focus ? model.byAddress.get(Number(focus)) : null);
+    }
+
+    function showChoice() {
+      const row = current[policy],
+        winner = row.option;
+      selected = row.selected;
+      const ids = winner ? winner.rank.slice(3) : null;
+      text("count", number(row.count));
+      $("count").classList.toggle("zero", !winner);
+      text("unit", row.count === 1 ? "eligible panel" : "eligible panels");
+      const message = $("explain");
+      message.hidden = true;
+      const capacity = {
+        fixed: 1,
+        ready: 1,
+        previous: 1,
+        preferred: 1,
+        three: data.routes.length,
+        any: 120,
+      }[policy];
+      if (winner) {
+        const changes = [0, 1, 2, 3].filter((j) => ids[2 * j] !== home[2 * j]);
+        if (!changes.length)
+          text(
+            "finding",
+            "The preferred layout fits without a single address change.",
+          );
+        else if (changes.length === 1) {
+          const j = changes[0];
+          text(
+            "finding",
+            "Move " +
+              (j === 3 ? "the squares" : "pair " + (j + 1)) +
+              " to " +
+              ids[2 * j] +
+              " and " +
+              ids[2 * j + 1] +
+              ". Keep the other six addresses.",
+          );
+        } else
+          text(
+            "finding",
+            "Move " +
+              changes.length +
+              " pairs. " +
+              row.routes.toLocaleString("en-US") +
+              " branch " +
+              (row.routes === 1 ? "assignment remains" : "assignments remain") +
+              " available.",
+          );
+      } else {
+        text(
+          "finding",
+          current.any.count
+            ? "The selected policy has no valid layout. Other policies still fit."
+            : "No arrangement fits on the remaining sites.",
+        );
+        message.hidden = false;
+        message.textContent = current.any.count
+          ? "Try all 120 assignments to see a surviving panel."
+          : "Restore sites or choose another scenario. A loss anywhere in a square blocks its entire footprint.";
+      }
+      text(
+        "extent",
+        winner ? selected.size + " tiles · 8 blocks" : "No placement",
+      );
+      text(
+        "nLeft",
+        row.routes +
+          " of " +
+          capacity +
+          (capacity === 1 ? " assignment" : " assignments"),
+      );
+      const budget = data.guarantees[policy];
+      text(
+        "limit",
+        budget
+          ? "Guaranteed through " + budget + " losses"
+          : "Any selected tile is critical",
+      );
+      $("roles").replaceChildren();
+      for (const [i, name] of roles.entries()) {
+        const tr = el("tr", null);
+        const heading = el("th", name);
+        heading.scope = "row";
+        tr.append(heading);
+        for (const j of [2 * i, 2 * i + 1])
+          tr.append(
+            el(
+              "td",
+              ids ? String(ids[j]) : "—",
+              ids && ids[j] !== home[j] ? "moved" : "",
+            ),
+          );
+        tr.append(
+          el(
+            "td",
+            ids ? (ids[2 * i] >> 5) + " / " + (ids[2 * i + 1] >> 5) : "—",
+          ),
+        );
+        $("roles").append(tr);
+      }
+      text(
+        "changes",
+        winner
+          ? "Changes from preferred · " +
+              winner.rank[0] +
+              (winner.rank[0] === 1 ? " branch pair, " : " branch pairs, ") +
+              winner.rank[1] +
+              (winner.rank[1] === 1 ? " address, " : " addresses, ") +
+              winner.rank[2] +
+              (winner.rank[2] === 1 ? " bit" : " bits")
+          : "No selector addresses to program.",
+      );
+      const detail = $("provenance");
+      detail.replaceChildren();
+      if (winner) {
+        const forced = Object.values(data.trial_inputs).some((v) =>
+          same(ids, v),
+        );
+        const prior = data.earlier.some((v) => same(ids, v));
+        const placed = data.ready.some((v) => same(ids, v));
+        const label =
+          prior || forced
+            ? "Digital simulation"
+            : placed
+              ? "Prepared panel"
+              : "Geometry only";
+        const link = el("a", label + " ↗");
+        link.href =
+          source +
+          (forced
+            ? "/routes#digital-trials"
+            : prior || placed
+              ? ""
+              : "/routes/plan.md");
+        detail.append(
+          link,
+          document.createTextNode(
+            prior || forced
+              ? " · No physical measurements."
+              : placed
+                ? " · Recheck before use."
+                : " · Verify placement and routing.",
+          ),
+        );
+      }
+      for (const [k, { button, value, row: tr }] of policyRows) {
+        value.textContent = number(current[k].count);
+        pressed(button, k === policy);
+        tr.classList.toggle("active", k === policy);
+      }
+      $("policy").value = policy;
+      drawBoard();
+    }
+    function selectPolicy(k) {
+      policy = k;
+      showChoice();
+    }
+    function update(list, remember = true) {
+      const next = Fallback.parse(canonical(list), model.available);
+      if (remember && !same(next, lost)) {
+        history.push(lost.slice());
+        if (history.length > 300) history.shift();
+      }
+      lost = next;
+      omitted = new Set(lost);
+      current = Fallback.solve(model, lost);
+      const sample =
+        Object.keys(samples).find((k) => same(lost, data.scenarios[k])) ||
+        "custom";
+      for (const [id, button] of presets) pressed(button, id === sample);
+      $("scenario").value = sample;
+      text("quantity", number(lost.length));
+      text("lostLabel", number(lost.length) + " withdrawn");
+      $("list").value = canonical(lost);
+      tell("");
+      $("undo").disabled = !history.length;
+      $("reset").disabled = !lost.length;
+      $("export").disabled = false;
+      $("apply").disabled = true;
+      if ($("manual").classList.contains("open"))
+        text("editList", "Close list");
+      text("hint", "Separate IDs with spaces or commas.");
+      showChoice();
+    }
+    function draft() {
+      const dirty = $("list").value !== canonical(lost);
+      $("apply").disabled = !dirty;
+      $("export").disabled = dirty;
+      if ($("manual").classList.contains("open"))
+        text("editList", dirty ? "Cancel" : "Close list");
+      text(
+        "hint",
+        dirty
+          ? "Apply the list to update the map."
+          : "Separate IDs with spaces or commas.",
+      );
+      tell("");
+    }
+    function exportSelection() {
+      const result = Fallback.record(model, lost, policy, current);
+      const content = JSON.stringify(result, null, 2) + "\n",
+        link = el("a", null);
+      link.href = URL.createObjectURL(
+        new Blob([content], { type: "application/json" }),
+      );
+      link.download = "site-loss-" + policy + "-" + lost.length + ".json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+    }
+    showScenarios();
+    locator();
+    buildBoard();
+    $("editList").onclick = () => {
+      const open = $("manual").classList.toggle("open");
+      $("editList").setAttribute("aria-expanded", String(open));
+      text("editList", open ? "Close list" : "Edit list");
+      if (open) $("list").focus();
+      else {
+        $("list").value = canonical(lost);
+        draft();
+      }
+    };
+    $("manual").addEventListener("submit", (e) => {
+      e.preventDefault();
+      try {
+        update(Fallback.parse($("list").value, model.available));
+      } catch (err) {
+        tell(err.message);
+        $("list").focus();
+      }
+    });
+    $("list").addEventListener("input", draft);
+    $("undo").onclick = () => {
+      if (history.length) update(history.pop(), false);
+    };
+    $("reset").onclick = $("clean").onclick = () => update([]);
+    $("export").onclick = exportSelection;
+    const params = new URLSearchParams(location.search);
+    const example = params.get("case") || "only_upper_route";
+    if (Fallback.keys.includes(params.get("policy")))
+      policy = params.get("policy");
+    update(
+      data.scenarios[
+        Object.hasOwn(samples, example) ? example : "only_upper_route"
+      ],
+      false,
+    );
+    setSide(0);
+  }
+  try {
+    init();
+  } catch (err) {
+    $("failure").hidden = false;
+    text(
+      "failure",
+      "This copy could not verify the map. Reopen a clean download. " +
+        err.message,
+    );
+    $("export").disabled = true;
+    throw err;
+  }
+})();</script>
+</body></html>

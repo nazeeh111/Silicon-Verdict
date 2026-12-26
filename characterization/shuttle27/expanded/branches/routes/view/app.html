@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Site loss planner · Silicon Verdict</title>
+  <meta name="description" content="Remove sites on a dated IHP 27a layout and recompute where eight matched test blocks can fit. Compare prepared panels to three flexible branch assignments.">
+  <style>@@CSS@@</style>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to the layout</a>
+<div class="app">
+<header>
+  <a class="brand" href="../index.html">
+    <svg width="25" height="25" viewBox="0 0 44 44" aria-hidden="true"><path d="M2 9h10l21 26h10M2 35h9l8-10M25 18l8-9h10" fill="none" stroke="currentColor" stroke-width="4"/><path fill="#007665" d="M0 5h8v8H0zM36 31h8v8h-8z"/></svg>
+    Silicon Verdict
+  </a>
+  <span class="crumb">IHP 27a <span>/</span> Placement</span>
+  <nav>
+    <a class="headlink" href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/shuttle27/expanded/branches/routes">Proof &amp; code ↗</a>
+    <button id="export" disabled><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"/></svg>Export JSON</button>
+  </nav>
+</header>
+<aside id="settings">
+  <div class="presets">
+    <h2 id="presetsHeading">Loss scenarios</h2>
+    <div id="presets" aria-labelledby="presetsHeading" role="group"></div>
+    <label class="compact" for="scenario">Scenario</label>
+    <select class="compact" id="scenario" aria-label="Loss scenario"></select>
+    <button class="compact" id="editList" aria-expanded="false" aria-controls="manual">Edit list</button>
+  </div>
+  <form id="manual">
+    <label for="list">Withdrawn sites <span id="quantity"></span></label>
+    <textarea id="list" rows="4" inputmode="text" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="hint invalid"></textarea>
+    <p class="small" id="hint">Separate IDs with spaces or commas.</p>
+    <p role="alert" id="invalid" hidden></p>
+    <div class="manual-actions"><button type="submit" id="apply">Apply list</button><button type="button" id="clean">Clear</button></div>
+  </form>
+  <div class="context"><div id="locator"></div><div><h3>Recorded map</h3><div id="inventory"></div><a href="https://app.tinytapeout.com/shuttles/ttihp27a">Check current map ↗</a></div></div>
+</aside>
+<main id="workspace" tabindex="-1">
+  <noscript><p class="warning">Enable JavaScript to calculate a layout offline. <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/characterization/shuttle27/expanded/branches/routes/certificate.json">Read the verified cases</a>.</p></noscript>
+  <div id="failure" role="alert" hidden></div>
+  <div class="title">
+    <div><h1>Site loss planner</h1>
+    <p id="scope">IHP 27a · Simulation only · No sites reserved</p></div>
+    <div class="reset-controls">
+      <button class="quiet" id="undo" disabled><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4 3 9l5 5M3 9h9a5 5 0 0 1 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Undo</button>
+      <button id="reset">Restore all</button>
+    </div>
+  </div>
+  <section class="decision" aria-label="Placement result" aria-live="polite" aria-atomic="true">
+    <div>
+      <div id="countline"><strong id="count">—</strong><span id="unit">eligible panels</span></div>
+      <p id="finding">Computing the available placements…</p>
+    </div>
+    <div class="mode">
+      <label for="policy">Placement policy</label>
+      <select id="policy" aria-describedby="limit"></select>
+      <span id="limit"></span>
+    </div>
+  </section>
+  <section aria-labelledby="gridHeading" class="plan">
+    <div class="map-title">
+      <h2 id="gridHeading">Tile map <span id="lostLabel"></span></h2>
+      <span id="mapHow">Select any numbered site to remove or restore it.</span>
+    </div>
+    <div class="map-head">
+      <div id="halves" role="group" aria-label="Visible half of the chip">
+        <button id="left" aria-pressed="true">Left half</button><button id="right" aria-pressed="false">Right half</button>
+      </div>
+      <div class="legend">
+        <span><i class="anchor"></i>Selector</span>
+        <span><i class="partner"></i>Square interior</span>
+        <span><i class="removed"></i>Withdrawn</span>
+        <span><i class="unpaired"></i>No mirror</span>
+      </div>
+    </div>
+    <div class="board" id="board" role="group" aria-label="Numbered free sites, lower ten rows. Arrow keys move, Enter or Space toggles." aria-describedby="mapHow"></div>
+    <div class="readout">
+      <div id="tileInfo"></div><span id="crop">Lower 10 rows · Schematic view</span>
+    </div>
+    <p id="explain" hidden></p>
+  </section>
+  <div class="detail">
+    <section class="placement">
+      <div class="subhead"><h2>Selected layout</h2><span id="extent"></span></div>
+      <table>
+        <thead><tr><th scope="col">Test pair</th><th scope="col">Left</th><th scope="col">Right</th><th scope="col">Branches</th></tr></thead>
+        <tbody id="roles"></tbody>
+      </table>
+      <p id="changes"></p>
+      <p class="provenance" id="provenance"></p>
+    </section>
+    <section class="comparison">
+      <div class="subhead"><h2>Compare policies</h2><span id="nLeft"></span></div>
+      <table><thead><tr><th scope="col">Choose a policy</th><th scope="col">Guaranteed losses</th><th scope="col">Panels left</th></tr></thead><tbody id="policies"></tbody></table>
+      <p class="footnote">A guarantee covers every loss list up to that size. The count uses your current list.</p>
+    </section>
+  </div>
+  <details id="method">
+    <summary>How to read this result</summary>
+    <div class="notes">
+      <section><h3>One experiment at a time</h3><p>Each of the four designs has a partner with the order reversed. Three pairs use single tiles and the last uses two 2×2 blocks. Every panel needs 14 physical tiles. Losing any tile inside a square rules out that square.</p><p id="cost"></p></section>
+      <section><h3>Why three assignments?</h3><p id="proof"></p><p>A branch selects a group of local slots. Within the allowed groups we prefer fewer branch changes, then fewer new addresses, fewer bit changes and finally the smallest address list.</p></section>
+      <section><h3>What still needs a check?</h3><p>These examples use the December 26 drawing. New addresses need fresh placement, wiring and simulation checks. Each digital record applies only to the eight addresses shown. No layout here has a reservation or fabrication approval.</p><p><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/characterization/shuttle27/expanded/branches/routes">Verify the results ↗</a> · <a href="../shuttle/index.html">Earlier digital tests</a></p></section>
+    </div>
+  </details>
+  <footer><span id="freshness"></span><span>Research only · Fabrication on hold</span></footer>
+</main>
+</div>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>@@LOGIC@@
+@@PAGE@@</script>
+</body></html>

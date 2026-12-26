@@ -2,7 +2,7 @@
 
 On the [December 26 map](../snapshot.json), **three** preselected assignments of block pairs to multiplexer branches suffice to survive **any fourteen** withdrawals. The slots within those branches stay movable. No menu of one or two branch assignments reaches that guarantee. A specific fifteen-site loss blocks every assignment on the map.
 
-[Before the search](https://github.com/nazeeh111/Silicon-Verdict/blob/a73fd6feaad46948f0e50f207ecdab18a860ce7b/characterization/shuttle27/expanded/branches/routes/plan.md) · [Coordinates](../free.csv) · [All counts, cuts and example placements](certificate.json) · [Independent reader](independent.py) · [Digital trial protocol](bench-plan.md)
+[Site loss planner](https://nazeeh111.github.io/Silicon-Verdict/fallback/) · [Before the search](https://github.com/nazeeh111/Silicon-Verdict/blob/a73fd6feaad46948f0e50f207ecdab18a860ce7b/characterization/shuttle27/expanded/branches/routes/plan.md) · [Coordinates](../free.csv) · [All counts, cuts and example placements](certificate.json) · [Independent reader](independent.py) · [Digital trial protocol](bench-plan.md)
 
 Each row below names the four **left** branches in role order. Right partners use the corresponding branch plus two. The first three roles each carry two 1×1 modules. The last role carries two 2×2 modules. Each realized panel therefore occupies 14 physical tiles. A site belongs to a footprint even when it is not its selector address.
 
@@ -73,3 +73,58 @@ python3 -B -m "$p.policies" --lost 289 293 297 301 305 545 549 553 557 561 673 6
 Address 545 is inside the preferred square. Removing it disables that exact panel even though 545 is absent from its eight addresses. The solver changes the square addresses to 678 and 742. The last command removes a minimum blocking set. The output compares all policies and reports a null choice when no assignment remains.
 
 Here all policies minimize branch changes, then address changes, selector-bit changes and the numeric address tuple, starting from the preferred panel. For the eleven ready panels this replaces the earlier [first-survivor order](../menu.py) within this comparison. Review found that removing 416, 418, 420, 422, 424, 428 and 430 made that earlier order change 20 bits when 18 sufficed. The revised comparison also breaks an equal-cost tie by first address 418 after removing 416, 420 and 422. All nine stored examples and the three frozen hardware cases are unchanged.
+
+## Digital trials
+
+We fixed the [test cases and acceptance rules](https://github.com/nazeeh111/Silicon-Verdict/blob/72456985ae1cd0be597df03b0b650fdac1f61d61/characterization/shuttle27/expanded/branches/routes/bench-plan.md) before running the three new placements. After each of the following 14-site withdrawals, exactly one of the three branch assignments still works. The remaining slots are flexible. Each row identifies the one panel chosen by the cost rule. Other slots on the surviving branches have no simulation credit from this test.
+
+| Withdrawal case | Pair 1 | Pair 2 | Pair 3 | Squares |
+|---|---|---|---|---|
+| [Lower strips blocked](https://nazeeh111.github.io/Silicon-Verdict/fallback/?case=only_upper_route) | 420, 484 | 544, 608 | 800, 864 | 307, 371 |
+| [First pair displaced](https://nazeeh111.github.io/Silicon-Verdict/fallback/?case=only_new_lower_route) | 293, 357 | 544, 608 | 800, 864 | 674, 738 |
+| [Preferred branches only](https://nazeeh111.github.io/Silicon-Verdict/fallback/?case=only_preferred) | 420, 484 | 544, 608 | 800, 864 | 690, 754 |
+
+[The three models](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51950994302) each ran the reference and retained-input programs on all three panels. Each of the nine combinations returned the expected 23,808 and 1,539,648 bytes over 384 and 14,256 trials respectively. All 63 injected faults stopped at the specified controls. The [assembly manifest](assemblies.json) binds each placement to its input files. The [archive manifest](evidence.json) binds the results to the original jobs and ZIPs. The [independent replay](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51959783787) compared all 129 files byte for byte.
+
+The [first replay](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/51957853876) failed on the reference log. Its reconstruction updated the selector messages but reused the previous elapsed time. Each `address` call starts at zero. Every added selector step adds two 50 ns waits. The reference visits eight addresses and the retained program visits six. Each failing control stops on the first. The [correction](https://github.com/nazeeh111/Silicon-Verdict/commit/616ec2d0cc14e2b8447568aee6bc93c128d4dac5) predicts those exact changes before comparison and leaves the original archives unchanged. These waits separate digital events. They say nothing about the clock speed a manufactured part can sustain.
+
+### Independent replay
+
+Run from the repository root. The first check reconstructs files from the earlier digital records and the independently generated expected output. It requires no network access. Comparing against the actual runner archives additionally requires copies of the three ZIP files. GitHub removes them when retention expires. Preserve the unmodified files and verify their hashes against the manifest while they are available.
+
+```sh
+p=characterization.shuttle27.expanded.branches.routes
+python3 -B -m "$p.archive"
+python3 -B -m unittest -v "$p.test_archive" "$p.test_simulate"
+```
+
+With authenticated read access to Actions artifacts, use a new directory.
+
+```sh
+set -eu
+z=$(mktemp -d)
+for pair in ideal:17915005253 cells:17913479784 routed:17914009407
+do
+  gh api "repos/nazeeh111/Silicon-Verdict/actions/artifacts/${pair#*:}/zip" > "$z/${pair%:*}.zip"
+done
+python3 -B -m characterization.shuttle27.expanded.branches.routes.archive --raw "$z" --export "$z/verified"
+```
+
+The `routes` option in the [carrier workflow](https://github.com/nazeeh111/Silicon-Verdict/blob/main/.github/workflows/carrier27.yml) regenerates inputs and reruns the simulators. The `routeproof` option checks the pinned archives. The tests cover functional readout with one selected project at a time. A change of address still needs its own verification, and the final integrated route, extracted timing, power, environmental limits and measurements on chips remain open.
+
+## Use the site loss planner
+
+[Open the planner](https://nazeeh111.github.io/Silicon-Verdict/fallback/) or save its single HTML file for offline use. Select a numbered tile to withdraw or restore it. Arrow keys move across the active sites. Home and End move to the two ends of the row. Enter or Space toggles a site. On a small screen the half buttons reveal the other side. Test a list by entering the site numbers with commas or spaces, then choose **Apply list**. Empty or blocked plans have no selector addresses.
+
+Export JSON to save the withdrawals and all six policy results. Run the independent Python check on that exact file. For example, the opening case uses the following name.
+
+```sh
+p=characterization.shuttle27.expanded.branches.routes
+python3 -B -m "$p.explorer" --verify site-loss-three-14.json
+python3 -B -m "$p.explorer"
+python3 -B -m unittest -v "$p.test_explorer"
+node test/fallback.cjs
+python3 -B -m "$p.test_explorer" --cross
+```
+
+The last check compares the JavaScript results to the reader using physical coordinates. The corpus includes all individual site losses, all saved cases, complete withdrawal and deterministic combinations. The checker rejects added claims of approval, reservation or physical evidence. It checks internal consistency on the saved map. It cannot verify that a supplied list describes the current shuttle.

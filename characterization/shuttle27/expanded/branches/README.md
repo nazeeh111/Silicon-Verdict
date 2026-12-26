@@ -4,6 +4,8 @@ On the [26 December 2026 drawing](snapshot.json), a choice of four branch pairs 
 
 [Design question](plan.md) · [Public coordinates](free.csv) · [120 assignments](result.json) · [Second protocol](bench-plan.md) · [Selector menu](menu.json) · [Simulation records](receipts.json)
 
+If the branch assignment can also change, [three alternatives](routes/) cover any fourteen withdrawals on this map. [Try a loss list](https://nazeeh111.github.io/Silicon-Verdict/fallback/) or [check the nine digital runs](routes/#digital-trials). The guarantee concerns available tile space. It requires fresh verification for each final address list.
+
 ## What is fixed before a withdrawal?
 
 Each block and its reverse partner need reflected positions on opposite halves. Three pairs use one tile per block and one pair uses four tiles per block. Altogether this costs 14 tiles. A withdrawal removes a physical tile, even when it is only part of a larger footprint.
