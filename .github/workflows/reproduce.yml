@@ -61,7 +61,7 @@ on:
       panel:
         description: Design for the separate metal extraction comparison
         type: choice
-        options: [dsp, base, exchange, mask, mixed, swapped, four, exchange4, fine-four, fine-exchange4, edge-four, carryspan, carryflipspan, carryspace, carryflipspace, carrysquare, carryflipsquare, carryseven, carryflipseven, offset, offsetwide, offsetswapwide, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60, strict-carryjoint, strict-carryflipjoint, strict-carryjoint60, strict-carryflipjoint60, carrytile, carryfliptile, carryrace, carrybase, strict-carrytile, strict-carryfliptile, strict-carryrace, strict-carryfliprace, strict-carrybase, strict-carryflipbase, manual-carrytile, manual-carryfliptile, manual-carryrace, manual-carryfliprace, manual-carrybase, manual-carryflipbase, edge-carryflipbase, patch-carryflipbase]
+        options: [dsp, base, exchange, mask, mixed, swapped, four, exchange4, fine-four, fine-exchange4, edge-four, carryspan, carryflipspan, carryspace, carryflipspace, carrysquare, carryflipsquare, carryseven, carryflipseven, offset, offsetwide, offsetswapwide, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60, strict-carryjoint, strict-carryflipjoint, strict-carryjoint60, strict-carryflipjoint60, carrytile, carryfliptile, carryrace, carrybase, strict-carrytile, strict-carryfliptile, strict-carryrace, strict-carryfliprace, strict-carrybase, strict-carryflipbase, manual-carrytile, manual-carryfliptile, manual-carryrace, manual-carryfliprace, manual-carrybase, manual-carryflipbase, edge-carryflipbase, patch-carryflipbase, density-carrybase, density-carryflipbase]
         default: dsp
 permissions:
   contents: read
@@ -1580,7 +1580,10 @@ jobs:
           if [[ "$DESIGN" == "edge-carryflipbase" ]]; then
             build/db-reader/bin/python -u -m manufacturing.panels.perimeter.tiny
           fi
-          if [[ "$DESIGN" == "patch-carryflipbase" ]]; then
+          if [[ "$DESIGN" == "density-carrybase" || "$DESIGN" == "density-carryflipbase" ]]; then
+            build/db-reader/bin/python -Bu -m unittest -v asic.carrytile.density78.test_carrier
+            build/db-reader/bin/python -Bu -m asic.carrytile.density78.carrier "${DESIGN#density-}" --fetch
+          elif [[ "$DESIGN" == "patch-carryflipbase" ]]; then
             build/db-reader/bin/python -Bu -m unittest -v manufacturing.panels.full_setback.test_control
             build/db-reader/bin/python -Bu -m manufacturing.panels.full_setback.control --run
           else
