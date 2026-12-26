@@ -53,7 +53,7 @@ The two decisions changed by adding Sparse are `p1m2` (23.894 ps shorter) and `p
 
 The rows compare ideal mapped period with routed period. No opposite order exceeds the band at both stages. The hash draw takes three pairs per task. The separate stress selection prioritizes pairs where unit-delay settling and mapped timing disagree. Some tasks have fewer than three such pairs left. Stress enrichment did not establish a higher reversal rate. The second inference run gives 81 opposite orders and 224 unresolved. [All secondary views](records/scores.json) keep CPU runs, pin orientations, cell corners, ties and exclusions distinct. Methods can repeat the same program. Label pairs, jobs and masks are dependent.
 
-[The clock-tree follow-up](fanout/plan.md) reroutes all 216 jobs with a common change to the clock network. It preserves the original exclusions and the original selection rule.
+[The clock-tree follow-up](fanout/) rerouted all 216 jobs under one new rule. All 432 new layouts passed. Among 355 distinct source pairs strictly ordered under both clock configurations, 42 reversed. The original exclusions and the original selection rule remain unchanged.
 
 ## Replay from a clean checkout
 

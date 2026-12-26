@@ -6,6 +6,7 @@ import json
 from hashlib import sha256
 
 from . import issue, measure, population, routes
+from .fanout import audit, recipe, score
 from .orbits import frame, judge, witness
 from .program import HERE, MODES, canonical, need
 
@@ -45,6 +46,9 @@ def truth():
 def data():
     result = measure.replay()
     forecast, actual = measure.acquire()
+    score.replay()
+    revised = score.read(forecast)
+    alternate = json.loads(audit.INDEX.read_bytes())
     tables = {}
     for role in ("first", "replay"):
         table = {}
@@ -67,9 +71,10 @@ def data():
     for key, row in actual.items():
         case = forecast["screen"][key]
         views = {r: measure.views(row, r) for r in measure.READINGS}
+        views["branch"] = measure.views(revised[key], "literal")
         timing = {
             v: {
-                s: [views[r][v, s] for r in measure.READINGS]
+                s: [views[r][v, s] for r in (*measure.READINGS, "branch")]
                 for s in ("both", "left", "right")
             }
             for v in ("tt", "ff", "ss")
@@ -83,6 +88,11 @@ def data():
             "code": source[key][2],
             "period": timing,
             "flags": row["issues"],
+            "branchFlags": revised[key]["issues"],
+            "branchLoads": [
+                x["clock"]["root_fanout"]
+                for x in revised[key].get("sides", {}).values()
+            ],
             "loads": [
                 len(x.get("paths", {})) for x in row.get("net_audit", {}).values()
             ],
@@ -92,14 +102,24 @@ def data():
         "truth": truth(),
         "jobs": jobs,
         "tables": tables,
-        "counts": {k: v["qualified"] for k, v in result["views"].items()},
+        "counts": {
+            **{k: v["qualified"] for k, v in result["views"].items()},
+            "branch": sum(not row["issues"] for row in revised.values()),
+        },
+        "branchReceipts": [
+            alternate[group]["pin"]["commit"] for group in recipe.GROUPS
+        ],
         "receipts": [layout_index[f"route{p}"]["pin"]["commit"] for p in range(4)],
         "predictions": result["predictions"],
     }
 
 
+def render():
+    return b"globalThis.SV_SEARCH = " + canonical(data()).rstrip() + b";\n"
+
+
 def write(record=False):
-    payload = b"globalThis.SV_SEARCH = " + canonical(data()).rstrip() + b";\n"
+    payload = render()
     if record:
         DEST.parent.mkdir(parents=True, exist_ok=True)
         with DEST.open("xb") as stream:

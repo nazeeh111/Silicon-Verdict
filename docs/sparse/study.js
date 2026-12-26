@@ -209,7 +209,7 @@
         ? "This later audit checks for open clock-load outputs. The original fanout failures stay excluded."
         : branch === "literal"
           ? "The original parser excludes all unannotated clock-load outputs. Switch reviews to see the follow-up checks."
-          : "Separate clock-tree experiment. The original strict electrical and annotation checks apply.");
+          : "Revised clock tree. All 432 rerouted layouts pass the original strict checks. Only the implementation settings changed.");
   }
   function source(key, focus = false) {
     const rec = active.rows.find((r) => r.key === key);
@@ -239,13 +239,37 @@
           ? "Clock-tree follow-up. "
           : "Original clock tree. ") +
       (branch
-        ? ""
+        ? "Root fanout " + job.branchLoads.join(" / ") + " (left / right). "
         : job.loads.reduce((a, b) => a + b, 0) +
           " traced clock loads across both layouts. ") +
       "Mapped file " +
       job.map.slice(0, 12) +
       ".";
     sync();
+    const [, prior, revised] = job.period[$("corner").value][$("side").value];
+    const shift = prior == null || revised == null ? null : revised - prior;
+    $("tree-periods").textContent =
+      "Audited original " +
+      display(prior) +
+      " · Revised " +
+      display(revised) +
+      ". " +
+      (shift === null
+        ? "A paired difference is unavailable."
+        : shift === 0
+          ? "Both estimates agree."
+          : "The revision " +
+            (shift > 0 ? "adds " : "removes ") +
+            display(Math.abs(shift)) +
+            ".");
+    $("swap-tree").textContent = branch
+      ? "Show audited original"
+      : "Show revised tree";
+    $("swap-tree").onclick = () => {
+      $("audit").value = branch ? "connected" : "branch";
+      timings();
+      $("swap-tree").focus({ preventScroll: true });
+    };
     if (focus) $("source-name").focus();
   }
   function table() {

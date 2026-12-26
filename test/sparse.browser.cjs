@@ -81,7 +81,7 @@ async function inspect() {
         const bad = await page.evaluate(() => {
           const problems = [];
           for (const e of document.querySelectorAll(
-            "html, main, .wrap, .tabs, .split, .box, .options, .caption, .matrix, button, #comparison, .pager, .legend, #atlas, #steps, .modes, #op, .drawing, .gate-detail, .truth-table, .tier, .analysis, .report, .scroll, #files, #key, #matches, #outputs, #circuit",
+            "html, main, .wrap, .tabs, .split, .box, .options, .caption, .matrix, button, #comparison, .pager, .legend, #atlas, #steps, #changed-tree, .modes, #op, .drawing, .gate-detail, .truth-table, .tier, .analysis, .report, .scroll, #files, #key, #matches, #outputs, #circuit",
           )) {
             if (e.clientWidth && e.scrollWidth > e.clientWidth + 2)
               problems.push([
@@ -175,6 +175,13 @@ async function inspect() {
       ),
     );
     await fit("timing");
+    await click("#swap-tree");
+    assert.equal(await el("#audit").inputValue(), "branch");
+    assert.match(await txt("#explanation"), /saves 25\.158 ps/);
+    assert.match(await txt("#flags"), /Root fanout 2 \/ 2/);
+    await fit("revision");
+    await click("#swap-tree");
+    assert.equal(await el("#audit").inputValue(), "connected");
     await el("#task10").press("ArrowRight");
     await el("#task11").press("ArrowRight");
     assert.match(await txt("#explanation"), /costs 13\.773 ps/);
@@ -188,8 +195,12 @@ async function inspect() {
     await choose("#audit", "literal");
     assert.match(await txt("#coverage"), /^0 \/ 216/);
     assert.equal(await el(".matrix .unavailable").count(), 32);
-    if (data.branchReceipts) {
+    {
       await choose("#audit", "branch");
+      assert.match(
+        await txt("#tree-periods"),
+        /paired difference is unavailable/,
+      );
       assert((await txt("#coverage")).startsWith(data.counts.branch + " /"));
       assert(
         (await el("#evidence").getAttribute("href")).includes(

@@ -138,7 +138,9 @@ function review(dir, expected) {
   }
 }
 review("records", 2);
-if (d.branchReceipts) review("fanout/records", 1);
+assert.equal(d.branchReceipts.length, 4);
+assert.equal(d.counts.branch, 216);
+review("fanout/records", 1);
 function reject(alter, reason) {
   const x = structuredClone(d);
   alter(x);
