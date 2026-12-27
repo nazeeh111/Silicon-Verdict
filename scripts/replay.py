@@ -324,6 +324,8 @@ AUDITS = (
     ("boundary-loads", "-m characterization.transient.preload_exchange.resolution.score"),
     ("sparse-search", "-m benchmark.sparse.issue"),
     ("sparse-population", "-m benchmark.sparse.population"),
+    ("polarity-score", "-m benchmark.sparse.polarity.score"),
+    ("polarity-recount", "-m benchmark.sparse.polarity.verify_results"),
     ("masked-input", "-m characterization.transient.preload_exchange.side_input.score"),
     ("isolated-receiver", "-m characterization.transient.preload_exchange.side_input.receiver.verify"),
     ("receiver-samples", "-m characterization.transient.preload_exchange.side_input.receiver.window"),
@@ -450,6 +452,7 @@ DECK_TESTS = (
 SUITES = (
     ("boundary-load-checks", "-m unittest -v characterization.transient.preload_exchange.resolution.test_score"),
     ("sparse-tests", "-m unittest -v benchmark.sparse.test_program benchmark.sparse.test_issue"),
+    ("polarity-tests", "-m unittest -v benchmark.sparse.polarity.test_results"),
     ("paired-product", "-m unittest asic.product.test_pairs asic.product.test_projection.Booleans asic.product.test_preflight asic.product.test_derates asic.product.test_cost asic.product.test_trials asic.product.test_forecast asic.product.test_sampler -v"),
     ("mixed-logic", "-m unittest asic.mixed.test_design asic.mixed.test_local asic.mixed.test_recount asic.orders.test_orders -v"),
     ("mixed-protocol", "-m unittest firmware.test_mixed -v"),
