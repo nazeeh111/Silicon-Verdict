@@ -87,6 +87,10 @@ python3 -B -m unittest -v bench.carrytile.complement.test_event_blocks
 
 Only the command numbers in each block restart at zero. The checkpoint binds the original offset, compile command, simulator version, source hashes and local command stream. Never edit a checkpoint to make a run pass. If the simulator changes or a checkpoint is corrupt, preserve that directory for diagnosis and choose a new destination. Temporary files left by a killed process never enter the comparison. A pause is incomplete until the final records, read streams and pin hashes all agree.
 
+## Subsequent operand search
+
+The [byte-contrast certificate](margin.md) keeps the checks above intact. Its new operands have their own integer predictions and need their own gate or device results.
+
 ## Evidence boundary
 
 Endpoint choices and both layout groups were known before the search. The [input and prediction commit](https://github.com/nazeeh111/Silicon-Verdict/commit/3af009e029ad55f7eeb157cdba0b2cf8e7dff53c) archives the source tree used for these tests. The tree was fixed before the full two-state calculation and its commit was published after the first calculation. The exported replay used that same tree. This is a retrospective methods check. Physical timing, eventual yield and externally repeated measurements remain open. The [equipment and integration gates](../../../docs/continuation.md) remain in force.
