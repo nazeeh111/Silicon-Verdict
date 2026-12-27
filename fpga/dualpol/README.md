@@ -50,6 +50,39 @@ separately checks every parallel command, handshake and reply. Decoding
 the packed image and replaying the pins checks the implemented logic.
 Pin simulation has no timing annotations.
 
+## Replay the archived images
+
+[Linux build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52143540591) · [Raw replies](https://github.com/nazeeh111/Silicon-Verdict/tree/51f8a830db599ddb686039383e23c9f23466573c/audit/offset-reports) · [Bench protocol](bench.py) · [Internal gate test](internal.md)
+
+All four images completed the RTL, implementation and decoded-pin tests.
+On the historical set, each tagged controller reproduced both requested
+writes for 174 of 4,536 positions. Each matched controller reproduced
+4,536. Simulated FPGA logic does not establish a manufacturing result.
+
+| ID | Logic cells of 5,280 | Routed clock estimate, MHz | Packed image |
+|---|---:|---:|---|
+| E8 | 1,169 | 15.674 | [tagged](records/carrytile-tagged/controller.bin) |
+| E9 | 1,171 | 15.674 | [matched](records/carrytile-matched/controller.bin) |
+| EA | 1,169 | 15.652 | [exchanged tagged](records/carryfliptile-tagged/controller.bin) |
+| EB | 1,170 | 15.678 | [exchanged matched](records/carryfliptile-matched/controller.bin) |
+
+~~~sh
+python3 -Bu -m fpga.dualpol.replay --full
+python3 -Bu -m fpga.dualpol.bench demo carrytile-matched
+python3 -Bu -m unittest -v fpga.dualpol.test_bench
+~~~
+
+The first command binds the archived files, regenerates the RTL and
+serial inputs, and checks the internal register predictions against the
+separate ASIC scan model. Add `--local build/offset-reports` after a
+rebuild to require identical bytes in all 16 files. Use
+`--recover --fetch` in a full Git checkout to verify the public archive
+itself. No existing records are replaced. The tests use local virtual
+serial ports to replay all 9,636 simulated sessions and exercise stale,
+partial, incorrect, mislabelled and extra input. All log readers retain
+the distinction between an operator's declaration and authenticated
+physical evidence.
+
 ## Clock and transport contract
 
 The target is the [iCEBreaker v1.0e schematic](https://github.com/icebreaker-fpga/icebreaker/blob/7ac3d6c14d49333f3d588c4c2785ff4d2ee8614a/hardware/v1.0e/icebreaker-sch.pdf),
