@@ -50,6 +50,13 @@ separately checks every parallel command, handshake and reply. Decoding
 the packed image and replaying the pins checks the implemented logic.
 Pin simulation has no timing annotations.
 
+## What changes inside the gates?
+
+[Read the first-launch study](launch.md). In simulation, every returned
+byte could be correct even when a selected internal pin stayed fixed.
+A separate timing argument bounds how late controls can settle.
+Its stricter sampling test leaves 170 fast-corner register checks open.
+
 ## Replay the archived images
 
 [Linux build](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52143540591) · [Raw replies](https://github.com/nazeeh111/Silicon-Verdict/tree/51f8a830db599ddb686039383e23c9f23466573c/audit/offset-reports) · [Bench protocol](bench.py) · [Internal gate test](internal.md)

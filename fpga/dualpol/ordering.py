@@ -12,7 +12,7 @@ from characterization.library import verify
 from characterization.timing import blocks, cells, prop
 from manufacturing.records import digest, formatted, require
 
-from . import bounds, edges, endpoints, probes, truth
+from . import bounds, edges, endpoints, probes, reload, truth
 from . import protocol as wire
 
 HERE = bounds.ROOT
@@ -39,11 +39,10 @@ def functions(net):
 
 def result(mode):
     doc = review.delivered(mode)
-    body = probes.bound(doc["pin"]["evidence"], probes.NET, doc["net_sha256"])
-    net = probes.Network(body, 64)
-    logic = functions(net)
     raw = edges.record(mode)
-    require(raw["net_sha256"] == digest(body), "different gate model")
+    net, program = probes.reconstruct(mode, raw)
+    reload.verify(mode, net, raw, program)
+    logic = functions(net)
     timing = {}
     for corner in endpoints.CORNERS:
         sdf = bounds.sdf(doc, corner)
@@ -68,7 +67,7 @@ def result(mode):
             rows.append(row)
     require(len(rows) == 36, "missing target")
     return {
-        "net": digest(body),
+        "net": doc["net_sha256"],
         "liberty_functions": logic,
         "timing": timing,
         "lanes": rows,

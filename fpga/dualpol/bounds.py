@@ -66,8 +66,7 @@ def bounds(net, doc, corner, blob):
         return inst, out
 
     def buffer(inst):
-        # The delay line uses dlygate4sd3_1 cells. Check buffer semantics
-        # rather than inferring the function from the name of the cell.
+        # Verify a single noninverting input, including each dlygate4sd3_1.
         effect = expression(net.kind[inst], net.out[inst])
         require(
             isinstance(effect, ast.Name)

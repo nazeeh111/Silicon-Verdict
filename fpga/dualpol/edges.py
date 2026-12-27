@@ -126,12 +126,7 @@ def check(full=False, local=None):
         data = record(mode)
         _, frames = replay.audit(mode, replay.material(mode))
         if full:
-            metadata, *_ = probes.prepare(mode)
-            require(
-                {k: v for k, v in data.items() if k not in ("banks", "samples")}
-                == metadata,
-                "reconstructed gate paths differ",
-            )
+            probes.reconstruct(mode, data)
         if local is not None:
             comparison = local / mode / "ports.json.z"
             require(

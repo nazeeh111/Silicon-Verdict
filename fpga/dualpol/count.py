@@ -208,12 +208,7 @@ def compare(root, mode, full=False):
     if full:
         from . import probes
 
-        expected, *_ = probes.prepare(mode)
-        require(
-            {k: v for k, v in data.items() if k not in ("banks", "samples")}
-            == expected,
-            "changed paths, circuit, commands or probes",
-        )
+        probes.reconstruct(mode, data)
     _, frames = replay.audit(mode, replay.material(mode))
     values = score(mode, data, frames["sessions"])
     return {"record": digest(formatted(data)), "results": values}

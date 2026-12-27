@@ -45,10 +45,10 @@ def launch(a, x, y, c, setting):
     return state
 
 
-def evaluate(net, state):
+def evaluate(net, state, *, command=0xC1, payload=0xAD, reset_n=1):
     require(set(state) == set(net.state), "state coverage")
-    constants = {"clk": 0, "ena": 1, "rst_n": 1}
-    for word, value in (("ui", 0xAD), ("uio", 0xC1)):
+    constants = {"clk": 0, "ena": 1, "rst_n": reset_n}
+    for word, value in (("ui", payload), ("uio", command)):
         constants.update({f"{word}_in[{j}]": (value >> j) & 1 for j in range(8)})
     busy = set()
 

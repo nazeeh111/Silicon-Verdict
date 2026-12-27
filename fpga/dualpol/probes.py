@@ -190,6 +190,17 @@ def prepare(mode):
     return record, net, sv, bus, expected
 
 
+def reconstruct(mode, captured):
+    """Recreate every routed edge, side input, stimulus and expected bank."""
+    meta, net, _, program, banks = prepare(mode)
+    require(
+        {k: v for k, v in captured.items() if k not in ("samples", "banks")} == meta
+        and captured["banks"] == banks,
+        "changed path, side pin, circuit, program or bank",
+    )
+    return Network(net, 64), program
+
+
 def collect(mode, out):
     root = out / mode
     require(not root.exists() and root.absolute() == root.resolve(), "use a fresh path")
@@ -201,8 +212,9 @@ def collect(mode, out):
     captured = probe.execute(root, net, sv, bus, expected)
     row["banks"] = captured["BANK"]
     row["samples"] = captured["PORTS"]
+    blob = zlib.compress(formatted(row), 9)
     with (root / "ports.json.z").open("xb") as f:
-        f.write(zlib.compress(formatted(row), 9))
+        f.write(blob)
     require(row["banks"] == expected, "bank mismatch, retain raw record")
     require(
         all(
