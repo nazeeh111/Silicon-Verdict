@@ -46,19 +46,23 @@ def observe(event, plan, raw):
         "clock_ps": [clock.lower_ps, clock.upper_ps],
         "rail_pj": clock.rail_pj,
     }
-    if event[1] is not None:
+    if plan.get("schema") == p.SELECTOR and event[0] in ("guard", "sample"):
+        from .selector import observe as selector_observe
+
+        outcome.update(selector_observe(bank, event, plan))
+    elif event[1] is not None:
         outcome.update(
             digital(bank, event, plan["predictions"]["cases"][str(event[1])])
         )
     return outcome
 
 
-def entry(index, event, env, raw, previous):
+def entry(index, event, env, raw, previous, plan=None):
     return {
         "ordinal": index,
         "previous": previous,
         "environment": env,
-        "action_sha256": digest(p.canonical(p.action(event))),
+        "action_sha256": digest(p.canonical(p.action(event, plan))),
         "raw_sha256": digest(raw),
     }
 
@@ -66,7 +70,9 @@ def entry(index, event, env, raw, previous):
 def envelope(plan, stamp):
     return p.canonical(
         {
-            "schema": "sv-stopped-observations-1",
+            "schema": "sv-selector-observations-1"
+            if plan["schema"] == p.SELECTOR
+            else "sv-stopped-observations-1",
             "pretest": stamp,
             "source": plan["config"]["source"],
             "device_verified": False,
@@ -95,13 +101,13 @@ def collect(pretest, stamp, out, adapter, documents=None):
     last = utc(cfg["registered_utc"])
     try:
         for i, event in enumerate(plan["events"]):
-            raw, env = adapter.record(i, p.action(event))
+            raw, env = adapter.record(i, p.action(event, plan))
             require(type(raw) is bytes, "expected raw CSV bytes")
             stem = prefix(i)
             p.write(
                 out / (stem + ".csv.gz"), gzip.compress(raw, compresslevel=6, mtime=0)
             )
-            row = entry(i, event, env, raw, previous)
+            row = entry(i, event, env, raw, previous, plan)
             encoded = p.canonical(row)
             p.write(out / (stem + ".json"), encoded)
             previous = digest(encoded)
@@ -143,7 +149,7 @@ def replay(pretest, stamp, folder, receipt, documents=None):
         metadata = p.strict(folder / (stem + ".json"))
         env = loads(metadata)["environment"]
         require(
-            metadata == p.canonical(entry(i, event, env, raw, previous)),
+            metadata == p.canonical(entry(i, event, env, raw, previous, plan)),
             "mismatched data, order or previous record",
         )
         last = checked_environment(env, cfg, last)

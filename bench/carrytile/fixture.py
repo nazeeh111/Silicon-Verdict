@@ -101,7 +101,38 @@ def shifted(pre, post, index, period, kind, policy="original"):
     return pre, bytes(data)
 
 
-def make_trace(cfg, event):
+def legacy_response(event):
+    kind, _, _, _, period = event
+    index, policy = p.trial(event)
+    if policy == "original":
+        pre, post = read.truth(index, "omitted"), read.truth(index, "complete")
+    else:
+        from .targets.observe import truth
+
+        steps = p.action(event)["steps"].splitlines()
+        a, q = (
+            int.from_bytes(
+                bytes(int(cmd[3:], 16) for cmd in steps[j : j + 4]), "little"
+            )
+            for j in (3, 7)
+        )
+        pre, post, _ = truth(index, a, q)
+    pre, post = shifted(pre, post, index, period, kind, policy)
+    current = (
+        {
+            "original": 110,
+            "coupled": 112,
+            "applied": 105,
+            "first": 108,
+            "second": 109,
+        }[policy]
+        if not p.TRIALS[index].inhibit
+        else 100
+    )
+    return pre, post, current
+
+
+def make_trace(cfg, event, plan=None):
     kind, _, _, _, period = event
     reference = kind in ("before", "after")
     energy = not reference and cfg["calibration"]["energy"] is not None
@@ -110,32 +141,12 @@ def make_trace(cfg, event):
     start = 0
     unit = 500
     if not reference:
-        index, policy = p.trial(event)
-        if policy == "original":
-            pre, post = read.truth(index, "omitted"), read.truth(index, "complete")
-        else:
-            from .targets.observe import truth
+        if plan is not None and plan["schema"] == p.SELECTOR:
+            from .selector import artificial
 
-            steps = p.action(event)["steps"].splitlines()
-            a, q = (
-                int.from_bytes(
-                    bytes(int(cmd[3:], 16) for cmd in steps[j : j + 4]), "little"
-                )
-                for j in (3, 7)
-            )
-            pre, post, _ = truth(index, a, q)
-        pre, post = shifted(pre, post, index, period, kind, policy)
-        current = (
-            {
-                "original": 110,
-                "coupled": 112,
-                "applied": 105,
-                "first": 108,
-                "second": 109,
-            }[policy]
-            if not p.TRIALS[index].inhibit
-            else 100
-        )
+            pre, post, current = artificial(plan, event)
+        else:
+            pre, post, current = legacy_response(event)
         rail = f",1000,{current}" if energy else ""
 
         def add_scan(bank):
@@ -179,8 +190,8 @@ class Fixture:
     def record(self, i, action):
         self.idle = False
         event = self.plan["events"][i]
-        require(action == p.action(event), "command mismatch")
-        return make_trace(self.plan["config"], event), {
+        require(action == p.action(event, self.plan), "command mismatch")
+        return make_trace(self.plan["config"], event, self.plan), {
             "time": "2026-01-02T12:00:00Z",
             "voltage_mv": 1000,
             "temperature_c": 25,
@@ -208,7 +219,9 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--layout", choices=p.MODES, default="carrytile")
+    parser.add_argument(
+        "--layout", choices=(*p.MODES, *p.SELECTOR_MODES), default="carrytile"
+    )
     parser.add_argument("--no-energy", action="store_true")
     group = parser.add_mutually_exclusive_group()
     group.add_argument(

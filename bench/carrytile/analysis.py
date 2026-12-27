@@ -203,6 +203,12 @@ def summarize(plan, rows):
         ),
         "schedule coverage",
     )
+    from .protocol import SELECTOR
+
+    if plan.get("schema") == SELECTOR:
+        from .selector import summarize as selector_summary
+
+        return selector_summary(plan, rows)
     if cfg.get("preload_comparison") == COMPLEMENT:
         from .complement.capture import summarize as complementary
 

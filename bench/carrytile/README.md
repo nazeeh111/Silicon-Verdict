@@ -8,6 +8,8 @@ The [matched operand exchange](preload/) keeps the same output transitions and t
 
 The [retained-bit study](targets/) shows why a changed byte can still hide an unchanged timing target. An exact operand selection exposes 620 of 720 distinct input and bit combinations while preserving those byte guarantees. The six routed simulations include 25,920 single-bit injections. [Rehearse a matched comparison](measurement.md#compare-three-preloads-on-the-same-device) with all three input choices and a continuous clock recording.
 
+The [E matched experiment](selector.md) tests both lane polarities and the enable mapping before scoring a timing prediction. It keeps an unfiltered reference sample and a separate paired sweep. The [simulated response archives](records/replays/) can be replayed without equipment.
+
 ## Replay an ambiguous case
 
 Run at the repository root with Python 3.12 or newer. This check needs no download, simulator or serial port.

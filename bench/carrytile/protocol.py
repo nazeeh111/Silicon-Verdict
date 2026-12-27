@@ -43,6 +43,8 @@ TRIALS = tuple(trials())
 BRANCHES = ("addition", "addition_held", "bypass", "bypass_held")
 DIRECTIONS = ("rise", "fall")
 COMPLEMENT = "complementary_pair"
+SELECTOR = "sv-selector-pretest-1"
+SELECTOR_MODES = ("carrytile-matched", "carryfliptile-matched")
 PRELOADS = ("first", "second")
 
 
@@ -171,15 +173,20 @@ def trial(event):
 
 
 def validate(cfg):
+    active = select(cfg.get("sample_count"))
+    multiplier = 3 if paired(cfg) else 1
+    if cfg.get("preload_comparison") == COMPLEMENT:
+        multiplier = len(PRELOADS)
+    validate_instrument(cfg, len(active) * len(BRANCHES) * multiplier)
+    return active
+
+
+def validate_instrument(cfg, arms):
     names(cfg, FIELDS + (" preload_comparison" if paired(cfg) else ""))
     require(
         cfg["source"] in (SIM, DECLARED) and label(cfg["carrier_id"]), "evidence class"
     )
-    active = select(cfg["sample_count"])
-    multiplier = 3 if paired(cfg) else 1
-    if cfg.get("preload_comparison") == COMPLEMENT:
-        multiplier = len(PRELOADS)
-    shared.validate_conditions(cfg, len(active) * len(BRANCHES) * multiplier)
+    shared.validate_conditions(cfg, arms)
     if cfg.get("preload_comparison") == COMPLEMENT:
         require(
             cfg["repeats"] % 2 == 0, "complement requires balanced repetition pairs"
@@ -210,7 +217,6 @@ def validate(cfg):
         "overlapping planned levels",
     )
     require(cfg["voltage_mv"] > cfg["tolerance_mv"], "supply interval")
-    return active
 
 
 def schedule(cfg, active):
@@ -245,7 +251,11 @@ def schedule(cfg, active):
     yield ["after", None, None, 0, ref]
 
 
-def action(event):
+def action(event, plan=None):
+    if plan is not None and plan.get("schema") == SELECTOR:
+        from .selector import action as selector_action
+
+        return selector_action(event, plan)
     if event[0] in ("before", "after"):
         return {"reference_ps": event[4]}
     i, policy = trial(event)
@@ -267,9 +277,7 @@ def action(event):
     }
 
 
-def plan(cfg, documents=None):
-    active = validate(cfg)
-    table = estimates(cfg["layout"], cfg["corner"], active)
+def attachments(cfg, documents, gds_sha256):
     attached = {}
     if cfg["source"] == DECLARED:
         require(
@@ -285,11 +293,22 @@ def plan(cfg, documents=None):
             attached[name] = sha(p)
         require(
             len(set(attached.values())) == len(FILES)
-            and attached["integrated.gds"] != table["gds_sha256"],
+            and attached["integrated.gds"] != gds_sha256,
             "distinct integrated evidence",
         )
     else:
         require(documents is None, "fixture must not bind an actual integration")
+    return attached
+
+
+def plan(cfg, documents=None):
+    if cfg.get("layout") in SELECTOR_MODES:
+        from .selector import plan as selector_plan
+
+        return selector_plan(cfg, documents)
+    active = validate(cfg)
+    table = estimates(cfg["layout"], cfg["corner"], active)
+    attached = attachments(cfg, documents, table["gds_sha256"])
     events = list(schedule(cfg, active))
     programs = {
         str(i): digest(
