@@ -58,11 +58,18 @@ To save space, the two additional layouts also accept `--transfer-root DIR`. Und
 
 The [Icarus bench](simultaneous.sv) receives commands and register indices. It has no table of predicted bytes or pin values. The [runner](event_simultaneous.py) compares ordinary scans, all probed pins, two simultaneous hierarchical forces and both full scans after release. It collapses identical overrides on a single transaction across corners and preserves the multiplicity in the output record.
 
-The example below replays row 5 on one placement. It passed 128 fresh command sequences, 12 distinct joint overrides and 204,160 internal pin samples in Icarus. Each run requires a new directory. Omit `--row` and `--layout` for the full test. The counts above come from the two-state evaluator.
+The [clean Linux run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52049898197/job/160938212298) tested **all eight** routed netlists. The [eight Icarus records](records/simultaneous/icarus.json) bind the source, commands and three returned streams for each layout. Each of 109,184 ordinary transactions matched. All 173,438,784 pin values agreed with the Liberty evaluator. Icarus forced and released 12,984 distinct pairs, covering all 33,505 selected branch comparisons. The 11,791,872 ordinary bytes and 1,402,272 override and release bytes give 13,194,144 checked read bytes. This differs from the first evaluator because Icarus combines identical corner requests.
+
+The [independent decoder](check_event.py) reconstructs the command settings, the nominal banks and the first joint overrides from the word choices and the endpoint table. It transposes the archived columns to the exact Icarus pin text and compares all three stream hashes. This comparison uses the Linux job records. It cannot establish process variation or constitute independent laboratory replication.
+
+The example below replays row 5 on one placement. It passed 128 fresh command sequences, 12 distinct joint overrides and 204,160 internal pin samples in Icarus. The first command checks the full record without a simulator. Each simulation needs a new directory.
 
 ```sh
+python3 -Bu -m bench.carrytile.complement.check_event
 python3 -Bu -m bench.carrytile.complement.event_simultaneous build/example-pair \
   --fetch --layout transfer/carrybase --row 5
+python3 -Bu -m bench.carrytile.complement.event_simultaneous build/all-pairs --fetch
+python3 -Bu -m bench.carrytile.complement.check_event --compare build/all-pairs
 ```
 
 ## Evidence boundary
