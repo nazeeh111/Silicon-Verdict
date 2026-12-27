@@ -442,6 +442,12 @@ jobs:
           python3 -Bu -m "$orders.study"
           python3 -Bu -m unittest -v "$orders.test_order" "$orders.test_verify"
           python3 -Bu -m "$orders.verify" --smt
+          losses=benchmark.sparse.polarity.consensus.cost
+          python3 -Bu -m "$losses.envelope"
+          python3 -Bu -m "$losses.check"
+          python3 -Bu -m "$losses.impact"
+          python3 -Bu -m unittest -v "$losses.test_cost"
+          python3 -Bu -m "$losses.challenge"
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - name: Replay the eleven routed menus and check partial eligibility
