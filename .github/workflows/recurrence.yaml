@@ -6,7 +6,7 @@ on:
         required: true
         type: choice
         description: DSP footprint, compiler assignment or programmable product macro
-        options: [one, two, base, exchange, mask, maskwide, mixed, swapped, four, exchange4, fourwide, exchange4wide, offset, offsetswap, offsetwide, offsetswapwide, carryline, carryflip, carrysquare, carryflipsquare, carryseven, carryflipseven, carryspace, carryflipspace, carryspan, carryflipspan, carryspan72, carryflipspan72, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60, carrytile, carryfliptile, carryrace, carryfliprace, carrybase, carryflipbase, carrybase78, carryflipbase78, carrybase82, carryflipbase82, carrytile-tagged, carrytile-matched, carryfliptile-tagged, carryfliptile-matched]
+        options: [one, two, base, exchange, mask, maskwide, mixed, swapped, four, exchange4, fourwide, exchange4wide, offset, offsetswap, offsetwide, offsetswapwide, carryline, carryflip, carrysquare, carryflipsquare, carryseven, carryflipseven, carryspace, carryflipspace, carryspan, carryflipspan, carryspan72, carryflipspan72, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60, carrytile, carryfliptile, carryrace, carryfliprace, carrybase, carryflipbase, carrybase78, carryflipbase78, carrybase82, carryflipbase82, carrytile-tagged, carrytile-matched, carryfliptile-tagged, carryfliptile-matched, carrytile-d82, carryfliptile-d82, carrytile-76-tagged, carryfliptile-76-tagged, carrytile-76-matched, carryfliptile-76-matched]
 permissions:
   contents: read
 concurrency:
@@ -33,6 +33,10 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            carrytile-d82|carryfliptile-d82|carrytile-76-tagged|carryfliptile-76-tagged|carrytile-76-matched|carryfliptile-76-matched)
+              python3 -B -m asic.carrytile.bypass.counterpart --stage "$DESIGN"
+              root="build/counterpart/$DESIGN"
+              cp "$root/test/Makefile" test/Makefile ;;
             carrytile-matched|carryfliptile-matched|carrytile-tagged|carryfliptile-tagged)
               python3 -B -m asic.carrytile.bypass.project --stage "$DESIGN"
               root="build/bypass/$DESIGN"
@@ -146,6 +150,10 @@ jobs:
             base|exchange)
               python3 -m asic.deployment.forecast --stage "$DESIGN"
               root="build/deployment/$DESIGN" ;;
+            carrytile-d82|carryfliptile-d82|carrytile-76-tagged|carryfliptile-76-tagged|carrytile-76-matched|carryfliptile-76-matched)
+              python3 -B -m asic.carrytile.bypass.counterpart --stage "$DESIGN"
+              root="build/counterpart/$DESIGN"
+              cp "$root/test/Makefile" test/Makefile ;;
             carrytile-matched|carryfliptile-matched|carrytile-tagged|carryfliptile-tagged)
               python3 -B -m asic.carrytile.bypass.project --stage "$DESIGN"
               root="build/bypass/$DESIGN"
