@@ -30,7 +30,7 @@
     if (focus) columns[i].focus();
   }
   for (const [f, title] of families.entries()) {
-    const section = make("div", "strip");
+    const section = make("div", "byte-strip");
     section.append(make("div", "label", title));
     const line = make("div", "cells");
     for (let k = 0; k < 33; k++) {
@@ -40,11 +40,13 @@
       button.dataset.row = i;
       button.addEventListener("click", () => choose(i));
       button.addEventListener("keydown", (e) => {
+        const stride =
+          getComputedStyle(line).gridTemplateColumns.split(" ").length;
         const move = {
           ArrowLeft: i - 1,
           ArrowRight: i + 1,
-          ArrowUp: i - 33,
-          ArrowDown: i + 33,
+          ArrowUp: i - stride,
+          ArrowDown: i + stride,
           Home: 33 * f,
           End: 33 * f + 32,
         };

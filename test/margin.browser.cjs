@@ -47,6 +47,41 @@ module.exports = async function checkMargin(browser, live) {
         [],
         "horizontal overflow at " + width,
       );
+      // Inspect the visible descendants, not the hover outline. A shared
+      // button height once left the labels outside their clickable columns.
+      assert.deepEqual(
+        await page.evaluate(() =>
+          Array.from(document.querySelectorAll("#map .column"))
+            .filter((button) => {
+              const box = button.getBoundingClientRect();
+              return Array.from(button.children).some((cell) => {
+                const tile = cell.getBoundingClientRect();
+                return (
+                  tile.top < box.top - 0.5 ||
+                  tile.bottom > box.bottom + 0.5 ||
+                  tile.left < box.left - 0.5 ||
+                  tile.right > box.right + 0.5 ||
+                  tile.width < 1 ||
+                  tile.height < 1
+                );
+              });
+            })
+            .map((button) => button.dataset.row),
+        ),
+        [],
+        "byte cells or labels outside buttons at " + width,
+      );
+      if (width === 390 || width === 931) {
+        const active = page.locator(".column[aria-pressed=true]");
+        await active.focus();
+        await page.keyboard.press("ArrowDown");
+        assert.equal(
+          await active.getAttribute("data-row"),
+          width === 390 ? "14" : "36",
+        );
+        await page.keyboard.press("ArrowUp");
+        assert.equal(await active.getAttribute("data-row"), "3");
+      }
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth),
         width,
