@@ -1,0 +1,28 @@
+# Can the bypass exercise the same two writes as the adder?
+
+## Prior evidence and question
+
+The [eight-layout study](https://github.com/nazeeh111/Silicon-Verdict/tree/2a2de832769d422a298acf80f85e83e1213ae435/bench/carrytile/complement) allows different witnesses for addition and bypass. We now require the same operands, initial carry, active direction and target registers in both commands. Only the branch selector changes. The matched held command for each branch inhibits the carry transition without changing any other setting.
+
+We already examined the target table. Of 4,752 comparisons, 216 lack at least one eligible target. Of the remaining 4,536, both targets are at the stop in 174 cases, both are below it in 3,285 and they straddle it in 1,077. These counts are retrospective. The new circuit has no routed target table. All targets used for the logic experiment are inherited stress cases, including the two additional placement targets.
+
+With initial carry c and final carry t, an active sum position below the stop returns 1−t. The stop returns t. The prior constant bypass returns t everywhere. In a binary register, unequal desired answers cannot both differ from the same stored bit. Hence only the 174 stop/stop comparisons can have the desired joint witness on the existing circuit. Changing the operands or reversing the carry for one branch changes the question.
+
+## Fixed design change
+
+Keep the [registered one-tile RTL](../registered.json), all six lane assignments, 140 delay stages, the fork at 112, both enable gates, all 16 taps, the clock, 142 state bits, masks, two-edge launch and stopped scans. Use the existing setting bits 4 and 5 to invert the bypass polarity independently for lanes 0 and 1. They refer to physical lanes even on exchange. The adder branch ignores these bits. Keep bit 7 as the bypass selector and bit 6 as the hold flag. The revised status nibble at address 26 is E so that a D-series transcript fails closed. An otherwise unchanged E-tagged broadcast control separates the version-tag change from the cost of the two selectors.
+
+For a prescribed target in a lane, set its inversion bit precisely when the target lies below the first stop. For an all-propagate row set both inversion bits. No extra register, command, clock or external pin is allowed. A lane still broadcasts one bit, so non-target bits need not follow their arithmetic answers. We claim no matching of path delay, load, pulse quality, internal switching or energy.
+
+## Predictions to check
+
+1. For both carry polarities and any 32-bit operands, the chosen bypass has the correct active and held value at each nominated changing position. Using one common polarity for both lanes will fail on the straddling cases. Show a counterexample for an interchange of the new setting bits. Check every state and external input against an independent transition specification for all six assignments.
+2. With the revised 190-pair eight-layout schedule in [margin.json](../../../bench/carrytile/complement/records/margin.json), predict a matched witness for all 4,536 eligible comparisons and for exactly 174 under the old control. Select the first jointly exposing arithmetic input in fixed member and representative order before inspecting any hardware response. Compare each addition, held addition, bypass and held bypass with integer arithmetic on the same operands. In the two active captures the selected bits must change relative to their preloads. In both held captures the same selected bits must equal the preloads. Verify every scan in both orders. Never treat a simulator as an acquisition.
+3. With the same typical IHP SG13CMOS5L Liberty file, [mapping script](../../offset/logic.py) and local Yosys build for both tagged designs, predict that the new selector area costs no more than 3% relative to the tagged broadcast in each of the six assignments. Record all outcomes and retain a failure if any exceeds the limit. Report the original D-series baseline separately. The test is about Liberty cell area before physical implementation. It cannot establish routability or timing.
+4. As a separate optimization, find a schedule common to all recorded pairs. Charge each distinct row, complementary operand pair and ordered pair of selector bits as one unit, even when two settings reuse operand bytes. Each unit represents 16 commands per layout, including both members, both initial carries, both branches and both active and held cases. Preserve at least three changed bits per byte under every answer. Keep all 99 row labels. Optimize for the fixed eight-layout targets and separately for every pair of changing sum positions. The 190-pair estimate in item 2 counts operand choices before expanding selectors. It is not a fixed universal command budget.
+
+The prior endpoint and operand digests are `fd88c1a941ac4e05805320cb18b5b28707937f7e096f36199dc77daf34dc3234` (uncompressed CSV) and `dbf85ebf212e31bcc7d8c170c1e674127c268c75be3765eb248bbbaeb7ff8873`. Record the local commit that fixes this plan and distinguish the later GitHub publication time. The controls and evidence rules are fixed before evaluating the changed circuit. No schedule involving a new layout can be called a prospective timing prediction until its own predictions have been frozen.
+
+## Decision
+
+**HOLD.** This is a separate test design. Prior placement, extraction, signoff, FPGA images and timing numbers remain attached to the original designs. Even a complete functional pass requires fresh physical implementation and an independently calibrated clock experiment. Do not mix the two version tags or transfer measured costs between layouts. No submission, spending or equipment operation is authorized by this plan.
