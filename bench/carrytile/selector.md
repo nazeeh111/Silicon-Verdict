@@ -113,6 +113,35 @@ python3 -Bu -m bench.carrytile.selector_scan --simulate build/selector-pin-test
 python3 -Bu -m bench.carrytile.selector_scan --check build/selector-pin-test
 ~~~
 
+## Recorded functional replay
+
+[Source at simulation](https://github.com/nazeeh111/Silicon-Verdict/tree/ae07602294bbe95269fd3175a6bcf5d2ba4b0248/bench/carrytile) · [Returned bytes and receipts](records/selector/) · [Independent reader](test_selector_replay.py)
+
+Both models returned the same 129,600 bytes within each layout. Each
+stream covered 1,200 transactions including 310 distinct command
+programs. Counting four streams gives 4,800 transactions and 518,400
+bytes. Repetitions and the three corner labels do not constitute separate
+timing simulations. The two lane orders intentionally differ on the
+method-identity challenges. Each receipt gives the full simulator banner,
+command, cell identities, plan digests and input and response hashes.
+
+| Layout | Uncompressed response SHA-256 for both models |
+|---|---|
+| Original | `c4725773a300183adc14ef1d962f6041b47d28534cfa602c1847d2b986362a51` |
+| Exchanged | `592d92902ff0d3b2f09b0fc56749a43bca33ed7de95ec059b77ab636cefa0333` |
+
+The first check rebuilds each plan and checks all bytes against the
+intended actions. The second uses the returned preloads, operands and
+settings to recalculate the expected sums and bypass values without the
+plan generator. It separately regenerates all 64 reference triples and
+checks for a swapped enable and a corrupted bit shared by both scans.
+Both checks run offline without an FPGA, cell library download or simulator.
+
+~~~sh
+python3 -Bu -m bench.carrytile.selector_scan
+python3 -B -m unittest -v bench.carrytile.test_selector_replay
+~~~
+
 ## Before a future authorized device run
 
 Follow the [scope and safety protocol](measurement.md). The setting schema
