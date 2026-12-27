@@ -3,13 +3,15 @@
 import csv
 import hashlib
 import json
+import subprocess
+import sys
 import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "joint-observation"
-PIN = "5e4b929952df810a553605a1b61f5604f4261d47"
+PIN = "2a2de832769d422a298acf80f85e83e1213ae435"
 BASE = "bench/carrytile/complement/"
 FOLDER = ROOT / BASE / "records"
 NAMES = ("original", "six", "eight", "universal")
@@ -29,13 +31,26 @@ INPUTS = [
         "simultaneous.sv",
         "check_event.py",
         "read_simultaneous.py",
+        "simultaneous_bus.py",
+        "balanced.py",
+        "test_balanced.py",
+        "balanced.md",
+        "margin.py",
+        "verify_margin.py",
+        "margin_read.py",
+        "margin_gates.py",
+        "records/margin.json",
     )
 ]
-INPUTS += ["characterization/cmos5l.json"]
+INPUTS += ["characterization/cmos5l.json", "benchmark/trace/bitproof.py"]
+INPUTS += sorted(
+    str(p.relative_to(ROOT)) for p in (FOLDER / "margin_gates").glob("*.json")
+)
 INPUTS += sorted(
     str(p.relative_to(ROOT)) for p in (FOLDER / "simultaneous").glob("*.z")
 )
 REFS = {
+    "becker": "10.1109/EDTC.1996.494346",
     "compact": "10.1109/TVLSI.2013.2280170",
     "path": "10.1145/1837274.1837371",
     "array": "10.1016/j.tcs.2009.07.057",
@@ -50,6 +65,9 @@ ANCHORS = [
     "Unknown endpoint pairs",
     "Cost and transfer",
     "Two independent evaluations",
+    "Choosing a preload at any width",
+    "How many bytes can reach four?",
+    "Checking the revised schedules",
     "Limits and reproducibility",
 ]
 
@@ -130,6 +148,89 @@ def worked_example(menus, endpoints):
             mask = 1 << endpoints[lane]
             actual.append((result & ~mask) | (q & mask))
         need(tuple(actual) == changed, "example retained values")
+
+
+def read_study(module, *flags):
+    """Use the independent arithmetic verifiers, never the word optimizer."""
+    command = [sys.executable, "-B", "-m", "bench.carrytile.complement." + module]
+    return json.loads(subprocess.check_output([*command, *flags], cwd=ROOT))
+
+
+def contrast(numbers):
+    tables = read_study("balanced", "--octets")
+    need(
+        [(r["family"], r["stop"]) for r in tables]
+        == [(f, j) for f in range(3) for j in range(8)],
+        "stop order",
+    )
+    counts = [r["candidates"] for r in tables]
+    need(
+        counts
+        == [22, 22, 20, 18, 12, 20, 20, 0, 17, 17, 16, 19, 10, 10, 0, 0] + [0] * 8,
+        "octet census",
+    )
+    need(
+        [i for i, r in enumerate(tables) if r["opposed_bits"]] == [4, 5, 6, 12, 13]
+        and [4, 5] in tables[4]["opposed_bits"],
+        "bypass obstructions",
+    )
+    results = read_study("verify_margin")
+    schedules = data("margin.json")["schedules"]
+    for name, prefix, costs in (
+        ("six", "Six", [190, 191, 192, 193, 194, 196]),
+        ("eight", "Eight", [190, 191, 192, 193, 194, 195, 197]),
+        ("universal", "All", [374, 375, 376]),
+    ):
+        row = results[name]
+        points = row["points"]
+        first, last = points[0], points[-1]
+        need(
+            row["no_balanced_octet"] == 4 * counts.count(0)
+            and row["no_agreement"] == (20 if name == "universal" else 0)
+            and first["pairs"] == numbers[prefix + "Pairs"]
+            and [p["pairs"] for p in points] == costs,
+            "local limits",
+        )
+        for i, p in enumerate(points):
+            need(
+                p["strong_bytes"] == first["strong_bytes"] + i == 297 + p["strong_rows"]
+                and p["additional_layout_misses"]
+                == numbers["Eligible"] - numbers[prefix + "Hits"],
+                "joint score or coverage",
+            )
+        if prefix != "All":
+            spec = schedules[name]
+            step = spec["upgrades"][-1]
+            need(
+                step["extra"] == 2
+                and step["row"] == 11
+                and len(step["words"]) == 3
+                and len(spec["primary"][11]) == 1,
+                "last row",
+            )
+        numbers.update(
+            {
+                prefix + "Before": row["baseline_bytes"],
+                prefix + "After": first["strong_bytes"],
+                prefix + "Rows": first["strong_rows"],
+                prefix + "Last": last["pairs"],
+                prefix + "Limit": last["strong_bytes"],
+            }
+        )
+    checked = read_study("margin_read")
+    need(
+        checked["layouts"] == 8
+        and checked["decision"] == "HOLD"
+        and checked["physical"] is checked["approved"] is False,
+        "margin scope",
+    )
+    run = checked["per_layout"]
+    numbers.update(
+        NewScheduled=run["scheduled"],
+        NewUnique=run["distinct"],
+        NewBytes=checked["total_read_bytes"],
+        Identities=checked["output_identities"],
+    )
 
 
 def generate():
@@ -285,6 +386,7 @@ def generate():
         Ordinary=totals["normal_bytes"],
         Extra=totals["fault_bytes"],
     )
+    contrast(numbers)
     return "".join(
         "\\newcommand{\\sv" + k + "}{" + format(v, ",") + "}\n"
         for k, v in sorted(numbers.items())

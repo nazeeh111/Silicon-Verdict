@@ -13,7 +13,7 @@
 \newcommand{\hi}[1]{\textcolor{pine}{\textbf{#1}}}
 \newcommand{\loss}[1]{\textcolor{brick}{\textbf{#1}}}
 \newcommand{\heading}[1]{\smallskip\noindent\textbf{#1}\quad}
-\newcommand{\id}{5e4b929952df810a553605a1b61f5604f4261d47}
+\newcommand{\id}{2a2de832769d422a298acf80f85e83e1213ae435}
 \newcommand{\repo}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\id/bench/carrytile/complement/#1}{#2}}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{\texttt{#1}}}
 \newcommand{\Hdist}{d_{\mathrm H}}
@@ -32,19 +32,19 @@
 \maketitle
 \vspace{-1.5em}
 \begin{abstract}
-A register can return the right bit even if a clock edge failed to
-update it. In a paired timing experiment, two separate inputs may
-expose either missed write while no common trial exposes both.
-We characterize this ambiguity for a shared-input 32-bit adder
-instrument. With fixed carry patterns and a minimum Hamming
-distance in every readout byte, we give matching lower bounds
-and constructions for two test budgets. The eligible endpoints of
-eight routed layouts need \svEightPairs{} complementary input pairs.
-Covering any two changing positions needs \svAllPairs{}. An earlier
-schedule covered \svOldHits{} of \svEligible{} eligible comparisons
-on both branches. The fitted schedule covers all of them in a
-retrospective calculation. Two functional simulators agree on
-\svCommands{} transactions. Physical timing remains unmeasured.
+A correct read can hide a missed register write. In a paired
+adder test, separate inputs may expose each miss while no common
+trial exposes both. Under a fixed 99-row protocol we prove that
+\svEightPairs{} complementary input pairs suffice and are necessary
+for the eligible endpoints of eight routed layouts. Covering every
+pair of changing positions needs \svAllPairs{}. A \svOldPairs{}-pair
+schedule exposed both writes on both branches in \svOldHits{} of
+\svEligible{} eligible comparisons. Two minimum-cost schedules cover
+all of them, yet guarantee four changes in \svEightBefore{} and
+\svEightAfter{} of 396 bytes respectively. We prove the latter
+optimal and derive the local bound for any width. Two functional
+simulators agree on \svCommands{} transactions from the initial study.
+The analysis is retrospective. Physical timing remains unmeasured.
 \end{abstract}
 
 \section{An ambiguous pass}
@@ -108,7 +108,7 @@ observable if
 \[
  (Q_x\ne R_x)\ \land\ (Q_y\ne R_y).
 \]
-The two positions may have the same index. We require a transaction
+The positions may have the same index. We require a transaction
 satisfying this condition on each branch, allowing different inputs
 for the two branches. Observing the first position on one launch
 and the second on another would confound an input change with a
@@ -294,9 +294,9 @@ layouts.
 The number of rows whose worst byte distance is four falls from
 \svOldFloor{} to \svEightFloor{} for the eight-layout fit and to
 \svAllFloor{} for the position-independent construction. These are
-properties of the supplied words. Our lower bounds address pair
-count. They give no upper bound on how many rows can achieve the
-stronger byte margin at that cost.
+properties of the supplied words. Sections~\ref{sec:slice}--\ref{sec:new}
+ask whether changing those words can raise the distance while
+preserving the same joint coverage and cost.
 
 \heading{If identical rows can share a run.}
 There are 94 distinct propagate words. Three groups of zero-based
@@ -363,15 +363,191 @@ checks remained hits. Settled logic does not exclude a transient
 glitch or constrain the physical arrival time of a signal.
 
 \clearpage
+\section{Choosing a preload at any width}\label{sec:slice}
+A row with four changed bits per byte on every trial would achieve
+the largest possible byte minimum. First consider one slice of $n$
+bits with a fixed propagate mask $p$. Define $D_n(p)$ as the largest,
+over stored words $q$, of the minimum distance to the two sums and
+two bypasses of Section~2, with arithmetic now modulo $2^n$.
+There are no position constraints in this local problem.
+
+\begin{proposition}\label{prop:slice}
+Write $m=\lfloor n/2\rfloor$. For every positive width,
+$D_n(p)=m$ except when $n$ is even and $p$ has exactly one zero.
+Then $D_n(p)=m-1$.
+\end{proposition}
+\begin{proof}
+The bypass distances sum to $n$. For $n=2m$, equality at $m$
+requires weight $m$. If every bit propagates, any such $q$ works.
+Otherwise let $r$ index the first zero. By complementation take
+$q_r=0$. This stops either input carry. In the sum the low $r$
+bits are $1-t$, bit $r$ is $t$ and higher bits are independent of $t$.
+
+If this is the only stop, the sum at $t=0$ has ones everywhere
+except at $r$. Its distance from every balanced $q$ is $m-1$.
+Placing $u=\lceil r/2\rceil$ ones below $r$ and $m-u$ above gives
+distance $m-r+2u\ge m$ at $t=1$, attaining the bound.
+
+With another stop, first make all $h=2m-1-r$ high bits disagree
+with the sum. Starting with carry zero, store the incoming carry at
+each propagating position and its opposite at each stop. In both
+cases the outgoing carry equals the stored bit. The resulting high
+weight $w$ is positive. A propagating position repeats its predecessor,
+counting $q_r$ as the first predecessor. Flipping such a stored bit
+while preserving $p$ changes no sum bit. After $e$ such flips and
+$u$ low ones the two sum distances are
+\[
+ d_0=2m-1-u-e,\qquad d_1=2m-r+u-e.
+\]
+If $0\le m-w\le r$, choose $u=m-w$ and $e=0$.
+If $w<m-r$, choose $u=r$ and flip $e=m-r-w$ high zeros.
+At most $w$ high zeros follow a one, leaving
+$h-2w=2e+r-1\ge e$ adjustable zeros or more.
+If $w>m$, choose $u=0$ and flip $e=w-m$ high ones. At most
+$h-w+1$ high ones follow a zero, leaving at least
+$2w-h-1=2e+r$ adjustable ones. Each choice gives weight $m$
+and $d_0,d_1\ge m$ by substitution.
+
+For $n=2m+1>1$ apply the construction to the low $2m$ bits.
+Only a single stop there can leave a deficit. In that case the
+carry into the top bit is zero for either input. Store the opposite
+of the top propagate bit there to recover the missing change.
+Bypass distances are already at least $m$. At width one the
+upper bound is zero.
+\end{proof}
+
+\heading{What the distance buys.}
+A completely stale byte at distance four needs at least four
+additional bit flips to look exactly correct. This deterministic
+statement requires no error model. It gives no protection against
+a single missed write at a bit whose value should stay unchanged.
+
+\clearpage
+\section{How many bytes can reach four?}\label{sec:bounds}
+Call a row and byte index \emph{strong} when the distance reaches
+at least four for every representative, its complement, either
+final carry and both branches. A strong row has four strong bytes.
+There are 396 byte positions across the 99 mandatory labels.
+
+\heading{Two obstructions.}
+When $k<32$, let $r=k\bmod 8$. The complete bytes below the
+stop propagate the input carry unchanged. Both possible carries
+must therefore be tested at this byte. Proposition~\ref{prop:slice}
+excludes eleven stop types, each repeated at four byte offsets.
+A further five types have two positions opposite in every admissible
+stored byte, so neither bypass can change those two bits together.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Upper fill $\backslash$ stop $r$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7\\
+\midrule
+Zero & 22 & 22 & 20 & 18 & \loss{12} & \loss{20} & \loss{20} & 0\\
+Alternating & 17 & 17 & 16 & 19 & \loss{10} & \loss{10} & 0 & 0\\
+One & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Count of weight-four preloads $q$ with $q_r=0$ and both
+sum distances at least four. Bold counts mark a bypass obstruction.
+Rows with $k=32$ have no stop.}
+\label{tab:octets}
+\end{table}
+
+For example the zero fill at $r=4$ gives $p=\mathrm{0F}_{16}$.
+All 12 normalized choices clear bit 4 and set bit 5. Complementation
+preserves their disagreement. Table~\ref{tab:octets} can be checked
+by looping over 256 values of $q$ for each entry, computing both
+sums, and testing all position pairs on the survivors.
+
+\heading{An upper bound at every budget.}
+Let $n_i$ be the earlier minimum number of pairs for row $i$.
+To bound the extra cost of making it strong, discard all witness
+conditions except those with both positions in the stop byte.
+For each surviving $q$, list the conditions satisfied by $q$ or
+its complement. If the union of all lists is incomplete or there are no
+candidates, assign infinite cost. Otherwise enumerate multisets
+of lists in increasing size, allowing repetition. Use the first
+size covering all local requirements, capped at three for a fitted
+row or four for an all-position row. Capping gives a lower bound
+even without testing the largest size. With no stop use $n_i$.
+
+Subtract $n_i$ from each bound, keeping increments nonnegative.
+At a budget $b\ge\sum_i n_i$, let $L$ be the longest prefix of
+the sorted finite increments affordable with $b-\sum_i n_i$.
+At most $L$ rows can be strong. Each remaining row contributes
+at most three strong bytes, so the score cannot exceed $297+L$.
+This relaxation only drops constraints. Attainment still requires
+full words and every cross-byte witness.
+
+\clearpage
+\section{Checking the revised schedules}\label{sec:new}
+The \repo{records/margin.json}{replacement words} attain both bounds
+at every feasible integer budget. A \repo{verify_margin.py}{separate
+checker} enumerates the local exclusions and verifies full 32-bit
+sums and joint witnesses on each construction. The fitted schedules
+retain the comparison counts of Table~1, including the \svMisses{}
+misses on the two additional layouts for the six-layout fit. The
+all-position schedule still passes all $143{,}616$ conditions.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{At minimum cost} & \multicolumn{2}{c}{At the ceiling}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+Requirement & Pairs & Earlier & Revised & Rows & Pairs & Bytes\\
+\midrule
+Fit to six & \svSixPairs & \svSixBefore & \svSixAfter & \svSixRows & \svSixLast & \svSixLimit\\
+Fit to eight & \svEightPairs & \svEightBefore & \svEightAfter & \svEightRows & \svEightLast & \svEightLimit\\
+All positions & \svAllPairs & \svAllBefore & \svAllAfter & \svAllRows & \svAllLast & \svAllLimit\\
+\bottomrule
+\end{tabular}
+\caption{Earlier and revised counts are strong bytes out of 396.
+The row count is for the revised words. The last two columns
+give the lowest budget attaining the absolute maximum and the
+number of strong bytes there.}
+\label{tab:gain}
+\end{table}
+
+Each extra pair buys one more strong byte until the ceiling, except
+for the last improvement in each fitted schedule. Row 11 needs
+three pairs instead of one, so budgets 194 and 195 tie in the
+six-layout fit, as do 195 and 196 in the eight-layout fit.
+The \href{https://nazeeh111.github.io/Silicon-Verdict/contrast/margin.html}{interactive
+table} exports the operands for any budget in this range.
+
+\heading{New words require new runs.}
+For each layout we took every minimum-cost row and each alternative
+once. Of \svNewScheduled{} transactions, \svNewUnique{} had distinct
+reset-isolated commands. We compared scans before and after capture,
+then replaced all 64 result bits together with their stored values,
+scanned again, restored the captured values and repeated the scan.
+All \svNewBytes{} compared bytes across eight layouts matched the
+two-state specification. The Icarus counts in Table~2 concern only
+the earlier words.
+
+\heading{Arbitrary subsets of retained bits.}
+At each of 27 addresses we fixed the clock low, reset inactive,
+enable high and input data zero. With all 142 state bits free, we
+compared reduced ordered binary decision diagrams for the 24
+output and enable bits to the specified map. All \svIdentities{}
+identities across eight netlists held. Each result bit appears once
+and affects no other address. Thus any subset of substitutions has
+the predicted settled readout. This proof shares cell models with
+the simulation. It gives no guarantee about transients or capture
+times.
+
+\clearpage
 \section{Limits and reproducibility}
 \heading{Relation to prior work.}
-Existing work reduces the paths needed for post-silicon timing
-prediction~\cite{path} and compacts launch-on-capture transition
-tests~\cite{compact}. Covering arrays with forbidden edges formalize
-related pairwise constraints~\cite{array}. Here, each candidate column
-is tied to integer addition in a physical byte, and certain pairs
-require both an agreement and a disagreement. The bounds concern
-this instrument and its stated cost model. We make no priority claim.
+Adder path tests can target robust delay faults~\cite{becker}.
+Other work selects paths for post-silicon prediction~\cite{path}
+and compacts transition tests~\cite{compact}. Covering arrays
+can forbid certain pairs~\cite{array}. Our criterion asks which
+two writes can be observed together. Arithmetic constrains each
+byte and some pairs need both agreement and disagreement.
+These results concern the specified instrument and cost model.
 
 \heading{Scope.}
 The period estimates use path reports from OpenSTA~\cite{sta}.
@@ -384,11 +560,12 @@ move the delay boundary. Never pool successful reads on different
 inputs into a single claimed propagation time.
 
 \heading{Artifacts.}
-The \repo{simultaneous.md}{source and proof},
-\repo{records/simultaneous/pins.json}{pin digests} and
-\repo{records/simultaneous/icarus.json}{event records} are pinned to
+The \repo{simultaneous.md}{pair construction},
+\repo{records/simultaneous/icarus.json}{event records},
+\repo{balanced.py}{slice algorithm} and
+\repo{records/margin_gates/}{revised gate checks} are pinned to
 \href{https://github.com/nazeeh111/Silicon-Verdict/tree/\id}{revision
-\texttt{5e4b9299}}. The
+\texttt{2a2de832}}. The
 \href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52049898197}{Linux replay}
 uses the earlier input and gate commit \texttt{aa4a0b0e}.
 The study is retrospective. Neither fabricated-silicon results nor
@@ -396,6 +573,9 @@ independent laboratory replication are available.
 
 \begin{thebibliography}{9}
 \small\setlength{\itemsep}{3pt}
+\bibitem{becker} B. Becker, R. Drechsler, R. Krieger and S. M. Reddy.
+A fast optimal robust path delay fault testable adder. In \emph{ED\&TC},
+1996. \doi{10.1109/EDTC.1996.494346}.
 \bibitem{path} L. Xie and A. Davoodi.
 Representative path selection for post-silicon timing prediction
 under variability. In \emph{DAC}, pp. 386--391, 2010.

@@ -1,4 +1,4 @@
-"""Check the arXiv worksheet and both worked examples against the upload and PDF."""
+"""Check the arXiv worksheet and the printed tables against the upload and PDF."""
 
 import argparse
 import hashlib
@@ -62,7 +62,7 @@ def worksheet():
         .split("\f")
         if s.strip()
     ]
-    require(len(pages) == receipt["pages"] == 7, "wrong number of pages")
+    require(len(pages) == receipt["pages"] == 10, "wrong number of pages")
     require("SG13CMOS5L" in pages[1] and "SG13G2" not in main, "wrong cell library")
     for passage in (
         title,
@@ -90,8 +90,29 @@ def worksheet():
         )
     for name in ("Commands", "Ordinary", "Selections", "Overrides", "Extra", "Pins"):
         require(values["sv" + name] in pages[5], "missing simulator count " + name)
+    for row in (
+        "Zero 22 22 20 18 12 20 20 0",
+        "Alternating 17 17 16 19 10 10 0 0",
+        "One 0 0 0 0 0 0 0 0",
+    ):
+        require(readable(row) in readable(pages[7]), "candidate count " + row)
+    for prefix, label in (
+        ("Six", "Fit to six"),
+        ("Eight", "Fit to eight"),
+        ("All", "All positions"),
+    ):
+        cells = [
+            values["sv" + prefix + suffix]
+            for suffix in ("Pairs", "Before", "After", "Rows", "Last", "Limit")
+        ]
+        require(
+            readable(label + " " + " ".join(cells)) in readable(pages[8]),
+            "contrast table " + prefix,
+        )
+    for name in ("NewScheduled", "NewUnique", "NewBytes", "Identities"):
+        require(values["sv" + name] in pages[8], "missing gate count " + name)
     require(
-        main.count("\\begin{figure}") == 1 and main.count("\\begin{table}") == 2,
+        main.count("\\begin{figure}") == 1 and main.count("\\begin{table}") == 4,
         "illustration count",
     )
     return f"""# arXiv metadata for the methods supplement
@@ -108,7 +129,7 @@ def worksheet():
 
 ## Comments
 
-7 pages, 1 figure, 2 tables. Functional gate simulations and a retrospective study of timing reports. Code and data at https://github.com/nazeeh111/Silicon-Verdict
+10 pages, 1 figure, 4 tables. Functional gate simulations and a retrospective study of timing reports. Code and data at https://github.com/nazeeh111/Silicon-Verdict
 
 ## Before submission
 
@@ -131,4 +152,4 @@ if __name__ == "__main__":
         with FIELD.open("xb") as f:
             f.write(data)
     require(FIELD.read_bytes() == data, "stale metadata")
-    print("Verified the archive, abstract, worked example and two printed tables.")
+    print("Verified the archive, abstract, worked example and four printed tables.")

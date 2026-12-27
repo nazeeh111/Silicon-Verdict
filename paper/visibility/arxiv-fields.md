@@ -8,14 +8,14 @@ Joint Observation of Missed Writes in Paired Adder Tests
 
 ## Abstract
 
-A register can return the right bit even if a clock edge failed to update it. In a paired timing experiment, two separate inputs may expose either missed write while no common trial exposes both. We characterize this ambiguity for a shared-input 32-bit adder instrument. With fixed carry patterns and a minimum Hamming distance in every readout byte, we give matching lower bounds and constructions for two test budgets. The eligible endpoints of eight routed layouts need 190 complementary input pairs. Covering any two changing positions needs 374. An earlier schedule covered 2,696 of 4,536 eligible comparisons on both branches. The fitted schedule covers all of them in a retrospective calculation. Two functional simulators agree on 109,184 transactions. Physical timing remains unmeasured.
+A correct read can hide a missed register write. In a paired adder test, separate inputs may expose each miss while no common trial exposes both. Under a fixed 99-row protocol we prove that 190 complementary input pairs suffice and are necessary for the eligible endpoints of eight routed layouts. Covering every pair of changing positions needs 374. A 99-pair schedule exposed both writes on both branches in 2,696 of 4,536 eligible comparisons. Two minimum-cost schedules cover all of them, yet guarantee four changes in 196 and 346 of 396 bytes respectively. We prove the latter optimal and derive the local bound for any width. Two functional simulators agree on 109,184 transactions from the initial study. The analysis is retrospective. Physical timing remains unmeasured.
 
 ## Comments
 
-7 pages, 1 figure, 2 tables. Functional gate simulations and a retrospective study of timing reports. Code and data at https://github.com/nazeeh111/Silicon-Verdict
+10 pages, 1 figure, 4 tables. Functional gate simulations and a retrospective study of timing reports. Code and data at https://github.com/nazeeh111/Silicon-Verdict
 
 ## Before submission
 
 The main file is `main.tex`. Select pdfLaTeX. Confirm the human authors, order, affiliations, consent, distribution license, endorsement and category. The byline in this draft is provisional. The candidate category is [Hardware Architecture](https://arxiv.org/category_taxonomy) (cs.AR). No submission has been made.
 
-The source archive has SHA-256 `0cae5dc909cea8ac679e1b8546995cbb92fc9e062f4b22d93726f260378067b9`. Run `python3 -B paper/visibility/fields.py` to verify this worksheet, the worked example and the rendered tables.
+The source archive has SHA-256 `ac0137d1f43e0f8a777ab820c50c4b74f05c649ccd29caa84d0d4d4c69c923aa`. Run `python3 -B paper/visibility/fields.py` to verify this worksheet, the worked example and the rendered tables.

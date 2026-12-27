@@ -16,7 +16,7 @@ The [12-page companion paper](../output/pdf/timing-transfer.pdf) reports the nex
 
 ## Paired readout methods
 
-The [seven-page methods supplement](visibility/) derives minimum test counts for observing both selected registers on the same input. The [PDF](../output/pdf/joint-observation.pdf), [arXiv source archive](visibility/joint-observation-source.tar.gz) and [worked example](https://nazeeh111.github.io/Silicon-Verdict/contrast/#6.0.1.5.2.0.3.1) use the same eight layouts. The evidence consists of timing reports and functional simulations.
+The [ten-page methods supplement](visibility/) derives minimum test counts for observing both selected registers on the same input. It also proves the largest guaranteed change in a stored slice and gives the [optimal byte counts at each test budget](https://nazeeh111.github.io/Silicon-Verdict/contrast/margin.html). The [PDF](../output/pdf/joint-observation.pdf), [arXiv source archive](visibility/joint-observation-source.tar.gz) and [worked example](https://nazeeh111.github.io/Silicon-Verdict/contrast/#6.0.1.5.2.0.3.1) use the same eight layouts. The evidence consists of timing reports and functional simulations.
 
 ## Source submission
 
