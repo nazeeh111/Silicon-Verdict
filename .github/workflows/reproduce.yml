@@ -1934,7 +1934,14 @@ jobs:
           DESIGN: ${{ inputs.panel }}
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
-          build/db-reader/bin/python -u -m characterization.shuttle27.contrast "$DESIGN"
+          set -euo pipefail
+          if [[ "$DESIGN" == "power-carryflipbase" ]]; then
+            echo '032f2f7c50256e6a5a93327378404586792be27a1efd0f3ce63c25f96ec95237  manufacturing/panels/powerpads/repeat.md' | sha256sum -c -
+            build/db-reader/bin/python -Bu -m unittest -v manufacturing.panels.powerpads.test_paired manufacturing.panels.powerpads.test_evidence characterization.shuttle27.test_contrast
+            build/db-reader/bin/python -Bu -m manufacturing.panels.powerpads.paired "$DESIGN"
+          else
+            build/db-reader/bin/python -u -m characterization.shuttle27.contrast "$DESIGN"
+          fi
           git diff --exit-code
       - name: Recheck both held geometries and the drawing control under the carrier PDK
         if: inputs.stage == 'process-carrier27'
