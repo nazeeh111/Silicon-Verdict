@@ -8,23 +8,22 @@ const live = process.argv.includes("--live");
 const site = live
   ? "https://nazeeh111.github.io/Silicon-Verdict/contrast/"
   : pathToFileURL(resolve("docs/contrast/index.html")).href;
-const folder = resolve(process.env.SV_SCREEN_DIR || "build/contrast-preview");
+const folder = resolve(
+  process.env.SV_SCREEN_DIR ||
+    (live ? "build/ui/contrast-live" : "build/contrast-preview"),
+);
 const sizes = [
   320, 360, 390, 405, 406, 440, 550, 619, 620, 720, 721, 768, 900, 950, 951,
   990, 1024, 1090, 1091, 1200, 1280, 1440, 1700,
 ];
-async function start() {
+async function inspect(browser) {
   mkdirSync(folder, { recursive: true });
-  const browser = await chromium.launch({
-    headless: true,
-    executablePath: process.env.SV_CHROMIUM,
+  const ctx = await browser.newContext({
+    offline: !live,
+    acceptDownloads: true,
+    viewport: { width: 1340, height: 970 },
   });
   try {
-    const ctx = await browser.newContext({
-      offline: !live,
-      acceptDownloads: true,
-      viewport: { width: 1340, height: 970 },
-    });
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -136,10 +135,24 @@ async function start() {
       "widths, direct and retained writes, CSV, keyboard, URL, missing target and directory.",
     );
   } finally {
+    await ctx.close();
+  }
+}
+
+async function start() {
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.SV_CHROMIUM,
+  });
+  try {
+    await inspect(browser);
+  } finally {
     await browser.close();
   }
 }
-start().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+module.exports = inspect;
+if (require.main === module)
+  start().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });

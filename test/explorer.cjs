@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';
-   for(const name of ['index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js','research.css','tile/index.html','tile/data.js','tile/tile.css','tile/tile.js','charging/index.html','charging/data.js','charging/charge.css','charging/charge.js','recoding/index.html','recoding/data.js','recoding/recoding.js','recoding/recoding.css','portability/index.html','portability/data.js','portability/study.css','portability/study.js','mirror/index.html','mirror/decision.js','mirror/mirror.js','mirror/data.js','mirror/mirror.css','mirror/trace.js']){
+   for(const name of ['contrast/index.html','contrast/model.js','contrast/contrast.js','contrast/contrast.css','contrast/data.js','index.html','explorer.js','explorer.css','results.js','mark.svg','layouts.js','paths/index.html','paths/data.js','paths/paths.js','paths/paths.css','exercise/index.html','exercise/data.js','exercise/coverage.css','exercise/coverage.js','decisions/index.html','decisions/trial.css','decisions/data.js','decisions/grid.js','decisions/trial.js','studio/index.html','studio/studio.css','studio/studio.js','oscillators/index.html','oscillators/data.js','oscillators/device.css','oscillators/device.js','research.css','tile/index.html','tile/data.js','tile/tile.css','tile/tile.js','charging/index.html','charging/data.js','charging/charge.css','charging/charge.js','recoding/index.html','recoding/data.js','recoding/recoding.js','recoding/recoding.css','portability/index.html','portability/data.js','portability/study.css','portability/study.js','mirror/index.html','mirror/decision.js','mirror/mirror.js','mirror/data.js','mirror/mirror.css','mirror/trace.js']){
     const file=await ctx.request.get(origin+name+'?build='+process.env.GITHUB_SHA);
     assert.equal(file.status(),200,name);
     assert.ok(readFileSync(resolve('docs',name)).equals(await file.body()),name+' differs from checkout');
@@ -64,6 +64,10 @@ const assert=require('node:assert/strict');
    assert.deepEqual(errors,[]);
    await size(1440,1000);
    if(process.argv.includes('--directory')){
+    if (live) {
+     require('./contrast.cjs');
+     await require('./contrast.browser.cjs')(browser);
+    }
     console.log('Verified study directory',entries.length,live?'public':'checkout');
     return;
    }
