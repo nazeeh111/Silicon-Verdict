@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="Explore twelve routed ASIC layouts with two fixed adders. Compare changes to the status digit, bypass control and placement request, then audit six held-out choices."
+    />
+    <title>What flipped the ranking? · Silicon Verdict</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="retag.css" />
+    <script defer src="data.js"></script>
+    <script defer src="model.js"></script>
+    <script defer src="view.js"></script>
+  </head>
+  <body>
+    <a href="#comparison" class="jump">Skip to comparison</a>
+    <header class="wrap">
+      <a class="brand" href="../index.html"
+        ><img src="../mark.svg" alt="" width="30" height="30" />Silicon
+        Verdict</a
+      >
+      <nav aria-label="Related work">
+        <a href="../one-tile/index.html">One-tile lab</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/877112912d549dab69e21c63e9e1ccd8a331c106/asic/carrytile/bypass/cross-results.md"
+          >Study files ↗</a
+        >
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <p class="kicker">
+            <span aria-hidden="true"></span>Routed ASIC estimates · 12 layouts
+          </p>
+          <h1>What flipped the ranking?</h1>
+        </div>
+        <p>
+          Two 32-bit adder designs stay fixed. Change a status digit, a bypass
+          control or the placement request. See which adder needs less time.
+        </p>
+      </div>
+      <noscript
+        >Enable JavaScript to compare the archived layouts, or read the tables
+        in the study files.</noscript
+      >
+      <section
+        id="comparison"
+        tabindex="-1"
+        aria-label="Controlled comparisons"
+      >
+        <div class="toolbar">
+          <fieldset class="choice" id="change">
+            <legend>Change</legend>
+            <label
+              ><input type="radio" name="factor" value="tag" checked /><span
+                >Status digit</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="factor" value="bypass" /><span
+                >Bypass</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="factor" value="request" /><span
+                >Density</span
+              ></label
+            >
+          </fieldset>
+          <fieldset class="choice">
+            <legend>Library corner</legend>
+            <label
+              ><input type="radio" name="corner" value="ff" /><span
+                >Fast</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="corner" value="tt" checked /><span
+                >Typical</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="corner" value="ss" /><span
+                >Slow</span
+              ></label
+            >
+          </fieldset>
+        </div>
+        <div class="comparison">
+          <section class="plot" aria-labelledby="prompt">
+            <div class="chart-head">
+              <h2 id="prompt">Direct period − Neural period</h2>
+              <span>ps</span>
+            </div>
+            <div class="key">
+              <span><i class="open"></i><b id="keyA">D broadcast</b></span>
+              <span><i class="solid"></i><b id="keyB">E broadcast</b></span>
+            </div>
+            <div class="scale">
+              <span>← Direct leads</span><span>Neural leads →</span>
+            </div>
+            <div id="axis" aria-hidden="true"></div>
+            <div id="rows" role="group" aria-label="Select a layout pair"></div>
+            <p class="caption" id="guide">
+              The shaded band spans ±50 ps. A reversal needs both points beyond
+              the band on opposite sides. Select a row to see the two
+              placements.
+            </p>
+          </section>
+          <aside class="detail" aria-labelledby="selection">
+            <div class="detail-title">
+              <h2 id="selection">Layout pair</h2>
+              <button
+                type="button"
+                id="permalink"
+                aria-controls="share"
+                aria-expanded="false"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                  stroke-linecap="round"
+                >
+                  <path
+                    d="M10 14l4-4m-7 1-2 2a4.2 4.2 0 0 0 6 6l2.5-2.5M17 13l2-2a4.2 4.2 0 0 0-6-6l-2.5 2.5"
+                  /></svg
+                >Link
+              </button>
+            </div>
+            <input
+              hidden
+              readonly
+              type="text"
+              aria-label="Link to this selection"
+              id="share"
+            />
+            <p class="finding" id="finding" aria-live="polite"></p>
+            <div id="dies"></div>
+            <div class="marks">
+              <span>Direct</span><span>Neural</span><span>Delay cells</span>
+            </div>
+            <p class="description" id="description"></p>
+            <p class="detail-foot">
+              Cell origins from the two DEF layouts. Grey marks show other
+              registers. No silicon measurements.
+            </p>
+          </aside>
+        </div>
+      </section>
+      <section class="decisions" aria-labelledby="cost">
+        <div>
+          <p class="kicker">Six held-out layouts</p>
+          <h2 id="cost">What did a wrong choice cost?</h2>
+          <p>
+            Choose a prediction rule. Loss is the extra period of its pick over
+            the faster adder in that layout. Every gap counts, including those
+            inside ±50 ps.
+          </p>
+        </div>
+        <div class="rulebox">
+          <label for="rule">Prediction rule</label>
+          <select id="rule">
+            <option value="midpoint">Midpoint</option>
+            <option value="original">Original D76</option>
+            <option value="control">Transfer by control</option>
+            <option value="placement">Shared placement shift</option>
+            <option value="always_direct">Always Direct</option>
+            <option value="always_neural">Always Neural</option>
+          </select>
+          <p id="explain"></p>
+        </div>
+      </section>
+      <dl id="summary" aria-live="polite"></dl>
+      <div class="ledger">
+        <table>
+          <caption id="title"></caption>
+          <thead>
+            <tr>
+              <th scope="col">Layout</th>
+              <th scope="col">Order</th>
+              <th scope="col">Prediction</th>
+              <th scope="col">Routed gap</th>
+              <th scope="col">Pick</th>
+              <th scope="col">Loss</th>
+            </tr>
+          </thead>
+          <tbody id="decisions"></tbody>
+        </table>
+      </div>
+      <div class="loss-note">
+        <p id="lesson"></p>
+        <a id="export" download="silicon-verdict.csv">Download CSV ↓</a>
+      </div>
+      <details>
+        <summary>How the comparison works</summary>
+        <p>
+          Direct uses inferred arithmetic. Neural comes from a small Trace-RTL
+          pilot. Each score takes the largest required period across 32
+          arithmetic endpoints and both carry directions in an unfilled IHP
+          SG13CMOS5L layout. A positive gap favors Neural. The maxima can
+          require different inputs.
+        </p>
+        <p>
+          Each build uses a 202.08 × 154.98 µm block. The order swaps which
+          method occupies lane 0. OpenROAD raised every 76% placement request to
+          its feasible floor of 80% or 81%. All 82% requests started at 82%.
+          Later routing adjustments also differed. These percentages describe a
+          placement setting, separate from metal coverage.
+        </p>
+        <p>
+          Each corner reuses the same geometry. There is one run per
+          configuration, so this panel cannot estimate manufacturing
+          uncertainty. Original and exchanged designs are paired comparisons.
+          The two held-out midpoint and original D76 rules always choose the
+          same method, so their selection costs must tie.
+        </p>
+        <p>
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/c54800e4c9ba64ed34e01e910ea3ae1b01d4fe22/asic/carrytile/bypass/crossed.md"
+            >Read the forecast</a
+          >
+          ·
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/877112912d549dab69e21c63e9e1ccd8a331c106/asic/carrytile/bypass/records/crossed/choices.csv"
+            >All decisions</a
+          >
+        </p>
+      </details>
+    </main>
+    <footer class="wrap">
+      <span>Silicon Verdict · Pre-silicon study</span
+      ><a href="https://github.com/nazeeh111/Silicon-Verdict/issues/1"
+        >Independent replication ↗</a
+      >
+    </footer>
+  </body>
+</html>
