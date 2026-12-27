@@ -4,6 +4,8 @@ The six UP5K images let a lab rehearse the [two-adder experiment](../../asic/car
 
 **Evidence so far** comes from simulation, static FPGA routing reports and software loopback. No board was programmed. Timing on the iCEBreaker controller cannot rank the ASIC adders. The FPGA version uses functional aliases for the ASIC delay cells.
 
+The [paired schedule guide](joint.md) maps 13,648 requests per controller to the stopped-clock experiment. It includes an independent reader, simulations at two interface levels and a separate plan for a future board run.
+
 ## Look at the returned state
 
 From the repository root, run these offline checks with Python 3.12 or later. The demo prints ten serial replies from logic decoded from a packed image. Compare trial 261, where the carry falls on two all-ones inputs, with the corresponding [common-input study](../../asic/carrytile/common-results.md).
