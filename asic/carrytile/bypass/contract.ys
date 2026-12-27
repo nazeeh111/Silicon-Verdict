@@ -1,0 +1,7 @@
+read_verilog asic/carrytile/bypass/contract.v
+prep -top bypass_contract -flatten
+check -assert
+sat -verify -timeout 180 -prove valid 1 -show-inputs
+sat -falsify -timeout 180 -set exposed 1 -prove ordinary_ok 1 -show-inputs
+sat -falsify -timeout 180 -set exposed 1 -prove swap_ok 1 -show-inputs
+sat -falsify -timeout 180 -set exposed 1 -prove one_is_enough 1 -show-inputs
