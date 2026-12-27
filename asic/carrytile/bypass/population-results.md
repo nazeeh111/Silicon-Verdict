@@ -14,6 +14,8 @@ different questions. The [registered worst-period test](results.md), which
 can use different inputs for the two maxima, gave +99.668 ps for this
 layout. None of the four values is a measured chip period.
 
+The [follow-up with both endpoint directions](direction-results.md) recovers the missing classes and separates the effect of rescoring from the change in population. The original one-direction results here remain fixed.
+
 ## How many trials enter each comparison?
 
 Take independent uniform 32-bit A and Q and both starting carry bits. A
