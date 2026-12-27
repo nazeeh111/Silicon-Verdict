@@ -72,6 +72,21 @@ python3 -Bu -m bench.carrytile.complement.event_simultaneous build/all-pairs --f
 python3 -Bu -m bench.carrytile.complement.check_event --compare build/all-pairs
 ```
 
+## Resume interrupted simulations
+
+The [block replay](event_blocks.py) runs the same Icarus test bench in smaller processes and stores a compressed checkpoint after each verified block. Each transaction begins with three reset edges. A process restart can still change unknown or uninitialized state. For that reason, the replay compares every joined stream to the **uninterrupted Linux run**. It keeps the original record and labels a completed block run separately.
+
+Run from the repository root. Use a local build directory. These commands never program a device. The first command pauses after one new block of 512 transactions. The second rechecks that block before continuing. Repeating the second command after an interruption validates each stored block against its inputs, functional responses and pin values. The final check requires all eight complete layout records.
+
+~~~sh
+python3 -Bu -m bench.carrytile.complement.event_blocks build/resumed-pairs --fetch --layout six/carryfliptile --limit 1
+python3 -Bu -m bench.carrytile.complement.event_blocks build/resumed-pairs --fetch
+python3 -Bu -m bench.carrytile.complement.check_event --compare build/resumed-pairs
+python3 -B -m unittest -v bench.carrytile.complement.test_event_blocks
+~~~
+
+Only the command numbers in each block restart at zero. The checkpoint binds the original offset, compile command, simulator version, source hashes and local command stream. Never edit a checkpoint to make a run pass. If the simulator changes or a checkpoint is corrupt, preserve that directory for diagnosis and choose a new destination. Temporary files left by a killed process never enter the comparison. A pause is incomplete until the final records, read streams and pin hashes all agree.
+
 ## Evidence boundary
 
 Endpoint choices and both layout groups were known before the search. The [input and prediction commit](https://github.com/nazeeh111/Silicon-Verdict/commit/3af009e029ad55f7eeb157cdba0b2cf8e7dff53c) archives the source tree used for these tests. The tree was fixed before the full two-state calculation and its commit was published after the first calculation. The exported replay used that same tree. This is a retrospective methods check. Physical timing, eventual yield and externally repeated measurements remain open. The [equipment and integration gates](../../../docs/continuation.md) remain in force.
