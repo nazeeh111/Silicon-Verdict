@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#163438" />
+    <meta
+      name="description"
+      content="Choose a paired adder test budget, inspect all 396 byte minima and export complementary operand pairs. Logical calculations before silicon."
+    />
+    <title>Byte contrast · Silicon Verdict</title>
+    <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="contrast.css" />
+    <link rel="stylesheet" href="margin.css" />
+    <script defer src="data.js"></script>
+    <script defer src="model.js"></script>
+    <script defer src="margin-data.js"></script>
+    <script defer src="margin-model.js"></script>
+    <script defer src="margin.js"></script>
+  </head>
+  <body class="margin-page">
+    <a class="skip" href="#controls">Skip to controls</a>
+    <header class="wrap">
+      <a class="brand" href="../index.html"
+        ><img src="../mark.svg" alt="" width="29" height="29" /> Silicon
+        Verdict</a
+      >
+      <nav aria-label="Related work">
+        <a href="index.html">Missed writes</a
+        ><a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/a96da0ba3197bd474691aeae52ce8a4bd5aad809/bench/carrytile/complement/margin.md"
+          >Proof ↗</a
+        >
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="lead">
+        <div>
+          <p class="meta">Paired adder tests · Pre-silicon logic</p>
+          <h1>How many bits must change?</h1>
+        </div>
+        <p>
+          Each test starts with a stored word. A strong byte differs from its
+          correct answer in at least four bits on <strong>every</strong> input
+          and branch. Four is the most we can guarantee.
+        </p>
+      </div>
+      <noscript
+        >Enable JavaScript to inspect individual words. The proof and cost table
+        are also available through the link above.</noscript
+      >
+      <section id="controls" class="budget" aria-label="Coverage and cost">
+        <label
+          >Coverage rule<select id="rule">
+            <option value="universal">All positions</option>
+            <option value="eight">Fit to eight layouts</option>
+            <option value="six">Fit to six layouts</option>
+          </select></label
+        >
+        <div class="allowance">
+          <label for="budget"
+            >Pair budget <output id="cap" for="budget"></output
+          ></label>
+          <div class="rail">
+            <button type="button" id="less" aria-label="One fewer pair">
+              −</button
+            ><input
+              id="budget"
+              type="range"
+              min="374"
+              max="376"
+              value="374"
+            /><button type="button" id="more" aria-label="One more pair">
+              +
+            </button>
+          </div>
+        </div>
+        <div class="charge">
+          <span>Transactions per layout</span><strong id="used"></strong
+          ><span id="slack"></span>
+        </div>
+        <button class="save" type="button" id="save">Export operands ↓</button>
+      </section>
+      <section class="matrix" aria-labelledby="chartTitle">
+        <div class="chart-heading">
+          <div>
+            <h2 id="chartTitle">Byte contrast across 99 rows</h2>
+            <p id="ruleNote"></p>
+          </div>
+          <div class="score" aria-live="polite" aria-atomic="true">
+            <div><span id="strong"></span> / 396</div>
+            <span id="difference"></span>
+          </div>
+        </div>
+        <div class="key" aria-label="Legend">
+          <span><i class="gain"></i>Raised to four <b id="gain"></b></span>
+          <span><i class="kept"></i>Stayed at four <b id="kept"></b></span>
+          <span><i class="three"></i>Still at three <b id="three"></b></span>
+        </div>
+        <div
+          id="map"
+          role="group"
+          aria-label="Select a row. Arrow keys move between rows."
+        ></div>
+        <div class="guide">
+          <p>
+            Each column is a row. Read bytes 3 to 0 from top to bottom. Numbers
+            below count the low propagate bits.
+          </p>
+          <p id="full"></p>
+        </div>
+      </section>
+      <section class="inspection" aria-labelledby="rowName">
+        <div class="read">
+          <p class="meta" id="family"></p>
+          <h2 id="rowName"></h2>
+          <p id="step"></p>
+          <div
+            class="picker"
+            id="bytes"
+            role="group"
+            aria-label="Inspect a byte"
+          ></div>
+          <p id="change"></p>
+        </div>
+        <div class="example">
+          <div class="line">
+            <h3>One limiting case</h3>
+            <span id="mode"></span>
+          </div>
+          <div id="words"></div>
+          <div class="operands">
+            <span id="pWord"></span><span id="aWord"></span
+            ><span id="qWord"></span>
+          </div>
+          <p id="explain"></p>
+        </div>
+      </section>
+      <details class="notes">
+        <summary>How the calculation works</summary>
+        <p>
+          Each label fixes the propagate word P. Below the first carry stop, the
+          low bits of P are ones. The rest use zero, alternating or one fill. A
+          stored word Q determines A by bitwise XOR with P. A test pair includes
+          both inputs and their whole-word complements.
+        </p>
+        <p>
+          For each byte we take the minimum number of bits that change across
+          every pair member, both final carry values and both branches. Addition
+          returns the low 32 bits of A + Q + carry. Bypass returns the final
+          carry in every position. A byte cannot differ in more than four bits
+          from both complementary bypass values.
+        </p>
+        <p>
+          One pair costs 16 transactions including controls. The comparison uses
+          the earlier minimum-cost schedule for the selected rule. The stronger
+          schedule preserves its required joint observations. A strong byte
+          alone does not guarantee that a particular bit changes.
+        </p>
+        <p>
+          These are logical guarantees. No timing, power, yield or
+          fabricated-device measurements enter the chart. The CSV lists one
+          representative per pair. Include both complements and all controls to
+          reproduce the cost.
+        </p>
+      </details>
+    </main>
+    <footer class="wrap">
+      <a href="index.html">← Inspect a missed write</a
+      ><a
+        href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/carrytile/complement"
+        >Schedules and source ↗</a
+      >
+    </footer>
+  </body>
+</html>

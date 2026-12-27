@@ -1,0 +1,122 @@
+"use strict";
+
+const { strict: assert } = require("node:assert");
+const { pathToFileURL } = require("node:url");
+const { resolve } = require("node:path");
+module.exports = async function checkMargin(browser, live) {
+  const context = await browser.newContext({
+    offline: !live,
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(120000);
+  const url = live
+    ? "https://nazeeh111.github.io/Silicon-Verdict/contrast/margin.html"
+    : pathToFileURL(resolve("docs/contrast/margin.html")).href;
+  const e = (id) => page.locator("#" + id);
+  try {
+    await page.goto(url);
+    await page.locator(".column[aria-pressed=true]").waitFor();
+    assert.equal(await page.locator(".column i").count(), 396);
+    assert.equal(await e("strong").innerText(), "330");
+    assert.equal(await e("gain").innerText(), "174");
+    assert.equal(await e("used").innerText(), "5,984");
+    for (const width of [
+      320, 360, 390, 414, 660, 661, 760, 930, 931, 1080, 1081, 1280, 1440,
+    ]) {
+      await page.setViewportSize({ width, height: 850 });
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const selectors = [
+            "main",
+            ".budget",
+            ".cells",
+            ".digits",
+            ".picker",
+            ".chart-heading",
+            "footer",
+          ];
+          return selectors.filter((s) =>
+            Array.from(document.querySelectorAll(s)).some(
+              (n) => n.scrollWidth > n.clientWidth + 1,
+            ),
+          );
+        }),
+        [],
+        "horizontal overflow at " + width,
+      );
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        width,
+      );
+    }
+    await e("more").click();
+    assert.equal(await e("strong").innerText(), "331");
+    assert.match(page.url(), /#universal\.375\.3\.0$/);
+    await e("more").click();
+    assert.equal(await e("strong").innerText(), "332");
+    assert.match(page.url(), /#universal\.376\.36\.0$/);
+    assert.equal(await e("more").isDisabled(), true);
+    await page.locator(".column[aria-pressed=true]").focus();
+    await page.keyboard.press("ArrowDown");
+    assert.match(page.url(), /#universal\.376\.69\.0$/);
+    await page.keyboard.press("End");
+    assert.match(page.url(), /#universal\.376\.98\.3$/);
+    assert.equal(
+      await page.evaluate(() => document.activeElement.dataset.row),
+      "98",
+    );
+    await e("rule").selectOption("eight");
+    assert.equal(await e("strong").innerText(), "346");
+    await e("budget").focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await e("strong").innerText(), "351");
+    assert.equal(await e("slack").innerText(), "195 pairs used · 1 unused");
+    await page.locator("[data-row='11']").click();
+    await page.getByRole("button", { name: /Byte 1, earlier minimum/ }).click();
+    assert.match(await e("step").innerText(), /197 pairs/);
+    await e("more").click();
+    assert.equal(await e("strong").innerText(), "352");
+    assert.match(await e("change").innerText(), /rises from 3 to 4/);
+    assert.equal(await page.locator("#words .flip").count(), 8);
+    const location = page.url();
+    await page.reload();
+    await page.locator(".column[aria-pressed=true]").waitFor();
+    assert.equal(page.url(), location);
+    assert.equal(await e("strong").innerText(), "352");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      e("save").click(),
+    ]);
+    assert.equal(
+      download.suggestedFilename(),
+      "silicon-verdict-eight-197-pairs.csv",
+    );
+    const stream = await download.createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const csv = Buffer.concat(chunks).toString();
+    assert.equal(csv.trim().split("\n").length, 198);
+    assert.equal(
+      csv,
+      await page.evaluate(() =>
+        globalThis.marginModel.csv(
+          globalThis.marginModel.compute("eight", 197),
+        ),
+      ),
+    );
+    await e("rule").selectOption("six");
+    assert.equal(await e("strong").innerText(), "347");
+    assert.match(await e("ruleNote").innerText(), /96 misses/);
+    assert.deepEqual(errors, []);
+    console.log(
+      "Verified byte contrast at 13 widths, keyboard, hash restoration and CSV",
+      live ? "live" : "checkout",
+    );
+  } finally {
+    await context.close();
+  }
+};
