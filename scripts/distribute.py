@@ -45,6 +45,8 @@ FIXED = (
     "paper/screen/stopping-costs-source.tar.gz",
     "output/pdf/timing-transfer.pdf",
     "paper/selection/timing-transfer-source.tar.gz",
+    "output/pdf/paired-timing-errors.pdf",
+    "paper/scenarios/paired-timing-errors-source.tar.gz",
     "output/pdf/joint-observation.pdf",
     "paper/visibility/joint-observation-source.tar.gz",
     "output/replication/silicon-verdict-carry.zip",

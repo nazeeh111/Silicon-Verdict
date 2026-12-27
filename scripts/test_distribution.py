@@ -94,6 +94,7 @@ class Distribution(unittest.TestCase):
             ("sites", "shared-logic"),
             ("screen", "stopping-costs"),
             ("selection", "timing-transfer"),
+            ("scenarios", "paired-timing-errors"),
             ("visibility", "joint-observation"),
         ):
             proof = json.loads((ROOT / "paper" / study / "publication.json").read_bytes())

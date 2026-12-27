@@ -1,0 +1,894 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=26pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{18,53,78}
+\definecolor{green}{RGB}{0,97,77}
+\definecolor{orange}{RGB}{147,58,27}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+pdftitle={Do More Timing Reversals Reveal Costlier Circuit Choices?},
+pdfauthor={Silicon Verdict contributors}}
+\newtheorem{proposition}{Proposition}
+\newcommand{\heading}[1]{\par\smallskip\noindent\textbf{#1}\quad}
+\newcommand{\revision}{767da0e8240f20ee4136e11b6f9b49d5b5745bab}
+\newcommand{\repo}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\revision/benchmark/sparse/polarity/#1}{#2}}
+\newcommand{\freeze}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/commit/#1}{#2}}
+\newcommand{\ax}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\spanbar}[2]{\makebox[284pt][l]{%
+  \rlap{\color{black!20}\rule[2pt]{284pt}{.4pt}}%
+  \rlap{\hspace*{100pt}\color{black!70}\rule[-3pt]{.65pt}{12pt}}%
+  \hspace*{#1pt}\color{green}\rlap{\rule{#2pt}{5pt}}%
+  \rlap{\rule[-1pt]{.9pt}{7pt}}\hspace*{#2pt}\rule[-1pt]{.9pt}{7pt}}}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\tabcolsep}{5pt}
+\setlength{\belowcaptionskip}{3pt}
+\renewcommand{\arraystretch}{1.14}
+\raggedbottom
+\input{values}
+\title{\vspace{-2.9em}\bfseries Do More Timing Reversals Reveal\\[3pt]Costlier Circuit Choices?}
+\author{Silicon Verdict contributors}
+\date{December 27, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.55em}
+\begin{abstract}
+We compare rules for choosing a digital filter implementation and for
+finding pairs whose timing order changes after routing. Across 64 related
+tasks we obtain \Periods{} static timing estimates from \Layouts{} layouts.
+Both proposed selection rules kept the mapped winner on every task where
+they were tested. On a selected subset of 37 tasks a search using
+held-out error tables found \ScenariosHits{} reversals in 111 nominations.
+Choosing the smallest mapped gaps found \MarginHits{}. A retrospective
+comparison at one distinct pair per task changes the interpretation.
+The learned search found one more reversal but exposed \SmallPenalty{} ps
+less total delay across the decisions. We derive exact bounds on both
+statistics when comparisons reuse circuits. A flow calculation and an
+independent level-set construction certify the delay difference over a
+continuum of perturbations. Less than one picosecond of error per netlist
+can erase the difference at the smaller budget. These results describe
+software estimates for isolated blocks. They provide no measurements
+on manufactured devices.
+\end{abstract}
+
+\section{Three uses of a timing prediction}
+
+A designer comparing two adders might ask which is faster after routing.
+A designer allocating verification effort might ask where a prediction
+is most likely to be wrong. A third question is how much that mistake
+would cost. These questions select different circuits even when they use
+the same timing table.
+
+For a concrete example, one search in our experiment found more than
+half of its nominated pairs in reversed order. The rule built from the
+same prediction tables never chose a different implementation from the
+mapped winner. Its registered prediction of strictly lower loss therefore
+failed before the first of its placements. Completing the placements let
+us measure both the cost of sticking with that choice and the severity
+of the errors the search found.
+
+We report the decisions in their original sequence, including failed
+forecasts. We then hold the decisions fixed and ask which conclusions
+survive shared errors. A circuit used twice cannot be assigned two
+conflicting periods in the same comparison. Accounting for that constraint
+changes the bounds and admits short, independently checkable certificates.
+
+\clearpage
+\section{Polarity as a controlled change}
+
+\heading{Functions.}
+For four unsigned six-bit samples $x_k$, the ten-bit output is
+\begin{equation}
+ f_w(x)=\sum_{k=1}^4 w_k x_k +63\sum_{k:w_k<0}|w_k|,
+ \qquad w=(a,b,sb,-sa),\quad s\in\{-1,1\}.
+ \label{eq:filter}
+\end{equation}
+Choose two coprime positive magnitudes $u<v$ with $5\le u+v\le8$.
+There are eight such pairs. Assign them to $(|a|,|b|)$ in either order,
+keep $a>0$, and allow either sign for $b$. With both choices of $s$
+this yields 64 tasks. The largest output is at most $2(8)(63)=1008$.
+The offset turns a negative product into a product of the magnitude
+and the complemented sample. In particular, complementing only $x_4$
+returns a previously evaluated parent with weights $(a,b,sb,sa)$.
+We deliberately test a small functional change. Every target has a
+close analogue in the earlier data.
+
+\heading{Candidates.}
+The conventional controls are a direct expression, a balanced tree, a
+folded expression exploiting equal magnitudes, a signed-digit expansion,
+a carry-save network and a majority-based reduction. Coupled and Weave
+reuse two language-model proposals. Four further labels use compressor
+graphs from a compatibility search, a Trace-RTL-1B policy and its controls.
+The \repo{frame.py}{generator} changes the same six input bits in every
+method. Twelve labels collapse to ten distinct source texts per task.
+We keep source identities after mapping and explicitly account for
+identical mapped bytes. An alias cannot establish which generator is
+better.
+
+\heading{Implementation.}
+Yosys maps the registered blocks to IHP SG13CMOS5L cells
+\cite{yosys,ihp}. Each block has 24 input and ten output registers.
+For each source we compare the source, mapped and both routed Boolean
+graphs against Eq.~\eqref{eq:filter} on all $2^{24}$ inputs. Two active
+edges are unrolled with reset inactive. We reject unresolved output bits
+and include an altered-output control. This check concerns the specified
+digital function. It cannot certify analog behavior or timing.
+
+\begin{table}[h]
+\centering\small
+\caption{One physical design recipe with two pin assignments per source.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Outline and placement & $153.60\times151.20\,\mu\mathrm{m}$, target density 0.60\\
+Pins & Inputs on the left or right, outputs on the opposite edge\\
+Timing constraint & 20 ns clock, setup and hold uncertainty 100 and 30 ps\\
+Typical, slow, fast & 1.20 V at $25^\circ$C, 1.08 V at $125^\circ$C, 1.32 V at $-40^\circ$C\\
+Routing and analysis & Metal2--Metal4, extracted parasitics, propagated clocks\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+OpenROAD builds the clock tree and routes the block. OpenRCX and
+OpenSTA supply parasitics and timing \cite{rcx,sta}. The required period
+is the clock constraint less the minimum setup slack. Three cell
+corners crossed with two placements give six settings. They share one
+implementation recipe and are dependent.
+
+\clearpage
+\section{Predicting a choice}
+
+Write $T_{tjc}$ for the required period of source $j$ on task $t$ at
+setting $c$. A designer must commit to one source for all six settings.
+The criterion is its largest gap from the best period at each setting,
+\begin{equation}
+ R_{tj}(T)=\max_c\left(T_{tjc}-\min_k T_{tkc}\right).
+ \label{eq:loss}
+\end{equation}
+An optimal choice minimizes $R_{tj}$ and can have positive loss. The
+baseline Mapped minimizes the typical period $M_{tj}$ with ideal wires.
+Throughout, a saving is the baseline loss minus the other loss.
+
+\heading{Frozen regressions.}
+The eight features $X$ are the maximum, mean and range of ten mapped
+endpoint periods, minimum hold slack, area, gate count, depth and last
+settling tick. Times are in ns. The last four features are divided by
+$1{,}000\,\mu\mathrm{m}^2$, 100, 10 and 10, respectively. The settling
+tick uses a unit-delay model and has no calibration in seconds.
+With $Y_{tjc}=T_{tjc}-M_{tj}$, tildes for centering within a task and
+$J_t$ the source menu, we fit each setting by
+\begin{equation}
+ \min_{\beta}\sum_{t\in\mathcal D}\frac{1}{|J_t|}
+ \sum_{j\in J_t}(\widetilde Y_{tjc}-\widetilde X_{tj}^{\mathsf T}\beta)^2
+ +\frac{1}{256}\|\beta\|_2^2 .
+ \label{eq:fit}
+\end{equation}
+The \repo{policy.py}{rational fits} predict $M_{tj}+X_{tj}^{\mathsf T}
+\widehat\beta_c$. Arithmetic trains on 32 three-term tasks with 198
+sources. Filter uses the 64 parent tasks with 640 sources. Pooled uses
+both. Agreement takes the Filter choice only if Arithmetic and Filter
+select identical mapped bytes. Otherwise it retains Mapped.
+
+\heading{A rule using residual tables.}
+After the first two studies we developed Scenarios, adapting the idea
+of residual-based sample average approximation \cite{saa}. For each
+parent $s$ refit Filter after withholding all eight parents with its
+magnitude pair. Denote the resulting prediction by $H^s$ and the
+full-fit target prediction by $F^t$. Work relative to Direct within
+each setting and round each relative prediction once to integer fs,
+ties to even. For $i$ the first method with the same target map as $j$,
+construct one complete table per parent,
+\begin{equation}
+ B^{st}_{jc}=F^t_{ic}+T_{sic}-H^s_{ic},
+ \qquad j_t^*=\arg\min_j \sum_{s=1}^{64} R_j(B^{st}).
+ \label{eq:scenarios}
+\end{equation}
+Here $T_{sic}$ is an absolute parent period. A common shift within a
+column cancels in Eq.~\eqref{eq:loss}. We keep correlations within a
+table and do not interpret the 64 tables as independent draws. No
+altered-sign task enters the training data. Ties use the published
+source order, beginning with Direct and Balanced.
+
+\clearpage
+\section{What changed after routing?}
+
+The first \freeze{10158221ae0d9c6ff67f6123b8e2ef8dd6830a3a}{protocol}
+selected two variants per magnitude pair by a fixed digest order, one
+from each half of the variant list. The choice used no timing outcomes.
+All 16 tasks were routed. The
+\freeze{27b23997fa45e7d86f66887c7f768f8d9cf01e79}{second protocol}
+covered the other 48 after the first ballot was known. It routed the
+union of tasks where Arithmetic, Filter, Pooled or Agreement differed
+from Mapped. The
+\freeze{ebf60a3d72b36ae0a7e6f29bf323d65a39060d8b}{third protocol}
+tested Scenarios on the previously skipped 37 after the first two
+studies. This chronology matters for interpreting the census.
+
+\begin{table}[h]
+\centering\small
+\caption{Five early rules on all 64 completed tasks. A hit attains
+the smallest maximum loss. Savings are totals relative to Mapped.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Rule & Switches & Hits & Total loss (ps) & Mean (ps) & Saving (ps)\\
+\midrule
+\CensusRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Agreement retained the same source on every task. The pilot predicted
+a strict reduction. The follow-up required a switch and a strict
+reduction. Both predictions failed. The complete census has \Maps{}
+distinct mapped netlists. In \AboveZero{} tasks, even the optimal fixed
+choice has positive loss. The sum of these irreducible losses is
+\BestLoss{} ps.
+
+\begin{table}[h]
+\centering\small
+\caption{Every switch by Pooled. Only the selective stage contributes.}
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+Task & Mapped & Pooled & Old loss (ps) & New loss (ps) & Saving (ps)\\
+\midrule
+\SwitchRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pooled saved \PooledGain{} ps across 64 separate decisions. Its choice
+on \texttt{p4v3} accounts for most of that difference. Replacing the
+loss by the number of hits hides both that saving and the cost on
+\texttt{p5v7}. The two rules each scored 44 hits. This secondary comparison rests
+on three changes.
+
+\heading{Eligibility.}
+The preliminary mapped screen reported \LimitHits{} electrical limit
+flags on \LimitJobs{} sources. None was the mapped winner. We retained
+all candidates. All \Layouts{} layouts passed the registered routing,
+connectivity, clock, annotation, timing, electrical and antenna checks.
+These gates are for isolated blocks. They do not supply a full process
+deck check or manufacturing approval.
+
+
+\clearpage
+\section{The price of leaving a layout unobserved}
+
+The second study asked for four paired totals on the 48 remaining tasks.
+If a rule chooses the same source as Mapped, their losses coincide for
+every common timing table. No period on that task can change the
+difference. This statement is conditional on eligibility. In particular,
+it does not make an unobserved layout electrically valid.
+
+The \freeze{8bca2ff28e756df6230af0d1ea00246c1ad5a173}{frozen union}
+contained eleven tasks. Building both pin assignments of every
+implementation on them took $11\cdot10\cdot2=\QueryCount{}$ layouts.
+The 37 omitted tasks contributed zero to all four differences whenever
+eligible. The later 740 layouts established eligibility and absolute
+losses. They confirmed the conditional totals without making the
+adaptive study one blind trial.
+
+\heading{Why ask about a circuit no rule chose?}
+For two settings take periods $A=(11,10)$ and $B=(10,12)$. The losses
+are 1 and 2. Adding $C=(7,14)$ changes them to 4 and 3. Neither period
+of $A$ or $B$ changed. A single unselected implementation can reverse
+the comparison by changing the reference minimum.
+
+\begin{proposition}
+A query on one source and pin assignment returns all three corner
+periods. Suppose choices and eligibility are fixed and the only timing
+restrictions are positivity and strict ordering from fast through typical
+to slow for each query. The worst-case number of queries for the four
+exact totals on these 48 tasks is \QueryCount{}.
+\end{proposition}
+
+\begin{proof}
+The union rule proves sufficiency. On each changed task let $A$ be
+Mapped and $B$ any differing choice. Give both assignments the following
+periods in arbitrary units, in fast, typical, slow order,
+\[
+ A=(11,16,20),\qquad B=(10,15,21),\qquad
+ C=(11,16,21)\quad\mbox{for every other source}.
+\]
+The losses of $A$ and $B$ are both one. If one query is absent, change
+only its answer. For $A$ raise typical to 17, for $B$ raise slow to 22,
+or for another source lower typical to 13. All strict orders remain.
+The first two changes raise just the corresponding loss. In the third
+case the losses become 3 and 2. Each change moves a requested total
+while preserving the observations. Use these nominal answers on every
+changed task. Even an adaptive exact rule must query every entry on
+that input.
+\end{proof}
+
+This information bound depends on the model. Known aliases, guaranteed
+bounds on delays or a different requested statistic could lower it.
+In particular it is not a lower bound on fabrication cost.
+
+\clearpage
+\section{Finding an inversion}
+
+On the 37 late tasks Scenarios retained Mapped. So did the rule minimizing
+the sum of the eight largest losses and the rule averaging tables before
+evaluating loss.
+The \freeze{d158cdeafa686be36d1e448e621e8745c0add86b}{forecast}
+recorded that failure before placement. The routed data show that those
+choices attain the minimum loss on 29 tasks. They exceed the sum of
+the taskwise minima by \LateExcess{} ps. Their worst single-task loss
+is \LateWorst{} ps.
+
+\begin{table}[h]
+\centering\small
+\caption{One choice on each of the 37 tasks. Switches count source
+changes from Mapped. The six-control rule restricts the choice set
+while retaining the original ten-way benchmark for scoring.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Rule & Switches & Hits & Mean (ps) & Worst (ps) & Saving (ps)\\
+\midrule
+\LaterRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Alphabetical order replaces Direct with Balanced on 16 tied mapped
+leaders. Fifteen changes alter the netlist. Four help, eight hurt and
+four tie. The total saving of 5.969 ps becomes a loss of 6.138 ps
+after deleting one magnitude family. Choosing a tie rule after seeing
+the results would change the experiment.
+
+\heading{A second use for the predictions.}
+For the search we use $y_j=\max(T_{j,\mathrm{typ,L}},
+T_{j,\mathrm{typ,R}})$. A strict inversion satisfies
+$(M_i-M_j)(y_i-y_j)<0$. The \PairCount{} possible source pairs
+include \Flips{} inversions and \TieCount{} ties at one or both stages.
+A tie earns no credit. Before layout, each search nominated three pairs
+with distinct mapped periods per task.
+
+Reference takes the first three in a deterministic digest ordering.
+Margin prioritizes the smallest mapped gaps. Simulation prioritizes
+disagreement with the settling-tick order. Scenarios ranks by the number
+of strict inversions across the 64 tables in Eq.~\eqref{eq:scenarios},
+then by increasing mapped gap. All use the same digest tie order.
+Scenarios and Margin share \Shared{} nominations with \SharedHits{}
+inversions. Of 36 exclusive pairs apiece, the hit counts are 16 and 8.
+
+\begin{figure}[h]
+\centering\small
+\setlength{\unitlength}{1pt}
+\begin{picture}(382,62)
+\put(0,50){\makebox(110,10)[r]{Mapped (ps)}}
+\put(272,50){\makebox(110,10)[l]{Routed (ps)}}
+\put(0,36){\makebox(110,10)[r]{\color{green}Digits\quad\DigitsMap}}
+\put(0,0){\makebox(110,10)[r]{\color{orange}CSA\quad\CsaMap}}
+\put(272,36){\makebox(110,10)[l]{\color{orange}\CsaRoute\quad CSA}}
+\put(272,0){\makebox(110,10)[l]{\color{green}\DigitsRoute\quad Digits}}
+\put(119,41){\color{green}\rotatebox{-14.03624}{\rule{148.43pt}{1.1pt}}}
+\put(119,5){\color{orange}\rotatebox{14.03624}{\rule{148.43pt}{1.1pt}}}
+\end{picture}
+\caption{Rank on \texttt{p3v0}. Only Reference nominated the one
+inversion with both gaps above 50 ps. No scenario predicted it.}
+\end{figure}
+
+\clearpage
+\section{Which mistakes did the searches expose?}
+
+Here we change the score after observing the results. Orient a nominated
+pair $(i,j)$ from the faster mapped circuit to the slower one. If we
+trusted Mapped in this two-circuit decision, the missed improvement
+would be $[y_i-y_j]_+$, where $[x]_+=\max(x,0)$. Sum those costs with
+multiplicity over the nominations. Higher totals mean a search exposed
+more delay. They do not describe the period of any one circuit.
+
+\begin{table}[h]
+\centering\small
+\caption{Three nominations per task, 111 per search. We count tasks with a hit
+and large inversions with gaps above 50 ps on both
+margins. Layout demand assumes reuse within tasks.}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Search & Hits & Tasks & Large & Layouts & Total (ps) & Mean (ps)\\
+\midrule
+\NominationRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+With all nominations, Scenarios exposed \PenaltyGain{} ps more than
+Margin. Removing one magnitude family at a time leaves differences from
+\MinDelete{} to \MaxDelete{} ps. Both searches found a larger one-sided
+penalty of \MaxPenalty{} ps than the \LastGap{} ps in Fig.~1.
+A large routed penalty and a large change on both margins are different
+criteria. The former can arise from a very close mapped pair.
+
+\heading{Matching resource limits.}
+Read each original list in rank order. Accept the next pair if its two
+netlists fit alongside the distinct maps already accepted on that task.
+Otherwise skip it and continue. There is no refill from outside the
+three nominations. A map requires both pin assignments. The next table
+counts a repeated map pair once, even if distinct source labels
+submitted it twice. We verified equality in all six settings before
+reusing an identical mapped file.
+
+\begin{table}[h]
+\centering\small
+\caption{Additional distinct-pair analysis. Paired columns give Scenarios
+then Margin. Difference is the total penalty exposed by Scenarios minus
+that exposed by Margin. The last column is the first per-map error radius
+allowing a tie, rounded to six decimal places.}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Map cap & Layouts & Pairs & Hits & Difference (ps) & Tie (ps)\\
+\midrule
+\CapRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+At cap two the searches use exactly the same resources. Scenarios finds
+25 versus 24 inversions but exposes \EqualS{} versus \EqualM{} ps.
+Counting source labels instead gives 38 versus 41 pairs and a
+72.781 ps deficit. The sign survives deduplication. Higher caps match
+limits only. These are retrospective demand calculations. Every layout
+was already available.
+
+\clearpage
+\section{Bounds for a signed sum of pair penalties}
+
+For a single task cancel common pairs. Let $P,N$ be the positive and
+negative lists of remaining oriented edges, retaining parallel edges.
+Let $x=y+z$ with $|z_i|\le r$ on each distinct mapped netlist. The same
+map has the same shift in every use within a task. Different tasks can
+move separately. This box for $y_i$ is attainable if both routed typical
+periods can change by up to $r$, since shifting both together realizes
+each value. We fix the nominations, mapped preferences and eligibility.
+We seek the sharp upper bound for
+\begin{equation}
+ F(x)=\sum_{(i,j)\in P}[x_i-x_j]_+-
+      \sum_{(i,j)\in N}[x_i-x_j]_+ .
+ \label{eq:penalty}
+\end{equation}
+The lower bound is the negative upper bound for the reversed lists.
+Add endpoints across tasks. Continuity on the connected box fills the
+closed interval between them.
+
+\begin{proposition}
+For any subset of edge occurrences $S$, let
+$d_S=\sum_{(i,j)\in S}(e_i-e_j)$ using coordinate vectors $e_i$. Then
+\begin{equation}
+ \max_{\|z\|_\infty\le r}F(y+z)=
+ \max_{S\subseteq P}\min_{T\subseteq N}
+ \left\{(d_S-d_T)^{\mathsf T}y+r\|d_S-d_T\|_1\right\}.
+ \label{eq:support}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The positive sum is the maximum of $d_S^{\mathsf T}x$ over subsets.
+Commute the two maxima and fix $S$. Let $D$ have the signed endpoint
+vectors of $N$ as columns. The negated sum is the minimum of
+$-f^{\mathsf T}D^{\mathsf T}x$ on $0\le f\le1$. The boxes for $x$ and $f$
+are compact and convex, and the payoff is bilinear. Minimax
+\cite{sion} gives the minimum over $f$ of
+$h^{\mathsf T}y+r\|h\|_1$ with $h=d_S-Df$.
+
+An integral minimum suffices. Send $f$ on the negative edges with unit
+capacity and zero cost. Give each vertex net supply $(d_S)_i$ and add
+a root of supply zero. A unit sent to the root costs $y_i+r$, and
+one received costs $-y_i+r$. Use capacity $|P|+|N|$ on each root
+arc. The imbalance to send is $h_i$. Opposite root flows can be
+cancelled at no extra cost. Thus the network minimum is exactly the
+stated minimum. With integral supplies, a vertex incident to one
+fractional arc must meet another. Any fractional extreme flow would
+therefore have an undirected cycle of fractional arcs, possibly two
+parallel arcs. Opposite small circulations preserve feasibility, a
+contradiction. An integral minimizer supplies the required $T$.
+\end{proof}
+
+The \repo{consensus/cost/envelope.py}{solver} enumerates at most eight
+subsets per side here. Between consecutive intersections of candidate
+lines the expression is affine. We use rational knots, retaining exact
+values on $0\le r\le25$ ps. Enumeration can grow exponentially with
+the number of nominations.
+
+
+\clearpage
+\section{Checking an entire continuum}
+
+We independently recover the extremal shifts without assuming
+Eq.~\eqref{eq:support}. For fixed $S$ and $r$, split the real line at
+all endpoints $y_i\pm r$. For a level $s$ put $A_s=\{i:x_i\ge s\}$.
+The branch with positive term $d_S^{\mathsf T}x$ equals the integral of
+\[
+ g(A_s)=d_S^{\mathsf T}{\bf 1}_{A_s}
+       -\sum_{(i,j)\in N}{\bf 1}\{i\in A_s,\ j\notin A_s\}.
+\]
+Indeed, the length of the levels that separate $i$ above $j$ is
+$[x_i-x_j]_+$. This directed-cut representation is a case of the
+Lov\'asz extension \cite{bach}. We treat small signed graphs by
+enumeration, without making a general tractability claim for differences
+of submodular functions \cite{ds}.
+
+\heading{Attainment.}
+On each open level interval include all vertices whose lower bounds
+exceed the level and exclude those whose upper bounds fall below it.
+The remaining memberships are free. Enumerate feasible subsets and take
+the largest maximizing set. It exists because $g$ is supermodular, a
+sum of a linear term and negated directed cuts. For optimizers $A,B$
+at a lower and a higher level, $A\cup B$ is feasible below and
+$A\cap B$ above. The inequality
+$g(A\cup B)+g(A\cap B)\ge g(A)+g(B)$ must be tight. The largest
+optimizer below therefore contains $B$. These nested sets reconstruct
+a feasible $x$ by adding each coordinate's occupied lengths to the
+least endpoint. Direct substitution verifies attainment.
+
+\heading{Between knots.}
+Refine the reported radii at all $|y_i-y_j|/2$ in the window.
+Between adjacent knots, endpoint order is fixed. Each level interval
+has an affine width and a constant optimal cut score. Consequently each
+fixed branch is affine there. Check that all branches lie below the
+given upper bound at both ends and one common branch attains it at
+both. Those conditions certify every interior point. For the original
+lists this required 304 local knot checks. We also asked Z3
+\cite{zthree} for violations anywhere in the continuous radius window.
+All 74 local upper and lower queries were unsatisfiable.
+
+\begin{figure}[h]
+\centering\footnotesize
+\begin{tabular}{@{}rc rr@{}}
+\toprule
+$r$ & Penalty difference (ps) & Low & High\\
+\midrule
+\RangeRows
+\bottomrule
+\end{tabular}
+\caption{Sharp ranges for Scenarios minus Margin on all 111 nominations
+per search. The vertical tick denotes zero. The first tie occurs at
+$25{,}328/3$ fs. This is a sensitivity limit, with no fitted probability.}
+\end{figure}
+
+\clearpage
+\section{When the number of reversals matters}
+
+Keep the two original shortlists and return to counting strict hits.
+For each pair, compare the sign of its mapped difference with that of
+its routed difference. A zero sign at either stage scores zero.
+The \Shared{} shared nominations cancel. For 26 tasks, at least one
+exclusive pair remains. Even on one side of the contrast, edges can
+share a mapped circuit. Moving them independently can produce an
+impossible ordering.
+
+\heading{Three error assumptions.}
+Give every map within a task its own shift in $[-r,r]$. Routed only
+holds mapped values fixed. Separate permits distinct shifts at the
+two stages. Persistent uses the same shift at both. Identical maps in
+a task share errors. No nomination is revised. We examine the same
+$0$ to 25 ps range for all three.
+
+\begin{table}[h]
+\centering\small
+\caption{Attainable hit-count difference. The right columns give
+extrema at the indicated ps radii. The two left conditions are exact
+within the tested range, with $r$ measured in ps.}
+\begin{tabular}{@{}lccrrr@{}}
+\toprule
+Errors & Tie possible & Margin can win & 5 & 10 & 25\\
+\midrule
+\CountRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\heading{Why the inequalities differ.}
+Enumerate possible signs at the uncertain stages, fixing any gap larger
+than twice the maximum error. Each sign gives a weak or strict
+difference constraint \cite{tcn}. For example,
+$M_i+z_i<M_j+z_j$ requires $z_j>z_i+M_i-M_j$.
+Encode a lower-bound edge by $(w,h)$ for its integer weight in fs and
+strictness bit. Add pairs along walks and compare lexicographically.
+Equality uses two weak edges.
+
+A cycle with positive pair makes the branch impossible. Otherwise the
+largest walk ending at each vertex, starting anywhere with the empty
+walk allowed, has a simple representative. Write these labels as
+$(d_i,h_i)$ and their maximum as $(d,h)$. Summing constraints along an
+attaining walk requires $2r\ge d$, strictly if $h>0$, in fs. Conversely,
+take $z_i=d_i+\epsilon h_i-r$. At zero integer slack the secondary
+labels enforce the required relation. Positive integer slack survives
+sufficiently small $\epsilon>0$. The proposed radius condition puts
+all offsets in the box. This proves sufficiency including open limits.
+
+For each local score keep its earliest threshold, marking equality
+separately. Combining two tasks adds their scores and takes the later
+threshold. Minimize over decompositions of each sum.
+The \repo{consensus/ordering/}{second reader} verifies 294 local
+witnesses and checks all 666 local exclusion queries. An eight-hit
+lead can vanish at 5.1175 ps with fixed mapped order. At exactly
+2.901 ps with both stages uncertain it remains positive.
+
+\clearpage
+\section{Cost of a circuit choice}
+
+The ten-way loss in Eq.~\eqref{eq:loss} changes if the fastest
+competitor changes. To compare fixed choices $a,b$ on one task, let a
+label $g(j,c)$ choose an additive offset for each entry,
+\[
+ P_{jc}=T_{jc}+z_{g(j,c)},\qquad \ell_i\le z_i\le u_i .
+\]
+We want the maximum of $R_a(P)-R_b(P)$ on the \emph{same} table.
+For $a$, group all comparisons by their ordered labels $(p,q)$,
+retaining the largest constant $w_{pq}$. Then
+\[
+ R_a(P)=\max_{p,q}\{w_{pq}+z_p-z_q\}.
+\]
+Use weights $v_{ij}$ for the corresponding list for $b$.
+
+\heading{Fix a term.}
+For one maximizing candidate term of $a$ with $p\ne q$, increase
+$z_p$ to $u_p$ and decrease $z_q$ to $\ell_q$. Each move of size
+$\delta$ raises this term by $\delta$ and can raise the other maximum
+by at most $\delta$. Neither move decreases the branch objective.
+For $p=q$ fix nothing. On the resulting box $[L,H]$ the first term
+is fixed. It remains to minimize $R_b$.
+
+\heading{A witness and a bound.}
+Draw an arc $i\to j$ for each second-list term. Feasibility at level
+$\tau$ requires $z_j\ge z_i+v_{ij}-\tau$. A walk $W$ of $k>0$ edges
+from $i$ to $j$, with total weight $v(W)$, therefore implies
+\begin{equation}
+ \tau\ge\frac{v(W)+L_i-H_j}{k}\quad (i\ne j),
+ \qquad
+ \tau\ge\frac{v(W)}{k}\quad(i=j).
+ \label{eq:walk}
+\end{equation}
+At the maximum of those bounds, subtract $\tau$ from every edge.
+No positive cycle remains. Take the largest starting lower bound plus
+adjusted walk weight ending at each vertex, including empty walks.
+Removing a cycle cannot decrease that value. The first inequality
+keeps it below the upper limit, and appending an edge proves feasibility.
+This is a box-constrained maximum-of-differences calculation related to
+cycle means and tropical optimization \cite{karp,krivu}.
+
+\heading{Reusing one graph.}
+Only a start lower bound at $p$ and an end upper bound at $q$ can
+tighten. Precompute the original global maximum, a maximum for each
+raised start, one for each lowered end and one for each joint pair.
+The largest applicable entry gives the exact branch bound. With $V$
+labels and $E$ second-list edges, propagation by exact length from each
+start through length $V$ takes $O(V^2 E)$ arithmetic operations after
+grouping. An \repo{bounds/check.py}{independent checker} needs only
+one bounding walk per first term and one feasible maximizing offset
+vector per direction. It evaluates the original losses directly.
+
+\clearpage
+\section{What if one method is always biased?}
+
+The preceding calculation can reset errors on each task. Now suppose a
+method $j$ has one offset $z_j$ across all tasks and settings.
+Here method names, even those with identical mapped bytes, are separate
+bias labels. Hold the two policies and the eligible task set fixed.
+Only tasks with different choices $a_t,b_t$ can contribute. Store
+\[
+ A_{tj}=\max_c(T_{t,a_t,c}-T_{tjc}), \qquad
+ B_{tj}=\max_c(T_{t,b_t,c}-T_{tjc}).
+\]
+The first policy has total loss
+$\sum_t(z_{a_t}+\max_j(A_{tj}-z_j))$.
+Selecting one competitor per task yields a constant and a slope
+$u=\sum_t(e_{a_t}-e_{j_t})$. Keep the largest constant $p_u$
+per slope. Form $q_v$ for the second policy in the same way.
+
+\begin{proposition}
+For $|z_j|\le r$ the largest difference between the two total losses is
+$\max_u\min_v\{p_u-q_v+r\|u-v\|_1\}$.
+\end{proposition}
+\begin{proof}
+Fix $u$ and let each task distribute a unit among the second policy's
+competitors, with weights $x_{tj}\ge0$ summing to one. Let
+$m_j=\sum_t x_{tj}$ and let $h_j$ count choices $b_t=j$.
+As in Eq.~\eqref{eq:support}, minimax gives
+\[
+ \min_x\left\{p_u-\sum_{t,j}B_{tj}x_{tj}
+       +r\sum_j|u_j-h_j+m_j|\right\}.
+\]
+Send each task's unit to method nodes on arcs of cost $-B_{tj}$.
+From each method to a sink add unit-capacity arcs at the successive
+marginal costs of the absolute value term. These are nondecreasing.
+Their breakpoints are integral, so this is exact for fractional
+amounts up to a constant. The integral-flow argument of Proposition 2
+provides a minimizer with one competitor per task. For its slope the
+largest second constant is optimal.
+\end{proof}
+
+\begin{table}[h]
+\centering\small
+\caption{Sharp savings in ps at $r=10$ ps over all 64 tasks. Reset
+gives each source on each task one offset across its six settings.
+Permanent shares each method offset across tasks.\label{tab:shared}}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Rule & Separate entries & Reset & Permanent\\
+\midrule
+\GroupRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+For Filter a permanent offset cannot realize the most adverse choices
+on all four switched tasks simultaneously. Its lower endpoint rises
+by 20 ps relative to Reset. For Pooled the reset extrema remain
+attainable. The \repo{bounds/permanent.json}{stored certificates}
+include the offsets. At a chosen endpoint one can substitute them into
+the full tables to verify the attained value without trusting a fitted
+error model.
+
+
+\clearpage
+\section{What can transfer?}
+
+\begin{table}[h]
+\centering\small
+\caption{First possible tie in the 64-task total savings, in ps per
+offset. The first three columns use the error groups in Table~\ref{tab:shared}.
+A dash means no tie in the tested window under the two-channel model.}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Rule & Entries & Reset & Permanent & Two channels\\
+\midrule
+\RootsRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The last column assigns the two putative measurement channels by
+parity of source index on the left and reverses the assignment on
+the right. Keep both channel offsets across all tasks and corners.
+Only their difference matters. Every individual loss is the maximum of
+lines with slopes in $\{-1,0,1\}$ in that difference, so evaluating
+the total on their joint breakpoints and interval ends suffices.
+A common shift to every source at one setting cancels. The numerical
+contrast between 3.2223 and 14.820 ps for Filter illustrates why
+a future calibration record must identify which readings share a clock
+or reference.
+
+\heading{Related work.}
+Fang et al.\ estimate slack early in the design process \cite{lag}.
+Chhabria et al.\ study timing agreement across routing stages
+\cite{timing}. Recent evaluations address RTL optimization benchmarks
+\cite{eval}, joint agent and synthesis search \cite{search} and timing
+closure \cite{closure}. Our candidates reuse previously developed
+methods. This experiment asks whether their \emph{relative} periods
+lead a fixed rule to make a different decision. It cannot rank model
+generations.
+
+Regret-based elicitation \cite{elicitation} and decision-focused learning
+\cite{learn,robust} motivate measuring the cost of choosing incorrectly.
+The present analysis keeps the choice and comparison sets fixed after
+the forecasts. Our contribution is a reproducible test connecting
+resource accounting to two exact sensitivity calculations on the
+same observed comparisons. We make no priority claim for the optimization
+primitives or general claim of superiority for the selectors.
+
+\heading{Implications for a physical test.}
+At identical minimum layout demand the leading search by count loses
+on severity, and a small error could reverse that conclusion. Retain the
+paired observations, rotate sites where feasible and record the
+calibration shared by every measurement. A physical comparison would
+need matched implementations, actual chips, common launch conditions,
+reference paths, replicated measurements and an independently frozen
+scoring rule. Static timing alone cannot identify manufacturing
+variation, supply noise, energy, usable maximum clock or device yield.
+
+\heading{Reproduction.}
+The \repo{}{source snapshot} includes the ballots from the
+\freeze{8bb7b374e8ffb570d7c4b1c0c9897329d9b5bb0c}{pilot}, the
+selective and final studies, and the
+\freeze{ab83db4f5d0215b0df823ed0182d884366c91714}{cost protocol}.
+The \repo{consensus/cost/}{replay instructions} check timing, cost and
+attaining offsets. Automated assistance contributed to design proposals,
+code, analysis and writing. No physical measurements enter this paper.
+
+\clearpage
+\begingroup
+\footnotesize
+\begin{thebibliography}{99}
+\raggedright
+\setlength{\itemsep}{3.7pt}
+\bibitem{yosys}
+YosysHQ. \href{https://github.com/YosysHQ/yosys}{Yosys Open SYnthesis Suite}.
+Logic synthesis software. Study version 0.71.
+
+\bibitem{ihp}
+IHP GmbH. \href{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open PDK}.
+SG13CMOS5L preview process files, revision \texttt{e73adb4}.
+
+\bibitem{rcx}
+The OpenROAD Project.
+\href{https://openroad.readthedocs.io/en/latest/main/openroad/rcx/README.html}{Parasitics Extraction}.
+OpenRCX module documentation. Consulted December 2026.
+
+\bibitem{sta}
+The OpenROAD Project. \href{https://github.com/The-OpenROAD-Project/OpenSTA}{OpenSTA}.
+Static timing analysis software. Study version 3.1.0.
+
+\bibitem{saa}
+R. Kannan, G. Bayraksan and J. R. Luedtke.
+Data-Driven Sample Average Approximation with Covariate Information.
+2022. \ax{2207.13554}.
+
+\bibitem{sion}
+M. Sion.
+\href{https://msp.org/pjm/1958/8-1/pjm-v8-n1-p14-p.pdf}{On general minimax theorems}.
+\emph{Pacific Journal of Mathematics} 8, 171--176, 1958.
+
+\bibitem{bach}
+F. Bach. Learning with Submodular Functions: A Convex Optimization Perspective.
+2013 revision. \ax{1111.6453}.
+
+\bibitem{ds}
+G. Orfanides, T. Hoheisel and M. El Halabi.
+Discrete and Continuous Difference of Submodular Minimization.
+2025. \ax{2506.07952}.
+
+\bibitem{zthree}
+Z3 contributors. \href{https://github.com/Z3Prover/z3}{The Z3 Theorem Prover}.
+SMT solver. Local verification used version 4.15.5.
+
+\bibitem{tcn}
+R. Dechter, I. Meiri and J. Pearl.
+\href{https://ics.uci.edu/~csp/r10.pdf}{Temporal constraint networks}.
+\emph{Artificial Intelligence} 49, 61--95, 1991.
+
+\bibitem{karp}
+R. M. Karp.
+\href{https://www2.eecs.berkeley.edu/Pubs/TechRpts/1977/29121.html}{A Characterization
+of the Minimum Cycle Mean in a Digraph}.
+University of California, Berkeley, UCB/ERL M77/47, 1977.
+
+\bibitem{krivu}
+N. Krivulin. Tropical optimization problems with application to project
+scheduling with minimum makespan. \emph{Annals of Operations Research}
+256, 75--92, 2017. \ax{1403.0268}.
+
+\bibitem{lag}
+W. Fang, S. Liu, H. Zhang and Z. Xie.
+Annotating Slack Directly on Your Verilog: Fine-Grained RTL Timing
+Evaluation for Early Optimization. 2024. \ax{2403.18453}.
+
+\bibitem{timing}
+V. A. Chhabria, W. Jiang, A. B. Kahng and S. S. Sapatnekar.
+A Machine Learning Approach to Improving Timing Consistency between
+Global Route and Detailed Route. 2023. \ax{2305.06917}.
+
+\bibitem{eval}
+Y. Lu, S. Liu, H. Zhou, W. Fang, Q. Zhang and Z. Xie.
+A New Benchmark for the Appropriate Evaluation of RTL Code Optimization.
+2026. \ax{2601.01765}.
+
+\bibitem{search}
+F. Arnold, R. Amaudruz, D. Tsaras, R. Andri and L. Cavigelli.
+RTLScout: Joint Agentic Code and Synthesis Optimization for Efficient
+Digital Circuits. 2026. \ax{2606.06530}.
+
+\bibitem{closure}
+B. Wang, Z. Fang, Z. Yang, R. Chen, S. Li and L. Wang.
+TicTacBench: Benchmarking Timing Closure Capabilities of Coding Agents.
+2026. \ax{2609.23363}.
+
+\bibitem{elicitation}
+C. Boutilier, R. Patrascu, P. Poupart and D. Schuurmans.
+\href{https://ijcai.org/proceedings/2005/19}{Regret-based Utility
+Elicitation in Constraint-based Decision Problems}.
+\emph{IJCAI}, 929--933, 2005.
+
+\bibitem{learn}
+A. N. Elmachtoub and P. Grigas.
+Smart \lq\lq Predict, then Optimize''. 2017. \ax{1710.08005}.
+
+\bibitem{robust}
+S. Yamao, K. Kobayashi, R. Matsui, S. Nagai, N. Nishimura and K. Nakata.
+Robust Decision-Focused Learning via Worst-Case Regret Minimization.
+\href{https://proceedings.mlr.press/v337/yamao26a.html}{\emph{PMLR} 337},
+7701--7736, 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

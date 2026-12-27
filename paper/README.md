@@ -14,6 +14,8 @@ A learned adder beat an inferred adder by 502.652 ps in a static timing comparis
 
 The [12-page companion paper](../output/pdf/timing-transfer.pdf) reports the next two selection tests. The correction helped on accumulators and hurt on filters. Its [two-file LaTeX source](selection/timing-transfer-source.tar.gz), [checks and references](selection/), and [arXiv metadata](selection/arxiv-fields.md) are independent of the 30-page package.
 
+[Do More Timing Reversals Reveal Costlier Circuit Choices?](../output/pdf/paired-timing-errors.pdf) follows 64 signed filters from mapping to 1,280 routed blocks. Both primary selection rules retained the mapped winner. Matching the smallest layout budget separates the number of reversals from their cost. [Methods and replay](scenarios/) · [LaTeX archive](scenarios/paired-timing-errors-source.tar.gz) · [Submission fields](scenarios/arxiv-fields.md).
+
 ## Paired readout methods
 
 The [ten-page methods supplement](visibility/) derives minimum test counts for observing both selected registers on the same input. It also proves the largest guaranteed change in a stored slice and gives the [optimal byte counts at each test budget](https://nazeeh111.github.io/Silicon-Verdict/contrast/margin.html). The [PDF](../output/pdf/joint-observation.pdf), [arXiv source archive](visibility/joint-observation-source.tar.gz) and [worked example](https://nazeeh111.github.io/Silicon-Verdict/contrast/#6.0.1.5.2.0.3.1) use the same eight layouts. The evidence consists of timing reports and functional simulations.

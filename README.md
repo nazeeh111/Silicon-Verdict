@@ -18,6 +18,8 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **[Predicting reversals on 37 filters](benchmark/sparse/polarity/consensus/).** [Inspect the pairs and test the sensitivity bounds](https://nazeeh111.github.io/Silicon-Verdict/polarity/). At 111 comparisons each, a learned search found 56 reversals, closest mapped margins found 48, simulated disagreements found 14 and a reference draw found 6. Only the reference found the one reversal over 50 ps at both stages. The proposed circuit selector tied the mapped rule. The [full census](benchmark/sparse/polarity/consensus/records/census.csv) now covers 64 altered-sign functions.
 
+[Do more reversals reveal costlier choices?](output/pdf/paired-timing-errors.pdf) With one distinct pair per task, the learned search found 25 reversals against 24 for closest margins. It exposed 29.904 ps less total delay across those separate decisions. This [retrospective comparison](benchmark/sparse/polarity/consensus/cost/) has an exact tie within 0.787 ps of error per routed netlist. [Rebuild the paper](paper/scenarios/).
+
 **[Does the cheapest circuit win?](https://nazeeh111.github.io/Silicon-Verdict/sparse/)** We ran the released Trace-RTL-1B Boolean policy twice and checked 216 distinct Verilog implementations. A change that recovered eight full adders lost nine exact minima on net across 257 other function classes. [Inspect the timing exclusions, paired decisions and exact cost proofs](benchmark/sparse/).
 
 ## What does a win tell us?
