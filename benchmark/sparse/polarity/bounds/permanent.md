@@ -1,5 +1,7 @@
 # What if a method has the same bias on every task?
 
+**Historical data cut.** The [later census](../consensus/) resolved all 37 missing menus. They contribute zero to each paired total under every shared perturbation considered here.
+
 This is a post-hoc sensitivity analysis of [the signed filter study](../remaining/). Each of the ten methods receives a single additive error in its predicted routed period, shared by all tasks, corners and pin assignments. The allowed error for method $j$ is $-r\le z_j\le r$. This differs from assigning a new error each time a method is used on a new task. The model is hypothetical. No measurement identifies a permanent physical offset for any architecture.
 
 [Exact totals and witnesses](permanent.json) · [Computation](permanent.py) · [Direct check](check_family.py) · [Solver challenge](smt_family.py) · [Earlier group assumptions](README.md)

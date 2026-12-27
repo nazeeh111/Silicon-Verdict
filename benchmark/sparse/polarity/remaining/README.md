@@ -1,5 +1,7 @@
 # Which layouts can change a timing comparison?
 
+**Historical scope.** This page records the original selective calculation. The [separate subsequent census](../consensus/) placed the 37 omitted tasks and resolved their qualification.
+
 Only eleven of 48 four-tap filter tasks needed routing to compute the four **paired differences** defined in the [follow-up protocol](plan.md). We mapped all 480 implementations and routed ten candidates under two pin assignments on each of those eleven tasks. **220 of 960 layouts** were built. All eleven menus passed the isolated-block checks. On the other 37 tasks the rules chose identical sources. Their contribution to each difference is zero whenever the task is eligible. We have no routed measurement of their absolute performance or qualification.
 
 [Original sample](../) · [Registration](https://github.com/nazeeh111/Silicon-Verdict/commit/27b23997fa45e7d86f66887c7f768f8d9cf01e79) · [Pre-placement freeze](https://github.com/nazeeh111/Silicon-Verdict/commit/8bca2ff28e756df6230af0d1ea00246c1ad5a173) · [Selection reasoning](forecast.md) · [All 48 decisions](choices.csv) · [Task losses and differences](records/tasks.csv) · [All 480 rows](records/timing.csv) · [Exact totals and bounds](records/summary.json) · [Perturbations](records/sensitivity.json)

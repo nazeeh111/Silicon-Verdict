@@ -16,6 +16,8 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **[When a correction fails](https://nazeeh111.github.io/Silicon-Verdict/filters/).** A timing correction trained on three terms helped in all four changes on [24 accumulators](https://nazeeh111.github.io/Silicon-Verdict/choice/). We then froze its choices on 64 four-tap filters. It helped twice and hurt nine times. Mean worst-case loss rose from 18.506 to 25.854 ps in routed timing estimates. [Read the 12-page paper](output/pdf/timing-transfer.pdf) · [arXiv source](paper/selection/timing-transfer-source.tar.gz) · [Recompute both studies](benchmark/sparse/fir/).
 
+**[Predicting reversals on 37 filters](benchmark/sparse/polarity/consensus/).** At 111 comparisons each, a learned search found 56 reversals, closest mapped margins found 48, simulated disagreements found 14 and a reference draw found 6. Only the reference found the one reversal over 50 ps at both stages. The proposed circuit selector tied the mapped rule. The [full census](benchmark/sparse/polarity/consensus/records/census.csv) now covers 64 altered-sign functions.
+
 **[Does the cheapest circuit win?](https://nazeeh111.github.io/Silicon-Verdict/sparse/)** We ran the released Trace-RTL-1B Boolean policy twice and checked 216 distinct Verilog implementations. A change that recovered eight full adders lost nine exact minima on net across 257 other function classes. [Inspect the timing exclusions, paired decisions and exact cost proofs](benchmark/sparse/).
 
 ## What does a win tell us?

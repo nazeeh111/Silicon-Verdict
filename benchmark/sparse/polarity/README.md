@@ -1,5 +1,7 @@
 # What happens when two timing corrections agree?
 
+**Later test.** The [37 previously unplaced tasks](consensus/) now have independent layout scores and a full 64-task census. The initial 16 and the selective follow-up below retain their original forecasts.
+
 The proposed rule did **no better than choosing by mapped period**. Agreement required two corrections to pick the same mapped circuit before switching. On 15 of 16 tasks they agreed with one another and kept the baseline. On the sixteenth they disagreed and the rule fell back to that same baseline. The [registered prediction](plan.md) required a strict reduction. It failed before any placement was needed to decide it.
 
 All 16 tasks are complete. Routing all 320 layouts lets us ask how much the choices cost and compare the other rules. These are static timing estimates for isolated IHP SG13 CMOS5L blocks. There are no measurements of a board or fabricated chip in this test. **Manufacturing remains on hold.**

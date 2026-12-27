@@ -1,5 +1,7 @@
 # How much shared timing error changes a choice?
 
+**Later evidence.** The [separate 37-task test](../consensus/) confirmed all previously unresolved menus. The contrast certificates here use the original observations and remain unchanged.
+
 **Filter has a fragile lead across the 64 signed tasks.** Choosing with the filter correction instead of the fastest mapped implementation saved a total of 32.223 ps on four switches. Under independently bounded timing errors, 3.2223 ps per entry is enough for a tie. A permanent offset on each of two alternating channels requires 14.820 ps per channel for the first tie. These are different assumptions on the same static timing tables. No evidence here selects an error model for real instruments.
 
 [Locked observations](https://github.com/nazeeh111/Silicon-Verdict/commit/7865f2a66a60226e6a6080eeb882904d3d21e207) · [Initial 16](../) · [Remaining 48](../remaining/) · [Exact report](summary.json) · [Solver](model.py) · [Proof checker](check.py) · [Independent replay](reference.py)
