@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f3" />
+    <title>Timing reversals · Silicon Verdict</title>
+    <meta
+      name="description"
+      content="Trace 1,665 timing comparisons, test the effect of shared errors and examine six routed periods for each of 640 signed filter implementations."
+    />
+    <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="study.css?v=1" />
+    <script defer src="data.js?v=1"></script>
+    <script defer src="model.js?v=1"></script>
+    <script defer src="study.js?v=1"></script>
+  </head>
+  <body>
+    <a class="skip" href="#workspace">Skip to the data</a>
+    <header>
+      <div class="wrap mast">
+        <a class="brand" href="../index.html"
+          ><img src="../mark.svg" width="30" height="30" alt="" />Silicon
+          Verdict</a
+        >
+        <nav aria-label="Study links">
+          <a href="../filters/index.html">Parent filters</a
+          ><a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/c7371b72fb9c19c528f8e7bdc3ccb845a0e6dd49/benchmark/sparse/polarity/consensus/"
+            >Methods <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main class="wrap" id="workspace" tabindex="-1">
+      <div class="heading">
+        <div>
+          <h1>Timing reversals</h1>
+          <p>
+            Signed digital filters · IHP SG13CMOS5L · Software estimates only
+          </p>
+        </div>
+        <div class="tabs" role="group" aria-label="Study view">
+          <button type="button" data-tab="search" aria-pressed="true">
+            Find reversals</button
+          ><button type="button" data-tab="choice" aria-pressed="false">
+            Choose a circuit
+          </button>
+        </div>
+      </div>
+      <div id="problem" class="problem" role="alert">
+        Waiting for the verified timing tables. Enable JavaScript or
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/c7371b72fb9c19c528f8e7bdc3ccb845a0e6dd49/benchmark/sparse/polarity/consensus/records/"
+          >read the raw results</a
+        >.
+      </div>
+      <div id="search-view" hidden>
+        <div class="split">
+          <section class="pair-pane">
+            <div class="section-head">
+              <h2>Which design wins?</h2>
+              <button type="button" class="link" id="example">
+                Show largest reversal
+              </button>
+            </div>
+            <div class="pickers">
+              <label>Search<select id="method"></select></label>
+              <label
+                >Outcome<select id="outcome">
+                  <option value="all">All outcomes</option>
+                  <option value="flip">Reversals</option>
+                  <option value="same">Order held</option>
+                  <option value="tie">Ties</option>
+                </select></label
+              >
+              <label>Task<select id="task"></select></label>
+            </div>
+            <div id="trace"></div>
+            <div class="pager">
+              <div class="arrows">
+                <button type="button" id="prev" aria-label="Previous pair">
+                  ←</button
+                ><button type="button" id="next" aria-label="Next pair">
+                  →
+                </button>
+              </div>
+              <label class="pair-index"
+                ><span class="sr">Pair number</span
+                ><input id="index" type="number" min="1" step="1" /><span
+                  id="count"
+                ></span></label
+              ><button type="button" class="link" id="pairs-csv">
+                Export pairs ↓
+              </button>
+            </div>
+          </section>
+          <section class="score-pane">
+            <div class="section-head">
+              <h2>Reversals found</h2>
+              <span>37 tasks</span>
+            </div>
+            <p>
+              Each search nominated three pairs per task before routing. Lower
+              periods win.
+            </p>
+            <div id="bars"></div>
+            <label class="inline"
+              ><input type="checkbox" id="dedup" /> Keep the first source per
+              mapped netlist</label
+            >
+            <p id="shared"></p>
+            <details>
+              <summary>How the four searches work</summary>
+              <dl>
+                <dt>Scenarios</dt>
+                <dd>
+                  Rank by flips predicted across 64 residual tables from related
+                  filters.
+                </dd>
+                <dt>Margin</dt>
+                <dd>Choose the smallest gaps between mapped periods.</dd>
+                <dt>Simulation</dt>
+                <dd>
+                  Prioritize disagreement between settling ticks and mapped
+                  timing.
+                </dd>
+                <dt>Reference</dt>
+                <dd>
+                  Use the precommitted digest order among strict mapped pairs.
+                </dd>
+              </dl>
+              <p>
+                All 1,665 comparisons include 118 reversals and 46 ties. A tie
+                at either stage earns no credit. Filtering duplicate netlists
+                drops nominations without adding replacements.
+              </p>
+            </details>
+          </section>
+        </div>
+        <section class="uncertainty">
+          <div>
+            <h2>Can the lead disappear?</h2>
+            <p>
+              Vary the maximum error per estimate. This sensitivity test keeps
+              the original nominations fixed, including duplicate sources.
+            </p>
+            <label>Timing error model<select id="model"></select></label>
+            <p id="assumptions"></p>
+            <div class="slider-head">
+              <label for="error">Error limit</label
+              ><label class="value"
+                ><span class="sr">Exact limit in picoseconds</span
+                ><input
+                  id="exact"
+                  type="number"
+                  min="0"
+                  max="25"
+                  step="0.0001"
+                />
+                ps</label
+              >
+            </div>
+            <input
+              id="error"
+              type="range"
+              min="0"
+              max="250000"
+              step="1"
+              aria-label="Error limit"
+            />
+            <div class="endpoints"><span>0 ps</span><span>25 ps</span></div>
+          </div>
+          <div>
+            <div class="section-head">
+              <h3>Scenarios minus Margin</h3>
+              <span>Reversal count</span>
+            </div>
+            <div id="sensitivity" aria-live="polite"></div>
+            <div class="bound-buttons">
+              <button type="button" id="tie-bound"></button
+              ><button type="button" id="win-bound"></button>
+            </div>
+            <p id="boundary-note"></p>
+            <a
+              href="https://github.com/nazeeh111/Silicon-Verdict/tree/c7371b72fb9c19c528f8e7bdc3ccb845a0e6dd49/benchmark/sparse/polarity/consensus/ordering/"
+              >Check the exact bounds ↗</a
+            >
+          </div>
+        </section>
+      </div>
+      <div id="choice-view" hidden>
+        <section class="choices">
+          <div class="choice-head">
+            <div>
+              <h2>Cost of the choice</h2>
+              <p>
+                Compare five selection rules across the same ten implementations
+                per task.
+              </p>
+            </div>
+            <label>Included tasks<select id="sample"></select></label>
+          </div>
+          <div id="rules"></div>
+          <p id="decision-note"></p>
+          <details>
+            <summary>How to read the rules and samples</summary>
+            <p>
+              Mapped takes the fastest mapped period. Arithmetic, Filter and
+              Pooled apply timing corrections from different training sets.
+              Agreement switches when the arithmetic and filter fits agree on a
+              replacement. These five choices precede the later Scenarios test.
+            </p>
+            <p>
+              The pilot covered 16 tasks. The selective follow-up routed the 11
+              remaining tasks with a possible difference between choices. The
+              final 37 tasks supplied absolute timings where all five rules
+              agreed. Their separate Scenarios rule also kept the mapped choice
+              every time.
+            </p>
+          </details>
+        </section>
+        <section class="detail">
+          <div class="choice-head">
+            <div>
+              <h2 id="case-head">Routed timing</h2>
+              <p id="case-note"></p>
+            </div>
+            <div class="case-controls">
+              <label>Task<select id="selected"></select></label
+              ><button type="button" id="next-change">Next switch</button>
+            </div>
+          </div>
+          <p id="cost-text" aria-live="polite"></p>
+          <div id="periods"></div>
+          <p>
+            All periods and losses are in ps. L and R are different pin
+            assignments. Loss is the largest gap to the fastest circuit at the
+            same setting. The best achievable loss can exceed zero.
+          </p>
+          <div class="bottom-actions">
+            <button type="button" class="link" id="to-pairs">
+              Inspect this task’s pairs →</button
+            ><button type="button" class="link" id="tasks-csv">
+              Export timings ↓
+            </button>
+          </div>
+        </section>
+      </div>
+      <div class="study-links">
+        <p id="report" role="status"></p>
+        <button class="link" id="share" type="button">Copy view link</button>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap bottom">
+        <p>
+          Static timing analysis of 1,280 placed and routed blocks.<br />No
+          measured chip or FPGA results on this page.
+        </p>
+        <nav aria-label="Data and source">
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/c7371b72fb9c19c528f8e7bdc3ccb845a0e6dd49/benchmark/sparse/polarity/consensus/records/"
+            >Tables ↗</a
+          ><a
+            href="https://github.com/nazeeh111/Silicon-Verdict/tree/c7371b72fb9c19c528f8e7bdc3ccb845a0e6dd49/benchmark/sparse/polarity/consensus/plan.md"
+            >Protocol ↗</a
+          ><a href="../index.html">All studies</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

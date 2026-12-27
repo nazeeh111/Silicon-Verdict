@@ -331,6 +331,7 @@ AUDITS = (
     ("selective-queries", "-m benchmark.sparse.polarity.remaining.queries"),
     ("consensus-score", "-m benchmark.sparse.polarity.consensus.score"),
     ("consensus-check", "-m benchmark.sparse.polarity.consensus.check"),
+    ("polarity-viewer", "-m benchmark.sparse.polarity.consensus.viewer"),
     ("reversal-bounds", "-m benchmark.sparse.polarity.consensus.ordering.study"),
     ("reversal-witnesses", "-m benchmark.sparse.polarity.consensus.ordering.verify"),
     ("timing-boxes", "-m benchmark.sparse.polarity.bounds.sensitivity"),

@@ -2017,6 +2017,10 @@ jobs:
             node test/filters.cjs
             node test/filters.browser.cjs
             if [[ '${{ inputs.stage }}' =~ ^interface(-filters-live|-live)$ ]]; then node test/filters.browser.cjs --live; fi
+            python3 -B -m benchmark.sparse.polarity.consensus.viewer
+            node test/polarity.cjs
+            node test/polarity.browser.cjs
+            if [[ '${{ inputs.stage }}' =~ ^interface(-filters-live|-live)$ ]]; then node test/polarity.browser.cjs --live; fi
           fi
           if [[ '${{ inputs.stage }}' =~ ^interface-filters(-live)?$ ]]; then exit 0; fi
           if [[ '${{ inputs.stage }}' =~ ^interface-directory(-live)?$ ]]; then

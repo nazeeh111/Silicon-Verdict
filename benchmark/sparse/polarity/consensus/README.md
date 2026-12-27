@@ -59,6 +59,12 @@ The [earlier experiment](../remaining/) used 220 layouts to compute the four dif
 
 The [shared error analysis](../bounds/) and its [method-wide extension](../bounds/permanent.md) still apply. Each term with the same decision is zero under any common perturbed table.
 
+## Explore the cases
+
+[Timing reversals](https://nazeeh111.github.io/Silicon-Verdict/polarity/) shows the full pair list, the four shortlists with selection ranks, and the precise boundaries for three error models. The second view compares five earlier rules using all six timing settings. Select the sample to see which stage accounts for each saving. Exported CSV values use femtoseconds.
+
+Open [the local copy](../../../../docs/polarity/index.html) offline, or verify its inputs with `python3 -B -m benchmark.sparse.polarity.consensus.viewer` and `node test/polarity.cjs`. The viewer is generated from eight digest-checked tables and records. The exact analysis always uses the full Scenarios and Margin lists, even when the displayed pairs are filtered.
+
 ## Verification
 
 From the repository root use Python 3.12 or later. The first three commands work offline. The last retrieves the nine public raw archives. Omit `--fetch` if the Git objects are available locally.
