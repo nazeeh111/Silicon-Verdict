@@ -30,6 +30,8 @@ All 16 mapped ties were Direct versus Balanced. Favoring Balanced helped four ti
 
 ## Choosing which comparisons to inspect
 
+**[Timing sensitivity](ordering/).** With the mapped periods fixed, the eight-reversal advantage over closest margins can first disappear at 5.1175 ps of error in routed typical timing. Allowing error in both stages makes the boundary open at 2.901 ps. The possible changes are calculated after scoring, with the original nominations held fixed.
+
 Count a reversal only when a strict mapped order flips under the larger of the two routed typical periods. We recorded 118 reversals and 46 ties among 1,665 pairs. Of those pairs 1,619 had strict mapped orders. Each search chooses three with a strict order on each task, for 111 selections apiece. Reference uses a digest order. Simulation prioritizes the sign of the unit-delay disagreement. Margin chooses the closest mapped periods. Scenarios ranks the number of reversals across the 64 residual tables. Each uses the [published tie rules](plan.md).
 
 | Search | Reversals | Tasks with a reversal | Both margins >50 ps | Reversals after keeping first per map |
