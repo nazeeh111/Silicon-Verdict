@@ -1,8 +1,12 @@
 # Choosing a fabrication route and a bench
 
-The latest Tiny Tapeout capacity, academic price scenarios, direct IHP terms and Virginia Tech BRICC and MICS instrument listings were checked December 26, 2026 UTC. There is no order, quotation, reserved area, equipment booking, laboratory approval or external evaluation. Do not submit or spend without the project's explicit approval after review of the specific order and final files.
+Tiny Tapeout capacity, the 14-tile academic price scenario, direct IHP terms and Virginia Tech BRICC and MICS instrument listings were checked on December 27, 2026 UTC. There is no order, quotation, reserved area, equipment booking, laboratory approval or external evaluation. Do not submit or spend without the project's explicit approval after review of the specific order and final files.
 
 ## Costed experiment
+
+**December 27 check.** The [shuttle drawing](https://app.tinytapeout.com/shuttles/ttihp27a) showed 170 of 560 tiles open, 80 subsidized PCBs and ten analog slots available at 05:54 UTC. The [coordinate replay](shuttle27/expanded/branches/routes/refresh/) shows why the eight lost tiles leave every tested mirror placement unchanged. The [calculator](https://app.tinytapeout.com/calculator?shuttle=ihp&tiles=14&pcbs=3) still displayed €2,065 for the combined 14-tile scenario with three full-price kits and worldwide economy shipping. The [calendar](https://www.tinytapeout.com/chips/) still listed March 8, 2027 as the deadline. Verify capacity, pricing and eligibility again before any approval request.
+
+The [IHP registration page](https://dk.ihp-microelectronics.com/OpenSourceRequest.php) still showed March 1 registration for the [March 14 open CMOS5L run](https://www.ihp-microelectronics.com/services/research-and-prototyping-service/mpw-prototyping-service/schedule-price-list), €1,500/mm² and a 90 mm² aggregate threshold still unmet. [BRICC](https://bricc.ece.vt.edu/equipment_facilities.html) and [MICS](https://www.mics.ece.vt.edu/Facilities/overview.html) still list a 6 GHz scope and a pulse generator respectively. A listing does not establish access or calibrated pulse delivery.
 
 **December 26 check.** The [live allocation table](https://app.tinytapeout.com/shuttles/ttihp27a) at 06:40 UTC still showed 178 of 560 tiles open, 382 allocated, 82 subsidized PCBs and ten analog slots available. Matching totals do not establish matching coordinates. Verify the actual footprints again before any commitment. The [shuttle calendar](https://www.tinytapeout.com/chips/) lists March 8, 2027 for closure, July 12 for chips and August 23 for estimated shipping.
 

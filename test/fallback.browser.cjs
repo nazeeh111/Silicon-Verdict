@@ -143,7 +143,9 @@ async function test() {
       await page.locator("#count").waitFor();
       await count(4800);
       await addresses([420, 484, 544, 608, 800, 864, 307, 371]);
-      assert.equal(await page.locator("button.cell").count(), 178);
+      assert.equal(await page.locator("button.cell").count(), 170);
+      assert.match(await str("#scope"), /27 Dec 2026/);
+      assert.equal(await cell(354).count(), 0);
       assert.equal(await page.locator(".cell.removed").count(), 14);
       assert.equal(await page.locator(".cell.anchor").count(), 8);
       assert.equal(await page.locator(".cell.partner").count(), 6);

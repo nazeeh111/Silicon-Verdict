@@ -19,6 +19,28 @@ class Exports(unittest.TestCase):
     def test_page(self):
         self.assertEqual(model.export(), model.DISPLAY.read_bytes())
 
+    def test_two_map_dates(self):
+        old = model.expected("three", [354], model.check.CSV)
+        self.assertEqual(model.verify_bytes(formatted(old))["panels"], 158400)
+        with self.assertRaisesRegex(ValueError, "outside free grid"):
+            model.expected("three", [354])
+        with self.assertRaisesRegex(ValueError, "outside free grid"):
+            model.verify_bytes(formatted({**old, "map": model.transfer.CSV}))
+
+    def test_physical_transfer(self):
+        status = model.transfer.audit()
+        self.assertEqual(status["free"], 170)
+        self.assertEqual(status["arbitrary_new_losses"], 14)
+        self.assertEqual(status["any"]["panels"], 4276800)
+        self.assertEqual(status["three"]["panels"], 158400)
+        self.assertEqual(
+            model.transfer.ROOT.joinpath("result.json").read_bytes(), formatted(status)
+        )
+        _, free = model.transfer.inputs()
+        occupied = next(p for p in free if model.place.grid.address(p) == 545)
+        with self.assertRaisesRegex(ValueError, "reflected option"):
+            model.transfer.compare(free, free - {occupied})
+
     def test_known_interior(self):
         case = model.verify_bytes(formatted(self.sample))
         self.assertEqual(case["panels"], 143320)
@@ -61,8 +83,8 @@ def cross():
     for row in raw.splitlines():
         model.verify_bytes(row)
         seen.add(tuple(json.loads(row)["lost"]))
-    all_ids = model.check.geometry()[0]
-    if not all((x,) in seen for x in all_ids) or len(seen) < 275:
+    all_ids = set(model.transfer.physical().values())
+    if not all((x,) in seen for x in all_ids) or len(seen) < 280:
         raise ValueError("missing coverage")
     print(
         "Independent placement checks",

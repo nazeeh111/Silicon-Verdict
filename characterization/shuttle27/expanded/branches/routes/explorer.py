@@ -11,6 +11,7 @@ from .. import menu, place
 from . import archive, prepare, simulate
 from . import independent as check
 from . import policies as p
+from .refresh import transfer
 
 HERE = p.HERE
 VIEW = HERE / "view"
@@ -30,8 +31,7 @@ def study():
 
 def dataset():
     doc = study()
-    board = place.free_grid()
-    info = json.loads((place.ROOT / "snapshot.json").read_bytes())
+    info, board = transfer.inputs()
     ready = menu.checked()
     require(
         digest((HERE / "assemblies.json").read_bytes()) == simulate.PIN
@@ -107,7 +107,7 @@ def export():
     return html.encode()
 
 
-def expected(key, lost):
+def expected(key, lost, map_digest=transfer.CSV):
     require(
         key in KEYS
         and type(lost) is list
@@ -116,6 +116,9 @@ def expected(key, lost):
         "unsorted or invalid selectors",
     )
     free, small, large, _ = check.geometry()
+    require(map_digest in (check.CSV, transfer.CSV), "unknown drawing")
+    if map_digest == transfer.CSV:
+        free = set(transfer.physical().values())
     marked = set(lost)
     require(marked <= free, "site outside free grid")
     doc = study()
@@ -157,7 +160,7 @@ def expected(key, lost):
     return {
         **place.HOLD,
         "schema": "sv-branch-export-1",
-        "map": check.CSV,
+        "map": map_digest,
         "certificate": prepare.CERT,
         "selected": key,
         "lost": lost,
@@ -177,7 +180,7 @@ def verify_bytes(raw):
         isinstance(data, dict) and set(data) >= {"selected", "lost"},
         "missing policy or list",
     )
-    result = expected(data["selected"], data["lost"])
+    result = expected(data["selected"], data["lost"], data.get("map"))
     require(
         formatted(data) == formatted(result), "export differs from coordinate replay"
     )

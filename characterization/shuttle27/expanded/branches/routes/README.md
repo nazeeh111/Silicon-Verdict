@@ -114,6 +114,8 @@ The `routes` option in the [carrier workflow](https://github.com/nazeeh111/Silic
 
 ## Use the site loss planner
 
+**[December 27 recheck](refresh/)** · The live drawing lost eight unpaired sites. The planner now uses all 170 remaining sites. The same three branch choices and the 14-loss guarantee still apply. Exports from December 26 remain verifiable against their original map.
+
 [Open the planner](https://nazeeh111.github.io/Silicon-Verdict/fallback/) or save its single HTML file for offline use. Select a numbered tile to withdraw or restore it. Arrow keys move across the active sites. Home and End move to the two ends of the row. Enter or Space toggles a site. On a small screen the half buttons reveal the other side. Test a list by entering the site numbers with commas or spaces, then choose **Apply list**. Empty or blocked plans have no selector addresses.
 
 Export JSON to save the withdrawals and all six policy results. Run the independent Python check on that exact file. For example, the opening case uses the following name.

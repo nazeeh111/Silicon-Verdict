@@ -22,7 +22,7 @@ for (const file of [
   assert(html.includes(read(folder + file).trim()), file + " stale");
 assert(!html.includes("@@"));
 assert.equal(data.certificate, sha(folder + "certificate.json"));
-assert.equal(data.map.free_sha256, sha(folder + "../free.csv"));
+assert.equal(data.map.free_sha256, sha(folder + "refresh/free.csv"));
 assert.deepEqual(data.guarantees, {
   fixed: 0,
   ready: 9,
@@ -36,9 +36,15 @@ assert.deepEqual(
   JSON.parse(read(folder + "../menu.json")).disjoint,
 );
 const model = api.catalog(data);
-assert.equal(model.available.size, 178);
+assert.equal(model.available.size, 170);
+assert.deepEqual(data.map.removed, [354, 356, 358, 360, 362, 364, 366, 368]);
+for (const id of data.map.removed) {
+  assert(!model.available.has(id));
+  assert.throws(() => api.parse(String(id), model.available));
+  assert.throws(() => api.solve(model, [id]));
+}
 const source = new Set(
-  read(folder + "../free.csv")
+  read(folder + "refresh/free.csv")
     .trim()
     .split("\n")
     .slice(1),
@@ -143,7 +149,7 @@ function draw(max) {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return seed % max;
 }
-for (let i = 0; i < 96; i++) {
+for (let i = 0; i < 112; i++) {
   const pool = digits.slice(),
     size = [2, 5, 8, 9, 10, 13, 14, 15, 16, 20, 45, 97][i % 12],
     removed = [];
@@ -153,5 +159,5 @@ for (let i = 0; i < 96; i++) {
 }
 if (!dump)
   console.log(
-    cases.length + " lists, all 178 single withdrawals, six policies. HOLD.",
+    cases.length + " lists, all 170 single withdrawals, six policies. HOLD.",
   );
