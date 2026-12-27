@@ -6,6 +6,8 @@
 
 The [methods paper](../../../paper/visibility/) and the [earlier explorer](https://nazeeh111.github.io/Silicon-Verdict/contrast/) allow the two branches to use different operands. Their coverage and cost numbers answer that earlier question.
 
+The [uniform input audit](population-results.md) compares naturally visible trials with the exact operand population. In one typical-corner layout, weighting carry lengths equally favored Neural by 111.439 ps while uniform operands favored Direct by 73.464 ps among inputs with eligible paths in both lanes. [Inspect the twelve placements](https://nazeeh111.github.io/Silicon-Verdict/retag/).
+
 ## Why two bits are enough
 
 Let `P = A XOR Q` and let k be its first zero, or 32 if all bits propagate. A changed sum bit below k is the opposite of the final carry. At k it equals the final carry. This holds for both carry values and follows from the carry recurrence. At a binary target, two correct answers can both differ from the preload only if the answers coincide.
