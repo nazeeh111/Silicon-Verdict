@@ -20,6 +20,8 @@ must read zero in both cases. Both end in E4. Then try a single enabled
 method with unequal words to distinguish the orders. Neither the CRC nor
 this behavioral diagnostic authenticates a device.
 
+[Download the 62-file lab kit](../../output/replication/silicon-verdict-e-series.zip) · [Offline steps and supervised acquisition](kit.md) · [Timing and sampling results](launch.md)
+
 ## Build from a clean checkout
 
 Use Python 3.12 and the [pinned OSS CAD Suite](../../scripts/ci-toolchain.sh)

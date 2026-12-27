@@ -1402,7 +1402,13 @@ jobs:
           python3 -Bu -m fpga.dualpol.build all
           python3 -Bu -m fpga.dualpol.replay --full --local build/offset-reports
           python3 -Bu -m fpga.dualpol.probes all --fetch
-          python3 -Bu -m fpga.dualpol.count --root build/dualpol-gates --full
+          python3 -Bu -m fpga.dualpol.edges --full --local build/dualpol-gates
+          python3 -Bu -m unittest -v fpga.dualpol.test_order
+          python3 -Bu -m fpga.dualpol.ordering
+          python3 -Bu -m fpga.dualpol.forward
+          python3 -Bu -m fpga.dualpol.hold
+          python3 -Bu -m fpga.dualpol.aperture
+          python3 -Bu -m fpga.dualpol.report
           for name in carrytile-tagged carrytile-matched carryfliptile-tagged carryfliptile-matched; do
             cp "build/dualpol-gates/$name/ports.json.z" "build/offset-reports/$name/ports.bin"
           done
