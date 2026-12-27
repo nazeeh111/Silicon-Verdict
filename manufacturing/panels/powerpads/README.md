@@ -21,7 +21,7 @@ The four checks were main, antenna, density and SG13CMOS5L maximal. The two unfi
 
 ## Retained failure
 
-We required an unchanged extraction on the original GDS. For the same input, the top-level Magic intermediate changed digest and capacitor count **643,927 → 643,922**. The exported SPICE text, capacitor values, typed counts and the other compared fields were identical. The strict prediction failed even though the export reproduced exactly. Prior [repeats on other designs](../../../characterization/shuttle27/extraction.md) also changed intermediate inventories. A [new repeat protocol](repeat.md) tests these inputs separately.
+We required an unchanged extraction on the original GDS. For the same input, the top-level Magic intermediate changed digest and capacitor count **643,927 → 643,922**. The exported SPICE text, capacitor values, typed counts and the other compared fields were identical. The strict prediction failed even though the export reproduced exactly. Prior [repeats on other designs](../../../characterization/shuttle27/extraction.md) also changed intermediate inventories. Each of the [eight new exports](repeat-results.md) matched the earlier SPICE text for that geometry. The four within-design pairs differed by 29 to 45 intermediate capacitor edits.
 
 The previous filled control had 229,647 capacitors and 18,707.41909 fF in printed entries. The edited filled layout has twelve fewer and a sum higher by 2.02548 fF. These sums are bookkeeping for the extractor. They do not give switched energy, a pin load, timing or any physical performance estimate.
 

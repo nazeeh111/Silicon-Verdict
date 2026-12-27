@@ -777,6 +777,8 @@ jobs:
           c++ --version
           python3 -Bu -m unittest -v "$p.test_enclosure" "$p.test_carrier" "$p.test_evidence"
           python3 -Bu -m "$p.verify" --raw --fetch --export "$RUNNER_TEMP/review"
+          python3 -Bu -m unittest -v "$p.test_paired" "$p.test_repeat"
+          python3 -Bu -m "$p.check_repeat" --fetch
           python3 -B -m "$p.export" --verify "$RUNNER_TEMP/review"
           (cd "$RUNNER_TEMP/review" && sha256sum -c SHA256SUMS)
           git diff --exit-code
