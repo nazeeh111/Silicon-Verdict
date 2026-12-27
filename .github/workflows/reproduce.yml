@@ -412,6 +412,10 @@ jobs:
           python3 -B -m "$mod.cli" "$dir/p4v3.json" > "$RUNNER_TEMP/p4v3-proof.json"
           python3 -B -m "$mod.cli" "$dir/p4v3.json" --verify "$RUNNER_TEMP/p4v3-proof.json"
           python3 -Bu -m "$mod.smt"
+          python3 -Bu -m "$mod.family"
+          python3 -Bu -m "$mod.check_family"
+          python3 -Bu -m unittest -v "$mod.test_family"
+          python3 -Bu -m "$mod.smt_family"
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - name: Replay the eleven routed menus and check partial eligibility

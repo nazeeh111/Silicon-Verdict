@@ -10,6 +10,8 @@ We fixed the choices before placement. Every source has one required period in e
 
 Each entry has a group label. Add a single error to all entries with that label. One interval constrains each error. The solver permits crossed assignments and unequal, asymmetric bounds. The study below uses symmetric intervals from $-r$ to $+r$ and keeps qualification fixed. It uses 27 complete menus. Fourteen changes of source across the four comparisons account for all paired differences. The other 37 tasks were skipped because the choices coincide. Their electrical eligibility and absolute performance remain unknown.
 
+[One bias per method across all tasks](permanent.md) is a different assumption from reassigning the error on each new task. The first possible tie for Filter moves from 3.2223 to 4.027875 ps. Both analyses use the same pre-placement choices.
+
 This sensitivity study follows the timing results. The channel schedule is a numerical experiment, with no claim about physical offsets, their probabilities, or manufacturing readiness.
 
 ### Combined results
