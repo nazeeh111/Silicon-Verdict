@@ -63,6 +63,7 @@ def worksheet():
         if s.strip()
     ]
     require(len(pages) == receipt["pages"] == 7, "wrong number of pages")
+    require("SG13CMOS5L" in pages[1] and "SG13G2" not in main, "wrong cell library")
     for passage in (
         title,
         abstract,

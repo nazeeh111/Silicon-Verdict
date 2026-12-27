@@ -8,6 +8,10 @@ The old inputs expose each position in isolation. They expose both target bits i
 
 These are retrospective results from timing reports, integer arithmetic and functional gate models. They do not establish an achievable clock rate, failure probability, measured energy or performance on a physical device. The [main paper](../) and [transfer paper](../selection/) remain separate.
 
+## Cell library correction
+
+The December 27 correction identifies IHP SG13CMOS5L. The [eight Icarus records](../../bench/carrytile/complement/records/simultaneous/icarus.json) identify both Verilog files in each compile. Their hashes match the [CMOS5L manifest](../../characterization/cmos5l.json). The source generator checks all sixteen file references and the corrected name. The schedules, simulations and numerical tables are unchanged.
+
 ## Reproduce the example
 
 From the repository root, run these commands with Python 3.12 or later. Each transaction index is local to its schedule. Addresses 0 and 4 hold the low bytes of the two lanes. Inspect positions 4 and 2 respectively. The correct low byte is `5F` in both cases.

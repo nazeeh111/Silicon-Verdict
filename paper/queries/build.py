@@ -35,6 +35,8 @@ def source(revision):
         q for v in re.findall(rb"\\cite\{([^}]+)\}", material) for q in v.split(b",")
     }
     need(used == refs and len(refs) == 8, "unresolved source")
+    need(material.count(b"SG13CMOS5L") == 2 and b"SG13G2" not in material,
+         "wrong process or cell library")
     return {"main.tex": material, "values.tex": tables.export(revision)}
 
 

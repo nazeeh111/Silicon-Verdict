@@ -111,6 +111,18 @@ def export(revision):
         n == len(proofs) == 88 and not obj["withheld"],
         "partial census. Adapt the manuscript and suppress the claim.",
     )
+    manifest = DATA.parent / "inputs.json"
+    pin = digest(manifest)
+    pdk = "characterization/cmos5l.json"
+    need(
+        pin == "4c6b985e6de6bf28ea902c1f7e6bb44c2556d64e8680cbae9f1bf9d330f480ea"
+        and all(read(stage)["inputs"] == pin for stage in
+                ("map", "base-left", "base-right", "names-left", "names-right"))
+        and digest(ROOT / pdk) == json.loads(manifest.read_bytes())[pdk]
+        and json.loads((ROOT / pdk).read_bytes())["path"]
+        == "ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell",
+        "mapping and routing PDK identity",
+    )
     tools = read("map")["tools"]
     need(
         tools["openroad"] == "lln-26.4.post5"

@@ -31,6 +31,7 @@ INPUTS = [
         "read_simultaneous.py",
     )
 ]
+INPUTS += ["characterization/cmos5l.json"]
 INPUTS += sorted(
     str(p.relative_to(ROOT)) for p in (FOLDER / "simultaneous").glob("*.z")
 )
@@ -228,7 +229,15 @@ def generate():
     totals = Counter()
     physical = logic["layouts"]
     need(len(events["records"]) == len(physical) == len(specs) == 8, "layout list")
+    library = json.loads((ROOT / "characterization/cmos5l.json").read_bytes())
+    need(library["path"] == "ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell", "study PDK")
     for rec in events["records"]:
+        for model in ("sg13cmos5l_udp.v", "sg13cmos5l_stdcell.v"):
+            need(
+                model in rec["compile"]
+                and rec["sources"][model] == library["files"]["verilog/" + model],
+                "wrong IHP cell inputs",
+            )
         key = rec["group"] + "/" + rec["mode"]
         check = physical[key]
         need(

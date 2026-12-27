@@ -385,6 +385,7 @@ AUDITS = (
     ("diagnosis-paper", "paper/paired_build.py sites --check"),
     ("stopping-costs-paper", "paper/paired_build.py screen --check"),
     ("timing-transfer-paper", "paper/paired_build.py selection --check"),
+    ("paired-visibility-paper", "paper/paired_build.py visibility --check"),
     ("broadcast-optimum", "bench/preload/verify.py"),
     ("broadcast-baselines", "-m bench.preload.baselines"),
     ("broadcast-stream", "-m bench.preload.program"),
