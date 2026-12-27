@@ -66,6 +66,29 @@ async function inspect(browser) {
         [],
         "overflow at " + w + " " + JSON.stringify(failures),
       );
+      const clearance = await e("attempt").evaluate((select) => {
+        const font = getComputedStyle(select);
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.font =
+          font.fontWeight + " " + font.fontSize + " " + font.fontFamily;
+        const longest = Math.max(
+          ...Array.from(
+            select.options,
+            (option) => ctx.measureText(option.text).width,
+          ),
+        );
+        return (
+          select.clientWidth -
+          longest -
+          parseFloat(font.paddingLeft) -
+          parseFloat(font.paddingRight) -
+          23
+        );
+      });
+      assert.ok(
+        clearance >= 0,
+        "clipped transaction selector at " + w + " (" + clearance + ")",
+      );
       if ([390, 951].includes(w)) await screen("width-" + w);
     }
     await page.setViewportSize({ width: 1260, height: 970 });
@@ -80,6 +103,12 @@ async function inspect(browser) {
     assert.equal(await e("schedule").inputValue(), "1");
     assert.equal(await e("verdict").innerText(), "Only one miss is visible");
     assert.equal(await e("first").isVisible(), false);
+    const beforeCost = page.url();
+    await page.getByRole("link", { name: "Test cost" }).click();
+    await page.waitForFunction(() => location.hash !== "#cost");
+    assert.equal(page.url(), beforeCost);
+    assert.equal(await e("schedule").inputValue(), "1");
+    assert.equal(await e("serial").textContent(), "Row 05 / Trial 77");
     await screen("six");
     await e("compare").click();
     await page.locator("fieldset label").nth(1).click();

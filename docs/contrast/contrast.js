@@ -287,10 +287,7 @@
       ...variants.map(
         (v, i) =>
           new Option(
-            "#" +
-              v.transaction +
-              " · " +
-              (page.eligible ? v.n + " of 2" : "N/A"),
+            "#" + v.transaction + " · " + (page.eligible ? v.n + "/2" : "N/A"),
             i,
           ),
       ),
@@ -354,6 +351,10 @@
     render();
   };
   window.addEventListener("hashchange", () => {
+    if (location.hash === "#cost" || location.hash === "#trial") {
+      history.replaceState(null, "", "#" + state.join("."));
+      return;
+    }
     state = parse(location.hash);
     render();
   });
