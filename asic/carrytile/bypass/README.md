@@ -1,6 +1,6 @@
 # Can a bypass check the same two writes?
 
-[Routed results and misses](results.md) · [Crossed comparison](crossed.md) · [Design plan](plan.md) · [Layout protocol](layout.md) · [Locked sources](projects.json) · [Coverage certificate](records/schedules.json) · [Mapped proofs](records/maps/proof.json)
+[Status control and placement results](cross-results.md) · [First four layouts](results.md) · [Design plan](plan.md) · [Layout protocol](layout.md) · [Locked sources](projects.json) · [Coverage certificate](records/schedules.json) · [Mapped proofs](records/maps/proof.json)
 
 **The existing bypass can match only 174 of 4,536 eligible pairs on the same input and carry direction.** The other 4,362 cases need at least one inverted copy. Version E gives the two physical lanes separate polarity controls. Integer evaluation finds the same-operand witnesses for all 4,536, using positions inherited from eight older layouts. These are stress cases for the new circuit. A fresh timing analysis must determine its own targets.
 
