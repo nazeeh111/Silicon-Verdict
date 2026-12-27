@@ -44,6 +44,23 @@ class Remainder(unittest.TestCase):
                     domain.scalar((a, b, x, -y), word ^ (63 << 18)),
                 )
 
+    def test_workflow_and_mapping_share_the_population(self):
+        from . import map as producer
+
+        manifest = P.sha(P.FRAME)
+        self.assertEqual(producer.identity("map-a", {})["population"], manifest)
+        root = P.HOME.parents[3]
+        command = (
+            "echo '"
+            + manifest
+            + "  "
+            + P.FRAME.relative_to(root).as_posix()
+            + "' | sha256sum -c -"
+        )
+        self.assertEqual(
+            (root / ".github/workflows/reproduce.yml").read_text().count(command), 1
+        )
+
     def test_deny_routing(self):
         with self.assertRaises(ValueError):
             P.mappings("a")
