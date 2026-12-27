@@ -41,6 +41,14 @@ Normalize a stop column to 000. This rules out 111 everywhere and leaves only th
 
 The [constructor](simultaneous.py) supplies actual 32-bit choices. Checking these words by direct integer addition closes the bound. Twenty-two rows use three pairs and 77 use four, for **374** total.
 
+## When rows may share a transaction
+
+The [methods supplement](../../../paper/visibility/) considers a second cost model. Count identical reset-isolated transactions once within a schedule. The 99 labels contain only 94 distinct propagate words. The coincident zero-based row groups are (31, 64, 97), (32, 65, 98) and (63, 96). They have identical target positions and timing values in the endpoint table.
+
+For each distinct propagate word, the largest lower bound among its labels is necessary. A physical operand pair determines exactly one propagate word by XOR, so the group bounds add. The [assignment checker](pool.py) reconstructs every command and both scans, verifies contiguous blocks of eight controls and compares 6,913,152 repeated pin values. Within each fit the shared schedule attains 182 pairs or 2,912 transactions. The position-independent schedule attains 356 pairs or 5,696 transactions. The earlier 99 inputs use distinct operand pairs even when their propagate words coincide.
+
+Run `python3 -B -m bench.carrytile.complement.pool --csv eight` to map original indices to shared indices and the first transaction carrying that command. This alternative leaves all prior observations intact. Keep real repetitions for drift, ordering effects and variability.
+
 ## Reproduce or inspect one trial
 
 Run from the repository root with Python 3.12 or later. The optimizer and the independent checker use the standard library and read the [stored choices](records/simultaneous.json). The command decoder compares two software oracles and verifies [stream digests](records/simultaneous_bus.json). Nothing here communicates with a device.

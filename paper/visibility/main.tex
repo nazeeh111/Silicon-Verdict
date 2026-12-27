@@ -1,0 +1,420 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=26pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{pine}{RGB}{0,96,79}
+\definecolor{brick}{RGB}{155,56,20}
+\definecolor{slate}{RGB}{40,65,74}
+\hypersetup{colorlinks=true,urlcolor=pine,linkcolor=pine,citecolor=pine,
+  pdftitle={Joint Observation of Missed Writes in Paired Adder Tests},
+  pdfauthor={Silicon Verdict contributors}}
+\newtheorem{proposition}{Proposition}
+\newcommand{\hexw}[1]{\texttt{#1}}
+\newcommand{\hi}[1]{\textcolor{pine}{\textbf{#1}}}
+\newcommand{\loss}[1]{\textcolor{brick}{\textbf{#1}}}
+\newcommand{\heading}[1]{\smallskip\noindent\textbf{#1}\quad}
+\newcommand{\id}{5e4b929952df810a553605a1b61f5604f4261d47}
+\newcommand{\repo}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\id/bench/carrytile/complement/#1}{#2}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\texttt{#1}}}
+\newcommand{\Hdist}{d_{\mathrm H}}
+\newcommand{\markbit}[1]{\textcolor{pine}{\underline{#1}}}
+\newcommand{\shadebit}[1]{\textcolor{brick}{\underline{#1}}}
+\setlength{\emergencystretch}{1.3em}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\raggedbottom
+\input{values}
+\title{\vspace{-2.7em}\bfseries Joint Observation of Missed Writes\\[3pt]in Paired Adder Tests}
+\author{Silicon Verdict contributors}
+\date{December 27, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+\begin{abstract}
+A register can return the right bit even if a clock edge failed to
+update it. In a paired timing experiment, two separate inputs may
+expose either missed write while no common trial exposes both.
+We characterize this ambiguity for a shared-input 32-bit adder
+instrument. With fixed carry patterns and a minimum Hamming
+distance in every readout byte, we give matching lower bounds
+and constructions for two test budgets. The eligible endpoints of
+eight routed layouts need \svEightPairs{} complementary input pairs.
+Covering any two changing positions needs \svAllPairs{}. An earlier
+schedule covered \svOldHits{} of \svEligible{} eligible comparisons
+on both branches. The fitted schedule covers all of them in a
+retrospective calculation. Two functional simulators agree on
+\svCommands{} transactions. Physical timing remains unmeasured.
+\end{abstract}
+
+\section{An ambiguous pass}
+Two equivalent circuits see the same operands and carry edge. We
+want to inspect bit 4 of the first circuit and bit 2 of the second
+on that edge. Suppose the correct low byte is \hexw{5F}. If the
+registers previously held \hexw{27}, bit 4 must change but bit 2
+already agrees. A successful read of the second bit leaves its write
+unresolved. Changing the preload to \hexw{A3} makes both writes
+observable for the same required low byte.
+
+\begin{figure}[h]
+\centering
+\small
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Fit and index & Stored byte & Correct byte & Two returned bytes & Result\\
+\midrule
+Six, 77 & \texttt{001\markbit{0}0\shadebit{1}11} & \texttt{010\markbit{1}1\shadebit{1}11}
+ & \hexw{4F}\quad\hexw{5F} & \loss{One hidden}\\
+Eight, 1605 & \texttt{101\markbit{0}0\markbit{0}11} & \texttt{010\markbit{1}1\markbit{1}11}
+ & \hexw{4F}\quad\hexw{5B} & \hi{Both visible}\\
+\bottomrule
+\end{tabular}
+\caption{Readout if each lane retains just its own underlined target.
+The indices count from zero within the six-layout and eight-layout
+schedules. The stored words are \hexw{17171727} and \hexw{E8E8E8A3}.
+The sums agree in the low byte.}
+\label{fig:pass}
+\end{figure}
+
+The example comes from the fast timing view of a Direct and
+Skip~8 pair with a falling carry and five low propagate bits.
+The \href{https://nazeeh111.github.io/Silicon-Verdict/contrast/\#6.0.1.5.2.0.3.1}{interactive
+readout} shows both cases. We ask how many inputs make such a
+comparison possible across a collection of layouts.
+
+The distinction matters when testing an optimization. A correct
+reference and an optimized implementation can disagree about which
+register is slowest. A timing comparison at those two registers is
+ambiguous if either could have kept its previous value undetected.
+
+\clearpage
+\section{What counts as evidence}
+\heading{The instrument.}
+A fresh transaction loads $A$ and stores $Q$ in both lanes of a
+32-bit adder test block routed for IHP SG13G2~\cite{pdk}. An initial
+carry $c$ is held or toggled. Write $t$ for its final value. The two
+branches return
+\[
+ S(t)=(A+Q+t)\bmod 2^{32},\qquad B(t)=t(2^{32}-1).
+\]
+The bypass branch $B$ is a control for the carry broadcast. It uses
+the same two physical target registers as the adder comparison.
+Both lanes are read individually. We never infer a write from the
+agreement of the two words.
+
+\heading{A single-trial condition.}
+For a branch result $R$, positions $x,y$ in lanes 0 and 1 are jointly
+observable if
+\[
+ (Q_x\ne R_x)\ \land\ (Q_y\ne R_y).
+\]
+The two positions may have the same index. We require a transaction
+satisfying this condition on each branch, allowing different inputs
+for the two branches. Observing the first position on one launch
+and the second on another would confound an input change with a
+lane difference. Observability says what a retained bit would reveal.
+A gate delay can depend on the very input used to reveal it.
+
+\heading{Allowed inputs.}
+Each of 99 rows specifies $P=A\oplus Q$. Its $k$ least significant
+bits are ones, for $0\leq k\leq32$. When $k<32$, bit $k$ is zero,
+the first carry stop. Higher bits come from \hexw{00000000},
+\hexw{AAAAAAAA} or \hexw{FFFFFFFF}. A representative $Q$ sets
+$A=P\oplus Q$. Each pair contains these operands and their full
+complements. In every byte $j$, require
+\[
+ \min_{R\in\{S(0),S(1),B(0),B(1)\}}
+       \Hdist(Q^{(j)},R^{(j)})\ \geq\ 3 .
+\]
+Complementing both inputs preserves this bound because
+$S'(t)=\overline{S(1-t)}$. The complementary bypass words also
+give an upper bound of four. The byte condition protects aggregate
+contrast, with no guarantee for any particular position.
+
+\heading{Cost.}
+A pair costs 16 fresh transactions, one for each combination of
+member, initial carry, branch and held or active control. The primary
+objective counts pairs separately for every row. Section~\ref{sec:cost}
+also considers a cheaper protocol that permits sharing identical
+transactions across rows. A unit of cost describes stimulus work.
+It does not price a chip or include laboratory setup.
+
+\clearpage
+\section{Known endpoint pairs}
+For a carry transition, positions $0$ through $\min(k,31)$ change.
+Below the stop the final sum bit is $1-t$. At the stop it is $t$.
+These facts follow from the full-adder recurrence with $P_i=1$
+below the stop and $P_k=0$. Complementing the operands preserves
+these active answers while flipping every stored bit.
+
+For a fixed representative, one pair member exposes both positions
+exactly when $Q_x\oplus Q_y=R_x\oplus R_y$. Bypass therefore
+requires equality. For addition, inequality is required exactly
+when one position is the stop and the other lies below it. With
+both pair members available the test applies to either carry direction.
+
+\begin{proposition}
+For the recorded endpoints, \svEightPairs{} complementary pairs
+are necessary and sufficient under the 99-row protocol. The minimum
+is the same using the first six layouts alone.
+\end{proposition}
+\begin{proof}
+Treat each required equality or inequality as a separate obligation.
+In each target list, nine rows require at least one pair and the other
+90 include a stop link requiring both relations. One row needs more.
+
+Row 85 has $P=\mathrm{FFF7FFFF}_{16}$ and $k=19$. Suppose two
+representatives suffice. Exchange members within each pair to make
+bit 19 zero in both representatives. Each of positions 16, 17 and 18
+is linked to 19 and must consequently carry a column $01$ or $10$
+across the two representatives. Positions 16 and 18 must coincide
+somewhere, as must 17 and 18. The two possible columns disagree
+everywhere, so all three columns are identical.
+
+One representative now has four zero bits at positions 16 through
+19. Its third byte $q$ is a multiple of 16. The low 16 positions
+propagate a carry of one into that byte at $t=1$, so the target is
+$(q+(\mathrm{F7}_{16}\oplus q)+1)\bmod256=\mathrm{F8}_{16}$. If $q$ has
+at least three ones, it differs from \hexw{F8} in at most two places.
+Otherwise the all-zero bypass already violates the byte bound.
+
+The \repo{records/simultaneous.json}{explicit representatives}
+attain $9+89\cdot2+3=\svEightPairs{}$. For row 85 they are
+\hexw{07070707}, \hexw{07130707} and \hexw{071B0707}.
+\end{proof}
+
+\heading{Finding the certificate.}
+Process bytes from low to high, keeping both incoming carries and
+the stored bits at nominated positions. Partial words with the same
+state admit identical continuations. Keep one per state, then combine
+their sets of satisfied obligations in increasing order of pair count.
+The \repo{verify_simultaneous.py}{separate verifier} uses integer
+addition and the lower bound above, without the search procedure.
+
+\clearpage
+\section{Unknown endpoint pairs}
+Now require a joint trial for every pair of active sum positions and
+every pair of the 32 bypass positions, including equal indices in
+different lanes. This protects against target movement within those
+sets. The two branches still have separate witnesses.
+
+\begin{proposition}
+Under the same byte and control requirements, the position-independent
+minimum is \svAllPairs{} complementary pairs.
+\end{proposition}
+\begin{proof}
+For $n$ representatives assign each position its $n$ stored bits as a
+column. No two columns may be complements, because bypass requires
+an agreement. Each representative must also have three to five ones
+in every byte.
+
+An exhaustive byte argument is small. Enumerate all nondecreasing
+eight-tuples of integers in $[0,2^n-1]$. Reject any containing $u$
+and $2^n-1-u$ and any for which the sum in a bit coordinate is
+outside $[3,5]$. There are no survivors for $n=1,2$. For $n=3$,
+26 multisets survive, each using every member of one of the sets
+\[
+ \{000,011,101,110\},\qquad \{001,010,100,111\}.
+\]
+Normalize a stop column to $000$ by exchanging pair members.
+This excludes $111$ everywhere. Every complete byte below the
+stop would therefore contain $000$, unable to differ from the
+stop for addition. Thus all $8\leq k\leq31$ require at least four.
+
+For $k<8$, enumerate first bytes having a zero at $k$ and satisfying
+the byte test by direct addition. Choose any two such bytes $u,v$.
+The even alphabet forces the third to be $u\oplus v$, also eligible.
+Below $k$ every bit of $u\mathbin{\mathrm{OR}}v$ must be one.
+Three pairs fail these necessary conditions at five more settings
+of $(f,k)$, with $f$ the zero-based family index, namely
+$(0,6),(0,7),(1,5),(1,7),(2,7)$.
+For $k=32$ there is no stop.
+
+The \repo{simultaneous.py}{constructor} fills admissible bytes
+from the even alphabet or from the four-bit columns
+$0000,0001,0110,1010,1101$. For example, below a stop it can
+use the four nonzero columns twice each in a full byte. The supplied
+32-bit words pass direct checks for every position pair, branch
+and direction, giving $22\cdot3+77\cdot4=\svAllPairs{}$.
+\end{proof}
+
+The verifier tests unordered position pairs with replacement for
+each direction. Writing $m_k=\min(32,k+1)$, the two branches
+together give
+\[
+3\sum_{k=0}^{32} 2\left[\binom{33}{2}+\binom{m_k+1}{2}\right]
+=143{,}616
+\]
+joint conditions. No three-position guarantee follows.
+
+\clearpage
+\section{Cost and transfer}\label{sec:cost}
+The first six layouts pair the inferred, learned and carry-skip
+adders in both lane orders. Two further layouts repeat the inferred
+and carry-skip pair with a different placement target. Across
+three timing corners, 99 input rows and two carry directions, take
+the largest eligible arithmetic period estimate in each lane.
+Eligibility checks pin directions and stable side inputs under
+the paired arithmetic and bypass conditions. The
+\repo{records/maxima.csv.z}{endpoint table} keeps both lane
+records. There were no tied maxima. At least one lane lacked a
+strict candidate in \svAbsent{} of \svViews{} comparisons. These
+stay unavailable under every schedule.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& Pairs & Trials & First six & Other two & Total \\
+\midrule
+Earlier schedule & \svOldPairs & \svOldCommands & \svOldFirst & \svOldNext & \svOldHits\\
+Fit to six & \svSixPairs & \svSixCommands & \svSixFirst & \svSixNext & \svSixHits\\
+Fit to eight & \svEightPairs & \svEightCommands & \svEightFirst & \svEightNext & \svEightHits\\
+All positions & \svAllPairs & \svAllCommands & \svAllFirst & \svAllNext & \svAllHits\\
+\bottomrule
+\end{tabular}
+\caption{Trials are per layout. Each covered comparison requires
+a joint witness in each branch. The two layout groups contribute
+\svEightFirst{} and \svEightNext{} eligible comparisons.}
+\end{table}
+
+\heading{Equal cost can conceal different coverage.}
+The earlier inputs expose each nominated position individually.
+Only \svOldHits{} of the \svEligible{} eligible comparisons admit
+both joint witnesses. With the schedule fitted to the first six
+layouts, \svMisses{} comparisons on the two additional layouts still fail.
+Both branches lack a witness in \svMissingBoth{}, addition alone
+in \svMissingSum{} and bypass alone in \svMissingBypass{}. Fitting all eight closes those gaps without
+increasing the pair count. The designs of all eight were already
+known. This comparison cannot estimate performance on unseen
+layouts.
+
+\heading{What the additional coverage costs.}
+The number of rows whose worst byte distance is four falls from
+\svOldFloor{} to \svEightFloor{} for the eight-layout fit and to
+\svAllFloor{} for the position-independent construction. These are
+properties of the supplied words. Our lower bounds address pair
+count. They give no upper bound on how many rows can achieve the
+stronger byte margin at that cost.
+
+\heading{If identical rows can share a run.}
+There are 94 distinct propagate words. Three groups of zero-based
+rows coincide, namely $(31,64,97)$, $(32,65,98)$ and $(63,96)$.
+The largest proved requirement in each group bounds its cost from
+below because a physical operand pair determines a unique $P$.
+The supplied schedules attain the resulting totals of
+\svUniqueFit{} and \svUniqueAll{} pairs. The repeated controls
+agree in all \svReusedPins{} compared pin bits across the three
+new schedules and the eight layouts. A device protocol
+designed to sample repeat variation must keep its repetitions.
+
+\clearpage
+\section{Two independent evaluations}
+We used the same netlists, input choices and gate library in both
+evaluations. The first computes two-state Boolean functions from
+Liberty. The second executes the functional Verilog cells in
+Icarus~\cite{pdk,iverilog}. Separate evaluation engines can reveal
+a decoding error, but shared source material can leave a common
+modeling error undetected.
+
+\heading{One transaction.}
+After three reset edges, eight operand writes, a carry write and
+two arm writes, scan 27 addresses in both directions with the clock
+stopped. Apply two firing edges. Sample the internal cell ports
+between them. Scan again in both directions. These 16 edges and
+108 read bytes include the reference taps, status, control registers
+and both complete result words.
+
+\heading{A functional perturbation.}
+For each nominated comparison choose the first exposing trial
+on each branch, if one exists. After normal capture, force both
+nominated register outputs to their recorded preloads. Scan
+forward and backward, release the overrides and repeat the two
+scans without another edge. Require exactly the two predicted
+changes and complete restoration. The three timing corners
+can select the same override. Icarus runs each distinct triple
+of transaction and two register indices once within each layout.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Quantity across eight layouts and four schedules & Count\\
+\midrule
+Fresh transactions & \svCommands\\
+Ordinary read bytes & \svOrdinary\\
+Branch and corner selections & \svSelections\\
+Distinct joint overrides within schedules & \svOverrides\\
+Additional Icarus read bytes & \svExtra\\
+Internal settled pin values & \svPins\\
+\bottomrule
+\end{tabular}
+\caption{Every returned byte agreed with its expected value.
+Every recorded internal pin agreed across simulators. Multiple
+selections of one trial do not create independent observations.}
+\end{table}
+
+Relative to the original operands in the timing analysis,
+\svFlips{} internal values changed. Across \svChecks{} comparisons
+of selected paths, there were no changes in the paired direction
+or side-input stability classifications. All \svStrict{} strict
+checks remained hits. Settled logic does not exclude a transient
+glitch or constrain the physical arrival time of a signal.
+
+\clearpage
+\section{Limits and reproducibility}
+\heading{Relation to prior work.}
+Existing work reduces the paths needed for post-silicon timing
+prediction~\cite{path} and compacts launch-on-capture transition
+tests~\cite{compact}. Covering arrays with forbidden edges formalize
+related pairwise constraints~\cite{array}. Here, each candidate column
+is tied to integer addition in a physical byte, and certain pairs
+require both an agreement and a disagreement. The bounds concern
+this instrument and its stated cost model. We make no priority claim.
+
+\heading{Scope.}
+The period estimates use path reports from OpenSTA~\cite{sta}.
+A register missing a write is only one possible failure mode.
+Neither metastability nor simultaneous delay faults are simulated.
+A physical comparison needs the actual input, traceable edge
+spacing, an independently checked before-and-after scan, and
+replication across devices and conditions. Changing a preload can
+move the delay boundary. Never pool successful reads on different
+inputs into a single claimed propagation time.
+
+\heading{Artifacts.}
+The \repo{simultaneous.md}{source and proof},
+\repo{records/simultaneous/pins.json}{pin digests} and
+\repo{records/simultaneous/icarus.json}{event records} are pinned to
+\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\id}{revision
+\texttt{5e4b9299}}. The
+\href{https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52049898197}{Linux replay}
+uses the earlier input and gate commit \texttt{aa4a0b0e}.
+The study is retrospective. Neither fabricated-silicon results nor
+independent laboratory replication are available.
+
+\begin{thebibliography}{9}
+\small\setlength{\itemsep}{3pt}
+\bibitem{path} L. Xie and A. Davoodi.
+Representative path selection for post-silicon timing prediction
+under variability. In \emph{DAC}, pp. 386--391, 2010.
+\doi{10.1145/1837274.1837371}.
+\bibitem{compact} D. Xiang, W. Sui, B. Yin and K.-T. Cheng.
+Compact test generation with an influence input measure for
+launch-on-capture transition fault testing.
+\emph{IEEE Trans. VLSI Syst.} 22(9), 1968--1979, 2014.
+\doi{10.1109/TVLSI.2013.2280170}.
+\bibitem{array} P. Danziger, E. Mendelsohn, L. Moura and B. Stevens.
+Covering arrays avoiding forbidden edges.
+\emph{Theoretical Computer Science} 410(52), 5403--5414, 2009.
+\doi{10.1016/j.tcs.2009.07.057}.
+\bibitem{pdk} IHP. \href{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open PDK}.
+The gate records identify the cell models by digest.
+\bibitem{iverilog} S. Williams and contributors.
+\href{https://github.com/steveicarus/iverilog}{Icarus Verilog}.
+Runtime build \texttt{s20260301-670-g2b8d42dc0-dirty}.
+\bibitem{sta} The OpenROAD Project.
+\href{https://github.com/The-OpenROAD-Project/OpenSTA}{OpenSTA static timing analyzer}.
+\end{thebibliography}
+\end{document}
