@@ -22,6 +22,18 @@ Sequence 6229 is trial 1605 of the eight-layout menu. Both lanes store 0xe8e8e8a
 
 A stopped-clock ASIC simulation reads 27 bytes in both orders before and after two FIRE edges. The [FPGA controller](board.md) applies four FIRE edges and returns only the final 19 addresses, 0–7 and 16–26. Its extra-edge counter at address 25 must equal two. The ASIC trace must have zero there. The host checks both directions of each stopped scan, preserves the other 18 final bytes and predicts the new counter. A separate reader reconstructs all requests, responses, checksums, bus clocks and the original stopped-scan digest from operands and integer arithmetic. Agreement checks the protocol. It does not establish a physical timing margin.
 
+## Check the archived replies
+
+All six controllers completed the two simulation passes. The independent
+reader verified 81,888 session and 120 pin replies. The
+[public raw archive](../../bench/carrytile/records/replays/) contains
+the actual 3,198,312 simulated output bytes. A separate run on macOS
+matched all of them. Neither run used a board.
+
+~~~sh
+python3 -Bu -m bench.carrytile.public_replay --group fpga --full
+~~~
+
 ## Reproduce the simulations
 
 Use Icarus Verilog for the session phase. The pin phase also requires IceStorm tools including iceunpack, icepack and icebox_vlog. Each phase validates any complete existing record before reuse. Choose an empty output directory to rerun every simulation.
