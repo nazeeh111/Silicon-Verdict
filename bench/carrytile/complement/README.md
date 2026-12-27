@@ -4,6 +4,10 @@ Across eight routed adder blocks the observed bytes matched the [frozen predicti
 
 [Plan](plan.md) · [Freeze commit](https://github.com/nazeeh111/Silicon-Verdict/tree/89fecfadfda97737bedf1e3918eaf74b70c4126c/bench/carrytile/complement) · [Per-layout counts](records/results.json) · [All 9,504 lane and corner rows](records/maxima.csv.z) · [Subsequent full-bit check](all-bits.md)
 
+## Can both designs be checked on one input?
+
+The [same-trial explorer](https://nazeeh111.github.io/Silicon-Verdict/contrast/) lets you hold both nominated registers and inspect the readout. With the previous inputs only 2,696 of 4,536 eligible comparisons expose both registers together in each branch. A [minimum schedule](simultaneous.md) fitted to the eight known layouts needs 190 complementary pairs for full coverage. A schedule covering every pair of possible positions needs 374. Both numbers assume the same resets, controls and byte-distance floor. See the [raw gate observations and replay](simultaneous-gates.md).
+
 ## A concrete test
 
 On a falling carry with 31 low propagate bits, both settings below produce the arithmetic result `7FFFFFFF`. Only one can reveal a retained bit 31. All values in the table are hexadecimal. Each response is the low 32 bits of A + Q + final carry. The bypass broadcasts the final carry, here zero.

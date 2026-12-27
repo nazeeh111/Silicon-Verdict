@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#103336" />
+    <meta
+      name="description"
+      content="See which missed writes a two-lane adder test can detect. Compare four sets of preloads on 4,752 routed timing comparisons."
+    />
+    <title>Missed writes · Silicon Verdict</title>
+    <link rel="icon" href="../mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="contrast.css" />
+    <script defer src="data.js"></script>
+    <script defer src="model.js"></script>
+    <script defer src="contrast.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#trial">Skip to the test</a>
+    <header class="wrap">
+      <a class="brand" href="../index.html"
+        ><img width="29" height="29" src="../mark.svg" alt="" />Silicon
+        Verdict</a
+      >
+      <nav aria-label="Related work">
+        <a href="../one-tile/index.html">One-tile lab</a
+        ><a href="#cost">Test cost</a
+        ><a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/85c1e57612486d179cf01fddb86c104107acb86f/bench/carrytile/complement/simultaneous-gates.md"
+          >Methods ↗</a
+        >
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <p class="eyebrow">
+            <span></span> Functional simulation · IHP test macro
+          </p>
+          <h1>
+            Would you catch both<br />
+            missed writes?
+          </h1>
+        </div>
+        <p>
+          A register can give the right answer even if it never updated. Try
+          holding one target bit in each lane, then change the input to see what
+          the readout misses.
+        </p>
+      </div>
+      <noscript
+        >This explorer requires JavaScript.
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/85c1e57612486d179cf01fddb86c104107acb86f/bench/carrytile/complement/simultaneous.md"
+          >Read the calculation instead.</a
+        ></noscript
+      >
+      <section class="experiment" id="trial" aria-label="Two-lane test">
+        <div class="panel">
+          <div class="line">
+            <h2>Set the test</h2>
+            <button type="button" id="reset" class="text">Reset example</button>
+          </div>
+          <label>Layout<select id="layout"></select></label>
+          <div class="pair">
+            <label
+              >Corner<select id="corner">
+                <option value="0">Fast</option>
+                <option value="1">Typical</option>
+                <option value="2">Slow</option>
+              </select></label
+            >
+            <label
+              >Carry<select id="carry">
+                <option value="0">Rising</option>
+                <option value="1">Falling</option>
+              </select></label
+            >
+          </div>
+          <label
+            >Input family<select id="family">
+              <option value="0">Zeros above the stop</option>
+              <option value="1">Alternating bits above</option>
+              <option value="2">Ones above the stop</option>
+            </select></label
+          >
+          <label class="length" for="length"
+            >Low propagate bits <output id="length-value" for="length"></output
+          ></label>
+          <input type="range" id="length" min="0" max="32" value="5" />
+          <div class="ruler"><span>0</span><span>16</span><span>32</span></div>
+          <fieldset>
+            <legend>Readout branch</legend>
+            <div class="switch">
+              <label
+                ><input name="branch" type="radio" value="0" checked /><span
+                  >Addition</span
+                ></label
+              >
+              <label
+                ><input name="branch" type="radio" value="1" /><span
+                  >Bypass</span
+                ></label
+              >
+            </div>
+          </fieldset>
+          <label class="scheme"
+            >Preload schedule<select id="schedule"></select
+          ></label>
+          <button type="button" id="compare">
+            Try the six-layout choice <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="scope">
+          <div class="line title">
+            <span class="micro" id="serial"></span>
+            <label class="toggle"
+              ><input id="hold" type="checkbox" checked /><span
+                class="slider"
+                aria-hidden="true"
+              ></span
+              >Hold both target bits</label
+            >
+          </div>
+          <h2 role="status" id="verdict"></h2>
+          <div class="inputs">
+            <div>Operand A <b id="a"></b></div>
+            <div>Stored Q <b id="q"></b></div>
+            <div>Correct result <b id="want"></b></div>
+          </div>
+          <div id="lanes" aria-label="Result register readback"></div>
+          <div class="trialBar">
+            <label>Transaction<select id="attempt"></select></label>
+            <div>
+              <div id="trialNote"></div>
+              <button type="button" id="first" class="text">
+                Show first joint test
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <p id="caption" class="caption"></p>
+      <section class="index" id="index">
+        <div class="line">
+          <h2>Find a blind spot</h2>
+          <button class="text" id="nextMiss">
+            Next miss in the six-layout schedule →
+          </button>
+        </div>
+        <p>
+          Each cell is a carry length. Pick one to inspect its two timing
+          targets. A complete comparison needs a joint test for addition and
+          another for bypass.
+        </p>
+        <div id="grid" aria-label="Carry length by input family"></div>
+        <ul class="legend">
+          <li><i class="both"></i>Both branches</li>
+          <li><i class="sum"></i>Addition only</li>
+          <li><i class="copy"></i>Bypass only</li>
+          <li><i class="neither"></i>Neither</li>
+          <li><i class="absent"></i>Missing endpoint</li>
+        </ul>
+        <div class="line below">
+          <p id="mapNote"></p>
+          <button class="text" type="button" id="download">
+            Download these 99 rows ↓
+          </button>
+        </div>
+      </section>
+      <section id="cost" class="cost">
+        <div>
+          <h2>What does coverage cost?</h2>
+          <p>
+            A pair of complementary inputs needs 16 transactions, including
+            controls. The two fitted schedules cost the same. Only the
+            eight-layout choice covers every eligible comparison in the
+            published table.
+          </p>
+          <p>
+            All 4,752 comparisons are included. In 216, at least one lane lacks
+            a qualifying path. The bars use the other 4,536.
+          </p>
+        </div>
+        <div id="bars">
+          <div class="costTitle">
+            <span>Schedule</span><span>Trials per layout</span
+            ><span>Covered</span>
+          </div>
+          <div id="prices"></div>
+          <p id="costNote"></p>
+        </div>
+      </section>
+      <details>
+        <summary>What was tested on the routed circuits?</summary>
+        <p>
+          For each layout, corner, input row and carry direction we use the
+          position with the highest eligible timing estimate in each lane. A
+          missed write is observable only if the answer differs from what that
+          bit already held. Every bit tile below a lane name shows part of the
+          byte containing its target, most significant bit first.
+        </p>
+        <p>
+          The display computes the readout for every selected input. A separate
+          gate evaluation checked the first trial exposing both positions in
+          each branch, forcing those two registers back to their preloads after
+          capture and then releasing them. Other interactive combinations are
+          arithmetic illustrations. Changing the inputs can also change physical
+          delay.
+        </p>
+        <p>
+          The schedules were designed after the layouts were known. The
+          all-position construction works without knowing the target locations.
+          No board or manufactured chip was measured.
+        </p>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/tree/85c1e57612486d179cf01fddb86c104107acb86f/bench/carrytile/complement/records/simultaneous"
+          >Raw pin data ↗</a
+        >
+      </details>
+    </main>
+    <footer class="wrap">
+      <a href="../index.html">← Research directory</a
+      ><span>Simulated logic · Hardware tests pending</span>
+    </footer>
+  </body>
+</html>

@@ -2,6 +2,11 @@ name: Clean evidence and controls
 on:
   workflow_dispatch:
     inputs:
+      paired_gates:
+        description: Cross-check the archived register pairs in the Liberty model and Icarus
+        type: boolean
+        required: false
+        default: false
       full_preload:
         description: Replay every stopped byte on RTL and the two mixed gate netlists
         required: false
@@ -177,6 +182,35 @@ jobs:
           python3 -B -m unittest -v manufacturing.panels.wrapper.test_observe
       - name: Prepare Icarus from the pinned toolchain
         run: bash scripts/ci-toolchain.sh
+      - name: Read all simultaneous captures and replay the 402-event fixture
+        run: |
+          set -euo pipefail
+          python3 -IB bench/carrytile/complement/simultaneous.py
+          python3 -IB bench/carrytile/complement/verify_simultaneous.py
+          python3 -IB bench/carrytile/complement/explorer.py
+          node test/contrast.cjs
+          python3 -Bu -m bench.carrytile.complement.read_simultaneous
+          python3 -Bu -m unittest discover -s bench/carrytile/complement -t . -v
+      - name: Compare all eight netlists with the archived Icarus and Liberty observations
+        if: inputs.paired_gates
+        run: |
+          set -euo pipefail
+          python3 -Bu -m bench.carrytile.complement.simultaneous_packed --fetch --export build/new-pair-probes
+          python3 -Bu -m bench.carrytile.complement.read_simultaneous --export build/new-pair-probes
+          python3 -Bu -m bench.carrytile.complement.event_simultaneous build/new-pair-events
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import json
+          files = sorted(Path("build/new-pair-events").glob("*/*/record.json"))
+          records = [json.loads(path.read_bytes()) for path in files]
+          assert len(records) == 8
+          assert sum(d["commands"] for d in records) == 109184
+          assert sum(d["views"] for d in records) == 33505
+          assert sum(d["unique_overrides"] for d in records) == 12984
+          assert all(d["row"] is None and d["physical"] is False and d["decision"] == "HOLD" for d in records)
+          for d in records:
+              print("DUAL", json.dumps(d, sort_keys=True))
+          PY
       - name: Check common probe feasibility and minimum sets in two solvers
         run: python3 -B -m bench.fourpair.certificate --solve
       - name: Verify the monitor stimulus in both solvers and on the original routed gates
