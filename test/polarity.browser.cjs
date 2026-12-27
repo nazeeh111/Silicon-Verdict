@@ -17,8 +17,8 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 const parts = ["index.html", "study.js", "model.js", "study.css", "data.js"];
 const widths = [
   320, 350, 370, 371, 375, 390, 411, 430, 480, 525, 540, 541, 620, 640, 641,
-  710, 711, 768, 800, 840, 841, 850, 851, 900, 980, 1000, 1001, 1080, 1180,
-  1280, 1440, 1600,
+  710, 711, 768, 800, 840, 841, 850, 851, 900, 980, 1000, 1001, 1080, 1119,
+  1120, 1180, 1280, 1440, 1600,
 ];
 async function run() {
   const browser = await chromium.launch({
@@ -108,7 +108,7 @@ async function run() {
           );
           const problems = [];
           const selectors =
-            "html,body,.wrap,.mast,.heading,.pair-pane,.pickers,.score-pane,.bar,.trace-chart,.stage,.end,.pager,.uncertainty,.estimates,.choices,.choice-head,.detail,.study-links,.bottom,nav,footer";
+            "html,body,.wrap,.mast,.heading,.pair-pane,.pickers,.score-pane,.bar,.trace-chart,.stage,.end,.pager,.uncertainty,.estimate,.choices,.choice-head,.detail,.setting,.scroll,.study-links,.bottom,nav,footer";
           for (const el of document.querySelectorAll(selectors)) {
             if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) {
               problems.push([
@@ -212,6 +212,36 @@ async function run() {
     assert.match(await txt("#cost-text"), /88\.501/);
     assert.match(await txt("#rules"), /108\.457/);
     await fit("choice");
+    for (const width of [320, 390, 768, 1119, 1120, 1440]) {
+      await page.setViewportSize({ width, height: 960 });
+      const compact = width < 1120;
+      assert.equal(await loc("#period").isVisible(), compact);
+      assert.equal(
+        await loc(".timings thead th:visible").count(),
+        compact ? 3 : 9,
+      );
+      assert.equal(await loc(".timings th:visible").last().isVisible(), true);
+      if (compact) {
+        for (const k of ["Mapped", ...app.contexts]) {
+          await select("period", k);
+          const cols = await loc(".timings thead th:visible").allTextContents();
+          assert.deepEqual(cols, ["Circuit", k, "Loss"]);
+          assert.equal(await loc(".timings tbody td:visible").count(), 20);
+          const v = app.inspect("p4v3", "pooled").pick;
+          const n = k === "Mapped" ? v.mapped : v.fs[app.contexts.indexOf(k)];
+          const cell = await txt(".timings .chosen .current");
+          assert.equal(Number(cell.replaceAll(",", "")), n / 1000);
+          assert.match(await txt(".timings .chosen td:last-child"), /4\.339/);
+          assert(
+            await loc(".scroll").evaluate(
+              (el) => el.scrollWidth <= el.clientWidth + 1,
+            ),
+          );
+        }
+        await page.reload({ waitUntil: "load" });
+        assert.equal(await value("#period"), "Fast R");
+      }
+    }
     await file("#tasks-csv", app.timingCsv("all", "pooled"));
     for (const key of Object.keys(app.rules)) {
       await click('[data-rule="' + key + '"]');

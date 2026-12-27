@@ -43,6 +43,7 @@
   options("method", { all: "All searches", ...orders });
   options("task", { all: "All tasks", ...members(group("consensus")) });
   options("model", models);
+  options("period", members(["Mapped", ...contexts]));
   options(
     "sample",
     Object.fromEntries(
@@ -63,6 +64,7 @@
       params.set("sample", sample());
       params.set("rule", active);
       params.set("case", $("selected").value);
+      params.set("period", $("period").value);
     } else {
       for (const key of ["method", "outcome", "task", "model", "error"])
         params.set(key, $(key).value);
@@ -313,8 +315,8 @@
       " at " +
       limit(tick) +
       " ps. Positive counts favor Scenarios.</p>";
-    $("tie-bound").textContent = "Tie at r " + bound(tie);
-    $("win-bound").textContent = "Margin wins at r " + bound(negative);
+    $("tie-bound").textContent = "Tie possible at r " + bound(tie);
+    $("win-bound").textContent = "Margin can win at r " + bound(negative);
     $("tie-bound").dataset.at = tie.at;
     $("win-bound").dataset.at = negative.at;
     $("boundary-note").textContent = tie.open
@@ -402,6 +404,10 @@
       " Best available loss was " +
       fmt(people[0].loss) +
       " ps.";
+    const contrast = (k) =>
+      "period" + (k === $("period").value ? " current" : "");
+    const heading = (k) =>
+      '<th scope="col" class="' + contrast(k) + '">' + k + "</th>";
     function row(c) {
       const tags =
         (c.name === chosen ? "Selected" : "") +
@@ -416,14 +422,17 @@
         '"><th scope="row">' +
         labels[c.name] +
         (tags ? "<small>" + tags + "</small>" : "") +
-        "</th><td>" +
+        '</th><td class="' +
+        contrast("Mapped") +
+        '">' +
         fmt(c.mapped) +
         "</td>" +
         c.fs
           .map(
             (n, i) =>
               '<td class="' +
-              (n === t.floor[i] ? "fastest" : "") +
+              contrast(contexts[i]) +
+              (n === t.floor[i] ? " fastest" : "") +
               '">' +
               fmt(n) +
               "</td>",
@@ -435,11 +444,11 @@
       );
     }
     $("periods").innerHTML =
-      '<div class="scroll" role="region" aria-label="All settings in picoseconds" tabindex="0"><table class="timings"><thead><tr><th scope="col">Circuit</th><th scope="col">Mapped</th>' +
-      contexts.map((k) => '<th scope="col">' + k + "</th>").join("") +
+      '<div class="scroll" role="region" aria-label="Timing and loss in picoseconds"><table class="timings"><thead><tr><th scope="col">Circuit</th>' +
+      ["Mapped", ...contexts].map(heading).join("") +
       '<th scope="col">Loss</th></tr></thead><tbody>' +
       people.map(row).join("") +
-      "</tbody></table></div><small>Underlined values are fastest for their setting. Mapped screening reported " +
+      "</tbody></table></div><small>Underlining marks the fastest routed period in each column. Mapped screening reported " +
       d.pick.limits +
       " electrical limit violations on " +
       labels[chosen] +
@@ -467,6 +476,7 @@
     assign("task", "all");
     assign("model", "routed");
     assign("sample", "all");
+    assign("period", "Typical L");
     $("dedup").checked = p.get("first") === "1";
     const e = p.get("error");
     $("error").value = e && /^\d+$/.test(e) && Number(e) <= 250000 ? e : "0";
@@ -557,7 +567,7 @@
       .querySelector('[data-rule="' + active + '"]')
       .focus({ preventScroll: true });
   };
-  $("selected").onchange = () => {
+  $("period").onchange = $("selected").onchange = () => {
     details();
     remember();
   };
@@ -590,6 +600,10 @@
     } catch {
       $("report").textContent = "Copy this view’s link from the address bar.";
     }
+  };
+  document.querySelector(".skip").onclick = (event) => {
+    event.preventDefault();
+    $("workspace").focus();
   };
   window.addEventListener("hashchange", () => {
     if (location.hash !== "#workspace") restore();
