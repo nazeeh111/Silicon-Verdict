@@ -192,6 +192,7 @@ def main(opt):
         "selection": 7,
         "visibility": 8,
         "scenarios": 8,
+        "controls": 8,
     }.get(opt.study, 0)
     raw = bundle(files, stamp) if opt.publish else archive.read_bytes()
     extracted = read(raw)
@@ -235,6 +236,7 @@ if __name__ == "__main__":
             "selection",
             "visibility",
             "scenarios",
+            "controls",
         ),
     )
     how = cli.add_mutually_exclusive_group(required=True)

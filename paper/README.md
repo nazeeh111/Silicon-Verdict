@@ -20,6 +20,10 @@ The [12-page companion paper](../output/pdf/timing-transfer.pdf) reports the nex
 
 The [ten-page methods supplement](visibility/) derives minimum test counts for observing both selected registers on the same input. It also proves the largest guaranteed change in a stored slice and gives the [optimal byte counts at each test budget](https://nazeeh111.github.io/Silicon-Verdict/contrast/margin.html). The [PDF](../output/pdf/joint-observation.pdf), [arXiv source archive](visibility/joint-observation-source.tar.gz) and [worked example](https://nazeeh111.github.io/Silicon-Verdict/contrast/#6.0.1.5.2.0.3.1) use the same eight layouts. The evidence consists of timing reports and functional simulations.
 
+## Timing queries and input populations
+
+[How Timing Queries Change Adder Rankings](controls/) follows twelve routed designs and a second timing query on four of them. Three missing carry classes accounted for five eighths of the uniform population in one layout. The [11-page PDF](../output/pdf/adder-rankings.pdf), [two-file LaTeX archive](controls/adder-rankings-source.tar.gz) and [arXiv worksheet](controls/arxiv-fields.md) report the two changes in ranking and the cost of choosing by the wrong objective.
+
 ## Source submission
 
 Use [silicon-verdict-source.tar.gz](silicon-verdict-source.tar.gz) as the TeX package. It contains a single root `main.tex` using the standard LaTeX `article` class, eight TeX inputs for figures, tables and appendices, `references.bib` and the matching `main.bbl`. The six figures use LaTeX vector drawing commands. All 37 cited entries appear in the compiled bibliography. No external class, shell escape, network call, Python interpreter, repository checkout or generated data is required to typeset the article with a provisioned TeX distribution.

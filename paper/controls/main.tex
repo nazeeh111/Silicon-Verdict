@@ -1,0 +1,682 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=26pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{24,54,77}
+\definecolor{pine}{RGB}{0,101,89}
+\definecolor{clay}{RGB}{155,57,24}
+\hypersetup{colorlinks=true,urlcolor=pine,linkcolor=ink,citecolor=pine,
+  pdftitle={How Timing Queries Change Adder Rankings},
+  pdfauthor={Silicon Verdict contributors},
+  pdfsubject={Control logic and operand selection in a paired pre-silicon experiment}}
+\newcommand{\id}{b34beafb28a3c2cde8bf45d03a707391469a0489}
+\newcommand{\repo}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\id/#1}{#2}}
+\newcommand{\study}[2]{\repo{asic/carrytile/bypass/#1}{#2}}
+\newcommand{\arc}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\head}[1]{\par\medskip\noindent\textbf{#1}\quad}
+\newcommand{\axis}{\textcolor{ink}{\rule[-2pt]{0.6pt}{10pt}}}
+\newcommand{\leftbar}[1]{\makebox[101pt][r]{\textcolor{pine}{\rule{#1pt}{5pt}}}\axis\hspace{101pt}}
+\newcommand{\rightbar}[1]{\hspace{101pt}\axis\makebox[101pt][l]{\textcolor{clay}{\rule{#1pt}{5pt}}}}
+\newcommand{\dirD}{\textcolor{pine}{\textbf{Direct}}}
+\newcommand{\dirN}{\textcolor{clay}{\textbf{Neural}}}
+\newtheorem{proposition}{Proposition}
+\newcommand{\dirDsym}{\mathrm D}
+\newcommand{\dirNsym}{\mathrm N}
+\newcommand{\E}{\mathbb E}
+\newcommand{\cost}{\mathcal L}
+\newcommand{\ox}{\mathbin{\mathrm{XOR}}}
+\setlength{\emergencystretch}{1.3em}
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{5pt}
+\setlength{\belowcaptionskip}{5pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\raggedbottom
+\input{values}
+\title{\vspace{-2.7em}\bfseries How Timing Queries Change Adder Rankings}
+\author{Silicon Verdict contributors}
+\date{December 27, 2026}
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+\begin{abstract}
+A timing report can reproduce every worst period and still give a
+different answer about the faster adder on a common input. We study an
+inferred and a learned 32-bit adder in twelve routed test circuits. On
+four layouts we retain both transition directions at every output.
+One layout initially favored the inferred adder by \svOldMag{} ps on the
+inputs that could be scored. On the same inputs the expanded query
+favored the learned adder by \svSameMag{} ps. Three newly eligible carry
+classes comprised five eighths of all uniform inputs. Including them
+favored the inferred adder by \svFullMag{} ps. We separate the effect of
+changing eligible paths from the effect of changing the population,
+and count exactly which missed writes a read can expose. A separate
+forecast on six held-out layouts improved numerical accuracy while
+making identical choices to its baseline. These are extracted timing
+models and functional simulations. Physical performance is unmeasured.
+\end{abstract}
+
+\section{Two changes of sign}
+Suppose two adders implement the same function. Which should a designer
+choose? A conventional timing report identifies a long path to each
+register. An experiment on a particular input also needs the transition
+on that path to agree with the sum. Filtering a report for this agreement
+can discard the path, the input, or both.
+
+\begin{figure}[ht]
+\centering
+\small
+\begin{tabular}{@{}lcr@{}}
+\toprule
+Timing query and population & \dirD{} faster \quad $0$ \quad \dirN{} faster & Gap (ps)\\
+\midrule
+\svChart
+\bottomrule
+\end{tabular}
+\caption{One layout at the typical corner. Bars show the mean required
+period of Direct minus that of Neural. The first two rows use the same
+37.5\% of the inputs. No wire or gate changed between rows.}
+\label{fig:change}
+\end{figure}
+
+The first question is what the test circuit contributes to the result.
+The second is what the timing query contributes after the circuit is
+fixed. We answer them in sequence. All comparisons include the
+instrument. A smaller modeled period is favorable. The numerical tables
+and bars use archived results from \repo{}{Silicon
+Verdict}. The \href{https://nazeeh111.github.io/Silicon-Verdict/retag/}{interactive
+companion} shows the underlying layout comparisons.
+
+\newpage
+\section{The test circuit}
+\dirD{} is the adder inferred from an arithmetic expression. \dirN{}
+is a carry graph chosen with the five-network arithmetic pilot of
+Trace-RTL~\cite{trace}. Its 2,410 fitted parameters guide design search.
+There is no neural inference on the chip. The two repositories share
+an owner. This comparison concerns two fixed implementations. It cannot
+decide how learned synthesis compares with all conventional designs.
+In the \repo{asic/carrytile/}{earlier three-way study}, a conventional
+carry-skip design beat both in its respective paired comparisons.
+
+\begin{figure}[ht]
+\centering
+\small
+\setlength{\unitlength}{1pt}
+\begin{picture}(420,105)
+\color{ink}
+\put(0,42){\framebox(56,22){Carry $c$}}
+\put(56,53){\makebox(20,0){$\longrightarrow$}}
+\put(76,42){\framebox(93,22){Stages 1--112}}
+\put(122,34){\makebox(0,0){$\downarrow$}}
+\put(76,5){\framebox(93,22){113--140}}
+\put(169,53){\rule{18pt}{0.45pt}}
+\put(187,16){\rule{0.45pt}{74pt}}
+\put(187,90){\makebox(19,0){$\longrightarrow$}}
+\put(187,16){\makebox(19,0){$\longrightarrow$}}
+\put(206,79){\framebox(86,22){Two adders}}
+\put(206,5){\framebox(86,22){Two bypasses}}
+\put(292,90){\rule{19pt}{0.45pt}}
+\put(292,16){\rule{19pt}{0.45pt}}
+\put(311,16){\rule{0.45pt}{74pt}}
+\put(311,53){\makebox(20,0){$\longrightarrow$}}
+\put(331,42){\framebox(89,22){Two registers}}
+\put(216,48){\makebox(74,10){\footnotesize Select one arm}}
+\put(74,77){\makebox(98,18){\footnotesize 16 calibration taps}}
+\end{picture}
+\caption{A common launch and two capture lanes. The line continues
+past the arithmetic fork. The 16 taps span stages 104 through 140.
+Both branches reach the same destination registers. Stable operand
+and command wires, isolation gates and the clock tree are omitted.}
+\label{fig:tile}
+\end{figure}
+
+Each one-tile macro holds two 32-bit words $A,Q$ and a starting carry
+$c$. Both result registers initially hold $Q$. The launch changes the
+carry to $1-c$. The arithmetic arm writes $(A+Q+1-c)\bmod 2^{32}$. The
+bypass writes a repeated copy of the new carry, possibly inverted
+separately in each physical lane. In a held trial the initial carry
+remains unchanged. Reading the registers with the clock stopped keeps
+serial readout off the timed path.
+
+\head{What changes in a layout?}
+The D control has a fixed broadcast and a hexadecimal D status digit.
+The E tagged control replaces that digit with E. The E matched control
+also enables independent inversion. In synthesis with the same typical
+SG13CMOS5L library, adding the selectors to E tagged increased summed
+mapped cell area by \svAreaA\% and \svAreaB\% in the two lane orders.
+These percentages exclude routing. The
+\study{records/maps/proof.json}{logic checks} cover the state transition
+and outputs. No such proof constrains physical placement.
+
+\head{What is timed?}
+We retain the routed netlist, nominal extracted interconnect and original
+constraints of each IHP SG13CMOS5L design. The clock period is 125~ns,
+with 250~ps of uncertainty. For each setup path the score is the clock
+period minus reported slack. The score therefore includes launch and
+capture clock effects, setup time and the shared line. It is not a
+maximum operating frequency for a complete chip.
+
+\newpage
+\section{Twelve routed layouts}
+We crossed three test circuits, two lane orders and two requests to the
+placer. In the original order, Direct occupies lane zero. In the exchanged
+order, Neural occupies it. The earlier D designs requested 76\% density.
+Four newer E designs requested 82\%. With that comparison alone one
+cannot separate a change in control logic from a change in the request.
+
+We registered the \study{crossed.md}{missing six configurations} before
+running them. In each case only the density digits in a prior project's
+configuration changed. The six outcomes were held out by configuration,
+with adders already seen. A failed library download before timing was
+repeated with the same inputs. No successful placement was replaced.
+There is one implementation per cell of this design.
+
+\begin{table}[ht]
+\centering\small
+\caption{Typical-corner peak gaps in ps. Each method contributes the
+maximum over 32 data bits and both carry directions. A star marks a
+configuration held out for the forecasts in Section~4.}
+\label{tab:layouts}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{76\% request} & \multicolumn{2}{c}{82\% request}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Circuit & Original & Exchanged & Original & Exchanged\\
+\midrule
+\svPanel
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{A small source change.}
+Compare D with E tagged under the 82\% request. Only one status literal
+changed in synthesizable RTL. Both comparisons reverse sign. Each gap
+on both sides exceeds 50~ps in magnitude, also at the fast and slow
+library corners. The testbench and identification metadata reflect
+the version change. The arithmetic expressions stayed fixed. The flow
+could remap cells and move wires throughout the block. Assigning these
+changes to a particular status gate would require a different experiment.
+
+\head{What the placer did.}
+Five 76\% requests started at 80\%. The original tagged design started
+at 81\%. All six 82\% requests started at 82\%. The
+\study{records/crossed/results.json}{run records} include subsequent
+adjustments. The layouts share the same constraint digest but have
+twelve distinct netlist, layout and parasitic digests. These percentages
+describe placement settings. They do not measure metal coverage.
+
+\head{A test for additivity.}
+Let $g_{v,d}$ be the gap for control $v$ and request $d$ in a fixed order.
+A shared additive placement effect implies
+\[
+ (g_{\mathrm{tag},82}-g_{\mathrm{tag},76})-(g_{\dirDsym,82}-g_{\dirDsym,76})=0.
+\]
+The observed values are $\svInteractA$ and $\svInteractB$~ps in the
+original and exchanged orders. This is a descriptive check on two
+contrasts. There are no repetitions from which to estimate a seed effect.
+
+\newpage
+\section{A decision that could only tie}
+Let $x,y,z$ be the known peak gaps for D76, tagged82 and matched82 in one
+order and corner. The missing gaps in the order D82, tagged76, matched76
+were predicted in two ways. One transfers each control unchanged. The
+other attributes the entire first difference $y-x$ to placement.
+The \study{crossed.json}{frozen forecasts} are
+\[
+  h_{\rm control}=(x,y,z), \qquad
+  h_{\rm shift}=(y,x,z+x-y), \qquad
+  h_{\rm mid}=\tfrac12(h_{\rm control}+h_{\rm shift}).
+\]
+The midpoint minimizes the worst absolute error on the segment between
+the two predictions. The segment is a sensitivity calculation. One
+typical result fell outside it.
+
+For true gap $g$ and forecast $h$, choose Direct when $h\leq 0$. Charge
+the excess period of the chosen method above the smaller period,
+\[
+  \cost(h,g)=
+  \begin{cases}
+   \max(g,0),& h\leq0,\\
+   \max(-g,0),&h>0.
+  \end{cases}
+\]
+This is the two-action version of decision loss~\cite{decisions}. We
+include close calls in cost. We use the preregistered 50~ps band only
+when counting strict reversals.
+
+\begin{table}[ht]
+\centering\small
+\caption{The six held-out typical layouts, each counted once.
+Error is mean absolute gap error. Loss and error are in ps. The two
+fixed choices make no numerical forecast. At exact halfway values we
+round away from zero.}
+\label{tab:loss}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Rule & Error & Wrong choices & Mean loss & Worst loss\\
+\midrule
+\svChoices
+\bottomrule
+\end{tabular}
+\end{table}
+
+The primary comparison was midpoint versus the uncorrected $x$ for
+each order. The choices were identical on every held-out layout,
+including the two other corners. Thus the mean losses would have tied
+for \emph{any} outcomes. The midpoint's smaller numerical error did
+nothing for the decision. The control-only rule had the smallest error
+but incurred 51.721~ps more total loss than the original rule.
+
+\head{Design implication.}
+Count how often two rules recommend different actions before allocating
+an experiment to compare their decisions. A deliberately selected
+disagreement panel can test the mechanism. A separately drawn,
+untouched panel is necessary to estimate performance on a target
+distribution. The six configurations supply neither a new
+circuit family nor a representative population of chips.
+
+\newpage
+\section{Which inputs can be scored?}
+We now fix the four E layouts at 82\%. No new synthesis or placement
+takes place in Sections~5--9. For one launch polarity and one endpoint
+the first analysis retained the path with the largest setup score. A
+given addition may need that output bit to change in the other direction.
+Even when the bit changes, its reported path can then be ineligible.
+
+\head{A finite population.}
+Take all $2^{65}$ triples of two 32-bit words $A,Q$ and one initial carry
+$c$ with equal weight. Let $P=A\ox Q$. Write $k$ for the number of
+consecutive ones starting at the low bit of $P$. The value $k=32$
+denotes propagation through the entire word. Index bits from zero.
+
+\begin{proposition}
+A toggle of $c$ changes exactly the sum positions $j\leq k$ within the
+word. For $j<k$ the initial bit is $1-c$. At $j=k<32$ it is $c$.
+For a fixed $c$ the number of triples in class $(c,k)$ is
+\[
+ n_{c,k}=2^{64-\min(k+1,32)}.
+\]
+\end{proposition}
+\begin{proof}
+Where $P_j=1$, the incoming carry propagates and the sum bit is its
+complement. At the first zero the operands agree, so the sum equals
+the incoming carry and the outgoing carry no longer depends on it.
+There are no higher changing bits. For each $Q$, specifying $P$
+determines $A$ uniquely. Fixing the trailing ones and the stop, if
+present, fixes exactly $\min(k+1,32)$ bits of $P$.
+\end{proof}
+
+For each lane take the largest score among paths with a compatible
+output transition. Break ties by larger bit index. If either lane
+has no such path, the triple is unranked. This rule selects the
+endpoint \emph{before} asking whether a read can detect a missed write.
+In particular, dropping a hard-to-observe target in favor of an
+easier one would change the quantity being estimated.
+
+\head{The missing inputs are structured.}
+At typical, the one-direction query could score both lanes on 43.75\%,
+37.5\%, 31.25\% and 37.5\% of the four populations in the order used
+in Table~\ref{tab:pop}. A missing path says nothing about whether a
+circuit adds correctly. A query limited to one ending direction per bit
+cannot distinguish an impossible transition from a shorter path that
+the report omitted. This motivated a separate \study{directions.md}{registered
+follow-up} after the initial tables were known.
+
+\head{Why counting test cases can mislead.}
+One might report that only three of 66 classes were missing from the
+original matched layout. But each of the two classes with $k=0$ has
+weight $1/4$, since the low bits agree and the starting carry is fixed.
+The third class, $(c,k)=(0,1)$, has weight $1/8$. The earlier model
+covered $63/66$ of the classes and only $3/8$ of the input triples.
+Coverage should name both the unit being counted and the rule that
+assigns it weight.
+
+\newpage
+\section{A second endpoint query}
+The follow-up retains a rising and a falling data transition at every
+endpoint, separately for each launch polarity. We use the same extracted
+interconnect, cell libraries, clocks and launch controls as before. In
+OpenSTA~\cite{sta} we restrict the transition through the arithmetic
+isolation gate and repeat each data-pin query with \texttt{-rise\_to}
+and \texttt{-fall\_to}. We also run the unsplit query. An extension
+of the JSON writer exposes the transition at every pin.
+
+The \study{records/directions/}{archive} covers four layouts, three
+library corners, four fixed selector settings, two carry directions,
+two lanes, 32 bits and two end directions. All 12,288 slots contain
+paths. The 1,536 unsplit zero-setting controls reproduce their earlier
+directions and scores. At each bit and launch the unsplit score equals
+the larger of the two directed scores. All three nonzero settings yield
+byte-identical arithmetic reports to setting zero within each layout
+and corner. This check assumes settled controls.
+
+\begin{table}[ht]
+\centering\small
+\caption{Newly eligible classes in the original matched layout at
+typical. Mass is relative to all triples. Each lane contributes its
+largest eligible period. Extra digits preserve the arithmetic of the
+reported model. They do not imply experimental precision.}
+\label{tab:missing}
+\begin{tabular}{@{}ccrrrr@{}}
+\toprule
+$c$ & $k$ & Mass & Direct (ns) & Neural (ns) & Gap (ps)\\
+\midrule
+\svCells
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Previously scored inputs also change.}
+Take $A=3$, $Q=0$ and $c=1$. The sum changes from four to three.
+The two low bits rise and the third falls. For this class the old gap
+was $\svExampleOld$~ps. The new query selects the third bit of Direct
+and the lowest bit of Neural. The new gap is $\svExampleNew$~ps.
+An ineligible path can hide a shorter path to the same endpoint
+that still outranks the best eligible path to any other endpoint.
+
+Formally, let $T_i(x)$ and $T'_i(x)$ be the old and new eligible
+maxima for lane $i$ on an input $x$ previously ranked. Every old
+eligible path score is still available, so $T'_i(x)\ge T_i(x)$.
+There is no corresponding monotonicity for
+$T'_{\dirDsym}(x)-T'_{\dirNsym}(x)$. Also, the peak period of each lane over all
+bits and polarities is unchanged. Neither observation rules out a
+reversal on the same inputs.
+
+\head{What remains unresolved.}
+Direction at the register is necessary but insufficient for path
+sensitization. Internal side inputs and arrival order matter in delay
+testing~\cite{test}. Establishing input-specific timing may require
+a richer dynamic model~\cite{symbolic}. We call these endpoint scores
+throughout.
+
+\newpage
+\section{Where the two changes come from}
+Let $S$ be the inputs scored by the old query and $R$ the remainder.
+Write $p=\Pr(R)$ under uniform operands. Let $\mu_S$ be the old mean gap
+on $S$, and $\mu'_S,\mu'_R$ the corresponding means using both ending
+directions. Since all inputs are now eligible, the new mean $\mu'$
+obeys the identity
+\begin{equation}
+\label{eq:decomposition}
+ \mu'-\mu_S =
+ \underbrace{\mu'_S-\mu_S}_{\mbox{\small change on the same inputs}}
+ +\underbrace{p(\mu'_R-\mu'_S)}_{\mbox{\small effect of including the rest}} .
+\end{equation}
+This follows by partitioning the new expectation. Comparing two
+reported means gives only the sum of these terms.
+
+\begin{table}[ht]
+\centering\small
+\caption{Mean gaps at typical (ps). Same and recovered use the new
+query separately on $S$ and $R$. Strict is the percentage of $S$
+that changed winner with both absolute gaps above 50~ps.}
+\label{tab:pop}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Layout & Old & Same & Recovered & All & Strict (\%)\\
+\midrule
+\svReport
+\bottomrule
+\end{tabular}
+\end{table}
+
+In Figure~\ref{fig:change} the first term is $\svStepA$~ps and the
+second $\svStepB$~ps. Only three of 66 classes enter $R$, yet their
+combined mass is $5/8$. Their mean is $\svExtra$~ps.
+For a mixture preserving the conditional means, the sign crosses zero
+when the fraction drawn from $R$ is
+$\mu'_S/(\mu'_S-\mu'_R)=\svCrossing\%$ to display precision.
+This calculation describes sensitivity to the input mix. No
+distribution of real workloads is assumed.
+
+\begin{table}[ht]
+\centering\small
+\caption{The typical peak gap and the new uniform mean gaps (ps).
+The fast and slow library evaluations share the same physical layouts.}
+\label{tab:sensitivity}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Layout & Peak at typical & Fast mean & Typical mean & Slow mean\\
+\midrule
+\svBoundary
+\bottomrule
+\end{tabular}
+\end{table}
+
+The original matched example changes sign twice at all three corners.
+Its same-input means at fast and slow are $\svFastSame$ and
+$\svSlowSame$~ps. The former lies inside the 50~ps band. In the
+exchanged tagged layout even the largest of the three uniform mean
+gaps lies inside that band. A sign alone can hide a small margin.
+
+\newpage
+\section{What a read can reveal}
+An unchanged register may be entirely correct. If its intended value
+was already present, an isolated missed write leaves the same readout.
+Call an input visible when both selected bits must change from the
+stored word $Q$. Call it joint when the same two changes are visible
+on the bypass with the same operands and carry.
+
+\begin{proposition}
+Let $d$ be the number of distinct bit positions selected in the two
+lanes of a rankable class. Under uniform inputs the visible fraction
+of the class is $2^{-d}$. Weighting each visible input by $2^d$
+restores every total of a score constant within the class.
+\end{proposition}
+\begin{proof}
+The map $(A,Q)\mapsto(P,Q)$ is bijective. Given $(c,k)$, $Q$ remains
+uniform, while both target positions and the final bit values are fixed.
+Each distinct position fixes one bit of $Q$ to the complement of its
+desired value. Coincident positions impose the same condition because
+the adders agree. The class therefore contains $n_{c,k}/2^d$ visible
+inputs. Multiplication recovers its count and any constant times that
+count. Sum over classes.
+\end{proof}
+
+\begin{table}[ht]
+\centering\small
+\caption{Three means at typical (ps), followed by coverage percentages
+relative to all triples. Equal gives every carry class weight $1/66$.
+Visible conditions on both selected arithmetic writes being observable.}
+\label{tab:visible}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Layout & Equal & Uniform & Visible & Visible (\%) & Joint (\%)\\
+\midrule
+\svWrites
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the original matched example, equal classes give
+$\svMatchedEqual$~ps. Uniform operands give $\svFull$~ps. Requiring
+visibility gives $\svMatchedVisible$~ps. A stress test that calls every
+carry length equally often can favor a different design from an
+input-weighted evaluation.
+
+\head{Why two inversion bits help.}
+The bypass final bit must equal the desired sum bit at each selected
+position. Invert the final carry in a lane precisely when its position
+is below $k$. Independent inversion can satisfy both lanes. A fixed
+broadcast cannot do so in classes that need an inverted value. Joint
+coverage therefore equals arithmetic visibility in the matched rows.
+The identity above uses positive arithmetic visibility in each class.
+It cannot restore a class with zero joint coverage, or estimate a
+failure rate that varies with $Q$ within the class.
+
+\head{One hidden write.}
+In the example $A=3$, $Q=0$, $c=1$ from Section~6, bit two of the
+result is zero after launch. That bit already holds zero. Replace
+the operands by $A=7$ and $Q=4$. The exclusive OR is still three,
+and the low three sum bits make the same transition. Now bit two
+starts with a stored one. Both selected writes can be observed
+without changing the class score.
+
+\newpage
+\section{The cost of a fixed choice}
+There are two useful benchmarks for a fixed implementation. One compares
+it with the faster score on each input, as if the circuit could be
+chosen again after seeing the operands. The other compares it with
+the best single implementation for the entire workload. These costs
+can differ even when the workload is known exactly.
+
+Let $G=T'_{\dirDsym}-T'_{\dirNsym}$ on a common input. The per-input oracle charges
+the two fixed implementations
+\[
+ L_{\dirDsym}=\E[\max(G,0)],\qquad L_{\dirNsym}=\E[\max(-G,0)].
+\]
+Since $L_{\dirDsym}-L_{\dirNsym}=\E[G]$, choosing the wrong fixed implementation
+costs $|\E[G]|$ over the better fixed one. This statement concerns a
+mean-score objective. A designer constrained by the longest path has
+a different objective.
+
+Neural has the smaller peak in all four typical E layouts. For the
+original matched layout its excess over the per-input oracle is
+\svCostN{}~ps. Direct's excess is \svCostD{}~ps. Thus the cost of
+using the peak winner for the mean objective is \svFullMag{}~ps before
+rounding the component costs.
+
+\begin{table}[ht]
+\centering\small
+\caption{Loss of fixed Neural relative to the per-input oracle (ps).
+Exact and visible enumerate their respective populations. The last
+three columns use a common stream of 4,096 unfiltered inputs.}
+\label{tab:sample}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Population} & \multicolumn{3}{c}{Sample}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-6}
+Layout & Exact & Visible & All & Visible & Weighted\\
+\midrule
+\svCosts
+\bottomrule
+\end{tabular}
+\end{table}
+
+The \study{population.md}{registered stream} derives $A,Q,c$ from
+successive indexed SHA-256 outputs. It was fixed before the first
+population analysis and reused unchanged. Visibility retained
+\svSampleN{} trials in table order. Weighted divides the sum of visible
+losses times $2^d$ by the sum of those weights. The use of inverse
+inclusion probabilities follows classical sampling theory~\cite{sampling}.
+The finite-sample ratio need not improve on either sample average.
+
+For the exchanged matched row the visible sample is too pessimistic.
+Reweighting brings it closer to the exact value but still leaves a
+larger error than the full sample. We have one deterministic stream.
+The exact enumeration tests this estimator. It cannot support a
+manufacturing confidence interval.
+
+\newpage
+\section{From a forecast to an experiment}
+A physical test must establish which implementation is connected to
+each readout. Equal sums cannot detect exchanged adders. The E status
+code also cannot distinguish the fixed and programmable bypasses.
+
+\begin{table}[ht]
+\centering\small
+\caption{Four identity challenges at $A=Q=0$. The two digits in each
+response stand for the uniform bits of the lane-zero and lane-one
+words. Thus 10 means all ones in the first word and all zeros in the
+second. Command bytes are hexadecimal.}
+\label{tab:identity}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Command & Check & Initial carry & Original & Exchanged\\
+\midrule
+\texttt{9F} & Invert lane zero & 1 & 10 & 10\\
+\texttt{AF} & Invert lane one & 1 & 01 & 01\\
+\texttt{81} & Enable Direct only & 0 & 10 & 01\\
+\texttt{82} & Enable Neural only & 0 & 01 & 10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The \repo{bench/carrytile/selector.md}{stopped-clock protocol} preserves
+the earlier forecasts as a named comparator. For each of two targeted
+cases and 64 unfiltered cases it runs arithmetic with zero inversion,
+bypass with the chosen mask, and arithmetic with the same mask. Each
+has a held counterpart. Four challenges plus six commands per case
+give 400 commands per corner label and layout. Counting three labels,
+two layouts and two models gives \svShots{} functional transactions.
+The two models are RTL and mapped gates in Icarus Verilog. All
+\svBytes{} returned bytes agree with the integer predictions, with
+310 distinct command programs per stream. The labels select stimuli.
+The simulator supplies no performance observations.
+
+\head{Before connecting hardware.}
+Fix the integrated image, predictions, pulse spacings, randomization,
+safety limits and analysis digest before testing. Calibrate pulse
+spacing, the reference taps and the supply at each condition. Read both
+27-byte banks in both directions with the clock stopped. Include held
+controls and balance order across repetitions. Report missing, mixed,
+censored and nonmonotone responses separately. Expand the estimated
+period boundary to account for instrument and clock uncertainty.
+A whole-rail energy difference cannot isolate the energy of one adder.
+
+\head{Replication unit.}
+Repeated pulses on one die describe repeatability. Separate dies and
+conditions are needed to estimate variation across chips. Any learner
+using those discrepancies must be frozen before inspecting outcomes on
+new designs. No FPGA or fabricated-device reading enters these tables.
+
+\newpage
+\section{Scope and reproduction}
+Parallel-prefix search can use learned policies~\cite{prefix}. Open
+datasets also expose synthesis trajectories~\cite{data}. A separate
+line of work examines how equivalent descriptions and seeds affect
+physical design~\cite{robust}. Here the controlled source edit is
+observable in a status word, while the arithmetic specification stays
+fixed. The second intervention holds even the physical design fixed.
+Its two terms in Eq.~\eqref{eq:decomposition} distinguish a change
+to a timing report from a change in the inputs that report admits.
+
+The results are limited to these implementations and models.
+Correlated operands, new layout seeds, another library, physical hazards
+or a different measurement path can lead to other conclusions. Neither
+macro checks nor a logic proof qualifies an integrated shuttle submission.
+There has been no device test or independent laboratory replication.
+
+\head{Reproduction.}
+Revision \repo{}{\texttt{b34beafb}} contains the
+\study{records/crossed/choices.csv}{108 decisions},
+\study{records/directions/}{raw timing reports},
+\study{records/directions/classes.csv}{792 class rows} and
+\repo{bench/carrytile/records/selector/}{simulated replies}. From the
+repository root, run these Python modules offline.
+\begin{flushleft}\small\ttfamily
+python3 -B -m asic.carrytile.bypass.cross\_score\\
+python3 -B -m asic.carrytile.bypass.direction\_audit\\
+python3 -B -m asic.carrytile.bypass.direction\_stats\\
+python3 -B -m bench.carrytile.selector\_scan
+\end{flushleft}
+\begin{thebibliography}{9}
+\small\setlength{\itemsep}{2pt}
+\bibitem{trace} Trace-RTL contributors.
+\href{https://github.com/nazeeh111/Trace-RTL-1B/blob/4b6f5437986e57ada72abc386c2e08776866a7ef/MODEL.md}{Arithmetic pilot and model card}.
+Revision \texttt{4b6f543}, 2026.
+\bibitem{decisions} A. N. Elmachtoub and P. Grigas.
+Smart \textquotedblleft Predict, then Optimize.\textquotedblright{}
+\emph{Management Science} 68(1), 9--26, 2022. \arc{1710.08005v5}.
+\bibitem{sta} The OpenROAD Project.
+\href{https://openroad.readthedocs.io/en/latest/main/openroad/sta/README.html}{Parallax Static Timing Analyzer}.
+The archived build identifies OpenSTA 3.2.0.
+\bibitem{test} K.-T. Cheng and H.-C. Chen.
+\href{https://cecs.uci.edu/~papers/compendium94-03/papers/1994/dac94/pdffiles/23_4.pdf}{Generation of High Quality Non-Robust Tests for Path Delay Faults}.
+\emph{DAC}, 365--369, 1994.
+\bibitem{symbolic} D. Eigner, A. Ferdowsi and U. Schmid.
+A Symbolic Execution Framework for Symbolic Timing Analysis of Digital
+Integrated Circuits. \arc{2608.04036}, 2026.
+\bibitem{sampling} D. G. Horvitz and D. J. Thompson.
+A Generalization of Sampling Without Replacement From a Finite Universe.
+\emph{JASA} 47(260), 663--685, 1952.
+\href{https://doi.org/10.1080/01621459.1952.10483446}{doi:10.1080/01621459.1952.10483446}.
+\bibitem{prefix} R. Roy et al. PrefixRL: Optimization of Parallel Prefix
+Circuits using Deep Reinforcement Learning. \emph{DAC}, 853--858, 2021.
+\arc{2205.07000v1}.
+\bibitem{data} A. Basak Chowdhury, B. Tan, R. Karri and S. Garg.
+OpenABC-D: A Large-Scale Dataset For Machine Learning Guided
+Integrated Circuit Synthesis. \arc{2110.11292}, 2021.
+\bibitem{robust} C. Pilato. Reproducible but Not Robust: An Empirical
+Study of Open-Source RTL-to-GDS Flows. \arc{2612.09567}, 2026.
+\end{thebibliography}
+\end{document}
