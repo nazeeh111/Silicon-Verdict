@@ -56,6 +56,10 @@ The [independent reader](full_report.py) checked all 34,877,952 read bytes, incl
 
 [Detailed totals](records/all-bits/results.json) · [Original six raw files](https://github.com/nazeeh111/Silicon-Verdict/tree/79284398c86c43b07d05ce83151a8b97e8913669/audit/carryline-reports) · [Transfer raw files](https://github.com/nazeeh111/Silicon-Verdict/tree/f2feac979a409e1f66387e9bbf385947ba86b0cc/audit/carryline-reports)
 
+## Rehearse measurement without a board
+
+Run the [402-event complementary capture](../measurement.md#test-complementary-preloads) to see which apparently correct reads have no contrast. The software checks the input order against frozen commands, reports each selected bit on both inputs and withholds ranks when a retained bit can look correct. The fixture uses artificial traces and keeps both the device and fabrication decisions on hold.
+
 ## Reproduction
 
 The [six-block archive](https://github.com/nazeeh111/Silicon-Verdict/tree/6af364bdb2ad833abb53eed85eacf955c74875b7/audit/carryline-reports) and [transfer archive](https://github.com/nazeeh111/Silicon-Verdict/tree/e4747dcfc3995189ac23736a1061d60c09b9b832/audit/carryline-reports) are pinned to the [same simulator driver](https://github.com/nazeeh111/Silicon-Verdict/tree/7edc8387603ec518ddfd90dc2ecdee3c42782db6/bench/carrytile/complement). Use Python 3.12 or later in the repository root. The first five commands work offline. The last two check the raw archives in disposable Git object databases. The first online command also verifies the cell libraries and physical register names.

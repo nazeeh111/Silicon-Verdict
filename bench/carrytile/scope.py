@@ -17,7 +17,7 @@ from bench.trace import pair
 from firmware import tile_capture
 
 from . import read
-from .protocol import trial
+from .protocol import PRELOADS, trial
 
 CLOCK = ["time_ps", "clk_mv"]
 BUS = ["ena", "rst_n", "op_hex", "data_hex", "sample", "out_hex"]
@@ -171,6 +171,10 @@ def digital(raw, event, forecast):
     before, after = tile_capture.banks(raw)
     if policy == "original":
         preload, want = read.truth(index, "omitted"), read.truth(index, "complete")
+    elif policy in PRELOADS:
+        from .complement.capture import expected as complementary
+
+        preload, want = complementary(index, policy)
     else:
         from .targets.stimulus import expected as registered_banks
 

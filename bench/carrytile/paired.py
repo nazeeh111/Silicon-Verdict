@@ -24,7 +24,7 @@ def identify(label):
         return "original", label
     policy, sep, arm = label.partition(".")
     require(
-        sep == "." and policy in POLICIES[1:] and arm in p.BRANCHES,
+        sep == "." and policy in (*POLICIES[1:], *p.PRELOADS) and arm in p.BRANCHES,
         "unregistered branch",
     )
     return policy, arm
@@ -34,15 +34,16 @@ def key(policy, branch):
     return branch if policy == "original" else policy + "." + branch
 
 
-def schedule(cfg, active):
-    """Adjacent triples, matched within repetition and nominal period.
+def schedule(cfg, active, policies=POLICIES):
+    """Adjacent preloads, matched within repetition and nominal period.
 
     Reverse the run order within each pair of consecutive repetitions.
-    Rotate over the three starting positions on the next pair.
+    Rotate the starting position after each pair.
     """
+    require(policies in (POLICIES, p.PRELOADS), "unregistered preloads")
     ref = cfg["calibration"]["reference_ps"]
     yield ["before", None, None, 0, ref]
-    controls = [(i, key(s, b)) for i in active for b in p.BRANCHES for s in POLICIES]
+    controls = [(i, key(s, b)) for i in active for b in p.BRANCHES for s in policies]
     for i, command in controls:
         yield ["guard", i, command, 0, cfg["guard_ps"]]
     for rep in range(cfg["repeats"]):
@@ -56,12 +57,12 @@ def schedule(cfg, active):
                 p.BRANCHES, key=lambda b, i=i, t=t, f=shuffle: f((i, t, b))
             ):
                 order = sorted(
-                    POLICIES,
+                    policies,
                     key=lambda s, i=i, t=t, b=branch: digest(
                         p.canonical(["preload", cfg["seed"], i, t, b, s])
                     ),
                 )
-                pos = (rep // 2) % 3
+                pos = (rep // 2) % len(policies)
                 order = order[pos:] + order[:pos]
                 if rep % 2:
                     order.reverse()

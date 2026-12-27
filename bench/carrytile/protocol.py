@@ -42,6 +42,8 @@ EXAMPLES = (249, 253, 257, 261)
 TRIALS = tuple(trials())
 BRANCHES = ("addition", "addition_held", "bypass", "bypass_held")
 DIRECTIONS = ("rise", "fall")
+COMPLEMENT = "complementary_pair"
+PRELOADS = ("first", "second")
 
 
 def canonical(doc):
@@ -155,7 +157,7 @@ def paired(cfg):
         return False
     from .paired import SETTING
 
-    require(cfg["preload_comparison"] == SETTING, "preload comparison")
+    require(cfg["preload_comparison"] in (SETTING, COMPLEMENT), "preload comparison")
     return True
 
 
@@ -174,9 +176,14 @@ def validate(cfg):
         cfg["source"] in (SIM, DECLARED) and label(cfg["carrier_id"]), "evidence class"
     )
     active = select(cfg["sample_count"])
-    shared.validate_conditions(
-        cfg, len(active) * len(BRANCHES) * (3 if paired(cfg) else 1)
-    )
+    multiplier = 3 if paired(cfg) else 1
+    if cfg.get("preload_comparison") == COMPLEMENT:
+        multiplier = len(PRELOADS)
+    shared.validate_conditions(cfg, len(active) * len(BRANCHES) * multiplier)
+    if cfg.get("preload_comparison") == COMPLEMENT:
+        require(
+            cfg["repeats"] % 2 == 0, "complement requires balanced repetition pairs"
+        )
     c = cfg["calibration"]
     require(
         utc(c["valid_from"]) <= utc(cfg["registered_utc"]) < utc(c["valid_until"]),
@@ -211,7 +218,10 @@ def schedule(cfg, active):
     if paired(cfg):
         from .paired import schedule as schedule_matched
 
-        yield from schedule_matched(cfg, active)
+        if cfg["preload_comparison"] == COMPLEMENT:
+            yield from schedule_matched(cfg, active, PRELOADS)
+        else:
+            yield from schedule_matched(cfg, active)
         return
     ref = cfg["calibration"]["reference_ps"]
     yield ["before", None, None, 0, ref]
@@ -241,6 +251,10 @@ def action(event):
     i, policy = trial(event)
     if policy == "original":
         steps = tile_capture.sequence(TRIALS[i])
+    elif policy in PRELOADS:
+        from .complement.capture import program as complementary
+
+        steps = complementary(i, policy)
     else:
         from .targets.stimulus import program
 
@@ -298,8 +312,10 @@ def plan(cfg, documents=None):
         "decision": "HOLD",
     }
     if paired(cfg):
-        from .paired import forecasts
-
+        if cfg["preload_comparison"] == COMPLEMENT:
+            from .complement.capture import forecasts
+        else:
+            from .paired import forecasts
         return forecasts(record)
     return record
 

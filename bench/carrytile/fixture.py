@@ -78,6 +78,14 @@ def shifted(pre, post, index, period, kind, policy="original"):
         if case.bypass
         else ((44000, 56000) if case.ones == 31 else (56000, 44000))
     )
+    if policy in p.PRELOADS:
+        # Hold bits 30 and 31 below a known threshold. A retained
+        # bit can be numerically correct on exactly one of the arms.
+        for lane, boundary in enumerate(faults):
+            if period < boundary:
+                k = 4 * lane + 3
+                data[k] = (data[k] & 0x3F) | (pre[k] & 0xC0)
+        return pre, bytes(data)
     if policy == "applied":
         faults = faults[::-1]
     elif policy == "coupled" and not case.bypass:
@@ -118,7 +126,13 @@ def make_trace(cfg, event):
             pre, post, _ = truth(index, a, q)
         pre, post = shifted(pre, post, index, period, kind, policy)
         current = (
-            {"original": 110, "coupled": 112, "applied": 105}[policy]
+            {
+                "original": 110,
+                "coupled": 112,
+                "applied": 105,
+                "first": 108,
+                "second": 109,
+            }[policy]
             if not p.TRIALS[index].inhibit
             else 100
         )
@@ -196,8 +210,14 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--layout", choices=p.MODES, default="carrytile")
     parser.add_argument("--no-energy", action="store_true")
-    parser.add_argument(
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
         "--paired", action="store_true", help="exercise three preloads per control"
+    )
+    group.add_argument(
+        "--complement",
+        action="store_true",
+        help="compare the two frozen complementary inputs",
     )
     args = parser.parse_args()
     directory = args.folder
@@ -206,6 +226,8 @@ if __name__ == "__main__":
         from .paired import SETTING
 
         config["preload_comparison"] = SETTING
+    if args.complement:
+        config["preload_comparison"] = p.COMPLEMENT
     stamp, receipt = run(directory, config)
     plan, rows = collect.replay(
         directory / "plan.json", stamp, directory / "raw", receipt

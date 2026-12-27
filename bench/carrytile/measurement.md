@@ -41,6 +41,29 @@ The [analyzer](paired.py) reports the three ordered contrasts. A shift is the la
 
 An optional rail comparison subtracts the two active-minus-inhibited contrasts including all trials. Its instrument interval carries four times the single-window allowance. The rail covers the full instrument. The fixture deliberately changes the artificial current by input choice and plants opposite lane thresholds. Its four targeted settings show an order change between `applied` and `original`. The single sampled reference setting is unresolved. No such reversal has been measured on hardware.
 
+## Test complementary preloads
+
+This mode uses the two [frozen inputs](complement/forecast.md) and the existing four commands per setting. Each adjacent pair shares one planned period, branch and repetition. The next repetition reverses their order. The plan requires an even number of repetitions. The standard 202-event and 602-event plans have unchanged bytes.
+
+~~~sh
+python3 -Bu -m bench.carrytile.fixture build/complement-rehearsal --complement
+python3 -Bu -m bench.carrytile.collect \
+  build/complement-rehearsal/plan.json build/complement-rehearsal/raw \
+  --plan-sha256 27141bfe79122540f4d8d5a0a37f9f2f9f1092a4805a91dbb8c0c9f437c0d07c \
+  --receipt 64a13f95d916b099cc08543ed60148ffd1a3832befabf89a4d5a34c458446af2 \
+  --out build/complement-rehearsal/replayed.json --rows build/complement-rehearsal/rows.jsonl
+cmp build/complement-rehearsal/report.json build/complement-rehearsal/replayed.json
+python3 -Bu -m unittest -v bench.carrytile.complement.test_capture bench.carrytile.test_paired
+~~~
+
+This is a synthetic run with 402 events. Two independent timing references bracket 80 slow guards and 320 samples. On active additions the artificial instrument retains result bits 30 and 31 below known thresholds. There are 20 selected positions counting both branches and lanes. Across all repetitions, 160 bit checks have a visible before-and-after contrast and 160 can alias a retained value. The fixture plants 32 detectable mismatches. At setting 253 the neural lane's addition bit 31 has six mismatches on the first input and none on the other. On the second input the preloaded bit already equals the correct answer.
+
+For a new pretest set `preload_comparison` to `complementary_pair` in the configuration. The measurement program currently accepts the six original layout identifiers and their exact circuit digests. The two density-transfer layouts have different physical timing evidence despite two reused names. Do not substitute either for the original. The [gate replay](complement/) covers those additional layouts separately.
+
+The [analysis](complement/capture.py) reports each input and each selected bit separately, including ties and absent targets. In `policies` the selected endpoint retains the logical readout `decision`. Use `qualified_decision` and the corresponding `counts` when interpreting retention. They withhold a directional claim unless every selected bit on both lanes changes on that same input and the measured intervals support the order. The `contrasts` section includes word shifts, matched failures and optional whole-rail differences. It never pools the two input thresholds. The complement exposes a single retained bit that persists across both tests. An input-dependent failure can still escape.
+
+The normal device restrictions and integration requirements below apply. Do not reuse these synthetic hashes or settings for hardware.
+
 ## What is predicted
 
 Use [the planner](protocol.py) to choose a layout and one timing library corner. For the two lanes, it reconstructs the slowest strictly supported result bit or tied set in the original [common-input data](../../asic/carrytile/common-results.md). Read address follows physical lane order. The signed forecast always subtracts the second named method from the first in the primary pair, including on the exchange layout. Times in this record are integer femtoseconds. Gaps within 50 ps receive no directional prediction. A missing strict path remains missing. No measured boundary is used to select the predicted bit.

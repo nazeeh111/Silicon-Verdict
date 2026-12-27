@@ -6,7 +6,7 @@ from statistics import fmean
 
 from bench.model import digest, require
 
-from .protocol import BRANCHES, canonical
+from .protocol import BRANCHES, COMPLEMENT, canonical
 
 
 def interval(rows, lane, endpoint):
@@ -203,6 +203,10 @@ def summarize(plan, rows):
         ),
         "schedule coverage",
     )
+    if cfg.get("preload_comparison") == COMPLEMENT:
+        from .complement.capture import summarize as complementary
+
+        return complementary(plan, rows)
     if "preload_comparison" in cfg:
         from .paired import summarize as summarize_paired
 
