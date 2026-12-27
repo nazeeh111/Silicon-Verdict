@@ -24,6 +24,8 @@ A budget is an upper limit. In the eight-layout fit, 196 pairs buy the same maxi
 
 ## A small upper-bound certificate
 
+The [general slice result](balanced.md) explains the first obstruction at any positive width. An even-width slice with a single zero in its propagate mask loses exactly one bit of worst-case distance. The remaining steps enforce the paired requirements.
+
 1. Let the first zero of the propagate word be at bit `k`. In its byte, write `r = k mod 8`. The complete lower bytes propagate the initial carry unchanged. Swap the two members of each pair if necessary so that stored bit `r` is zero. This preserves all byte tests and the set of trials. For a strong stop byte the preload must contain four ones. Enumerate all 256 byte values and test both sums by integer addition. Forty-four rows have no candidate. When all 32 bits propagate there is no stop.
 2. For all-position coverage, twenty more rows have candidates but no simultaneous bypass witness for some two positions. For example, the 12 candidates for row 4 all set bit 5 while clearing bit 4. Their complements leave these bits opposite. No constant bypass word can change them together. Thus at least 64 of 396 bytes must remain below four even with unlimited pairs.
 3. For each remaining row, retain only the witness requirements whose two positions lie within the stop byte. Discard the other three bytes and any cross-byte requirements. This relaxation makes the problem easier. Enumerate multisets of candidate octets, allowing repetitions, below the proposed improved cost. One- and two-pair failures suffice for the fitted cases. The all-position case also tests three pairs. The relaxation excludes every cheaper strengthening recorded in the [upgrade list](records/margin.json).
