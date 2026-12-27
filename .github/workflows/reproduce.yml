@@ -279,9 +279,12 @@ jobs:
           python3 -Bu -m unittest -v asic.carrytile.bypass.test_directional asic.carrytile.bypass.test_direction_audit asic.carrytile.bypass.test_direction_stats bench.carrytile.test_selector_replay bench.carrytile.test_selector
           python3 -Bu paper/paired_build.py controls --check
           python3 -Bu paper/paired_build.py controls --from-package --texlive
-          python3 -Bu paper/controls/fields.py --also build/paper-controls/submission-*/main.pdf
           mkdir -p build/ui
-          sha256sum paper/controls/adder-rankings-source.tar.gz output/pdf/adder-rankings.pdf build/paper-controls/submission-*/main.pdf | tee build/ui/controls.txt
+          cp build/paper-controls/submission-*/main.pdf build/ui/controls-texlive.pdf
+          sha256sum paper/controls/adder-rankings-source.tar.gz output/pdf/adder-rankings.pdf build/ui/controls-texlive.pdf | tee build/ui/controls.txt
+          pdftotext -layout -f 3 -l 3 build/ui/controls-texlive.pdf - | grep -E '^ +[DE] +(broadcast|tagged|matched)'
+          python3 -Bu -m unittest -v paper.controls.test_fields
+          python3 -Bu paper/controls/fields.py --also build/ui/controls-texlive.pdf
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - name: Render the independently converted paper from the upload package

@@ -7,6 +7,7 @@ import re
 import subprocess
 import tarfile
 import unicodedata
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -63,6 +64,35 @@ def contents():
     return record, main, values
 
 
+def row_lines(words):
+    """Recover baselines from glyph coordinates, including raised holdout marks.
+
+    Data rows are about 14 points apart. A superscript can be printed as its
+    own text line by Poppler. Never discard it or infer it from the TeX.
+    """
+    bands = []
+    for y, x, word in sorted(words):
+        if not bands or y - bands[-1][0] > 5.9:
+            bands.append((y, []))
+        bands[-1][1].append((x, word))
+    return [" ".join(w for _, w in sorted(band)) for _, band in bands]
+
+
+def positioned(pdf):
+    raw = subprocess.check_output(["pdftotext", "-bbox", str(pdf), "-"])
+    data = ET.fromstring(raw)
+    pages = []
+    for page in data.iterfind(".//{*}page"):
+        words = []
+        for w in page.iterfind(".//{*}word"):
+            x = float(w.attrib["xMin"])
+            y = (float(w.attrib["yMin"]) + float(w.attrib["yMax"])) / 2
+            words.append((y, x, w.text or ""))
+        pages.append(row_lines(words))
+    require(len(pages) == 11, "missing PDF word positions")
+    return pages
+
+
 def compare(values, pages):
     expected = {
         "Chart": (1, 3),
@@ -75,7 +105,7 @@ def compare(values, pages):
         "Costs": (9, 4),
     }
     for key, (page, count) in expected.items():
-        lines = {table_key(line) for line in pages[page - 1].splitlines()}
+        lines = {table_key(line) for line in pages[page - 1]}
         data = values[key].splitlines()
         require(len(data) == count, "row count " + key)
         for src in data:
@@ -91,7 +121,7 @@ def compare(values, pages):
                 )
                 fields = [label, num]
             require(table_key("".join(fields)) in lines, f"changed {key} row {fields}")
-    identity = {table_key(line) for line in pages[9].splitlines()}
+    identity = {table_key(line) for line in pages[9]}
     for label in (
         "9F Invert lane zero 1 10 10",
         "AF Invert lane one 1 01 01",
@@ -114,7 +144,10 @@ def compare(values, pages):
         ("Bytes", 10),
         ("Shots", 10),
     ):
-        require(table_key(values[key]) in table_key(pages[page - 1]), "value " + key)
+        require(
+            table_key(values[key]) in table_key(" ".join(pages[page - 1])),
+            "value " + key,
+        )
 
 
 def worksheet(pdf=PDF):
@@ -148,7 +181,7 @@ def worksheet(pdf=PDF):
     )
     for part in [title, abstract]:
         require(text_key(part) in text_key(pages[0]), "front matter")
-    compare(values, pages)
+    compare(values, positioned(pdf))
     return f"""# arXiv worksheet for the timing-query study
 
 [TeX source archive](adder-rankings-source.tar.gz) · [Rendered PDF](../../output/pdf/adder-rankings.pdf) · [arXiv TeX guide](https://info.arxiv.org/help/submit_tex.html) · [Metadata instructions](https://info.arxiv.org/help/prep.html)
