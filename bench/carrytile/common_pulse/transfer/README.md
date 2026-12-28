@@ -4,6 +4,8 @@
 
 [Read the seven-page paper](../../../../output/pdf/clock-coverage.pdf) · [Rebuild it from source](../../../../paper/periods/) · [Registered comparison](https://github.com/nazeeh111/Silicon-Verdict/commit/b5200c7bdce194ff9aedeb423250bd8c6c63603d) · [Model results](results.json) · [Separate follow-up](balance-plan.md) · [Worst-configuration results](balance.json) · [Pulse assumptions](../)
 
+**Sampled clock follow-up.** An idealized clock reader can change which schedules qualify. With six settings and two required hits, increasing the rate from 55 to 56 GSa/s lowers the best minimum from 12.5% to 3.125% at exact delivery. It returns to 12.5% at 57 GSa/s. [See the missing picosecond](sampling.md) or [compare all 84 tested rates](https://nazeeh111.github.io/Silicon-Verdict/rates/). These are calculations on the same forecasts.
+
 ## What changed?
 
 The original timing report retained a single direction at each destination bit for each carry launch. A real sum may change that bit in the other direction. A second report kept both the rising and falling alternatives. We calculate the latest eligible path in each lane. We keep the same [first 64 unfiltered operand triples](../../../../asic/carrytile/bypass/population.md), two targeted triples per configuration, both lane assignments, three library corners, physical design and wiring parasitics. Every assignment and corner contributes 66 cases. The three corners are sensitivity analyses on the same two layouts.

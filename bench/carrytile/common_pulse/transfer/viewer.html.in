@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Test 84 sample rates against two models of clock uncertainty on the same routed adders. Static timing and simulated clock readings only.">
+<title>How a faster sampler can lose a comparison · Silicon Verdict</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fcfdfd;--ink:#182436;--muted:#485c70;--rule:#d5dfe5;--tint:#e0f1ec;--green:#036448;--link:#1258a5;--accent:#ad3b18;--flat:#f2f6f8;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--paper)}
+body,h1,h2,h3,p,figure{margin:0}
+header{border-bottom:1px solid var(--rule);background:#f6f8fa}
+.width{width:min(1088px,92%);margin:auto}
+.bar,.heading,.tools,.jump,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.bar{min-height:64px;padding-block:12px;font-size:14px}
+.bar a:first-child{color:var(--ink);font-size:19px;font-weight:650;display:flex;align-items:center;gap:10px}
+.topmark{width:27px;height:24px;display:inline-block;position:relative;background:linear-gradient(45deg,transparent 43%,currentColor 44%,currentColor 55%,transparent 56%),linear-gradient(-45deg,transparent 43%,currentColor 44%,currentColor 55%,transparent 56%);border-inline:3px solid currentColor}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+.bar a{text-decoration:none}
+a:hover{color:var(--accent);text-decoration:underline}
+.intro{padding:44px 0 24px}
+.overline,.minor,legend,label,.kicker{font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:650;color:var(--muted)}
+.overline{color:var(--green);margin-bottom:12px}
+h1,h2,h3{font-weight:630;line-height:1.14;text-wrap:balance}
+h1{font-size:clamp(32px,4.2vw,50px);letter-spacing:-.04em}
+h2{font-size:clamp(24px,2.8vw,32px);letter-spacing:-.025em}
+h3{font-size:20px}
+.intro p:last-child{font-size:clamp(17px,1.9vw,21px);line-height:1.44;margin-top:16px;max-width:80ch;color:var(--muted)}
+b,strong{font-weight:650;color:var(--ink)}
+.heading{margin:8px 0 16px;align-items:baseline}
+.heading p{color:var(--muted)}
+figure{border-block:1px solid var(--rule);padding:14px 0 20px}
+.diagram{max-width:100%;overflow-x:auto}
+svg{display:block;width:100%;min-width:960px;height:auto}
+svg text{fill:var(--ink);font:16px/1 var(--mono)}
+svg .name{font:600 20px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+svg .small{font:15px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:var(--muted)}
+svg .tick-label{font:14px/1 var(--mono);fill:var(--muted)}
+.tick,.base,.stem,.limit{stroke:var(--rule);stroke-width:1}
+.tick{stroke-dasharray:3 6}.base{stroke:#9aabb6}.stem{stroke:var(--muted)}
+.limit{stroke:var(--green);stroke-width:2}
+.allowed{fill:#8ccdb8}.ink{fill:var(--ink)}.mark{fill:var(--accent)}
+figcaption,.note,.fine,summary{font-size:15px;color:var(--muted)}
+figcaption{max-width:82ch;padding-left:4px}
+.narrow{display:none}
+.evidence{border-bottom:1px solid var(--rule);padding:32px 0}
+.evidence p,.method p{max-width:86ch;margin-top:12px}
+.controls{background:var(--flat);border-block:1px solid var(--rule);margin:24px 0;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:16px;padding:20px}
+label{display:block}
+input,select,button{font:inherit;letter-spacing:normal;text-transform:none;color:var(--ink);background:#fff;border:1px solid #96aaba;border-radius:4px;min-height:44px;padding:8px 12px}
+select{display:block;margin-top:6px;width:100%;font-size:16px;font-weight:500}
+input{width:144px;font:16px var(--mono)}
+button{cursor:pointer;color:var(--link);font-weight:550}
+button:hover,button[aria-pressed=true]{background:var(--flat);border-color:var(--link)}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.jump{justify-content:flex-start;margin:-8px 0 26px;gap:8px}
+.jump button{min-height:40px}
+.stat{font:500 clamp(38px,5.6vw,62px)/1.15 var(--mono);color:var(--green);letter-spacing:-.05em}
+.stat.low{color:var(--accent)}
+.value-row{display:grid;grid-template-columns:1fr 1.4fr;gap:32px;padding-bottom:24px}
+.results{padding-left:24px;border-left:1px solid var(--rule)}
+.results p{margin:4px 0 6px}
+.output-head{margin-top:20px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--rule)}
+thead th{color:var(--muted);font-size:14px;font-weight:550;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:4px}
+tbody th{font-weight:540}td{font:15px/1.5 var(--mono)}
+.scroll{overflow-x:auto;width:100%}
+.table-wrap{max-height:438px;overflow:auto}
+.table-wrap thead{position:sticky;top:0;background:var(--flat)}
+.table-wrap th,.table-wrap td{padding-inline:12px}
+.table-wrap tr.active{background:var(--tint)}
+.table-wrap button{border:0;background:transparent;padding:2px 6px;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+.tools{margin:32px 0 12px}
+#requests{font:15px/1.6 var(--mono);overflow-wrap:anywhere}
+.line-title{margin:14px 0 4px}
+.fine{display:block;max-width:86ch}
+#decide{font-size:17px;line-height:1.45}
+#table-note,#row-count{margin:12px 0}
+#row-count{font-size:14px;color:var(--muted)}
+.method{margin:32px 0}
+footer{border-top:1px solid var(--rule);padding:22px 0 44px;font-size:14px;justify-content:flex-start}
+.skip{position:absolute;left:-200vw;background:white;padding:8px}
+.skip:focus{left:16px;top:8px}
+@media(max-width:1044px){
+  .diagram{display:none}
+  .narrow{display:block}
+  .narrow h2{margin:16px 0 8px}
+  .narrow table{margin-bottom:12px}
+  .narrow p{margin-bottom:12px}
+  .narrow td,.narrow th{font-size:14px;padding-inline:8px}
+  figcaption{padding:0}
+}
+@media(max-width:720px){
+  .intro{padding-top:26px}
+  .bar{gap:12px}
+  .bar a:first-child{font-size:17px}
+  .controls,.value-row{grid-template-columns:1fr;gap:16px}
+  .controls{padding:16px}
+  .results{padding:16px 0 0;border:0;border-top:1px solid var(--rule)}
+  .tools{align-items:flex-start;gap:12px}
+  .jump button{font-size:14px;padding-inline:9px;min-height:44px}
+  .narrow td,.narrow th{padding-inline:5px;font-size:13px}
+  #scores td,#scores th{padding:8px 6px;font-size:13px}
+  #scores td:first-child,#scores th:first-child{padding-left:0}
+  #scores{min-width:340px}
+  .overline{letter-spacing:.05em}
+  .table-wrap table{min-width:490px}
+  .table-wrap button{min-height:40px}
+}
+@media print{.width{width:100%}header,.controls,.jump,.tools,.table-wrap,#row-count,.skip{display:none}
+ .diagram{display:none}.narrow{display:block}.narrow td{font-size:12px}figure,.value-row,table{break-inside:avoid}footer{padding-bottom:4px}}
+</style>
+</head>
+<body>
+<a href="#method" class="skip">Skip to methods</a>
+<header><nav class="bar width" aria-label="Project"><a href="../index.html"><span aria-hidden="true" class="topmark"></span>Silicon Verdict</a><a id="jump-to-controls" hidden href="#compare">Compare rates ↓</a><a href="#method">Methods</a></nav></header>
+<main class="width">
+<section class="intro">
+<p class="overline">Clock sampling &nbsp; / &nbsp; Model study · No device measurements</p>
+<h1>When a faster sampler loses a comparison</h1>
+<p>With six clock settings, the least-covered input population drops from <b>12.5%</b> at 55 billion samples per second to <b>3.125%</b> at 56. It recovers at 57. The reason is a one-picosecond gap in the fast corner.</p>
+</section>
+<figure>
+<div class="diagram">
+<svg role="img" aria-labelledby="rates-title rates-desc" viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg">
+<title id="rates-title">Two clock settings in the same timing window</title>
+<desc id="rates-desc">At 56 GSa/s, the earliest second request is 30,286 ps while the shared window ends at 30,285 ps, one picosecond too soon.</desc>
+<text class="name" x="40" y="40">Can two settings fit inside the same window?</text>
+<text x="40" y="72" class="small">GSa/s</text>
+<text x="144" y="72" class="small">Requested period in picoseconds</text>
+<text x="920" y="48" text-anchor="end" class="small">Slack</text>
+<text x="920" y="72" text-anchor="end" class="small">Best minimum</text>
+{{TIMELINE}}
+<rect x="40" y="560" width="24" height="12" class="allowed"/><text x="76" y="572" class="small">Allowed window</text>
+<circle cx="300" cy="566" r="6" class="ink"/><text x="316" y="572" class="small">Earliest separated requests</text>
+<path d="M612 556v20" class="limit"/><text x="628" y="572" class="small">Last permitted request</text>
+</svg>
+</div>
+<div class="narrow">
+<h2>Do both requests fit?</h2>
+<p>Requested periods in picoseconds at three rates in billions of samples per second (GSa/s).</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Three timing windows in picoseconds"><table>
+<thead><tr><th>GSa/s</th><th>First</th><th>Next</th><th>Last</th><th>Slack</th><th>Floor</th></tr></thead><tbody>{{FALLBACK}}</tbody>
+</table></div>
+</div>
+<figcaption>The first request sits at the opening of a shared window. At <b>56 GSa/s</b> the next request must be at least <b>30,286 ps</b>. The window closes at <b>30,285 ps</b>. Starting later cannot bring the second request forward. The one-picosecond shortfall in the requested period corresponds to four picoseconds of overlap in the reconstructed clock intervals. The full search checks the alternative inputs and both other corners.</figcaption>
+</figure>
+<section class="evidence">
+<h2>What counts as coverage?</h2>
+<p>Two routed layouts swap a learned adder and an inferred adder between physical lanes. Each layout has three library conditions. A triple of two operands and a carry counts when the selected writes are visible and the complete clock reading would put one method on each side of a pass boundary. The <b>floor</b> is the smallest covered percentage across all six conditions. The target is one eighth (12.5%).</p>
+<p>The example uses two separating requests, no delivery error and the fast-corner class with initial carry zero and an even exclusive-or of the operands. That class contributes one eighth in each layout when covered. Each rate gets its own best schedule. The 56 GSa/s schedule covers a different subset of the same input population.</p>
+</section>
+
+<section id="compare" class="evidence" hidden>
+<div class="heading"><h2>Compare 84 sample rates</h2><p>One schedule per test · All phases checked</p></div>
+<form id="controls" class="controls">
+<label>Test budget<select id="budget"><option value="0">3 settings · one hit</option><option value="1">4 settings · one hit</option><option value="2" selected>6 settings · two hits</option></select></label>
+<label>Delivery error<select id="delivery"><option value="0">0 ps</option><option value="25">±25 ps</option></select></label>
+<label>Rate (GSa/s)<select id="rate"></select></label>
+</form>
+<div class="jump" id="presets" aria-label="Example rates">
+<button type="button" data-rate="16">16 · Listed scope</button>
+<button type="button" data-rate="55">55</button>
+<button type="button" data-rate="56">56</button>
+<button type="button" data-rate="57">57</button>
+<button type="button" data-rate="320">320</button>
+</div>
+<div class="value-row" role="status" aria-live="polite" aria-atomic="true">
+<div><span class="minor">Best guaranteed floor</span><div id="floor" class="stat"></div><p id="decide"></p></div>
+<div class="results"><span class="minor">An attaining schedule in ps</span><p id="requests"></p><p id="reuse"></p><p id="bound" class="fine"></p></div>
+</div>
+<div class="scroll" role="region" aria-label="The six conditions" tabindex="0">
+<table id="scores">
+<thead><tr><th>Condition</th><th>Chosen grid</th><th>Earlier grid</th></tr></thead>
+<tbody id="fractions"></tbody>
+</table>
+</div>
+<p id="table-note">The earlier grid was selected at a symmetric ±25 ps clock tolerance. An overlap means at least two reconstructed clock intervals touch or overlap. This disqualifies the entire grid even if the true periods are distinct. At 56 GSa/s with exact delivery the earlier 30,781 and 30,832 ps requests overlap by 4 ps in the measurement. A zero floor can still cover inputs in some conditions. No preferred grid is reported when the optimum is zero.</p>
+<div class="tools">
+<h3>All rates for this budget</h3>
+<label>Find a rate &nbsp;<input id="find" type="search" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="e.g. 56"></label>
+</div>
+<p class="fine">Select a rate to inspect its schedule above. The second model encloses every measurement with the same symmetric error allowance at all requests. Rates are discrete. No interpolation is used.</p>
+<p id="row-count" role="status"></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Sample rates and minimum coverage">
+<table><thead><tr><th>GSa/s</th><th>Best floor</th><th>Symmetric floor</th><th>Earlier grid</th></tr></thead>
+<tbody id="allrates"></tbody></table>
+</div>
+</section>
+<noscript><p class="note">The 55–57 GSa/s example is complete above. Enable JavaScript to compare other schedules or see the linked results below.</p></noscript>
+<section class="method" id="method">
+<h2>Before interpreting a rate</h2>
+<p><b>Idealized sampler.</b> The calculation uses picoseconds (ps), two ideal rising edges, a 2 ps interval allowance and 25 ps of static uncertainty in each predicted threshold. A sample exactly on an edge is ambiguous. The distance between sample times is 1,000 divided by the rate in GSa/s. The clock can start anywhere between samples. The interval must work for every allowed phase.</p>
+<p><b>One hit</b> means one request that separates the two thresholds, assuming exactly the same true period in both lanes. <b>Two hits</b> require two distinct requests whose reconstructed intervals are strictly separated. A common phase relation, finite analog transition duration or an interpolating reader needs its own calculation.</p>
+<p><b>Hardware stays on hold.</b> The 16 GSa/s rate is the listed scope ceiling at <a href="https://bricc.ece.vt.edu/equipment_facilities.html">Virginia Tech BRICCS</a>. No instrument access or achieved rate is assumed. Settings are mathematical examples. They cannot establish delivery to an internal clock, sensitivity to hazards or performance on a chip.</p>
+</section>
+<footer>
+<a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/carrytile/common_pulse/transfer/sampling.md">Method and checks</a>
+<a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/carrytile/common_pulse/transfer/sampled.json">Exact counts</a>
+<a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/output/pdf/clock-coverage.pdf">Earlier paper</a>
+<a href="../sampling/index.html">Scope resolution</a>
+</footer>
+</main>
+<script id="evidence" type="application/json">{{RECORDS}}</script>
+<script>
+"use strict";
+(() => {
+  const data = JSON.parse(document.getElementById("evidence").textContent);
+  const byId = name => document.getElementById(name);
+  const total = 2**35; // Uniform mass in units of 2^30 inputs.
+  const rate = byId("rate"), delivery = byId("delivery"), budget = byId("budget");
+  const query = byId("find"), table = byId("allrates");
+  const number = x => x.toLocaleString("en-US", {maximumFractionDigits: 5});
+  const percent = (units, n=1) => {
+    const p = units * 100 / (n * total);
+    if (p > 0 && p < 0.00001) return p.toExponential(3) + "%";
+    if (p < 12.5 && Math.abs(p-12.5) < .000005) return "<12.5%";
+    return number(p) + "%";
+  };
+  const labels = ["Original · typical","Original · fast","Original · slow",
+                  "Exchanged · typical","Exchanged · fast","Exchanged · slow"];
+  const sum = values => values.reduce((a,b) => a+b, 0);
+  function make(parent, type, value) {
+    const cell = document.createElement(type);
+    if (value !== undefined) cell.textContent = value;
+    parent.appendChild(cell);
+    return cell;
+  }
+  const rateList = data.filter(x => x[1] === 0).map(x => x[0]);
+  for (const n of rateList) rate.add(new Option(n, n));
+  rate.value = "56";
+  function fill() {
+    const chosen = Number(rate.value);
+    const term = query.value.trim();
+    table.replaceChildren();
+    let included = 0;
+    for (const [freq, error, , sampled, conservative] of data) {
+      if (error !== Number(delivery.value) || !String(freq).startsWith(term)) continue;
+      const row = make(table,"tr");
+      const [best,,prior] = sampled[budget.value];
+      if (freq === chosen) row.className = "active";
+      const title = make(row,"th");
+      title.scope = "row";
+      const action = make(title,"button",freq);
+      action.type = "button";
+      action.dataset.freq = String(freq);
+      action.setAttribute("aria-label","Inspect "+freq+" GSa/s");
+      action.setAttribute("aria-pressed",String(freq===chosen));
+      make(row,"td",percent(best));
+      make(row,"td",percent(conservative[budget.value][0]));
+      make(row,"td",prior ? percent(Math.min(...prior[1])) : "Overlap");
+      included++;
+    }
+    byId("row-count").textContent = included ? "Showing " + included + " of 84 rates" : "No tested rates start with those digits.";
+  }
+  function change() {
+    const r=Number(rate.value), b=Number(delivery.value), idx=Number(budget.value);
+    const entry=data.find(v=>v[0]===r && v[1]===b);
+    const [best,winner,replay] = entry[3][idx];
+    const protectedInputs = best >= total/8;
+    byId("floor").textContent=percent(best);
+    byId("floor").classList.toggle("low", !protectedInputs);
+    byId("decide").textContent=(protectedInputs?"Meets":"Below")+" the 12.5% target at "+r+" GSa/s.";
+    byId("requests").textContent=winner ? winner[0].map(number).join(" · ") : "No positive floor at this budget.";
+    byId("reuse").textContent=replay ? "Earlier grid floor "+percent(Math.min(...replay[1]))+"." : "Earlier grid disqualified by overlapping measurement intervals.";
+    byId("bound").textContent="A common ±"+entry[2]+" ps bound gives a floor of "+percent(entry[4][idx][0])+".";
+    for (const btn of byId("presets").querySelectorAll("button"))
+      btn.setAttribute("aria-pressed",String(btn.dataset.rate===rate.value));
+    const conditions=byId("fractions");
+    conditions.replaceChildren();
+    for (const [i,label] of [...labels,"Mean"].entries()) {
+      const row=make(conditions,"tr");
+      make(row,"th",label).scope="row";
+      for (const grid of [winner,replay]) {
+        const value=grid ? (i===6 ? percent(sum(grid[1]),6) : percent(grid[1][i])) : "—";
+        make(row,"td",value);
+      }
+    }
+    fill();
+  }
+  byId("controls").addEventListener("submit",e=>e.preventDefault());
+  for(const el of [delivery,budget,rate]) el.addEventListener("change",change);
+  byId("presets").addEventListener("click",e=>{
+    if (e.target.dataset.rate) { rate.value=e.target.dataset.rate; change(); }
+  });
+  query.addEventListener("input",fill);
+  table.addEventListener("click",e=>{
+    if(!e.target.dataset.freq) return;
+    rate.value=e.target.dataset.freq;
+    change();
+    rate.focus({preventScroll:true});
+    byId("compare").scrollIntoView({block:"start"});
+  });
+  change();
+  byId("compare").hidden=false;
+  byId("jump-to-controls").hidden=false;
+})();
+</script>
+</body>
+</html>
