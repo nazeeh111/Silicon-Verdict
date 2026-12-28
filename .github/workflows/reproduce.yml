@@ -270,6 +270,10 @@ jobs:
             iverilog -V
             mod=asic.carrytile.encoded
             python3 -Bu -m "$mod.libraries" --libraries /home/runner/pdk
+            python3 -Bu -m "$mod.layout.forecast"
+            python3 -Bu -m "$mod.layout.stage"
+            python3 -Bu -m unittest -v "$mod.layout.test_stage" fpga.encoded.test_controller
+            python3 -Bu -m "$mod.layout.exercise"
             python3 -Bu -m "$mod.rebuild" --fresh build/ui/encoded/maps
             python3 -Bu -m "$mod.mapping"
             python3 -Bu -m "$mod.mapped_proof"
@@ -285,6 +289,14 @@ jobs:
             python3 -IBu asic/carrytile/encoded/replay.py --compare build/ui/encoded/pins
             python3 -Bu -m unittest -v "$mod.test_design" "$mod.test_diagnostic" "$mod.test_allocation" "$mod.test_replay"
           } 2>&1 | tee build/ui/encoded/replay.log
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Simulate both F controllers before and after decoding their UP5K images
+        if: inputs.stage == 'process-encoded'
+        run: |
+          set -euo pipefail
+          python3 -Bu -m fpga.encoded.build both --out build/ui/encoded/boards
+          python3 -Bu -m fpga.encoded.build both --verify build/ui/encoded/boards
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - name: Replay settled pin support from the signed reports and the original cell models
