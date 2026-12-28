@@ -12,6 +12,12 @@ The [uniform input audit](population-results.md) compares naturally visible tria
 
 The [internal pin check](pin-results.md) follows 3,072 arithmetic paths. All matched-layout selections passed the strict Boolean screen. A stable-side condition excluded 36 reports on the tagged controls. Replacing those targets changed no winners.
 
+## Can the two projects coexist?
+
+The [paired kit](pair/) gives the two matched controllers distinct names, restores the original RTL and proves the renamed logic equivalent. A simulated selector alternates 2,400 transactions. All 259,200 baseline bytes matched. In a separate eight-transaction fault test, an extra edge changed no reply bytes. The clock monitor detected it. [Download and verify the kit](../../../docs/downloads.md#try-the-two-matched-controllers-without-cloning).
+
+The [transaction proof](sequence_proof/) checks every read address within a fixed sequence. The [lane audit](lane_binding/) shows why correct bypass replies cannot identify the arithmetic graph. The [release audit](release_check/) keeps all four original physical layouts on hold. No layout or timing result has been transferred to a renamed project.
+
 ## Why two bits are enough
 
 Let `P = A XOR Q` and let k be its first zero, or 32 if all bits propagate. A changed sum bit below k is the opposite of the final carry. At k it equals the final carry. This holds for both carry values and follows from the carry recurrence. At a binary target, two correct answers can both differ from the preload only if the answers coincide.

@@ -4,6 +4,23 @@
 
 A review package contains programs, predicted and modeled quantities, reports and **zero Silicon Verdict device measurements**. A filename, passing test or release tag cannot authorize a board run, purchase or fabrication. The original hardening outputs are distinct from the diagnostic geometry.
 
+## Try the two matched controllers without cloning
+
+[Download the paired logic kit (110 KiB)](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-e-pair.zip) · [Read the method and fault table](../asic/carrytile/bypass/pair/) · [Request an independent public replay](https://github.com/nazeeh111/Silicon-Verdict/issues/1)
+
+Use a fresh folder. These commands use Python 3.12 or later and the standard library. The first command checks the downloaded archive before extraction. Run each command after the previous one succeeds.
+
+```sh
+python3 -B -c 'import hashlib,pathlib,sys; d=hashlib.sha256(pathlib.Path("silicon-verdict-e-pair.zip").read_bytes()).hexdigest(); print(d); sys.exit(d!="120c1c23490a9a7a5227d7b5cb870c44f9979c3975936b4f918aafb855da7ee1")'
+python3 -B -m zipfile -e silicon-verdict-e-pair.zip .
+cd silicon-verdict-e-pair
+python3 -B replay.py
+```
+
+Expect both original designs to be recovered byte for byte and all 259,200 simulated reply bytes to match an integer calculation. With Yosys and Icarus Verilog installed, run `python3 -B replay.py --prove --simulate`. An inserted third C1 edge changes reply byte 79. An extra edge on the next stopped read changes **no reply bytes**. Only the separate clock record detects it. The selector is an RTL fixture. No board connection, network service or purchased tools are needed.
+
+For public replication, report the archive digest, tool versions, which checks you ran and the first disagreement, if any. Keep lab identifiers, local paths, private data and credentials out of public reports.
+
 ## Replay the one-tile experiment
 
 Download the [one-tile ZIP](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-one-tile.zip) for offline use without a repository clone. The current ZIP contains 3,858,283 bytes. Check the SHA-256 before extraction. On macOS use `shasum -a 256` in place of `sha256sum`.
