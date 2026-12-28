@@ -5,6 +5,8 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
+import subprocess
+import sys
 import unittest
 import zipfile
 
@@ -95,6 +97,7 @@ class Distribution(unittest.TestCase):
             ("screen", "stopping-costs"),
             ("selection", "timing-transfer"),
             ("scenarios", "paired-timing-errors"),
+            ("controls", "adder-rankings"),
             ("visibility", "joint-observation"),
         ):
             proof = json.loads((ROOT / "paper" / study / "publication.json").read_bytes())
@@ -112,6 +115,19 @@ class Distribution(unittest.TestCase):
 
         self.assertEqual(ROOT / EXPORTS[TARGET.name], TARGET)
         compare(TARGET, archive(projection()))
+
+    def test_four_controller_replication(self):
+        filename = "silicon-verdict-e-series.zip"
+        self.assertEqual(EXPORTS[filename], "output/replication/" + filename)
+        # Verify bytes against the repository sources before distribution.
+        # The builder never executes code from the supplied zip.
+        run = subprocess.run(
+            [sys.executable, "-B", "-m", "fpga.dualpol.kit"],
+            cwd=ROOT, check=True, capture_output=True, text=True,
+        )
+        self.assertEqual(
+            run.stdout.split()[-1], sha256((ROOT / EXPORTS[filename]).read_bytes()).hexdigest()
+        )
 
     def test_example(self):
         parts = example()
