@@ -4,6 +4,8 @@
 
 **HOLD.** There are no measured devices and no operating settings here. This is an offline study of previously routed E-series circuit models, plus artificial scope traces. No assumed clock bound is a measurement. The [plan was fixed before this comparison](https://github.com/nazeeh111/Silicon-Verdict/commit/ed3cad910554b12f2f75ae3011681de006fa693f). Earlier endpoint tables, code and planted thresholds were known.
 
+[Changing the timing query](transfer/) tests these exact schedules against both output transitions and a separate population-weighted design. The earlier and expanded queries need different endpoints on many reference cases. In the four-setting illustration, protecting the least-covered condition costs about half a percentage point of mean coverage.
+
 ## What the forecasts would require
 
 The optimizer asks for one hypothetical list of requested periods usable on both assignments and in all three modeled corners. The input panel repeats two targeted cases and the same unfiltered stream of 64 reference triples per assignment and corner. The targeted triples can change across configurations. Every grid is applied to all 66 cases within each pretest. Keep the six corner and assignment combinations separate. These 396 rows are not independent dies or 396 unique designs.
