@@ -16,7 +16,7 @@ The [internal pin check](pin-results.md) follows 3,072 arithmetic paths. All mat
 
 The [paired kit](pair/) gives the two matched controllers distinct names, restores the original RTL and proves the renamed logic equivalent. A simulated selector alternates 2,400 transactions. All 259,200 baseline bytes matched. In a separate eight-transaction fault test, an extra edge changed no reply bytes. The clock monitor detected it. [Download and verify the kit](../../../docs/downloads.md#try-the-two-matched-controllers-without-cloning).
 
-The [transaction proof](sequence_proof/) checks every read address within a fixed sequence. The [lane audit](lane_binding/) shows why correct bypass replies cannot identify the arithmetic graph. The [release audit](release_check/) keeps all four original physical layouts on hold. No layout or timing result has been transferred to a renamed project.
+The [transaction proof](sequence_proof/) checks every read address within a fixed sequence. The [lane audit](lane_binding/) shows why correct bypass replies cannot identify the arithmetic graph. The [release audit](release_check/) keeps all four original physical layouts on hold. The [routed pair check](paired_views/) preserves the isolated geometry and all 6,144 directed timing slots under the two new top names. The selector still needs a carrier and integrated signoff.
 
 ## Why two bits are enough
 

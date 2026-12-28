@@ -208,6 +208,11 @@ def main():
         "fabrication_approval": False,
     }
     raw = formatted(result)
+    require(
+        digest(raw)
+        == "2fdf0fbb084509769ff323a385cfb3ee11ce85bdcfcfce0e00d1a13928e5f66d",
+        "different geometry receipt on the pinned reader",
+    )
     (args.out / "comparison.json").write_bytes(raw)
     print(
         "::notice title=Layout check::",

@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from manufacturing.records import formatted
+from manufacturing.records import digest, formatted
 
 from ..pair import replay as r
-from . import gates, gds, sta, stage
+from . import gates, gds, recover, sta, stage
 
 
 def library(top, leaf, stamp=0, tag=b"ab"):
@@ -128,6 +128,7 @@ class Views(unittest.TestCase):
         probe = {key: expected, "pulse.rpt": b"MET"}
         self.assertEqual(sta.compare_reports(parent, probe, "model", top), [key])
         self.assertEqual(sta.name_clocks(raw, top), expected)
+        self.assertEqual(recover.replacement(raw, top), expected)
         altered = expected.replace(b"0.00000000e+00", b"0.0000000e+00", 1)
         self.assertNotEqual(expected, altered)
         for problem in (
@@ -150,6 +151,41 @@ class Views(unittest.TestCase):
                 sta.compare_reports(parent, problem, "model", top)
         with self.assertRaisesRegex(ValueError, "top clock"):
             sta.name_clocks(raw.replace(b'"pin": "clk"', b'"pin": "reset"', 1), top)
+
+    def test_preserved_timing_receipt(self):
+        body = recover.REPORT.read_bytes()
+        self.assertEqual(digest(body), recover.EXPECTED)
+        report = json.loads(body)
+        self.assertEqual(report["decision"], "HOLD")
+        self.assertIs(report["fabrication_approval"], False)
+        self.assertEqual(report["identity"], gates.IDENTITY)
+        self.assertEqual(report["changed_report_serializations"], 360)
+        self.assertEqual(report["tool"], report["parent_tool"])
+        self.assertEqual(sum(row["slots"] for row in report["rows"]), 6144)
+        self.assertEqual(
+            [(x["top"], x["corner"]) for x in report["rows"]],
+            [(v, c) for v in r.TOPS for c in ("ff", "tt", "ss")],
+        )
+        for entry in report["rows"]:
+            base = entry["base"]
+            self.assertEqual(
+                set(base["open_clock_loads"]), {f"clkload{i}/Y" for i in range(14)}
+            )
+            self.assertEqual(base["fanout_violations"], [])
+            self.assertGreater(min(base["hold_slack_fs"], base["setup_slack_fs"]), 0)
+            self.assertEqual(
+                set(entry["unrestricted_serialization_changes"]),
+                {
+                    k
+                    for k, v in entry["unrestricted"].items()
+                    if entry["unrestricted_original"][k] != v
+                },
+            )
+            self.assertEqual(len(entry["unrestricted_serialization_changes"]), 4)
+            self.assertEqual(
+                [len(v) for v in entry["arithmetic_serialization_changes"].values()],
+                [14] * 4,
+            )
 
     def test_clock_fault_not_observable_in_bytes(self):
         samples = gates.read()

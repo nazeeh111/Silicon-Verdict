@@ -71,6 +71,7 @@ jobs:
           git fetch --no-tags --depth=1 https://github.com/nazeeh111/Silicon-Verdict.git 41cf1906b3eac355d55d6281226f6762345e5b5a 9c583444d88328019df02d22392274fd27f13c00
           python3 -B -m "$p.stage" --out build/aliases
           python3 -B -m "$p.stage" --verify build/aliases
+          python3 -B -m "$p.recover" --fetch
       - name: Read GDS and OASIS independently and reject label and geometry controls
         run: |
           set -euo pipefail
@@ -128,6 +129,7 @@ jobs:
             tail -2 build/timing-replay.log | sed -E 's/[^A-Za-z0-9()_ .,=-]/ /g' | cut -c 1-240 | sed 's/^/::error title=OpenSTA check::/'
             exit 1
           }
+          cmp build/timing.json asic/carrytile/bypass/paired_views/timing.json
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

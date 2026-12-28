@@ -6,6 +6,29 @@ Use these **review copies** to check the two version E builds side by side. They
 * [File identities](identity.json), [zero-delay results](scans.json), [raw replies and edge counts](scans.bin.z)
 * [Selector RTL and programs](../pair/), [issued timing inputs](../records/directions/), [outstanding physical checks](../release_check/)
 
+## What passed
+
+The [Linux replay at 7bf1a422](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52403561338) ran the two named-view jobs. Its unrelated original paired experiment was disabled by the input selection. The [layout comparison](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52403561338/job/162097850024) found zero polygon difference on **17 layers per macro**. The checks of 10,851 and 10,601 text labels respectively cover strings, origins and multiplicities. A new shape and a new label in separate in-memory controls each caused rejection. Two executions produced the same report digest, `2fdf0fbb084509769ff323a385cfb3ee11ce85bdcfcfce0e00d1a13928e5f66d`.
+
+In the [timing comparison](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52403561338/job/162097849781), **6,144** directed opportunities and all unsplit and tap reports reproduced. For each of the 360 changed JSON reports only the two input clock owner fields per check changed. Timing values and internal pin identities matched byte for byte. All 142 register endpoints in each condition had positive unrestricted setup and hold slack. The following table reports the minimum slack in each check for the original 125 ns constraint with 250 ps uncertainty. These are static timing results.
+
+| Order | Corner | Setup (ns) | Hold (ps) |
+|---|---|---:|---:|
+| Direct first | Fast | 87.025853 | 126.594 |
+| Direct first | Typical | 68.601914 | 320.564 |
+| Direct first | Slow | 34.837143 | 670.564 |
+| Neural first | Fast | 86.993872 | 131.382 |
+| Neural first | Typical | 68.553042 | 326.665 |
+| Neural first | Slow | 34.756411 | 676.376 |
+
+There were 14 unannotated clock-load drivers per condition (`clkload0/Y` through `clkload13/Y`), unchanged from the originals. There were no partially annotated drivers. This does not establish that every physical conductor has a model. The results cannot qualify an internal clock, the shared supply, the selector or new fill.
+
+**Recover the evidence without rerunning OpenSTA.** The [stored receipt](timing.json) has SHA-256 `86fc025b84ed3f3a8e03004c5563cf8b1c85497a1e612d836148c500fe4e91cc`, published in the timing job. The [separate reader](recover.py) uses only the archived pre-rename reports and the definition of the two new names. It identifies clock owners by parsing the old JSON, verifies the count and position of every original top name, and predicts the entire receipt. It agreed with the Linux digest exactly. This is a reproduction of the evidence for the same designs.
+
+```sh
+python3 -B -m asic.carrytile.bypass.paired_views.recover --fetch
+```
+
 ## Why the internal names matter
 
 Both original Verilog modules are named `tt_um_silicon_verdict`. In **each** flattened design, one tie-low instance has exactly the same name and 15 more use it as a prefix. The extracted net names, delay annotations and instance lists have to keep referring to those internal cells. Global replacement would change the experiment.
