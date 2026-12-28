@@ -2,6 +2,12 @@
 
 **HOLD · December 27, 2026 UTC · Recommended spend €0.** One three-chip comparison would put the two matched E blocks on the same shuttle die and repeat the experiment on three identified chips. The calculator scenario is **€1,105**. The decisive missing evidence is whether the integrated clock path can deliver and distinguish the two edges needed to measure a ranking. There is no quote, allocation, submission, lab authorization or measured chip result.
 
+## December 28 capacity and instrument check
+
+At about 16:30 UTC on December 28 the [TTIHP27a display](https://app.tinytapeout.com/shuttles/ttihp27a) showed **163 of 560** tiles available, 397 allocated, 77 of 100 subsidized PCBs available and 10 of 16 analog slots available. The display distinguishes subsidized PCBs from full-price ones. These changing totals do not validate any pair of positions in the earlier map. The same [two-tile calculator scenario](https://app.tinytapeout.com/calculator?shuttle=ihp&tiles=2&pcbs=3) returned €160 for tiles, €900 for three development kits and €45 for shipping. The [March direct IHP listing](https://dk.ihp-microelectronics.com/OpenSourceRequest.php) still showed the 90 mm² minimum unmet. No order or reservation was placed.
+
+Can the [16 GSa/s scope listed by BRICCS](https://bricc.ece.vt.edu/equipment_facilities.html) certify the [one-eighth coverage target](../bench/carrytile/common_pulse/transfer/coverage-plan.md) with the original clock reader? A measurement at the first exact crossing must bracket that rise with at least two sampling intervals. The other rise requires at least one. Under the [illustrative 2 ps allowance](../characterization/sampling/resolution.md), an interval valid at **every** sampling phase therefore needs a symmetric tolerance of at least 1.5 × 62.5 + 2 = 95.75 ps. This already exceeds the three [fixed limits](../bench/carrytile/common_pulse/transfer/coverage.json) of 71, 95 and 35 ps. A favorable phase is insufficient. A separate [instrument analysis](../bench/carrytile/common_pulse/transfer/sampling-plan.md) asks what happens if the planner uses each period's actual interval shape. The clock at the internal circuit is still unobserved. The purchase decision remains **HOLD**.
+
 ## Which deadlines matter?
 
 | Route | 2027 decisions and dates | What the listing establishes |
