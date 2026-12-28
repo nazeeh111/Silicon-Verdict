@@ -4,7 +4,7 @@ A correct word on the pins can be the word already in the register. In this expe
 
 [Paper](../../../output/pdf/capture-visibility.pdf) · [Two-file arXiv archive](../../../paper/retention/capture-visibility-source.tar.gz) · [Reproduction guide](../../../paper/retention/) · [Plan and RTL before mapping](https://github.com/nazeeh111/Silicon-Verdict/tree/0b5a2cdcdefaf2091de4757a721ff2bd396f83d6/asic/carrytile/encoded) · [Exact counts](records/coverage.json) · [Gate proofs](records/proof.json) · [Register fault records](records/pins/) · [Diagnostic scans](records/identity/)
 
-**Pre-silicon study.** All positions come from the earlier [E-series endpoint study](../bypass/direction-results.md). Version F has standalone cell maps. No F layout, operating condition, timing ranking or chip is qualified. There is no authorization to submit a design or power a device.
+**Pre-silicon study.** This registered comparison uses the earlier [E-series endpoint study](../bypass/direction-results.md) and standalone F cell maps. A [separate follow-up](layout/) routed all six controllers. The [FPGA images](../../../fpga/encoded/) exercise the protocol in simulation. No physical timing ranking or chip is qualified. There is no authorization to submit a design or power a device.
 
 ## What changes in the circuit?
 
