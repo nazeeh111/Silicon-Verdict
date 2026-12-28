@@ -187,6 +187,6 @@ Two independent launch and capture banks per recipe allow paired observations. R
 
 ## Contribute
 
-The [open call](https://github.com/nazeeh111/Silicon-Verdict/issues/2) accepts one graph and forecast per [pull request](benchmark/README.md). A [working example](benchmark/vehicle.md) compiles a selected roster into a test macro. Independent teams can use the [replication call](https://github.com/nazeeh111/Silicon-Verdict/issues/1) to compare results. Submissions are data only. The [standings](benchmark/standings.csv) have no sample entries. A second build by the maintainers does not count as independent adoption.
+The [open call](https://github.com/nazeeh111/Silicon-Verdict/issues/2) accepts one graph and forecast per [pull request](benchmark/README.md). [Prepare an entry offline in 83 KiB](docs/downloads.md#prepare-a-competition-entry-without-cloning). A [working example](benchmark/vehicle.md) compiles a selected roster into a test macro. Independent teams can use the [replication call](https://github.com/nazeeh111/Silicon-Verdict/issues/1) to compare results. Submissions are data only. The [standings](benchmark/standings.csv) have no sample entries. A second build by the maintainers does not count as independent adoption.
 
 [Apache-2.0](LICENSE) · [Third-party provenance](NOTICE) · [Contributing](CONTRIBUTING.md)

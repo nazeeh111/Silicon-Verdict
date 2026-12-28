@@ -4,6 +4,21 @@
 
 A review package contains programs, predicted and modeled quantities, reports and **zero Silicon Verdict device measurements**. A filename, passing test or release tag cannot authorize a board run, purchase or fabrication. The original hardening outputs are distinct from the diagnostic geometry.
 
+## Prepare a competition entry without cloning
+
+[Download SV Open 01 (83 KiB)](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/sv-open-01.zip) · [Read the starter guide](../benchmark/preview/start.md) · [Check current rules](../benchmark/README.md)
+
+The kit includes the local editor, a worked example, the model-reply importer and the same graph checker used for pull requests. Use Python 3.10 or later. Run these commands from a new folder containing only the ZIP. Stop on any failed command.
+
+```sh
+python3 -B -c 'import hashlib,pathlib,sys; d=hashlib.sha256(pathlib.Path("sv-open-01.zip").read_bytes()).hexdigest(); print(d); sys.exit(d!="86bcdc52609353da0d249ab784a75be2871533c1b19b6851ee0c0c0bb2a9743a")'
+python3 -B -m zipfile -e sv-open-01.zip .
+cd sv-open-01
+python3 -B benchmark/preview/review.py
+```
+
+The example checks 65,536 input pairs. Open `docs/studio/index.html` in the unpacked kit to try a new design. The checks run locally. Only a deliberate pull request enters the competition. The kit contains no submission history, so [check the latest IDs](https://github.com/nazeeh111/Silicon-Verdict/tree/main/entries) before sharing your one JSON file.
+
 ## Try the two matched controllers without cloning
 
 [Download the paired logic kit (111 KiB)](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-e-pair.zip) · [Read the method and fault table](../asic/carrytile/bypass/pair/) · [Request an independent public replay](https://github.com/nazeeh111/Silicon-Verdict/issues/1)

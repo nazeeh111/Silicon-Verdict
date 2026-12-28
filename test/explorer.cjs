@@ -72,6 +72,7 @@ const assert=require('node:assert/strict');
    if(process.argv.includes('--directory')){
     require('./inputs.cjs');
     await require('./inputs.browser.cjs')(page,live);
+    if (!live) await require('./participant.browser.cjs')(page);
     assert.deepEqual(errors,[]);
     require('./margin.cjs');
     await require('./margin.browser.cjs')(browser,live);

@@ -1,5 +1,7 @@
 # Review one SV Open 01 entry locally
 
+[Get the 83 KiB starter without cloning](../../docs/downloads.md#prepare-a-competition-entry-without-cloning) · [Use the editor offline](start.md)
+
 The competition takes **one JSON file** containing both a byte circuit and its forecast. From the repository root, try the excluded [worked example](../example/entry.json) with Python 3.10 or newer.
 
 ```sh
@@ -24,4 +26,4 @@ python3 -B benchmark/preview/review.py build/submission/entry.json \
 
 The command checks filename collisions in the local checkout. It models a one-file addition in temporary folders using a synthetic change record and the [pull request validator](../check_pr.py). It does not inspect a real Git diff or a remote repository. The [evaluator](../entry.py) enumerates the graph on every unsigned byte pair and emits Verilog. No timing tools run. A successful rehearsal establishes neither measured performance nor acceptance. Nothing is uploaded.
 
-Run the local checks with `python3 -B benchmark/preview/test_review.py -v`.
+Run the local checks with `python3 -B benchmark/preview/test_review.py -v`. From the full checkout, `python3 -B benchmark/preview/starter.py --exercise` verifies the ZIP byte for byte and exercises the archived editor’s Python tools in a temporary directory. The [browser test](../../test/participant.browser.cjs) feeds real downloads back into this same validator.

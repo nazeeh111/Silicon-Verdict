@@ -4,6 +4,8 @@ Submit a byte circuit and the probability that it will beat direct synthesis. Th
 
 ## Enter
 
+[Download the 83 KiB offline starter](../docs/downloads.md#prepare-a-competition-entry-without-cloning) · [Check the exact file you plan to share](preview/) · [Public call and questions](https://github.com/nazeeh111/Silicon-Verdict/issues/2)
+
 The [local circuit editor](https://nazeeh111.github.io/Silicon-Verdict/studio/) checks all input pairs, displays every intermediate byte, and downloads the graph and forecast. It also works offline from [the HTML file](../docs/studio/index.html). Node lines use the same three arguments as the JSON arrays, separated by spaces. Try `add 0 1` on the 3A + 5B example, inspect the counterexample, then switch the target to addition. The editor sends no entry. Run the independent Python check on the exact file before opening your pull request.
 
 1. Fork the repository and copy [entry.json](example/entry.json) to `entries/<id>.json`. Use a new unique identifier, public creator handle, accurate source and version. Add just this file in your pull request. No binaries, scripts, macros, personal data, executable model weights or third-party restricted designs.
