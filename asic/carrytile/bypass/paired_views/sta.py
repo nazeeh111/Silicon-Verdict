@@ -1,7 +1,6 @@
 """Compare namespaced and parent timing queries, including every report byte."""
 
 import argparse
-import json
 import subprocess
 import tempfile
 from pathlib import Path
@@ -30,25 +29,51 @@ def setup(census, choice, *, name, mask):
     return script.replace(original, "link_design " + name, 1)
 
 
-def compare_reports(a, b, label):
-    """Never collapse a difference in a printed time, cell, pin or transition."""
+def name_clocks(raw, top):
+    """Expected bytes after changing only the two top input cells per check.
+
+    The parent comes from pinned OpenSTA or the archived report. Requiring
+    the exact serialized context is conservative for any other exporter.
+    """
+    require(top in pair.TOPS, "unexpected clock owner")
+    total = raw.count(b'  "type": "check",')
+    require(total and top.encode() not in raw, "invalid parent report")
+    for path in ("source_clock_path", "target_clock_path"):
+
+        def start(cell, path=path):
+            return (
+                f'  "{path}": [\n'
+                "    {\n"
+                '      "instance": "",\n'
+                f'      "cell": "{cell}",\n'
+                '      "verilog_src": "",\n'
+                '      "pin": "clk",\n'
+            ).encode("ascii")
+
+        header = start(TOP)
+        require(raw.count(header) == total, "unrecognized top clock " + path)
+        raw = raw.replace(header, start(top))
+    return raw
+
+
+def compare_reports(a, b, label, top):
+    """Require raw equality except for the specified top cell at the clock input."""
     require(a.keys() == b.keys(), label + " missing reports")
     changed = []
-    for key in a:
-        if a[key] != b[key]:
+    for key, original in a.items():
+        if key.endswith(".json"):
+            expected = name_clocks(original, top)
             changed.append(key)
-            require(key.endswith(".json"), label + " changed " + key)
-
-            # Retain all number tokens, including printed precision, while
-            # allowing whitespace and ordering of object keys to differ.
-            def tree(raw):
-                return json.loads(
-                    raw,
-                    parse_float=lambda x: ("float", x),
-                    parse_int=lambda x: ("int", x),
-                )
-
-            require(tree(a[key]) == tree(b[key]), label + " changed path report " + key)
+        else:
+            expected = original
+        if expected != b[key]:
+            pos = next(
+                (i for i, (x, y) in enumerate(zip(expected, b[key])) if x != y),
+                min(len(expected), len(b[key])),
+            )
+            raise ValueError(
+                f"{label} changed {key} byte {pos} after top cell substitution"
+            )
     return sorted(changed)
 
 
@@ -80,7 +105,7 @@ def bound(slot, corner, sta):
     )
     old = invoke(sta, source, corner, TOP)
     new = invoke(sta, staged, corner, top)
-    base_diff = compare_reports(old, new, "unrestricted")
+    base_diff = compare_reports(old, new, "unrestricted", top)
     census = doc["registers"]
     original = timing.check_base(old, census, 0, width=64)
     stats = timing.check_base(new, census, 0, width=64)
@@ -92,7 +117,7 @@ def bound(slot, corner, sta):
         live = invoke(sta, staged, corner, top, mask)
         require(set(live) == d.expected(), "missing arithmetic reports")
         diff[str(mask)] = compare_reports(
-            earlier[mask], live, mode + "/" + corner + "/" + str(mask)
+            earlier[mask], live, mode + "/" + corner + "/" + str(mask), top
         )
         control = {}
         split = {}
@@ -158,8 +183,9 @@ def run(sta):
         + sum(map(len, v["arithmetic_serialization_changes"].values()))
         for v in rows
     )
+    require(changed == 360, "unexpected number of renamed reports")
     result = {
-        "schema": "sv-e-top-replay-1",
+        "schema": "sv-e-top-replay-2",
         "tool": {"version": version, "sha256": stamp},
         "parent_tool": audit.TOOL,
         "parent_archive": audit.ARCHIVE,

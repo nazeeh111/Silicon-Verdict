@@ -115,16 +115,41 @@ class Views(unittest.TestCase):
                 stage.change(bad, "verilog", "old", "newer")
 
     def test_report_identity(self):
-        a = {"p.json": b'{"name":"abc","period":10.01}', "pulse.rpt": b"MET"}
-        b = {**a, "p.json": b'{ "period":10.01, "name":"abc" }'}
-        self.assertEqual(sta.compare_reports(a, b, "model"), ["p.json"])
-        for bad in (
-            {"p.json": b"{}"},
-            {**b, "pulse.rpt": b"fail"},
-            {**a, "p.json": a["p.json"].replace(b"10.01", b"10.02")},
+        # Use one archived result with 16 taps and 32 top clock records.
+        slot = 0
+        top = r.TOPS[slot]
+        _, held = sta.audit.load(r.SLOTS[slot], "ff")
+        key = "taps_fall.json"
+        raw = held[0][key]
+        token = b'"cell": "' + r.OLD.encode() + b'"'
+        self.assertEqual(raw.count(token), 32)
+        expected = raw.replace(token, b'"cell": "' + top.encode() + b'"')
+        parent = {key: raw, "pulse.rpt": b"MET"}
+        probe = {key: expected, "pulse.rpt": b"MET"}
+        self.assertEqual(sta.compare_reports(parent, probe, "model", top), [key])
+        self.assertEqual(sta.name_clocks(raw, top), expected)
+        altered = expected.replace(b"0.00000000e+00", b"0.0000000e+00", 1)
+        self.assertNotEqual(expected, altered)
+        for problem in (
+            {key: expected},
+            {**probe, "pulse.rpt": b"fail"},
+            {**probe, key: raw},
+            {**probe, key: altered},
+            {**probe, key: expected.replace(top.encode(), r.TOPS[1].encode(), 1)},
+            {**probe, key: expected.replace(b'"pin": "clk"', b'"pin": "clk2"', 1)},
+            {
+                **probe,
+                key: expected.replace(b'"instance": ""', b'"instance": "bad"', 1),
+            },
+            {
+                **probe,
+                key: expected.replace(b'"cell": "sg13cmos5l_', b'"cell": "new_', 1),
+            },
         ):
             with self.assertRaises(ValueError):
-                sta.compare_reports(a, bad, "model")
+                sta.compare_reports(parent, problem, "model", top)
+        with self.assertRaisesRegex(ValueError, "top clock"):
+            sta.name_clocks(raw.replace(b'"pin": "clk"', b'"pin": "reset"', 1), top)
 
     def test_clock_fault_not_observable_in_bytes(self):
         samples = gates.read()
