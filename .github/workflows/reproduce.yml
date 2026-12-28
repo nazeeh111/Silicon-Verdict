@@ -273,9 +273,13 @@ jobs:
             python3 -Bu -m "$mod.mapped_proof"
             python3 -Bu -m "$mod.visibility"
             python3 -Bu -m "$mod.bounds"
+            python3 -Bu -m "$mod.allocation"
+            python3 -Bu -m "$mod.specific"
+            python3 -Bu -m "$mod.sensitivity"
+            python3 -Bu -m "$mod.identity" --out build/ui/encoded/identity
             python3 -Bu -m "$mod.transaction" --out build/ui/encoded/symbolic
             python3 -Bu -m "$mod.pins" --out build/ui/encoded/pins
-            python3 -Bu -m unittest -v "$mod.test_design"
+            python3 -Bu -m unittest -v "$mod.test_design" "$mod.test_diagnostic" "$mod.test_allocation"
           } 2>&1 | tee build/ui/encoded/replay.log
           git diff --exit-code
           test -z "$(git status --porcelain)"

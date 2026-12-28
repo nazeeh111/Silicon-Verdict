@@ -24,32 +24,22 @@ PHASES = ("rtl", "mapped")
 RECORDS = mapping.RECORDS / "pins"
 
 
-def compile_inputs(mode, width, phase):
-    files = {"pins.sv": (HERE / "pins.sv").read_bytes()}
-    flags = ["-DSV_CARRY_LOGIC"]
-    models = []
-    if phase == "rtl":
-        files["dut.v"] = mapping.source(mode, width)
-    else:
-        require(phase == "mapped", "unknown phase")
-        net, _ = mapping.recover(mapping.RECORDS, mode, width)
-        files["dut.v"] = net
-        graph = proof.Network(net.decode())
-        order = graph.structure()["state"]
-        require(len(order) == 142, "incomplete registers")
-        files["terminals.vh"] = terminals(order[:64])
-        flags = ["-DINJECT", "-DFUNCTIONAL", "-DSIM"]
-        models = list(CELLS)
-        for model in models:
-            raw = (CMOS / "verilog" / model).read_bytes()
-            require(digest(raw) == FIVE["files"]["verilog/" + model], "cell identity")
-            files[model] = raw
-    cmd = [
+def compile_command(phase, count=N):
+    require(
+        phase in PHASES and type(count) is int and 0 < count <= N, "simulation size"
+    )
+    models = [] if phase == "rtl" else list(CELLS)
+    flags = (
+        ["-DSV_CARRY_LOGIC"]
+        if phase == "rtl"
+        else ["-DINJECT", "-DFUNCTIONAL", "-DSIM"]
+    )
+    return [
         "iverilog",
         "-g2012",
         "-s",
         "tb",
-        f"-DCOUNT={N}",
+        f"-DCOUNT={count}",
         *flags,
         "-o",
         "sim.vvp",
@@ -57,6 +47,24 @@ def compile_inputs(mode, width, phase):
         "dut.v",
         "pins.sv",
     ]
+
+
+def compile_inputs(mode, width, phase, count=N):
+    cmd = compile_command(phase, count)
+    files = {"pins.sv": (HERE / "pins.sv").read_bytes()}
+    if phase == "rtl":
+        files["dut.v"] = mapping.source(mode, width)
+    else:
+        net, _ = mapping.recover(mapping.RECORDS, mode, width)
+        files["dut.v"] = net
+        graph = proof.Network(net.decode())
+        order = graph.structure()["state"]
+        require(len(order) == 142, "incomplete registers")
+        files["terminals.vh"] = terminals(order[:64])
+        for model in CELLS:
+            raw = (CMOS / "verilog" / model).read_bytes()
+            require(digest(raw) == FIVE["files"]["verilog/" + model], "cell identity")
+            files[model] = raw
     return files, cmd
 
 
@@ -73,8 +81,10 @@ def pattern(mode, width):
     return bytes(text), queries
 
 
-def simulate(mode, width, phase, commands):
-    files, cmd = compile_inputs(mode, width, phase)
+def simulate(mode, width, phase, commands, count=N):
+    require(type(count) is int and 0 < count <= N, "simulation size")
+    require(len(commands.splitlines()) == count * 129, "command inventory")
+    files, cmd = compile_inputs(mode, width, phase, count)
     files["commands.txt"] = commands
     with tempfile.TemporaryDirectory(prefix="sv-pins-") as t:
         tmp = Path(t).resolve()
@@ -84,10 +94,10 @@ def simulate(mode, width, phase, commands):
             ["vvp", "sim.vvp"],
             cwd=tmp,
             stdout=subprocess.PIPE,
-            timeout=1800,
+            timeout=14400,
             check=True,
         )
-        mark = f"PASS shots={N} clocks={N * 20} injections={2 * N if phase == 'mapped' else 0}"
+        mark = f"PASS shots={count} clocks={count * 20} injections={2 * count if phase == 'mapped' else 0}"
         require(
             result.stdout.splitlines().count(mark.encode()) == 1, "simulator completion"
         )
@@ -183,7 +193,13 @@ def run(folder, mode, width, generate):
         else:
             raw = readback(path, expected_count)
             old = json.loads(stamp.read_bytes())
-            cmd, tools = old["compile"], old["tools"]
+            cmd, tools = compile_command(phase), old["tools"]
+        require(
+            set(tools) == {"iverilog", "vvp"}
+            and tools["iverilog"].startswith("Icarus Verilog version ")
+            and tools["vvp"].startswith("Icarus Verilog runtime version "),
+            "simulator identity",
+        )
         baseline, counts = observe(raw, queries, phase)
         if previous is not None:
             require(previous == baseline, "RTL and mapped baseline disagree")
