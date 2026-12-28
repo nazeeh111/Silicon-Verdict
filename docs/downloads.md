@@ -11,7 +11,7 @@ A review package contains programs, predicted and modeled quantities, reports an
 Use a fresh folder. These commands use Python 3.12 or later and the standard library. The first command checks the downloaded archive before extraction. Run each command after the previous one succeeds.
 
 ```sh
-python3 -B -c 'import hashlib,pathlib,sys; d=hashlib.sha256(pathlib.Path("silicon-verdict-e-pair.zip").read_bytes()).hexdigest(); print(d); sys.exit(d!="16f8d53a3ed47db713d210008698c8f02a97b0ea813bd6d46cbb2558932b1972")'
+python3 -B -c 'import hashlib,pathlib,sys; d=hashlib.sha256(pathlib.Path("silicon-verdict-e-pair.zip").read_bytes()).hexdigest(); print(d); sys.exit(d!="3d4ca549bf18e1f8d7f195a1e7020c68b125bc0009eea1cdfb33d5e6e62f8155")'
 python3 -B -m zipfile -e silicon-verdict-e-pair.zip .
 cd silicon-verdict-e-pair
 python3 -B replay.py

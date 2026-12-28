@@ -211,7 +211,7 @@ def verify(root):
     return sources, interleave(requests, PER_REQUEST), interleave(expected, READS)
 
 
-def command(args, folder, *, reject=False):
+def command(args, folder):
     result = subprocess.run(
         args,
         cwd=folder,
@@ -221,14 +221,7 @@ def command(args, folder, *, reject=False):
         text=True,
         timeout=180,
     )
-    if reject:
-        check(
-            result.returncode != 0
-            and "proof did fail" in result.stdout
-            and "model found: FAIL!" in result.stdout,
-            "mutation must produce a SAT counterexample " + result.stdout[-480:],
-        )
-    elif result.returncode:
+    if result.returncode:
         raise RuntimeError(f"{args[0]} failed\n" + result.stdout[-1000:])
     return result.stdout
 
@@ -327,16 +320,27 @@ write_json state.json"""
     (tmp / "transition.json").write_text(json.dumps({"modules": pair}))
     # Reset establishes equality from arbitrary power-up state. The miter then
     # compares all 142 next bits and all 24 output bits at every common state.
+    # A failed -verify exits before printing the model on older Yosys.
+    # Ask for the actual counterexample on the negative control instead.
+    goal = (
+        "sat -prove trigger 0 -show trigger"
+        if reject
+        else "sat -verify -prove trigger 0"
+    )
     script = f"""read_json transition.json
 sat -verify -set rst_n 0 -prove sv_next 0 {OLD}
 miter -equiv -flatten {OLD} {top} comparison
 hierarchy -check -top comparison
 opt_clean
-sat -verify -prove trigger 0 comparison"""
-    log = command(["yosys", "-Q", "-T", "-p", script], tmp, reject=reject)
+{goal} comparison"""
+    log = command(["yosys", "-Q", "-T", "-p", script], tmp)
     check(
         log.count("no model found: SUCCESS!") == (1 if reject else 2),
         "expected a reset proof and a separate transition check",
+    )
+    check(
+        log.count("model found: FAIL!") == int(reject),
+        "expected a counterexample only for the enable swap " + log[-480:],
     )
 
 
