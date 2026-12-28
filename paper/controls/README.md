@@ -1,6 +1,6 @@
 # How Timing Queries Change Adder Rankings
 
-[Read the preprint](../../output/pdf/adder-rankings.pdf) · [Download the LaTeX source](adder-rankings-source.tar.gz) · [Check arXiv metadata](arxiv-fields.md) · [Inspect the layouts](https://nazeeh111.github.io/Silicon-Verdict/retag/) · [Replay the endpoint results](../../asic/carrytile/bypass/direction-results.md)
+[Read the preprint](../../output/pdf/adder-rankings.pdf) · [Download the LaTeX source](adder-rankings-source.tar.gz) · [Check arXiv metadata](arxiv-fields.md) · [Change the input mix](https://nazeeh111.github.io/Silicon-Verdict/inputs/) · [Inspect the layouts](https://nazeeh111.github.io/Silicon-Verdict/retag/) · [Replay the endpoint results](../../asic/carrytile/bypass/direction-results.md)
 
 One timing report covered **63 of 66 carry classes but only 37.5% of
 uniform inputs**. Keeping the rising and falling result paths separately

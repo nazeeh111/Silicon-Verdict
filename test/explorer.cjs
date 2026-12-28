@@ -45,6 +45,9 @@ const assert=require('node:assert/strict');
    const entries=await page.locator('#catalog-list a').evaluateAll(a=>a.map(l=>l.getAttribute('href')));
    const local=require('node:fs').readdirSync(resolve("docs")).filter(s=>require("node:fs").existsSync(resolve("docs",s,"index.html"))).map(s=>s+"/index.html");
    assert.deepEqual(entries.sort(),local.sort());
+   const count=local.length+" interactive studies";
+   assert.equal(await page.locator('#catalog-count').textContent(),count);
+   assert.ok(readFileSync(resolve("docs/index.html"),"utf8").includes(">"+count+"</p>"));
    for(const width of [320,375,640,980,1024,1440]){
     await size(width,880);
     assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false,"directory "+width);
@@ -67,6 +70,9 @@ const assert=require('node:assert/strict');
    assert.deepEqual(errors,[]);
    await size(1440,1000);
    if(process.argv.includes('--directory')){
+    require('./inputs.cjs');
+    await require('./inputs.browser.cjs')(page,live);
+    assert.deepEqual(errors,[]);
     require('./margin.cjs');
     await require('./margin.browser.cjs')(browser,live);
     if (live) {

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="An earlier timing query covered 63 of 66 carry classes but only 37.5% of uniform inputs. See how the lead changes twice on one routed adder layout."
+    />
+    <title>Two reversals on the same layout · Silicon Verdict</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="inputs.css" />
+    <script defer src="data.js"></script>
+    <script defer src="model.js"></script>
+    <script defer src="view.js"></script>
+  </head>
+  <body>
+    <a href="#comparison" class="jump">Skip to comparison</a>
+    <header class="wrap">
+      <a class="brand" href="../index.html"
+        ><img src="../mark.svg" alt="" width="29" height="29" />Silicon
+        Verdict</a
+      >
+      <nav aria-label="Related work">
+        <a href="../retag/index.html">Layouts</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/b4bfcdfe347c3c9ad6bfce474f74693d6999c7c4/output/pdf/adder-rankings.pdf"
+          >Paper ↗</a
+        >
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <p class="kicker">
+            <span aria-hidden="true"></span>32-bit adders · Routed timing
+            estimates
+          </p>
+          <h1 id="headline" aria-live="polite">The lead changes twice</h1>
+        </div>
+        <p>
+          The earlier timing query covered
+          <strong id="coverage">63 of 66 carry classes</strong> but only
+          <strong id="fraction">37.5% of uniform inputs</strong>. Keep rising
+          and falling paths separately, then include the missing inputs. The
+          layout stays fixed.
+        </p>
+      </div>
+      <noscript>
+        <p>
+          On the original matched layout at the typical corner, the mean Direct
+          minus Neural gap went from −73.464 ps to +69.096 ps on the same
+          inputs, then to −166.738 ps on all inputs. Enable JavaScript to
+          explore the other cases.
+        </p>
+      </noscript>
+      <section
+        id="comparison"
+        tabindex="-1"
+        aria-label="Compare endpoint timing estimates"
+        hidden
+      >
+        <div class="toolbar">
+          <label class="layout"
+            >Layout
+            <select id="layout"></select
+          ></label>
+          <fieldset>
+            <legend>Library corner</legend>
+            <label
+              ><input type="radio" name="corner" value="ff" /><span
+                >Fast</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="corner" value="tt" checked /><span
+                >Typical</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="corner" value="ss" /><span
+                >Slow</span
+              ></label
+            >
+          </fieldset>
+          <button
+            id="permalink"
+            type="button"
+            aria-expanded="false"
+            aria-controls="url"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 14l4-4m-7 1-2 2a4.2 4.2 0 0 0 6 6l2.5-2.5M17 13l2-2a4.2 4.2 0 0 0-6-6l-2.5 2.5"
+              /></svg
+            >Link
+          </button>
+        </div>
+        <input id="url" hidden readonly aria-label="Link to this view" />
+        <div class="experiment">
+          <section class="plot" aria-labelledby="gaps">
+            <h2 id="gaps">Mean gap <span>Direct − Neural</span></h2>
+            <div class="key" aria-hidden="true">
+              <span class="direct">← Direct leads</span
+              ><span class="neural">Neural leads →</span>
+            </div>
+            <div id="axis" aria-hidden="true"></div>
+            <ol id="bars" aria-live="polite">
+              <li id="earlier">
+                <div>Earlier query<small></small></div>
+                <div class="rail" aria-hidden="true"><i></i></div>
+                <div class="result"><b></b><small></small></div>
+              </li>
+              <li id="rescored">
+                <div>Rescored<small></small></div>
+                <div class="rail" aria-hidden="true"><i></i></div>
+                <div class="result"><b></b><small></small></div>
+              </li>
+              <li id="complete">
+                <div>All inputs<small></small></div>
+                <div class="rail" aria-hidden="true"><i></i></div>
+                <div class="result"><b></b><small></small></div>
+              </li>
+            </ol>
+            <p class="caption" id="steps"></p>
+            <p class="caption">
+              A lower required period leads. Gaps are in picoseconds (ps). The
+              signs show which mean is smaller, even within ±50 ps.
+            </p>
+          </section>
+          <section class="mixture" aria-labelledby="what-if">
+            <h2 id="what-if">Change the input mix</h2>
+            <p id="recovery"></p>
+            <div class="share-label">
+              <label for="share">Share from recovered inputs</label>
+              <strong id="percent"></strong>
+            </div>
+            <div class="range">
+              <div class="track" aria-hidden="true"><i id="marker"></i></div>
+              <input
+                id="share"
+                type="range"
+                min="0"
+                max="100"
+                step="0.01"
+                aria-describedby="crossing"
+              />
+            </div>
+            <div
+              class="presets"
+              role="group"
+              aria-label="Recovered input share"
+            >
+              <button id="none" type="button">0%</button>
+              <button id="natural" type="button"></button>
+              <button id="all" type="button">100%</button>
+            </div>
+            <div role="status" class="mixture-result">
+              <strong id="mix-gap"></strong><span id="mix-lead"></span>
+            </div>
+            <p id="crossing"></p>
+            <div
+              id="neighbors"
+              role="group"
+              aria-label="Compare either side of the crossover"
+            >
+              <button id="below" type="button"></button>
+              <button id="above" type="button"></button>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section class="classes" aria-labelledby="breakdown" hidden>
+        <div>
+          <p class="kicker">Inside the population</p>
+          <h2 id="breakdown"></h2>
+          <p>
+            Each input has two 32-bit words and a starting carry <var>c</var>.
+            Count the consecutive bit positions where the words differ, starting
+            at the lowest bit. That count is <var>k</var>. Each pair of
+            <var>c</var> and <var>k</var> defines a carry class.
+          </p>
+          <p id="recovered-note"></p>
+          <div class="new-classes">
+            <div class="class-grid headings" aria-hidden="true">
+              <span>c</span><span>k</span><span>Input share</span
+              ><span>New gap</span>
+            </div>
+            <div
+              id="recovered"
+              role="group"
+              aria-label="Inspect a recovered class"
+            ></div>
+          </div>
+          <p id="example"></p>
+        </div>
+        <section class="inspector" aria-labelledby="inspect">
+          <h3 id="inspect">Inspect any class</h3>
+          <div class="selectors">
+            <label
+              >Starting carry <var>c</var
+              ><select id="carry">
+                <option>0</option>
+                <option>1</option>
+              </select></label
+            >
+            <label
+              >Run length <var>k</var
+              ><select id="k"></select
+            ></label>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <p id="class-coverage"></p>
+            <dl class="class-gaps">
+              <div>
+                <dt>Earlier gap</dt>
+                <dd id="old-gap"></dd>
+              </div>
+              <div>
+                <dt>Both directions</dt>
+                <dd id="new-gap"></dd>
+              </div>
+            </dl>
+            <table>
+              <caption>
+                Selected endpoints with both directions
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Adder</th>
+                  <th scope="col">Bit</th>
+                  <th scope="col">Edge</th>
+                  <th scope="col">Period (ps)</th>
+                </tr>
+              </thead>
+              <tbody id="endpoints"></tbody>
+            </table>
+            <p class="caption" id="class-note"></p>
+          </div>
+        </section>
+      </section>
+      <section class="weights" aria-labelledby="weights-title" hidden>
+        <div>
+          <p class="kicker">Both output directions</p>
+          <h2 id="weights-title">What gets equal weight?</h2>
+          <p>
+            Uniform inputs give short runs more weight. Sampling all 66 classes
+            equally makes long runs much more common. A read can reveal both
+            missed writes only when both selected bits would change from their
+            stored values.
+          </p>
+          <p id="peak"></p>
+        </div>
+        <dl id="averages"></dl>
+      </section>
+      <details>
+        <summary>How to read these estimates</summary>
+        <p>
+          Direct uses inferred addition. Neural uses a learned carry graph.
+          Original and exchanged swap their positions. Tagged uses a shared
+          bypass signal. Matched lets each lane invert that signal separately.
+          Fast, typical and slow use different library models on the same routed
+          geometry.
+        </p>
+        <p>
+          OpenSTA first reported just the latest path per bit for each starting
+          carry. Its final transition could disagree with the addition. Asking
+          for each ending direction separately lets each adder use its largest
+          score compatible with the required sum transition. The overall maxima
+          stay fixed.
+        </p>
+        <p>
+          The uniform model gives equal weight to all 36,893,488,147,419,103,232
+          input triples (2<sup>65</sup>). The slider changes only the weight
+          given to previously missing inputs. It keeps the relative frequencies
+          within each group fixed. This is a sensitivity calculation. Actual
+          workload frequencies are unknown.
+        </p>
+        <p>
+          Matching the final transition cannot establish that an input activates
+          every gate on a path. In a separate check of the internal gates, 36
+          of 3,072 paths failed a stricter test. Recomputing the scores changed
+          no class winners. This page uses the endpoint scores from the first
+          analysis. All four layouts have static timing estimates only.
+          Fabrication remains on hold.
+        </p>
+      </details>
+      <nav class="sources" aria-label="Study sources">
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/133c8425bd6ede216c2803023e68fa4d97a85108/asic/carrytile/bypass/directions.md"
+          >Study plan ↗</a
+        >
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/b34beafb28a3c2cde8bf45d03a707391469a0489/asic/carrytile/bypass/direction-results.md"
+          >Results and replay ↗</a
+        >
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/6e18ed15daaf8feddec03803865992178c07dd4f/asic/carrytile/bypass/pin-results.md"
+          >Internal gate check ↗</a
+        >
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/b34beafb28a3c2cde8bf45d03a707391469a0489/asic/carrytile/bypass/records/directions/classes.csv"
+          >All 792 rows (CSV) ↗</a
+        >
+      </nav>
+    </main>
+    <footer class="wrap">
+      <span>Silicon Verdict · Static timing model</span
+      ><span>Fabrication on hold</span>
+    </footer>
+  </body>
+</html>
