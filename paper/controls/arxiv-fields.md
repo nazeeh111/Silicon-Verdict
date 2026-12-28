@@ -20,4 +20,4 @@ Use the two root files with main.tex as the entry point and pdfLaTeX as the proc
 
 The project credit is provisional. Confirm the human authors, order, affiliations, consent, license, any endorsement and subject category before submitting. A candidate category is [Hardware Architecture](https://arxiv.org/category_taxonomy) (cs.AR). Check the conversion preview. No arXiv submission or identifier is claimed.
 
-Source SHA-256 is 3538e2485532256f4fb6e729b5c0f429f847a58679be427be40ec6668809d343. Run python3 -B paper/controls/fields.py to check the package, title, abstract, signed data, held-out marks and bypass table against the PDF.
+Source SHA-256 is f4232d45412944f83cbdc51bc2b191e2d3d1caf85f8759426c0db4f1e7c508ca. Run python3 -B paper/controls/fields.py to check the package, title, abstract, signed data, held-out marks and bypass table against the PDF.
