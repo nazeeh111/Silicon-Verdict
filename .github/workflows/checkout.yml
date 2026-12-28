@@ -143,7 +143,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Fetch the exact models and reconstruct 42 inputs without running the circuit
-        run: python3 -u -m characterization.words.experiment --fetch
+        run: |
+          python3 -B -m unittest -v scripts.test_prime_libraries
+          python3 -Bu -m scripts.prime_libraries
+          python3 -u -m characterization.words.experiment --fetch
       - name: Check four gate mutations with the pinned routed circuit and cell library
         run: |
           set -euo pipefail
@@ -195,6 +198,7 @@ jobs:
         if: inputs.paired_gates
         run: |
           set -euo pipefail
+          python3 -Bu -m scripts.prime_libraries
           python3 -Bu -m bench.carrytile.complement.simultaneous_packed --fetch --export build/new-pair-probes
           python3 -Bu -m bench.carrytile.complement.read_simultaneous --export build/new-pair-probes
           python3 -Bu -m bench.carrytile.complement.event_simultaneous build/new-pair-events
