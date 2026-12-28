@@ -51,6 +51,8 @@ FIXED = (
     "paper/controls/adder-rankings-source.tar.gz",
     "output/pdf/clock-coverage.pdf",
     "paper/periods/clock-coverage-source.tar.gz",
+    "output/pdf/capture-visibility.pdf",
+    "paper/retention/capture-visibility-source.tar.gz",
     "output/pdf/joint-observation.pdf",
     "paper/visibility/joint-observation-source.tar.gz",
     "output/replication/silicon-verdict-carry.zip",

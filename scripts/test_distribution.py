@@ -99,6 +99,7 @@ class Distribution(unittest.TestCase):
             ("scenarios", "paired-timing-errors"),
             ("controls", "adder-rankings"),
             ("periods", "clock-coverage"),
+            ("retention", "capture-visibility"),
             ("visibility", "joint-observation"),
         ):
             proof = json.loads((ROOT / "paper" / study / "publication.json").read_bytes())
