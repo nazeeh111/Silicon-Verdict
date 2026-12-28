@@ -133,6 +133,11 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     action = cli.add_mutually_exclusive_group(required=True)
     action.add_argument(
+        "--inventory",
+        action="store_true",
+        help="check all source bytes, tables and digests without parsing the PDF",
+    )
+    action.add_argument(
         "--check", action="store_true", help="verify archive, source inputs and PDF"
     )
     action.add_argument(
@@ -170,8 +175,9 @@ def main():
     )
     actual = latex.read(source)
     n.require(actual == files, "different archived sources")
-    pdf = PDF.read_bytes() if args.check else latex.build(actual, args, vars(n), STAMP)
-    if not args.check:
+    verify = args.check or args.inventory
+    pdf = PDF.read_bytes() if verify else latex.build(actual, args, vars(n), STAMP)
+    if not verify:
         import tempfile
 
         with tempfile.TemporaryDirectory(prefix="sv-typeset-") as tmp:
@@ -186,7 +192,8 @@ def main():
         save(PDF, pdf)
     if args.exact:
         n.require(pdf == PDF.read_bytes(), "non-identical PDF")
-    compare(PDF)
+    if not args.inventory:
+        compare(PDF)
     manifest = {
         "registration": n.PIN,
         "inputs": n.inputs(),
@@ -211,6 +218,8 @@ def main():
         STATE.read_bytes() == recorded and FIELDS.read_bytes() == fields,
         "stale metadata",
     )
+    if args.inventory:
+        print("Source inventory and PDF digest only. Use --check for PDF text.")
     print(
         len(manifest["inputs"]),
         "source inputs, archive",

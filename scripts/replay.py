@@ -411,8 +411,7 @@ AUDITS = (
     ("adder-rankings-paper", "paper/paired_build.py controls --check"),
     ("clock-coverage-paper", "paper/paired_build.py periods --check"),
     ("capture-visibility", "-m asic.carrytile.encoded.replay"),
-    ("capture-visibility-paper", "-m paper.retention.build --check"),
-    ("capture-visibility-controls", "-m unittest -v paper.retention.test_package asic.carrytile.encoded.test_replay"),
+    ("capture-visibility-archive", "-m paper.retention.build --inventory"),
     ("paired-visibility-paper", "paper/paired_build.py visibility --check"),
     ("broadcast-optimum", "bench/preload/verify.py"),
     ("broadcast-baselines", "-m bench.preload.baselines"),
@@ -486,6 +485,7 @@ DECK_TESTS = (
     ("solver-decks", "-m unittest characterization.carrier.test_matrix.Selection.test_real_decks characterization.carrier.test_startup.Startup.test_wrapped_identity -v"),
 )
 SUITES = (
+    ("capture-visibility-controls", "-m unittest -v paper.retention.test_package.Submission asic.carrytile.encoded.test_replay"),
     ("boundary-load-checks", "-m unittest -v characterization.transient.preload_exchange.resolution.test_score"),
     ("sparse-tests", "-m unittest -v benchmark.sparse.test_program benchmark.sparse.test_issue"),
     ("polarity-tests", "-m unittest -v benchmark.sparse.polarity.test_results"),

@@ -8,7 +8,9 @@ The contribution is a precise result about a specified test model. In particular
 
 ## Reproduce the results
 
-Use Python 3.12 or later and Poppler, with `pdftotext`, `pdffonts` and `pdfinfo`. Start at the repository root. These checks require no network, EDA tools or device.
+For a portable archive check with Python 3.12 or later, run `python3 -B -m paper.retention.build --inventory`. This regenerates the numerical tables, compares both archived members and checks the source, evidence and published PDF digests. It does not parse the PDF. The [paper workflow](../../.github/workflows/paper.yml) additionally checks the rendered text and rebuilds the archive with TeX Live.
+
+For the full local check use Python 3.12 or later and Poppler, with `pdftotext`, `pdffonts` and `pdfinfo`. Start at the repository root. These checks require no network, EDA tools or device.
 
 ```sh
 python3 -IB asic/carrytile/encoded/replay.py

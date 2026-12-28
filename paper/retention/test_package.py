@@ -105,6 +105,15 @@ class Submission(unittest.TestCase):
                 self.assertEqual(row[162:216], row[54:108])
                 self.assertEqual(row[270:324], row[54:108])
 
+    def test_archive_member_injection(self):
+        extra = {**self.files, "other.tex": b"ignored?"}
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            build.latex.read(build.latex.bundle(extra, build.STAMP))
+
+
+class PDFConversion(unittest.TestCase):
+    """Poppler is installed in the independent paper workflow."""
+
     def test_sign_loss_cannot_pass_conversion(self):
         data = subprocess.check_output(
             ["pdftotext", "-layout", str(build.PDF), "-"], text=True
@@ -116,11 +125,6 @@ class Submission(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "SensitivityRows"),
         ):
             build.compare(build.PDF)
-
-    def test_archive_member_injection(self):
-        extra = {**self.files, "other.tex": b"ignored?"}
-        with self.assertRaisesRegex(ValueError, "inventory"):
-            build.latex.read(build.latex.bundle(extra, build.STAMP))
 
 
 if __name__ == "__main__":
