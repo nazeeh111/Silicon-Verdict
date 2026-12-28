@@ -6,7 +6,7 @@
 
 ## Do this first, without equipment
 
-The [110 KiB paired kit](downloads.md#try-the-two-matched-controllers-without-cloning) needs only Python to check the two E designs and every simulated reply. With Yosys and Icarus it also exercises the selector, the independent scoreboards and five deliberate faults. The [fabrication decision](fabrication-window.md) and [Virginia Tech equipment review](virginia-tech-access.md) list the remaining prerequisites. Check [energy resolution](../bench/carrytile/rail_check/) before planning a power experiment.
+The [111 KiB paired kit](downloads.md#try-the-two-matched-controllers-without-cloning) needs only Python to check the two E designs and every simulated reply. With Yosys and Icarus it also exercises the selector, the independent scoreboards and five deliberate faults. The [fabrication decision](fabrication-window.md) and [Virginia Tech equipment review](virginia-tech-access.md) list the remaining prerequisites. Check [energy resolution](../bench/carrytile/rail_check/) before planning a power experiment.
 
 Start with the [compact one-tile prerelease](https://github.com/nazeeh111/Silicon-Verdict/releases/tag/one-tile-v2) or reproduce a [202-event rehearsal](../bench/carrytile/measurement.md) from the current checkout. A separate [602-event exercise](../bench/carrytile/measurement.md#compare-three-preloads-on-the-same-device) counterbalances the three frozen preload choices. It marks identical inputs and any timing targets that could pass on a retained bit. The two-lane protocol requires a continuous clock record through both scans. The [routed gate checks](../bench/carrytile/) identify read pulses that are invisible in all 142 stored bits.
 

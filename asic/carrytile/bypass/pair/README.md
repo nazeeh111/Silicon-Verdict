@@ -35,6 +35,12 @@ The fault tests use zero-based positions in the interleaved streams. Each transa
 
 The last case passes a byte-only check. A clock trace is essential even when every response is correct.
 
+### What the proof covers
+
+The registry check recovers each parent by reversing just the identifier changes. Yosys then flattens the parent and proposed RTL. The checker follows every positive-edge D flip-flop on the common clock. It binds the 142 unique stored bits to the 13 register names and rejects missing, duplicated or differently clocked bits. Wires that are aliases of a register keep their connections.
+
+The first SAT query checks that synchronous reset clears every next-state bit in the parent from any starting state. The second query compares both circuits for every common 142-bit state and every common input, including reset. It compares the next state and all 24 output bits together. Therefore one reset edge establishes equality, and each later common edge preserves it in the two-state model. The deliberately exchanged enables must yield a counterexample. This proof covers each project separately. The two-project selector is exercised by simulation.
+
 ### Why test the selector separately?
 
 With zero inputs the first two checks invert a different physical lane. Both orders return the same answers. The next two enable Direct alone and Neural alone. Those responses expose an address swap. The controller checks do not establish which arithmetic graph drives a register. A correct implementation must also trace the cell connections for each final layout.

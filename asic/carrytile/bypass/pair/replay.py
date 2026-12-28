@@ -223,38 +223,129 @@ def command(args, folder, *, reject=False):
     )
     if reject:
         check(
-            result.returncode != 0 and "unproven $equiv" in result.stdout,
-            "enable swap not rejected for the expected reason " + result.stdout[-420:],
+            result.returncode != 0
+            and "proof did fail" in result.stdout
+            and "model found: FAIL!" in result.stdout,
+            "mutation must produce a SAT counterexample " + result.stdout[-480:],
         )
     elif result.returncode:
         raise RuntimeError(f"{args[0]} failed\n" + result.stdout[-1000:])
     return result.stdout
 
 
+STATE = {
+    "armed": 1,
+    "pending": 1,
+    "done": 1,
+    "invalid": 1,
+    "setting": 8,
+    "extra": 8,
+    "token": 8,
+    "operand": 32,
+    "carry": 1,
+    "previous": 1,
+    "captured": 16,
+    "q0": 32,
+    "q1": 32,
+}
+PINS = {
+    "ui_in": 8,
+    "uio_in": 8,
+    "rst_n": 1,
+    "ena": 1,
+    "clk": 1,
+    "uo_out": -8,
+    "uio_out": -8,
+    "uio_oe": -8,
+}
+
+
+def expose_state(module):
+    """Cut each D flip-flop once, keeping all aliases on the original Q net."""
+    ports = module["ports"]
+    check(
+        {
+            k: len(p["bits"]) * (1 if p["direction"] == "input" else -1)
+            for k, p in ports.items()
+        }
+        == PINS,
+        "unexpected interface",
+    )
+    clock = ports["clk"]["bits"]
+    nets, cells = module["netnames"], module["cells"]
+    next_bits = {}
+    for k, cell in list(cells.items()):
+        if cell["type"] != "$dff":
+            check(
+                "ff" not in cell["type"].lower()
+                and "latch" not in cell["type"].lower()
+                and "mem" not in cell["type"].lower(),
+                "unsupported storage",
+            )
+            continue
+        pins = cell["connections"]
+        check(
+            pins["CLK"] == clock and int(cell["parameters"]["CLK_POLARITY"], 2) == 1,
+            "unexpected register clock",
+        )
+        for q, d in zip(pins["Q"], pins["D"], strict=True):
+            check(type(q) is int and q not in next_bits, "duplicate register driver")
+            next_bits[q] = d
+        del cells[k]
+    current = []
+    for name, width in STATE.items():
+        bits = nets[name]["bits"]
+        check(len(bits) == width, "register width " + name)
+        current.extend(bits)
+    check(
+        len(current) == len(set(current)) == len(next_bits) == 142
+        and set(current) == set(next_bits),
+        "register inventory",
+    )
+    following = [next_bits[q] for q in current]
+    for name, direction, bits in (
+        ("sv_current", "input", current),
+        ("sv_next", "output", following),
+    ):
+        check(name not in nets and name not in ports, "state name collision")
+        ports[name] = {"direction": direction, "bits": bits}
+        nets[name] = {"hide_name": 0, "bits": bits, "attributes": {}}
+
+
+def transition(tmp, top, *, reject=False):
+    # Avoid matching internal aliases and arbitrary, unrelated initial states.
+    extract = f"""read_verilog -DSV_CARRY_LOGIC original.v proposed.v
+proc
+flatten {OLD} {top}
+opt_clean
+write_json state.json"""
+    command(["yosys", "-Q", "-T", "-p", extract], tmp)
+    modules = json.loads((tmp / "state.json").read_bytes())["modules"]
+    pair = {k: modules[k] for k in (OLD, top)}
+    for mod in pair.values():
+        expose_state(mod)
+    (tmp / "transition.json").write_text(json.dumps({"modules": pair}))
+    # Reset establishes equality from arbitrary power-up state. The miter then
+    # compares all 142 next bits and all 24 output bits at every common state.
+    script = f"""read_json transition.json
+sat -verify -set rst_n 0 -prove sv_next 0 {OLD}
+miter -equiv -flatten {OLD} {top} comparison
+hierarchy -check -top comparison
+opt_clean
+sat -verify -prove trigger 0 comparison"""
+    log = command(["yosys", "-Q", "-T", "-p", script], tmp, reject=reject)
+    check(
+        log.count("no model found: SUCCESS!") == (1 if reject else 2),
+        "expected a reset proof and a separate transition check",
+    )
+
+
 def prove(sources, tmp):
     for slot, (original, proposed) in enumerate(sources):
         top = TOPS[slot]
         (tmp / "original.v").write_bytes(original)
-        script = f"""read_verilog -DSV_CARRY_LOGIC original.v proposed.v
-proc
-flatten {OLD} {top}
-opt_clean
-equiv_make {OLD} {top} miter
-hierarchy -check -top miter
-opt_clean
-equiv_simple
-equiv_status -assert"""
-        args = ["yosys", "-Q", "-T", "-p", script]
         (tmp / "proposed.v").write_bytes(proposed)
-        log = command(args, tmp)
-        matches = re.findall(r"(\d+) are proven and 0 are unproven", log)
-        check(
-            matches
-            and int(matches[-1]) > 0
-            and "Equivalence successfully proven!" in log,
-            "no evidence of a nonempty proof",
-        )
-        # Use a real fault, separate from the file inventory tests.
+        transition(tmp, top)
         broken, count = re.subn(
             rb"capture && setting\[([01])\]",
             lambda m: b"capture && setting[%d]" % (1 - int(m[1])),
@@ -262,8 +353,11 @@ equiv_status -assert"""
         )
         check(count == 2 and broken != proposed, "enable mutation")
         (tmp / "proposed.v").write_bytes(broken)
-        command(args, tmp, reject=True)
-        print(top, matches[-1], "Yosys equivalence checks. Enable swap rejected.")
+        transition(tmp, top, reject=True)
+        print(
+            top,
+            "reset, 142 next-state bits and 24 outputs proved. Enable swap rejected.",
+        )
 
 
 def first_difference(a, b):

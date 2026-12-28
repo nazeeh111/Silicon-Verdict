@@ -1,7 +1,9 @@
 """Mutation and independent packet tests using the actual published kit."""
 
+import copy
 import io
 import json
+import shutil
 import tempfile
 import unittest
 import zipfile
@@ -45,6 +47,49 @@ class PairTests(unittest.TestCase):
             }
             self.assertEqual(len(names), 5)
             self.assertTrue(all(n.startswith(r.TOPS[i].encode()) for n in names))
+
+    @unittest.skipUnless(
+        shutil.which("yosys"), "requires Yosys for actual flip-flop extraction"
+    )
+    def test_state_binding_rejects_missing_duplicate_and_clock_changes(self):
+        with tempfile.TemporaryDirectory() as t:
+            folder = Path(t).resolve()
+            (folder / "original.v").write_text(
+                project.files(r.SLOTS[0])["src/project.v"]
+            )
+            r.command(
+                [
+                    "yosys",
+                    "-Q",
+                    "-T",
+                    "-p",
+                    f"read_verilog -DSV_CARRY_LOGIC original.v; proc; flatten {r.OLD}; opt_clean; write_json cells.json",
+                ],
+                folder,
+            )
+            parsed = json.loads((folder / "cells.json").read_bytes())["modules"][r.OLD]
+        valid = copy.deepcopy(parsed)
+        r.expose_state(valid)
+        self.assertEqual(len(valid["ports"]["sv_current"]["bits"]), 142)
+        self.assertEqual(len(valid["ports"]["sv_next"]["bits"]), 142)
+        self.assertFalse(any(c["type"] == "$dff" for c in valid["cells"].values()))
+        name = next(k for k, c in parsed["cells"].items() if c["type"] == "$dff")
+        for kind in ("missing", "alias", "clock", "edge", "width", "driver"):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                m = copy.deepcopy(parsed)
+                if kind == "missing":
+                    del m["cells"][name]
+                elif kind == "alias":
+                    m["netnames"]["q0"]["bits"] = m["netnames"]["q1"]["bits"]
+                elif kind == "clock":
+                    m["cells"][name]["connections"]["CLK"] = m["ports"]["ena"]["bits"]
+                elif kind == "edge":
+                    m["cells"][name]["parameters"]["CLK_POLARITY"] = "0"
+                elif kind == "driver":
+                    m["cells"]["duplicate"] = copy.deepcopy(m["cells"][name])
+                else:
+                    m["netnames"]["setting"]["bits"].pop()
+                r.expose_state(m)
 
     def test_reference_covers_every_guard_request(self):
         for slot, mode in enumerate(r.SLOTS):
