@@ -24,6 +24,8 @@ The [ten-page methods supplement](visibility/) derives minimum test counts for o
 
 [How Timing Queries Change Adder Rankings](controls/) follows twelve routed designs and a second timing query on four of them. Three missing carry classes accounted for five eighths of the uniform population in one layout. The [12-page PDF](../output/pdf/adder-rankings.pdf), [two-file LaTeX archive](controls/adder-rankings-source.tar.gz) and [arXiv worksheet](controls/arxiv-fields.md) report the two changes in ranking and the cost of choosing by the wrong objective.
 
+[Which Adder Comparisons Survive a Change of Timing Query?](periods/) follows the same two routed assignments through a change of timing report. A fixed sweep covered more cases and lost every previously covered reference case. The [seven-page PDF](../output/pdf/clock-coverage.pdf) gives the clock windows, the cost of protecting each condition and the limits of inference from a shared pulse. [LaTeX archive](periods/clock-coverage-source.tar.gz) · [Submission fields](periods/arxiv-fields.md).
+
 ## Source submission
 
 Use [silicon-verdict-source.tar.gz](silicon-verdict-source.tar.gz) as the TeX package. It contains a single root `main.tex` using the standard LaTeX `article` class, eight TeX inputs for figures, tables and appendices, `references.bib` and the matching `main.bbl`. The six figures use LaTeX vector drawing commands. All 37 cited entries appear in the compiled bibliography. No external class, shell escape, network call, Python interpreter, repository checkout or generated data is required to typeset the article with a provisioned TeX distribution.

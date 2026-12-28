@@ -98,6 +98,7 @@ class Distribution(unittest.TestCase):
             ("selection", "timing-transfer"),
             ("scenarios", "paired-timing-errors"),
             ("controls", "adder-rankings"),
+            ("periods", "clock-coverage"),
             ("visibility", "joint-observation"),
         ):
             proof = json.loads((ROOT / "paper" / study / "publication.json").read_bytes())
@@ -115,6 +116,29 @@ class Distribution(unittest.TestCase):
 
         self.assertEqual(ROOT / EXPORTS[TARGET.name], TARGET)
         compare(TARGET, archive(projection()))
+
+    def test_offline_downloads(self):
+        # Compare the allowlists with every member without extracting anything.
+        # The controller ZIP may have been deflated by a different zlib.
+        from unittest.mock import patch
+
+        with patch.object(sys, "path", [str(ROOT), *sys.path]):
+            from asic.carrytile.bypass.pair import package
+            from benchmark.preview import starter
+
+            items = ((starter.OUTPUT, starter.members()), (package.ARCHIVE, package.payload()))
+        guide = (ROOT / "docs/downloads.md").read_text()
+        for path, members in items:
+            self.assertEqual(ROOT / EXPORTS[path.name], path)
+            self.assertIn(sha256(path.read_bytes()).hexdigest(), guide)
+            with zipfile.ZipFile(path) as archive:
+                names = [path.stem + "/" + name for name in sorted(members)]
+                self.assertEqual(archive.namelist(), names)
+                for name, expected in members.items():
+                    file = archive.getinfo(path.stem + "/" + name)
+                    self.assertEqual(file.external_attr, 0o100644 << 16)
+                    self.assertEqual(file.file_size, len(expected))
+                    self.assertEqual(archive.read(file), expected, name)
 
     def test_four_controller_replication(self):
         filename = "silicon-verdict-e-series.zip"

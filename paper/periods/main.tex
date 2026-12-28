@@ -1,0 +1,451 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=26pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,graphicx}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{28,52,80}
+\definecolor{pine}{RGB}{0,103,84}
+\definecolor{clay}{RGB}{162,65,22}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+pdftitle={Which Adder Comparisons Survive a Change of Timing Query?},
+pdfauthor={}}
+\newcommand{\revision}{063b7a4de85fb3488909ab1c405388f777b18cce}
+\newcommand{\artifact}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\revision/bench/carrytile/common_pulse/#1}{#2}}
+\newcommand{\plan}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/commit/#1}{#2}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textbf{#1}\quad}
+\newcommand{\barpair}[2]{%
+\begin{picture}(180,14)(0,-4)
+\put(0,0){\color{black!8}\rule{180pt}{9pt}}
+\put(0,5){\setlength{\unitlength}{5pt}\color{ink}\rule{#1\unitlength}{3.5pt}}
+\put(0,0){\setlength{\unitlength}{5pt}\color{pine}\rule{#2\unitlength}{3.5pt}}
+\end{picture}}
+\newcommand{\block}[3]{{\color{#1}\rule{#2\unitlength}{9pt}}\hspace{.6em}#3}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\tabcolsep}{6pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\textfloatsep}{10pt}
+\renewcommand{\arraystretch}{1.13}
+\raggedbottom
+\input{values}
+\title{\vspace{-2.7em}\bfseries Which Adder Comparisons Survive\\[3pt]a Change of Timing Query?}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-4.4em}
+\begin{abstract}
+A clock sweep designed to compare two arithmetic circuits can test
+different inputs after a change to the timing report. We keep two
+routed assignments of a pair of 32-bit adders fixed and ask for both
+transition directions at each output. Across \PanelSize{} cases,
+a fixed sweep of 36 settings increases predicted coverage from
+\Earlier{} to \Expanded{} cases. Only six are common to both sets.
+All six were targeted. No previously covered reference case remains.
+We then optimize a single sweep for the full uniform input population
+at three library corners in both assignments. Under an exact shared
+period and illustrative clock and model allowances of 25 ps each,
+the best four settings cover \OptOne{} percent on average but cover
+nothing at the typical corner. Protecting the least-covered condition
+raises the minimum to \ProtectedFloor{} percent for a cost of \MinCost{} percentage
+points in the mean. We give independently checked integer schedules
+and bounds. The evidence consists of archived static timing estimates
+and synthetic transactions. Device performance remains unmeasured.
+\end{abstract}
+
+\section{A change of question}
+Suppose one could afford a small number of clock settings to compare an
+adder inferred by synthesis and a graph selected by a learned model. The experimenter needs a period
+where one output is predicted to arrive in time and the other too late.
+Which inputs would make the difference observable? That question depends
+on the paths retained by a timing report, even after routing is complete.
+
+\begin{figure}[ht]
+\centering
+\small
+\setlength{\unitlength}{2.5pt}
+\begin{tabular}{@{}ll@{}}
+\textbf{Earlier query} & \block{ink}{\Survive}{}\hspace{-.6em}\block{clay}{\Missing}{\Earlier{} cases}\\[2pt]
+\textbf{Expanded query} & \block{ink}{\Survive}{}\hspace{-.6em}\block{pine}{\Added}{\Expanded{} cases}\\[4pt]
+& \textcolor{ink}{\Survive{} retained}\quad
+\textcolor{clay}{\Missing{} lost}\quad
+\textcolor{pine}{\Added{} gained}
+\end{tabular}
+\caption{The same 36 periods on the same cases. The dark segment counts
+the intersection. A larger total conceals the loss of every previously
+covered reference comparison.}
+\end{figure}
+
+A case pairs one input with a lane assignment and a library corner.
+Targeted inputs were chosen using earlier timing reports. Reference
+inputs were generated without screening for visibility or predicted
+order. We keep these groups separate because the targeted inputs alone
+would make transfer look reliable.
+
+We study three distinct decisions. First, can an earlier sweep still
+test the cases for which it was designed? Second, if settings are scarce,
+which sweep covers the greatest input mass? Third, what does one give
+up to ensure every configuration receives a useful test? The last
+question arose after seeing the mean optimum. Throughout, a covered
+case is an opportunity predicted by a threshold model. Whether its
+forecast holds on a device is a separate experiment.
+
+\newpage
+\section{What a clock pulse can show}
+\head{Circuit and query.}
+One implementation comes from an arithmetic expression. A small
+Trace-RTL pilot with 2,410 fitted parameters guided the search for the
+other carry graph~\cite{trace}. Both adders occupy separate lanes on
+each of two routed IHP SG13CMOS5L layouts. A second layout exchanges
+the methods between lanes. Each has typical, fast and slow library
+estimates, giving six configurations. A forecast includes the common
+launch circuitry, local clock path, selector and captured bit.
+We keep the wiring and parasitics fixed across queries.
+
+With inputs $A,Q$ and initial carry $c$, compare the 32-bit words
+$A+Q+c$ and $A+Q+1-c$, reduced modulo $2^{32}$. The earlier OpenSTA
+query kept the worst reported ending direction per destination, launch
+and lane. The expanded query keeps separate rising and falling
+endings~\cite{sta}. In the zero-selector arithmetic arm the matched
+subset grows from 768 to 1,536 entries. All earlier entries retain their
+values. In each lane take the largest required period consistent with the
+actual bit changes, preferring the higher bit in a tie. Both selected
+post-launch bits must differ from the stored $Q$ bits. Otherwise a missed
+write can go unnoticed. We never switch to an easier bit after this check.
+A ranking also requires an absolute gap strictly above 50~ps.
+
+\head{A conditional sign.}
+Let $\theta_i$ be the fixed minimum passing period of lane $i$ for
+one input. A capture at true period $x$ passes when
+$\theta_i\le x+e_i$, where $|e_i|\le r$ allows a variable lane error.
+Fixed skew is already in $\theta_i$. If lane 1 passes and lane 2 fails
+on the very same pair of edges, then
+\begin{equation}
+    \theta_1-\theta_2 < e_1-e_2 \le 2r .
+\end{equation}
+At $r=0$ the order is strict even if $x$ is uncertain. No positive
+minimum size of the difference follows. With distinct period variables,
+a pass at $x_1$ and failure at $x_2$ need not give the same sign.
+
+\head{A deliberately fragile example.}
+We replayed \TraceCount{} synthetic transactions over the two assignments
+and two sweeps. The planted physical-lane thresholds were 44 and 56~ns.
+For the first target, requests of 40, 50 and 60~ns leave the separate
+brackets overlapping. A shared middle pulse at $r=0$ resolves the order,
+and exchanging the assignment reverses the method label. Allowing only
+1~fs of variable error in each lane already admits both signs in this
+example. The \artifact{synthetic.json}{stored bounds} include strict
+endpoints. Independent inequality elimination and a graph of difference
+constraints check feasibility. This is a test of identifiability. The first target has no
+predeclared forecast order in this assignment.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Pulse model & $r$ (fs) & Lower (fs) & Upper (fs) & Order\\
+\midrule
+\PulseIntervals
+\bottomrule
+\end{tabular}
+\caption{Open bounds for the inferred adder threshold minus the
+learned design threshold in six synthetic captures. The zero upper
+endpoint is excluded. One femtosecond is $10^{-3}$~ps.}
+\end{table}
+
+For a measured interval $[L,U]$, eliminate $x$ by requiring it to
+lie above or at each passing threshold minus $r$ and strictly below
+each failing threshold plus $r$. Intersecting these linear inequalities
+across captures preserves the dependence within each pulse.
+
+\newpage
+\section{Which comparisons survive?}
+Let $F<S$ be the predicted periods of the faster and slower lane in
+picoseconds. Each threshold may differ from its prediction by up to
+$a$. Let $g$ bound the error in the delivered clock period around a
+positive integer request $t$. For the schedule calculation take $r=0$.
+A request guarantees a separating outcome throughout this box when
+\begin{equation}
+ t-g\ge F+a,\qquad t+g<S-a .
+\end{equation}
+Thus the integer window is
+$[\max\{g+1,\lceil F+a+g\rceil\},\,\lceil S-a-g\rceil-1]$.
+The minus one excludes equality at the slow threshold. Adjacent requests
+must differ by at least $s=2g+1$. A single hit suffices for the sign
+in (1). With two hits, the earlier pass bounds the faster threshold
+from above and the later failure bounds the slower one from below.
+Their closed clock intervals are disjoint. Neither rule waives the
+original checks on controls, bracket quality or repeat consistency.
+
+\head{Replay at $a=g=25$ ps.}
+Each configuration retains two targeted triples and the same 64
+unfiltered reference triples. Nine of 12 targeted cases are ranked
+under either query. Of 384 reference cases, 32 were ranked earlier
+and 171 now. Only three are ranked both ways, with no sign reversal.
+The new query fills 288 missing nominations and changes at least one bit
+in 94 other cases. It leaves 213 reference comparisons hidden.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+Settings & Hits & Earlier & Expanded & Retained & Lost & Gained & Mask change\\
+\midrule
+\TransferRows
+\bottomrule
+\end{tabular}
+\caption{Fixed schedules. The last column counts cases in the expanded total
+requiring a new bypass control. The 18 and 36 settings originally targeted
+the same 33 cases.}
+\end{table}
+
+All retained cases were targeted. The \Missing{} losses and \Added{}
+gains in the last row involve just \MissingWords{} and \AddedWords{}
+distinct triples respectively. This rules out interpreting the rows
+as independent component trials. The comparison scores addition only.
+A changed control requires a new pretest before collection.
+
+\head{Minimum schedules.}
+For any set of individually feasible cases let $C(u)$ count requests
+at or below $u$. A window $[l,h]$ requiring $k$ hits imposes
+$C(h)-C(l-1)\ge k$. For $u<v$, spacing gives
+$0\le C(v)-C(u)\le\lceil(v-u)/s\rceil$. Summing such inequalities
+along a path gives a lower bound. A positive cycle proves conflict.
+The \artifact{transfer/results.json}{certificates} include attaining
+schedules or contradictions checked independently. Under the expanded
+query, all 178 one-hit cases fit in 23 settings. The 174 two-hit cases
+need 43 settings, or 21 under the one-hit rule on that same subset.
+
+\newpage
+\section{The full input space}
+A fixed test panel answers a retention question. To choose four periods,
+we next count the exact fraction of \emph{all} inputs each schedule
+would cover. The benchmark distribution assigns equal weight to each
+ordered triple of two 32-bit operands and a carry. This is a declared
+workload model. We have no observations of application frequencies.
+
+\head{Count without enumerating $2^{65}$ triples.}
+Let $j$ be the number of consecutive low ones of $A\mathbin{\oplus} Q$,
+including the possibilities 0 and 32. Toggling $c$ propagates through
+these ones. If $j<32$, bit $j$ also changes. The transition directions
+are fixed within each of the 66 classes $(c,j)$. The class fixes
+$\min(j+1,32)$ bits of the exclusive-or word.
+Since $(A,Q)\mapsto(A\mathbin{\oplus}Q,Q)$ is a bijection, the bits of
+$Q$ remain free. Each distinct selected output fixes one of them for
+visibility. Thus a class with $d$ distinct nominated bits contributes
+\begin{equation}
+ w=2^{64-\min(j+1,32)-d}
+\end{equation}
+exposed inputs. Shared bits count once. Missing or unranked cases earn
+zero. Keeping them in the denominator avoids conditioning on what a
+particular report happened to reveal.
+
+For configuration $v$, write $I_{vb}$ for the window of class $b$,
+using an empty set for any excluded class. For a schedule $T$ and
+required hit count $k$, define
+\begin{equation}
+ P_v(T)=2^{-65}\sum_b w_{vb}\,\mathbf{1}\{|T\cap I_{vb}|\ge k\},
+ \qquad \overline P(T)=\tfrac16\sum_{v=1}^6 P_v(T).
+\end{equation}
+One class receives credit at most once. We initially maximize
+$\overline P$ for a fixed number of periods, charging unused settings
+as well. Equation (4) assigns equal importance to each configuration,
+without asserting that manufactured dies follow that distribution.
+
+\head{Free placement.}
+In the earliest optimum a request is at a left endpoint, the minimum
+allowed start, or the minimum distance after its predecessor. Otherwise
+it can move left without losing any current hit. For $k=1$, credit a
+window at a new point if it contains that point and misses the previous
+one. For $k=2$, credit it if it contains the latest two points and misses
+the preceding one. Contiguity rules out earlier credit. A dynamic program
+retaining the last $k$ points and the best prefix score is sufficient.
+
+\head{Equally spaced placement.}
+For spacing $z\ge s$, a block of $k$ hits starting at zero-based index
+$p$ requires the first period to lie in
+$[l-pz,h-(p+k-1)z]$. Choose one block per credited window. Feasibility
+requires every translated lower limit to be at most every upper limit.
+The smallest spacing is $s$ or the ceiling of a lower bound from one
+pair of limits. We search those integer crossings, then prefer the
+earliest start. An independent solver checks all useful integer spacings.
+
+\newpage
+\section{A mean can hide two empty configurations}
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{One hit} & \multicolumn{2}{c}{Two hits} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Query & Uniform & Free & Uniform & Free \\
+\midrule
+\ObjectiveRows
+\bottomrule
+\end{tabular}
+\caption{Mean percentage of all triples with four settings at
+$a=g=25$ ps. The middle row scores the earlier schedules on the
+expanded query. Both uniform start and spacing are optimized.}
+\end{table}
+
+Reoptimizing the free schedule on the expanded query adds
+\DeltaOne{} percentage points for one hit and \DeltaTwo{} for two.
+Even with a separate schedule for every input, the window condition
+limits the means to \CeilingOne\% and \CeilingTwo\% respectively.
+At $g=100$~ps free and equally spaced four-setting schedules tie
+under the two-hit rule on the expanded query. At $g=650$~ps both
+rules have zero coverage.
+
+\begin{figure}[ht]
+\centering\small
+\begingroup
+\setlength{\unitlength}{1pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}lcrr@{}}
+\toprule
+Assignment and corner & Coverage from 0 to 36\% & \textcolor{ink}{Mean} & \textcolor{pine}{Floor}\\
+\midrule
+\ConfigurationBars
+\bottomrule
+\end{tabular}
+\endgroup
+\caption{Four settings and one hit. The upper bar in each pair optimizes
+the mean. The lower bar protects the minimum. Both typical rows score zero under the first choice.}
+\end{figure}
+
+\head{Follow-up objective.}
+On seeing the empty rows we maximized the floor $\min_v P_v(T)$, then
+the mean, then preferred the earliest schedule. With four settings
+and one hit, the minimum increases from zero to $33/256$. The mean
+cost is exactly $1/192$ of the full population. With two hits, four
+settings cannot protect all six configurations. The objectives select
+the same schedule at six settings.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Hits & Settings & Best mean & Protected mean & Best floor & Cost (points)\\
+\midrule
+\FloorRows
+\bottomrule
+\end{tabular}
+\caption{The expanded query at the original allowances. Percentages use
+the full denominator. Cost is the loss in mean percentage points.}
+\end{table}
+
+\newpage
+\section{Clock tolerance and the minimum coverage}
+A positive fraction can be too small to be useful. With four settings
+and one hit the last feasible tolerance for any positive minimum is
+139~ps. Even the best grid there reaches only one input in 16,777,216
+in the weakest configuration. After this analysis we fixed a stronger
+target of one eighth, the floor achieved by both minimum-size solutions
+at $g=25$~ps. This is a sensitivity diagnostic on known data.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+Hits & Settings & Positive (ps) & One eighth (ps) & Floor at next tolerance\\
+\midrule
+\ToleranceRows
+\bottomrule
+\end{tabular}
+\caption{Largest integer $g$ under each requirement at $a=25$~ps.
+The last column reports the optimum after increasing the one-eighth
+limit by 1~ps, including a fresh choice of all periods.}
+\end{table}
+
+\head{Why a picosecond matters.}
+Take the fast corner, $c=0$ and $j=0$. The exposed fraction of the
+input population contributed by this class is $1/8$ in each assignment.
+At $g=71$~ps the two request windows intersect at precisely 30251~ps.
+At 72~ps the first ends at 30250~ps and the second starts at 30252~ps.
+An additional setting lets the two assignments use separate periods.
+At 96~ps even the original assignment alone has an empty window for this
+class. With two hits per input and $g=35$~ps the intersection is
+$[30215,30287]$~ps. Its span of 72~ps accommodates the required 71~ps
+spacing. At 36~ps the span is 70~ps and the required spacing is 73~ps.
+
+\head{Bounding every alternative.}
+The fast, typical and slow windows at $g=1$ lie in disjoint bands,
+respectively $[30132,34250]$, $[43805,50950]$ and $[69234,81376]$~ps.
+Increasing $g$ only shrinks them. The largest spacing requirement tested
+is 1301~ps, well within each gap. Every positive solution must use at
+least $k$ settings per band, so the smallest possible budgets are
+three and six. The schedules at 25~ps attain both bounds.
+
+Let $M_b(n)$ denote the best minimum across the two assignments in band
+$b$ using at most $n$ settings. For $B\ge 3k$ the best floor at budget $B$ is
+\begin{equation}
+ \max_{\sum_b n_b\le B,\ n_b\ge k}\ \min_b M_b(n_b).
+\end{equation}
+Each allocation gives an upper bound for schedules using that split,
+and disjointness allows the three attaining schedules to be combined.
+For these budgets at most two settings are useful per band in a positive
+solution. We enumerate left endpoints and forced spacings. A separate
+calculation partitions each band into integer cells of constant window
+membership and tests all feasible cell pairs. Both check the last
+attainable tolerance and the next one. Feasibility is monotone in $g$.
+
+\newpage
+\section{Limits and replication}
+\head{Relation to earlier work.}
+PrefixRL uses synthesis feedback to search for prefix circuits~\cite{prefix}.
+Open flow studies also examine variation between physical implementation
+runs~\cite{pilato}. We fix two existing layouts, including a carry graph
+chosen by a different search method. EffiTest studies delay testing for
+post-silicon clock tuning~\cite{effi}. Here the planning target is a
+visible ordering at specified capture bits. Selecting points to hit many
+intervals is established~\cite{dam,brank}. We use this formulation with
+one or two hits, minimum spacings, shared clock uncertainty and explicit
+denominators. The reported case cannot establish a general advantage for
+learned synthesis or a new complexity result.
+
+\head{Replicate the model.}
+The \artifact{}{archived study} at revision \texttt{063b7a4de} contains the
+\plan{ed3cad910554b12f2f75ae3011681de006fa693f}{pulse plan},
+\plan{b5200c7bdce194ff9aedeb423250bd8c6c63603d}{transfer comparison},
+\plan{203155264ba801bba5255e7e0733c3c96c25a2b0}{minimum objective}
+and \plan{cf07099d1b73cad264cdbf293350eed743d6f03c}{one-eighth target}
+in order. The last two questions used earlier results. No layout was
+held out. The \artifact{transfer/}{replication instructions} rebuild
+the signs from raw path rows and verify 58 optimal schedules with a
+separate recurrence and a C++ spacing search. The numerical tables in
+this note come from the pinned machine-readable records.
+
+\head{Conditions for a trial.}
+The full 66-case procedure requires $10+6(66)(2+2B)$ events per pretest,
+including controls, guards and repetitions. Four settings cost 3,970
+events. A physical test would first require independent measurements
+of delivered period intervals, variable skew, pulse integrity and
+environmental stability. Freeze the exact layouts, inputs, controls
+and predictions before testing. Retain censored and inconsistent
+responses. Withhold a ranking when controls fail or uncertainty allows
+both signs. Use separate dies for replication. Neither the static model
+nor synthetic readback resolves hazards, process variation or energy.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{trace} Trace-RTL contributors.
+\href{https://github.com/nazeeh111/Trace-RTL-1B/blob/4b6f5437986e57ada72abc386c2e08776866a7ef/MODEL.md}{Arithmetic pilot and model card}.
+Revision \texttt{4b6f543}. The design and analysis repositories share an owner.
+\bibitem{sta} Parallax Software. \href{https://opensta.readthedocs.io/en/latest/Commands/}{OpenSTA command reference}.
+Rising and falling destination filters.
+\bibitem{prefix} R. Roy et al.
+\href{https://arxiv.org/abs/2205.07000}{PrefixRL: Optimization of Parallel Prefix Circuits using Deep Reinforcement Learning}. arXiv:2205.07000, 2022.
+\bibitem{pilato} C. Pilato.
+\href{https://arxiv.org/abs/2612.09567}{Reproducible but Not Robust: An Empirical Study of Open-Source RTL-to-GDS Flows}. arXiv:2612.09567, 2026.
+\bibitem{effi} G. L. Zhang, B. Li and U. Schlichtmann.
+\href{https://arxiv.org/abs/1705.04992}{EffiTest: Efficient Delay Test and Statistical Prediction for Configuring Post-silicon Tunable Buffers}. arXiv:1705.04992, 2017.
+\bibitem{dam} P. Damaschke.
+\href{https://doi.org/10.1016/j.ipl.2016.11.001}{Refined algorithms for hitting many intervals}.
+\emph{Information Processing Letters} 118, 117--122, 2017.
+\bibitem{brank} J. Brank and T. Ho\v{c}evar.
+\href{https://arxiv.org/abs/2611.34089v2}{Cardinality-constrained interval stabbing problem}.
+arXiv:2611.34089v2, 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

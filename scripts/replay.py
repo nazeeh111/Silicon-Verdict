@@ -406,6 +406,7 @@ AUDITS = (
     ("timing-transfer-paper", "paper/paired_build.py selection --check"),
     ("signed-filter-paper", "paper/paired_build.py scenarios --check"),
     ("adder-rankings-paper", "paper/paired_build.py controls --check"),
+    ("clock-coverage-paper", "paper/paired_build.py periods --check"),
     ("paired-visibility-paper", "paper/paired_build.py visibility --check"),
     ("broadcast-optimum", "bench/preload/verify.py"),
     ("broadcast-baselines", "-m bench.preload.baselines"),

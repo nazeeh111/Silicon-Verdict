@@ -2,7 +2,7 @@
 
 **A grid can cover more tests and lose most of its previous comparisons.** Asking for both ending directions changes how we select paths on the same two routed 32-bit adders. A fixed 36-setting sweep went from 33 covered cases to 100. Only six were covered in both analyses. This is a design study on existing data. **Hardware and fabrication remain on HOLD.**
 
-[Registered comparison](https://github.com/nazeeh111/Silicon-Verdict/commit/b5200c7bdce194ff9aedeb423250bd8c6c63603d) · [Model results](results.json) · [Separate follow-up](balance-plan.md) · [Worst-configuration results](balance.json) · [Pulse assumptions](../)
+[Read the seven-page paper](../../../../output/pdf/clock-coverage.pdf) · [Rebuild it from source](../../../../paper/periods/) · [Registered comparison](https://github.com/nazeeh111/Silicon-Verdict/commit/b5200c7bdce194ff9aedeb423250bd8c6c63603d) · [Model results](results.json) · [Separate follow-up](balance-plan.md) · [Worst-configuration results](balance.json) · [Pulse assumptions](../)
 
 ## What changed?
 
