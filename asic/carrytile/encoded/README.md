@@ -29,6 +29,14 @@ The table uses the typical-corner **E positions**. The exact fractions in the ar
 
 On the original eight-bit gate map, forcing a selected register output to its actual preloaded value produced a visible difference in 510 of 512 reference injections for addition and in 510 for bypass. The corresponding held cases each exposed 2 of 512. The two numbers must add to 512, since across a toggle and a hold the intended values at that bit are complements. A held test that reads the preload cannot by itself certify a successful capture.
 
+The per-bit complement rule does not carry over to the pair. In the Neural-first eight-bit challenge, take A = 0, Q = 255 and starting carry 1. The two targets are bits 5 and 8. The physical preloads are 0 and 255. The active test distinguishes only bit 5, while the held test distinguishes only bit 8. Across 66 classes this leaves **16 active pairs, 49 held pairs and one split pair** at every corner. The Direct-first case has 16, 50 and zero respectively.
+
+### Independent check of the pin records
+
+All six configurations have both RTL and mapped scans. Each tier has 10,896 transactions and 217,920 rising edges. The mapped tier adds 21,792 separate retention injections, one output pin at a time. Counting the four arms together, exactly 10,896 injections changed a scan. This equality tests the paired held controls. It does not estimate a device failure rate.
+
+The [standalone Python reader](replay.py) reconstructs all 4,707,072 response bytes from the archived inputs and protocol. It reads the old endpoint CSV and raw pin records without importing the RTL generator or simulator oracle. It obtains the active range by evaluating the two sums, checks the complement decisions, reconstructs the command hashes, verifies both scan directions and checks exactly which bit was allowed to change. Injections can be invisible by construction. The independent reader can verify their consequences, while the [Verilog bench](pins.sv) checks the actual force and release.
+
 ## Why the minimum depends on the selection rule
 
 The [general allocation proof](allocation.md) allows unequal masks across any number of lanes. With four positions selected per carry class across both lane orders, 32 protected lane positions guarantee 99.5% coverage. A mask fitted to the observed table needs only 21, but can fall to 71.44% on a different legal table. These are counts of invertible positions. We did not synthesize the fitted mask.
@@ -71,7 +79,8 @@ python3 -B -m asic.carrytile.encoded.bounds
 python3 -B -m asic.carrytile.encoded.visibility
 python3 -B -m asic.carrytile.encoded.sensitivity
 python3 -B -m asic.carrytile.encoded.identity
-python3 -B -m unittest -v asic.carrytile.encoded.test_design asic.carrytile.encoded.test_diagnostic
+python3 -IB asic/carrytile/encoded/replay.py
+python3 -B -m unittest discover -v -s asic/carrytile/encoded -t .
 ```
 
 To repeat the design checks, install the [pinned IHP library](../../../characterization/cmos5l.json) under an existing PDK directory. Set PDKDIR to that directory. The recorded maps use Yosys 0.70+219, git revision 5053d0e26. Functional simulation uses Icarus Verilog 14.0 and the bounded proof uses Z3 4.15.5. Use a fresh output folder for each independent run.
@@ -81,9 +90,10 @@ python3 -B -m asic.carrytile.encoded.libraries --libraries "$PDKDIR"
 python3 -B -m asic.carrytile.encoded.mapping
 python3 -B -m asic.carrytile.encoded.mapped_proof
 python3 -B -m asic.carrytile.encoded.transaction
-python3 -B -m asic.carrytile.encoded.pins --width 8
+python3 -B -m asic.carrytile.encoded.pins
 python3 -B -m asic.carrytile.encoded.identity --out build/f-identity
 python3 -B -m asic.carrytile.encoded.pins --out build/f-pins
+python3 -IB asic/carrytile/encoded/replay.py --compare build/f-pins
 python3 -B -m asic.carrytile.encoded.mapping --out build/f-maps
 ```
 
