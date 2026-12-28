@@ -94,7 +94,9 @@ python3 -B -m asic.carrytile.encoded.pins
 python3 -B -m asic.carrytile.encoded.identity --out build/f-identity
 python3 -B -m asic.carrytile.encoded.pins --out build/f-pins
 python3 -IB asic/carrytile/encoded/replay.py --compare build/f-pins
-python3 -B -m asic.carrytile.encoded.mapping --out build/f-maps
+python3 -B -m asic.carrytile.encoded.rebuild --fresh build/f-maps
 ```
+
+Use the October 25, 2026 OSS CAD Suite for full reproduction. The [register check](rebuild.py) runs the unmodified IHP flip-flop through reset, both writes and a force and release. It must also reject an inverted D input. A Linux run with [Icarus 12](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52383048314) reported undriven delayed inputs and failed in the mapped diagnostic. Keep that run separate. Do not bypass the register model. The fresh synthesis comparison checks the complete Verilog after verifying and stripping only the host-specific Yosys banner. It repeats the gate proof and checks every cell count and area.
 
 The [gate proof](mapped_proof.py) compares all 142 next-state and 24 output bits over 161 free inputs and state bits in the two-state model. The [transaction proof](transaction.py) starts before reset, compares the complete response through an arbitrary five-bit address after 20 edges and checks interrupted capture. It accepts independent logical words in each lane. An unbounded run with arbitrary host behavior is outside that transaction proof. The [pin test](pins.sv) simulates ordinary operation, then forces and releases each nominated mapped Q pin separately. It rescans all 27 bytes in both directions after each change. This tests retention at readout, without a delay model or a claim about how often a real capture fails.

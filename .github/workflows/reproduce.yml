@@ -256,12 +256,13 @@ jobs:
           path: /home/runner/pdk
           key: Linux-pdk-ihp-sg13cmos5l-e73adb4045731ddec21634146d536380057f6a26
           fail-on-cache-miss: true
+      - name: Use the same pinned register simulator as the archived captures
+        if: inputs.stage == 'process-encoded'
+        run: bash scripts/ci-toolchain.sh
       - name: Check the six encoded adder builds and simulate retained writes at physical register pins
         if: inputs.stage == 'process-encoded'
         run: |
           set -euo pipefail
-          sudo apt-get -o Acquire::Retries=3 update -q
-          sudo apt-get install --no-install-recommends -y iverilog yosys z3
           mkdir -p build/ui/encoded
           {
             yosys -V
@@ -269,6 +270,7 @@ jobs:
             iverilog -V
             mod=asic.carrytile.encoded
             python3 -Bu -m "$mod.libraries" --libraries /home/runner/pdk
+            python3 -Bu -m "$mod.rebuild" --fresh build/ui/encoded/maps
             python3 -Bu -m "$mod.mapping"
             python3 -Bu -m "$mod.mapped_proof"
             python3 -Bu -m "$mod.visibility"
@@ -277,6 +279,7 @@ jobs:
             python3 -Bu -m "$mod.specific"
             python3 -Bu -m "$mod.sensitivity"
             python3 -Bu -m "$mod.identity" --out build/ui/encoded/identity
+            diff -r asic/carrytile/encoded/records/identity build/ui/encoded/identity
             python3 -Bu -m "$mod.transaction" --out build/ui/encoded/symbolic
             python3 -Bu -m "$mod.pins" --out build/ui/encoded/pins
             python3 -IBu asic/carrytile/encoded/replay.py --compare build/ui/encoded/pins
