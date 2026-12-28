@@ -1,0 +1,142 @@
+"""Offline negative controls for the identity map and the raw pin record."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from manufacturing.records import formatted
+
+from ..pair import replay as r
+from . import gates, gds, sta, stage
+
+
+def library(top, leaf, stamp=0, tag=b"ab"):
+    date = bytes([stamp]) * 24
+    header = b"\x00\x06\x00\x02\x02\x58\x00\x1c\x01\x02" + date
+    header += b"\x00\x08\x02\x06ABC\x00\x00\x14\x03\x05" + bytes(16)
+    start = b"\x00\x1c\x05\x02" + date
+    stop = b"\x00\x04\x07\x00"
+    ref = gds.declaration(leaf).replace(b"\x06\x06", b"\x12\x06", 1)
+    section = start + gds.declaration(leaf) + b"\x00\x06\x19\x06" + tag + stop
+    return header + section + start + gds.declaration(top) + ref + stop + gds.END
+
+
+class Views(unittest.TestCase):
+    def test_shared_structure_collision(self):
+        a = library("one", "driver")
+        b = library("two", "driver", stamp=1)
+        merged, info = gds.merge((a, b), ("one", "two"))
+        self.assertEqual(info["structures"], 3)
+        self.assertEqual(info["shared"], ["driver"])
+        self.assertEqual(gds.parse(merged, ("one", "two")).image(), merged)
+        other = library("two", "driver", tag=b"xy")
+        with self.assertRaisesRegex(ValueError, "conflicting cell"):
+            gds.merge((a, other), ("one", "two"))
+        with self.assertRaises(ValueError):
+            gds.merge((a, a), ("one", "one"))
+        with self.assertRaises(ValueError):
+            gds.rename(a, "one", "driver")
+
+    def test_truncation_units_and_names(self):
+        a = library("one", "driver")
+        b = library("two", "driver")
+        for bad in (
+            a + b"\x00",
+            a[:-1],
+            a[:-4],
+            b"\x00\x00" + a[2:],
+            a.replace(b"driver", b"broken", 1),
+        ):
+            with self.assertRaises(ValueError):
+                gds.parse(bad, ["one"])
+        corrupted = bytearray(b)
+        corrupted[56] = 17
+        with self.assertRaisesRegex(ValueError, "library header"):
+            gds.merge((a, bytes(corrupted)), ("one", "two"))
+        rename = gds.rename(a, "one", "newname")
+        self.assertEqual(gds.rename(rename, "newname", "one"), a)
+
+    def test_export_and_readback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve() / "review"
+            book = json.loads(stage.REPORT.read_bytes())
+            slot = book["slots"][0]
+            top = slot["name"]
+            _doc, net, clock, spef = gates.timed_files(0)
+            expected = {f"{top}.v": net, "clock.sdc": clock, "nom.spef": spef}
+            stage.write_copy(root, expected, book)
+            with self.assertRaisesRegex(ValueError, "fresh directory"):
+                stage.write_copy(root, expected, book)
+            for name, fault in (
+                ("identity.json", formatted(dict(book, fabrication_approval=True))),
+                (
+                    "identity.json",
+                    formatted(dict(book, slots=list(reversed(book["slots"])))),
+                ),
+                ("nom.spef", spef.replace(r.OLD.encode(), top.encode())),
+                (f"{top}.v", gates.timed_files(1)[1]),
+                ("clock.sdc", b""),
+            ):
+                path = root / name
+                original = path.read_bytes()
+                self.assertNotEqual(fault, original)
+                path.write_bytes(fault)
+                with self.assertRaisesRegex(ValueError, "different copy"):
+                    stage.compare(root, expected, book)
+                path.write_bytes(original)
+            (root / "clock.sdc").unlink()
+            with self.assertRaisesRegex(ValueError, "incomplete copy"):
+                stage.compare(root, expected, book)
+
+    def test_internal_name_survives(self):
+        for i, top in enumerate(r.TOPS):
+            doc, net, sdc, spef = gates.timed_files(i)
+            self.assertEqual(doc["mode"], r.SLOTS[i])
+            self.assertEqual(net.count(r.OLD.encode()), 16)
+            self.assertEqual(spef.count(r.OLD.encode()), 16)
+            self.assertIn(b"sg13cmos5l_tielo tt_um_silicon_verdict (", net)
+            self.assertIn(b" tt_um_silicon_verdict\n", spef)
+            self.assertIn(b"current_design " + top.encode() + b"\n", sdc)
+            for mask in (None, 0, 1, 2, 3):
+                view = "base" if mask is None else "arithmetic"
+                args = (doc["registers"], view)
+                script = sta.setup(*args, name=top, mask=mask)
+                self.assertEqual(script.count(top), 1)
+                self.assertEqual(
+                    script.replace(top, r.OLD), sta.setup(*args, name=r.OLD, mask=mask)
+                )
+        for bad in (
+            b"",
+            b"module old (clk,\nmodule old (clk,",
+            b"module newer (clk,\nmodule old (clk,",
+        ):
+            with self.assertRaises(ValueError):
+                stage.change(bad, "verilog", "old", "newer")
+
+    def test_report_identity(self):
+        a = {"p.json": b'{"name":"abc","period":10.01}', "pulse.rpt": b"MET"}
+        b = {**a, "p.json": b'{ "period":10.01, "name":"abc" }'}
+        self.assertEqual(sta.compare_reports(a, b, "model"), ["p.json"])
+        for bad in (
+            {"p.json": b"{}"},
+            {**b, "pulse.rpt": b"fail"},
+            {**a, "p.json": a["p.json"].replace(b"10.01", b"10.02")},
+        ):
+            with self.assertRaises(ValueError):
+                sta.compare_reports(a, bad, "model")
+
+    def test_clock_fault_not_observable_in_bytes(self):
+        samples = gates.read()
+        book = json.loads(gates.BOOK.read_bytes())
+        self.assertEqual(
+            [x["wrong_bytes"] for x in book["tests"]], [0, 64, 32, 32, 2, 0]
+        )
+        self.assertEqual(book["tests"][-1]["first_edge_difference"], 70)
+        self.assertEqual(book["tests"][0]["edges"], 38400)
+        # Drop just the extra rising edge in the final planted control.
+        where = len(samples) - 8 * r.STEPS + 70
+        self.assertEqual(samples[where], 1)
+        bad = samples[:where] + b"\0" + samples[where + 1 :]
+        with self.assertRaisesRegex(ValueError, "unexpected discrepancy"):
+            gates.assess(bad)
