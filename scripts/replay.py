@@ -322,6 +322,7 @@ AUDITS = (
     ("pulse-transfer-score", "-m bench.carrytile.common_pulse.transfer.verify"),
     ("pulse-transfer-minimum", "-m bench.carrytile.common_pulse.transfer.balance"),
     ("pulse-transfer-cells", "-m bench.carrytile.common_pulse.transfer.protect"),
+    ("pulse-coverage-floor", "-m bench.carrytile.common_pulse.transfer.coverage"),
     ("two-lane-stopped", "-m bench.carrytile.proof"),
     ("two-lane-injections", "-m bench.carrytile.injections"),
     ("preload-distance", "-I bench/carrytile/preload/verify.py"),

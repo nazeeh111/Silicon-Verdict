@@ -89,12 +89,12 @@ def threshold(table, demand):
     }
 
 
-def candidates(pair, demand, count):
+def candidates(pair, demand, count, step=51):
     """One or two requests in a band. Move a useful request left to a boundary."""
     starts = sorted({l for group in pair for l, _, _ in group})
     for x in starts:
         choices = [(x,)] if count == 1 else [
-            (x, y) for y in sorted({x + 51, *(l for l in starts if l > x + 51)})
+            (x, y) for y in sorted({x + step, *(l for l in starts if l > x + step)})
         ]
         for points in choices:
             values = tuple(sum(

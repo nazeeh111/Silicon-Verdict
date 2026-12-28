@@ -72,6 +72,22 @@ The proof uses three timing bands that stay disjoint throughout the search. Each
 
 The boundary witnesses are particularly weak. At ±139 ps the least-covered assignment in the stored example receives only 1 in 33,554,432 inputs. At ±54 ps that figure is 1 in 2,048. A positive floor alone is a poor reason to fund a device trial.
 
+## Requiring one eighth of the inputs
+
+A [third calculation](https://github.com/nazeeh111/Silicon-Verdict/commit/cf07099d1b73cad264cdbf293350eed743d6f03c) uses the known 12.5% floor as an illustrative minimum in each of the six configurations. We selected it after the earlier comparisons. No instrument or workload has been measured. The table gives the **largest symmetric clock tolerance** in integer picoseconds. The independent static allowance stays at 25 ps.
+
+| Separators | Settings | Any positive coverage | At least one eighth | Best minimum at the next ps after the one-eighth limit |
+|---:|---:|---:|---:|---:|
+| 1 | 3 | ±110 ps | ±71 ps | 1/32 at ±72 ps |
+| 1 | 4 | ±139 ps | ±95 ps | 1/64 at ±96 ps |
+| 2 | 6 | ±54 ps | ±35 ps | 1/32 at ±36 ps |
+
+In each row the fast corner sets the limit. At ±71 ps the two windows for a common fast input class overlap at exactly 30251 ps. At ±72 ps the original window ends at 30250 and the exchanged one begins at 30252. With four settings we can spend two in the fast band. At ±96 ps the original window for that class vanishes. For two separators at ±35 ps, both windows contain the interval from 30215 to 30287 ps, enough for two requests at least 71 ps apart. At ±36 ps the overlap shrinks to a span of 70 ps while the required gap grows to 73 ps. Other classes can still be tested. The calculations below bound their contribution.
+
+[Full certificates](coverage.json) include the highest minimum on both sides of each limit. A missing witness means no grid at that budget can cover all configurations with a positive fraction. The counts are out of 2^65 inputs per configuration. At ±139 ps the best minimum is 1 in 16,777,216, twice the fraction of the earlier feasibility witness. The earlier search only needed to find a positive value.
+
+The [first calculation](coverage.py) maximizes the minimum at each band by moving one or two settings left to interval starts or the spacing limit. The [second](protect.py) enumerates cells of constant membership from the raw timing paths. For each split of the budget between bands, the weakest of the three band maxima is both an upper bound and attainable. The bands are always far enough apart to combine the three choices. Higher tolerance shrinks every window and increases the minimum spacing, so adjoining integer checks certify the limits. The example intervals and exact integer endpoints have [executable tests](test_coverage.py).
+
 ## How to check the calculation
 
 An integer setting t separates thresholds F and S (faster and slower in ps) when t − g ≥ F + a and t + g < S − a, for request tolerance g and static uncertainty a. Keep consecutive requests at least 2g + 1 ps apart. The intersection is a closed integer interval after rounding. Each distinct carry class contributes the weight of exposed inputs only when enough settings lie inside that interval.
@@ -85,6 +101,7 @@ Run these commands with Python 3.12 or later. The last command needs a C++17 com
 ~~~sh
 python3 -B -m bench.carrytile.common_pulse.transfer.study
 python3 -B -m bench.carrytile.common_pulse.transfer.balance
+python3 -B -m bench.carrytile.common_pulse.transfer.coverage
 python3 -B -m unittest discover -s bench/carrytile/common_pulse/transfer -t . -v
 python3 -B -m bench.carrytile.common_pulse.transfer.verify
 python3 -B -m bench.carrytile.common_pulse.transfer.protect --optimal
