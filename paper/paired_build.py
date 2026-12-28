@@ -192,7 +192,7 @@ def main(opt):
         "selection": 7,
         "visibility": 8,
         "scenarios": 8,
-        "controls": 8,
+        "controls": 9,
     }.get(opt.study, 0)
     raw = bundle(files, stamp) if opt.publish else archive.read_bytes()
     extracted = read(raw)

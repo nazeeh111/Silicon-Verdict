@@ -24,7 +24,13 @@ physical validation, chip-level performance or authorization to fabricate.
 * The [placement comparison](https://github.com/nazeeh111/Silicon-Verdict/tree/c54800e4c9ba64ed34e01e910ea3ae1b01d4fe22/asic/carrytile/bypass) fixed six predictions for previously unbuilt configurations. Section 4 retains the structural tie between the primary decision rules.
 * The [input calculation](https://github.com/nazeeh111/Silicon-Verdict/blob/3e3d8e1e38b850c036bf30af01ca674e72fa7972/asic/carrytile/bypass/population.md) specified the exact distribution and unfiltered stream after the first timing tables were known.
 * The [follow-up plan](https://github.com/nazeeh111/Silicon-Verdict/blob/133c8425bd6ede216c2803023e68fa4d97a85108/asic/carrytile/bypass/directions.md) separated a change of paths from a change in population before the [new reports](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52162469363) were computed. The sign changes were findings. They were not preregistered predictions.
-* The [44 inputs](publication.json) are pinned to [b34beafb](https://github.com/nazeeh111/Silicon-Verdict/tree/b34beafb28a3c2cde8bf45d03a707391469a0489). Their hashes are distinct from the archive and PDF hashes.
+* The [55 inputs](publication.json) are pinned to [59a9876f](https://github.com/nazeeh111/Silicon-Verdict/tree/59a9876fb4ad3565ab235ae3e35a262c93554e84). Their hashes are distinct from the archive and PDF hashes.
+
+## What changed in the second version?
+
+The [first version](https://github.com/nazeeh111/Silicon-Verdict/tree/6476dff5921d14754c07beb4651d45ad72b901bf/paper/controls) is preserved. Section 10 now reports the [internal gate check](../../asic/carrytile/bypass/pin-results.md). The stricter screen excluded 36 of 3,072 signed paths. No selected path was lost on either matched design. Choosing again changed no per-input winners. The [logic plan](../../asic/carrytile/bypass/pin-support.md) preceded those checks.
+
+The final wiring table corrects the opcode label. Values 9F, AF, 81 and 82 are settings sent as **data for C0**. Replacing the arithmetic graphs alone left all 16 simulated bypass replies unchanged. The [source and register audit](../../asic/carrytile/bypass/lane_binding/) shows what the checks can identify. The [17-edge proof](../../asic/carrytile/bypass/sequence_proof/) covers a separate single-transaction property.
 
 ## Rebuild from the package
 

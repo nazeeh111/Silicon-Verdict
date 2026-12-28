@@ -9,7 +9,7 @@
   pdftitle={How Timing Queries Change Adder Rankings},
   pdfauthor={Silicon Verdict contributors},
   pdfsubject={Control logic and operand selection in a paired pre-silicon experiment}}
-\newcommand{\id}{b34beafb28a3c2cde8bf45d03a707391469a0489}
+\newcommand{\id}{59a9876fb4ad3565ab235ae3e35a262c93554e84}
 \newcommand{\repo}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/tree/\id/#1}{#2}}
 \newcommand{\study}[2]{\repo{asic/carrytile/bypass/#1}{#2}}
 \newcommand{\arc}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
@@ -34,7 +34,7 @@
 \input{values}
 \title{\vspace{-2.7em}\bfseries How Timing Queries Change Adder Rankings}
 \author{Silicon Verdict contributors}
-\date{December 27, 2026}
+\date{December 28, 2026}
 \begin{document}
 \maketitle
 \vspace{-1.5em}
@@ -49,9 +49,9 @@ favored the learned adder by \svSameMag{} ps. Three newly eligible carry
 classes comprised five eighths of all uniform inputs. Including them
 favored the inferred adder by \svFullMag{} ps. We separate the effect of
 changing eligible paths from the effect of changing the population,
-and count exactly which missed writes a read can expose. A separate
-forecast on six held-out layouts improved numerical accuracy while
-making identical choices to its baseline. These are extracted timing
+and count exactly which missed writes a read can expose. Both reversals
+survive an internal gate check. On six held-out layouts, a more
+accurate numerical forecast made identical choices to its baseline. These are extracted timing
 models and functional simulations. Physical performance is unmeasured.
 \end{abstract}
 
@@ -567,26 +567,83 @@ The exact enumeration tests this estimator. It cannot support a
 manufacturing confidence interval.
 
 \newpage
-\section{From a forecast to an experiment}
-A physical test must establish which implementation is connected to
-each readout. Equal sums cannot detect exchanged adders. The E status
-code also cannot distinguish the fixed and programmable bypasses.
+\section{Do the internal pins agree?}
+The endpoint rule ignores gates along the path. In a separately
+\study{pin-support.md}{registered follow-up}, we checked every
+zero-mask report against the ordered gate pins of its routed netlist.
+For each launch, binary decision diagrams represent all $2^{64}$
+operand pairs. The analysis holds the command inputs fixed and
+compares the settled states before and after the carry changes.
+The original and split queries agree on all 1,536 common path
+fingerprints, including the sign at each pin.
+
+\head{Three nested checks.}
+First require every signal on the path to change in the direction
+printed in the report. Next test whether each gate transmits that
+transition for every assignment of side pins whose constancy we
+cannot certify. This is the Boolean cofactor check. Finally require
+all side pins to be certified stable. We certify an expression if
+its arguments are stable or a stable controlling value forces the
+result. The last test deliberately excludes some masked transitions.
 
 \begin{table}[ht]
 \centering\small
-\caption{Four identity challenges at $A=Q=0$. The two digits in each
-response stand for the uniform bits of the lane-zero and lane-one
-words. Thus 10 means all ones in the first word and all zeros in the
-second. Command bytes are hexadecimal.}
+\caption{Stable-side screen. Each row has 768 paths over three
+corners. Loss of the chosen pair is the exact fraction of uniform
+inputs failing the stricter test at typical before choosing again.
+A zero means the pair always survived under the model.}
+\label{tab:pins}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Layout & Accepted & Excluded & Pair loss at typical\\
+\midrule
+\svLogic
+\bottomrule
+\end{tabular}
+\end{table}
+
+All \svPathCount{} paths passed the direction and cofactor checks on
+their respective eligible inputs. The stable-side screen excluded
+\svExcluded{} paths. The rest retained their full support. At
+$A=0,Q=8191,c=0$ in the exchanged tagged layout, bit 12 in lane
+zero uses cell \texttt{\_1609\_}. Its output is
+$\neg((A_1\land A_2)\lor B_1)$. The reported path enters at $B_1$.
+The side input $A_2$ holds zero, so $A_1$ cannot block transmission
+even though it lacks a stability certificate.
+
+\head{Does exclusion change the choice?}
+Intersect the two lane supports on the same input. Choosing the
+largest remaining eligible score in each lane restores every
+comparison and reverses no per-input winner. Both sign changes of
+Figure~\ref{fig:change} survive. An independent interval simulation
+agrees on the fixed stream and 99 additional probes per carry.
+The 4,096 unfiltered inputs alone missed every selected-pair
+exclusion. These are settled logic checks. They cannot certify
+arrival order or eliminate analog hazards.
+
+\newpage
+\section{From a forecast to an experiment}
+Equal sums cannot detect exchanged adders. The E status code cannot
+distinguish the two bypass designs. Table~\ref{tab:identity} tests selector
+polarity and enable wiring. All four checks select the bypass. Exchanging
+only the arithmetic graphs would preserve their replies. Confirming
+adder identity requires tracing each integrated netlist to its registers.
+
+\begin{table}[ht]
+\centering\small
+\caption{Bypass checks at $A=Q=0$. Write each hexadecimal setting twice
+as data for opcode \texttt{C0}. After the stopped scan, apply
+\texttt{C1} with data \texttt{AD} twice. The two digits are the repeated
+bits of lanes zero and one. Thus 10 means all ones followed by all zeros.}
 \label{tab:identity}
 \begin{tabular}{@{}llccc@{}}
 \toprule
-Command & Check & Initial carry & Original & Exchanged\\
+Setting & Check & Initial carry & Original & Exchanged\\
 \midrule
 \texttt{9F} & Invert lane zero & 1 & 10 & 10\\
 \texttt{AF} & Invert lane one & 1 & 01 & 01\\
-\texttt{81} & Enable Direct only & 0 & 10 & 01\\
-\texttt{82} & Enable Neural only & 0 & 01 & 10\\
+\texttt{81} & Enable bit zero & 0 & 10 & 01\\
+\texttt{82} & Enable bit one & 0 & 01 & 10\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -596,12 +653,14 @@ the earlier forecasts as a named comparator. For each of two targeted
 cases and 64 unfiltered cases it runs arithmetic with zero inversion,
 bypass with the chosen mask, and arithmetic with the same mask. Each
 has a held counterpart. Four challenges plus six commands per case
-give 400 commands per corner label and layout. Counting three labels,
+give 400 opening checks per layout and corner label. Counting three labels,
 two layouts and two models gives \svShots{} functional transactions.
 The two models are RTL and mapped gates in Icarus Verilog. All
 \svBytes{} returned bytes agree with the integer predictions, with
 310 distinct command programs per stream. The labels select stimuli.
-The simulator supplies no performance observations.
+The simulator supplies no performance observations. In a separate
+\study{lane_binding/}{fault control}, exchanging only the arithmetic
+graphs preserved all 16 simulated bypass replies.
 
 \head{Before connecting hardware.}
 Fix the integrated image, predictions, pulse spacings, randomization,
@@ -637,7 +696,7 @@ macro checks nor a logic proof qualifies an integrated shuttle submission.
 There has been no device test or independent laboratory replication.
 
 \head{Reproduction.}
-Revision \repo{}{\texttt{b34beafb}} contains the
+Revision \repo{}{\texttt{59a9876f}} contains the
 \study{records/crossed/choices.csv}{108 decisions},
 \study{records/directions/}{raw timing reports},
 \study{records/directions/classes.csv}{792 class rows} and
@@ -647,6 +706,7 @@ repository root, run these Python modules offline.
 python3 -B -m asic.carrytile.bypass.cross\_score\\
 python3 -B -m asic.carrytile.bypass.direction\_audit\\
 python3 -B -m asic.carrytile.bypass.direction\_stats\\
+python3 -B -m asic.carrytile.bypass.pin\_support --libraries "\$PDK"\\
 python3 -B -m bench.carrytile.selector\_scan
 \end{flushleft}
 \begin{thebibliography}{9}

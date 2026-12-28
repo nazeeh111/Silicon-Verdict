@@ -10,7 +10,7 @@ from fractions import Fraction as F
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PIN = "b34beafb28a3c2cde8bf45d03a707391469a0489"
+PIN = "59a9876fb4ad3565ab235ae3e35a262c93554e84"
 NAME = "adder-rankings"
 P = "asic/carrytile/bypass/"
 REC = P + "records/"
@@ -31,6 +31,17 @@ INPUTS = (
     [
         P + file
         for file in (
+            "pin-support.md",
+            "pin-results.md",
+            "pin_logic.py",
+            "pin_sample.py",
+            "pin_support.py",
+            "records/directions/logic/support.json",
+            "records/directions/logic/paths.csv.z",
+            "records/directions/logic/classes.csv.z",
+            "lane_binding/binding.json",
+            "lane_binding/counterexample.py",
+            "sequence_proof/transaction.v",
             "crossed.md",
             "crossed.json",
             "population.md",
@@ -96,6 +107,7 @@ ANCHORS = [
     "Where the two changes come from",
     "What a read can reveal",
     "The cost of a fixed choice",
+    "Do the internal pins agree",
     "From a forecast to an experiment",
     "Scope and reproduction",
 ]
@@ -473,6 +485,92 @@ def input_tables():
     }
 
 
+def logic_checks():
+    summary = obj("directions/logic/support")
+    paths = zlib.decompress(read(REC + "directions/logic/paths.csv.z"))
+    classes = zlib.decompress(read(REC + "directions/logic/classes.csv.z"))
+    require(
+        sha(paths) == summary["path_rows_sha256"]
+        and sha(classes) == summary["class_rows_sha256"]
+        and summary["plan"] == "d29bca193a086432cfb59ff7be8281481db4e5c8"
+        and not summary["physical"]
+        and not summary["approved"]
+        and summary["decision"] == "HOLD",
+        "pin screen",
+    )
+    samples = Counter()
+    for i in range(4096):
+        raw = hashlib.sha256(f"sv-visible-reference-v1/{i}".encode("ascii")).digest()
+        a, q = int.from_bytes(raw[:4], "big"), int.from_bytes(raw[4:8], "big")
+        k = ((a + q) ^ (a + q + 1)).bit_length() - 1
+        samples[raw[8] & 1, k] += 1
+    traces = rows(paths)
+    groups = rows(classes)
+    require(
+        len(traces) == 3072 and len(groups) == 3168 and sum(samples.values()) == 4096,
+        "logic denominator",
+    )
+    lines = []
+    missing = 0
+    for label, m in zip(LABELS, MODES, strict=True):
+        rows_m = [r for r in traces if r["layout"] == m]
+        require(
+            len(rows_m) == 768
+            and all(
+                r["endpoint"] == r["pins"] == r["cofactor"]
+                and r["stable"] in ("0", r["endpoint"])
+                for r in rows_m
+            ),
+            "partial support",
+        )
+        rejected = sum(r["stable"] == "0" for r in rows_m)
+        missing += rejected
+        for corner in CORNERS:
+            one = [
+                r
+                for r in groups
+                if r["layout"] == m
+                and r["corner"] == corner
+                and r["screen"] == "stable"
+            ]
+            require(
+                len(one) == 66
+                and all(
+                    r["total"] == r["rankable"]
+                    and int(r["opposite"]) == 0
+                    and int(r["fixed"]) in (0, int(r["total"]))
+                    for r in one
+                ),
+                "decision after screen",
+            )
+            require(
+                not any(
+                    samples[int(r["carry"]), int(r["k"])]
+                    for r in one
+                    if r["fixed"] == "0"
+                ),
+                "sample loss",
+            )
+            lost = 1 - F(sum(int(r["fixed"]) for r in one), N)
+            expected = summary["layouts"][m][corner]["screens"]["stable"]["all"]
+            require(
+                lost == 1 - F(expected["fixed_fraction"])
+                and (not m.endswith("-matched") or not lost),
+                "joint support",
+            )
+            if corner == "tt":
+                fraction = (
+                    "0" if not lost else f"{lost.numerator:,} / {lost.denominator:,}"
+                )
+        lines.append([label, str(768 - rejected), str(rejected), fraction])
+    require(missing == 36, "logic exclusions")
+    return {
+        "Logic": table(lines),
+        "PathCount": f"{len(traces):,}",
+        "Excluded": str(missing),
+    }
+
+
 def controls():
     areas = obj("maps/proof")["comparison"]
     vals = {
@@ -505,7 +603,7 @@ def controls():
 
 
 def values():
-    return {**panel(), **input_tables(), **controls()}
+    return {**panel(), **input_tables(), **logic_checks(), **controls()}
 
 
 def generate():

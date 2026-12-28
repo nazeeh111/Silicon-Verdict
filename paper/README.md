@@ -22,7 +22,7 @@ The [ten-page methods supplement](visibility/) derives minimum test counts for o
 
 ## Timing queries and input populations
 
-[How Timing Queries Change Adder Rankings](controls/) follows twelve routed designs and a second timing query on four of them. Three missing carry classes accounted for five eighths of the uniform population in one layout. The [11-page PDF](../output/pdf/adder-rankings.pdf), [two-file LaTeX archive](controls/adder-rankings-source.tar.gz) and [arXiv worksheet](controls/arxiv-fields.md) report the two changes in ranking and the cost of choosing by the wrong objective.
+[How Timing Queries Change Adder Rankings](controls/) follows twelve routed designs and a second timing query on four of them. Three missing carry classes accounted for five eighths of the uniform population in one layout. The [12-page PDF](../output/pdf/adder-rankings.pdf), [two-file LaTeX archive](controls/adder-rankings-source.tar.gz) and [arXiv worksheet](controls/arxiv-fields.md) report the two changes in ranking and the cost of choosing by the wrong objective.
 
 ## Source submission
 

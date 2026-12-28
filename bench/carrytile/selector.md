@@ -11,24 +11,31 @@ Only `carrytile-matched` and `carryfliptile-matched` from the
 The [82% timing records](../../asic/carrytile/bypass/records/timing/)
 supply the targets and the unfilled macro identities. Selectors 4 and
 5 invert the bypass in physical lanes 0 and 1. The arithmetic method
-order exchanges between the two layouts. Method identity stays attached
-to the corresponding control bit, independent of its physical lane.
+order exchanges between the two layouts. Bit zero enables the register
+assigned to Direct and bit one the register assigned to Neural.
 
 A status nibble alone cannot distinguish the E broadcast and inversion
 versions or identify the ordering. Begin and end each sweep with all
-four following checks. They have zero A and Q. Each word shown is the
-value after the second rising edge of C1 with data AD. Read both 27-byte
-banks in both address orders with the clock stopped.
+four checks below. Use zero A and Q. After loading the initial carry,
+write each hexadecimal **setting as data with opcode C0 twice**. Values
+81 and 82 used as opcodes would overwrite Q bytes. Read the 27-byte
+bank in both orders with the clock stopped. Apply two rising edges with
+opcode C1 and data AD, stop the clock and read both orders again.
+The table shows the words after that second edge.
 
 | Setting | Initial carry | Enabled paths | Original lanes 0, 1 | Exchanged lanes 0, 1 |
 |---|---:|---|---|---|
 | 9F | 1 | invert lane 0 | FFFFFFFF, 00000000 | FFFFFFFF, 00000000 |
 | AF | 1 | invert lane 1 | 00000000, FFFFFFFF | 00000000, FFFFFFFF |
-| 81 | 0 | Direct only | FFFFFFFF, 00000000 | 00000000, FFFFFFFF |
-| 82 | 0 | Neural only | 00000000, FFFFFFFF | FFFFFFFF, 00000000 |
+| 81 | 0 | enable bit zero | FFFFFFFF, 00000000 | 00000000, FFFFFFFF |
+| 82 | 0 | enable bit one | 00000000, FFFFFFFF | FFFFFFFF, 00000000 |
 
 The first pair detects broadcast or swapped selector bits. The second
-pair detects an exchanged enable mapping. Require E1 before the two edges,
+pair detects an exchanged enable mapping. All four settings select
+bypass. Swapping only the arithmetic graphs could leave all replies
+unchanged. Trace the implementation and register binding in the actual
+integrated netlist before assigning a timing result to a named adder.
+Require E1 before the two edges,
 E4 after them and zero extra edges. The serial FPGA transport has two more
 edges and its own response format. A controller reply cannot substitute
 for these stopped scans.
@@ -97,7 +104,7 @@ to the whole modeled rail, with a matched held subtraction.
 
 The [Verilog bench](selector_tb.sv) sees the actual 124-step host stream.
 It independently checks the two pulse indices, command token, reset and
-scan sequence. Test both identity pairs and every distinct arm position
+scan sequence. Test both wiring pairs and every distinct arm position
 once in the opening guard block. Include 64 unfiltered inputs and the
 two targeted cases. This gives 400 commands per corner and layout,
 including repeats, for a total of 4,800 commands across RTL and mapped
@@ -122,7 +129,7 @@ stream covered 1,200 transactions including 310 distinct command
 programs. Counting four streams gives 4,800 transactions and 518,400
 bytes. Repetitions and the three corner labels do not constitute separate
 timing simulations. The two lane orders intentionally differ on the
-method-identity challenges. Each receipt gives the full simulator banner,
+enable-wiring challenges. Each receipt gives the full simulator banner,
 command, cell identities, plan digests and input and response hashes.
 
 | Layout | Uncompressed response SHA-256 for both models |

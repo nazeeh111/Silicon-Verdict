@@ -89,7 +89,7 @@ def positioned(pdf):
             y = (float(w.attrib["yMin"]) + float(w.attrib["yMax"])) / 2
             words.append((y, x, w.text or ""))
         pages.append(row_lines(words))
-    require(len(pages) == 11, "missing PDF word positions")
+    require(len(pages) == 12, "missing PDF word positions")
     return pages
 
 
@@ -103,6 +103,7 @@ def compare(values, pages):
         "Boundary": (7, 4),
         "Writes": (8, 4),
         "Costs": (9, 4),
+        "Logic": (10, 4),
     }
     for key, (page, count) in expected.items():
         lines = {table_key(line) for line in pages[page - 1]}
@@ -121,12 +122,23 @@ def compare(values, pages):
                 )
                 fields = [label, num]
             require(table_key("".join(fields)) in lines, f"changed {key} row {fields}")
-    identity = {table_key(line) for line in pages[9]}
+    identity = {table_key(line) for line in pages[10]}
+    require(
+        "SettingCheckInitialcarryOriginalExchanged" in identity,
+        "settings must not be labeled as opcodes",
+    )
+    require(
+        all(
+            x in text_key(" ".join(pages[10]))
+            for x in ("opcodec0", "c1withdataad", "enablewiring")
+        ),
+        "bypass protocol",
+    )
     for label in (
         "9F Invert lane zero 1 10 10",
         "AF Invert lane one 1 01 01",
-        "81 Enable Direct only 0 10 01",
-        "82 Enable Neural only 0 01 10",
+        "81 Enable bit zero 0 10 01",
+        "82 Enable bit one 0 01 10",
     ):
         require(table_key(label) in identity, "identity challenge " + label)
     for key, page in (
@@ -141,8 +153,9 @@ def compare(values, pages):
         ("Crossing", 7),
         ("CostN", 9),
         ("CostD", 9),
-        ("Bytes", 10),
-        ("Shots", 10),
+        ("PathCount", 10),
+        ("Bytes", 11),
+        ("Shots", 11),
     ):
         require(
             table_key(values[key]) in table_key(" ".join(pages[page - 1])),
@@ -166,11 +179,11 @@ def worksheet(pdf=PDF):
         if s.strip()
     ]
     require(
-        len(pages) == record["pages"] == 11 and len(record["references"]) == 9,
+        len(pages) == record["pages"] == 12 and len(record["references"]) == 9,
         "inventory",
     )
     require(
-        main.count(r"\begin{figure}") == 2 and main.count(r"\begin{table}") == 8,
+        main.count(r"\begin{figure}") == 2 and main.count(r"\begin{table}") == 9,
         "illustrations",
     )
     require(
@@ -196,7 +209,7 @@ def worksheet(pdf=PDF):
 
 ## Comments
 
-11 pages, 2 figures, 8 tables. Pre-silicon study of extracted timing models and functional simulations. Code and data at https://github.com/nazeeh111/Silicon-Verdict/tree/{record["analysis"]}
+12 pages, 2 figures, 9 tables. Pre-silicon study of extracted timing models and functional simulations. Code and data at https://github.com/nazeeh111/Silicon-Verdict/tree/{record["analysis"]}
 
 ## Submission checks
 
@@ -204,7 +217,7 @@ Use the two root files with main.tex as the entry point and pdfLaTeX as the proc
 
 The project credit is provisional. Confirm the human authors, order, affiliations, consent, license, any endorsement and subject category before submitting. A candidate category is [Hardware Architecture](https://arxiv.org/category_taxonomy) (cs.AR). Check the conversion preview. No arXiv submission or identifier is claimed.
 
-Source SHA-256 is {record["source_sha256"]}. Run python3 -B paper/controls/fields.py to check the package, title, abstract, signed data, held-out marks and identity table against the PDF.
+Source SHA-256 is {record["source_sha256"]}. Run python3 -B paper/controls/fields.py to check the package, title, abstract, signed data, held-out marks and bypass table against the PDF.
 """
 
 
@@ -225,4 +238,4 @@ if __name__ == "__main__":
     require(FIELDS.read_bytes() == data, "stale worksheet")
     if args.also is not None:
         require(worksheet(args.also).encode() == data, "second PDF failed")
-    print("Verified 11 pages, 2 figures, 8 tables, signed values and arXiv worksheet.")
+    print("Verified 12 pages, 2 figures, 9 tables, signed values and arXiv worksheet.")
