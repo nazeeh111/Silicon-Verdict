@@ -22,6 +22,8 @@ The [ten-page methods supplement](visibility/) derives minimum test counts for o
 
 ## Timing queries and input populations
 
+[Detecting Missed Writes in Paired Adders with Fixed Logical Operands](retention/) asks how many invertible positions guarantee a useful readout under new choices of test targets. The [10-page paper](../output/pdf/capture-visibility.pdf) derives the bound, then checks six gate maps and individual register faults. [LaTeX source](retention/capture-visibility-source.tar.gz) · [arXiv worksheet](retention/arxiv-fields.md) · [Data manifest](retention/publication.json).
+
 [How Timing Queries Change Adder Rankings](controls/) follows twelve routed designs and a second timing query on four of them. Three missing carry classes accounted for five eighths of the uniform population in one layout. The [12-page PDF](../output/pdf/adder-rankings.pdf), [two-file LaTeX archive](controls/adder-rankings-source.tar.gz) and [arXiv worksheet](controls/arxiv-fields.md) report the two changes in ranking and the cost of choosing by the wrong objective.
 
 [Which Adder Comparisons Survive a Change of Timing Query?](periods/) follows the same two routed assignments through a change of timing report. A fixed sweep covered more cases and lost every previously covered reference case. The [seven-page PDF](../output/pdf/clock-coverage.pdf) gives the clock windows, the cost of protecting each condition and the limits of inference from a shared pulse. [LaTeX archive](periods/clock-coverage-source.tar.gz) · [Submission fields](periods/arxiv-fields.md).

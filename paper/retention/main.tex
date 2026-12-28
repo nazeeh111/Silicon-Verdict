@@ -1,0 +1,584 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{22,48,73}
+\definecolor{teal}{RGB}{0,99,92}
+\definecolor{rust}{RGB}{155,60,31}
+\definecolor{papergray}{RGB}{232,237,242}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=ink,citecolor=teal,
+  pdftitle={Detecting Missed Writes in Paired Adders with Fixed Logical Operands},
+  pdfauthor={Silicon Verdict contributors},
+  pdfsubject={A finite-population model and a register-level test of missed captures}}
+\newcommand{\plan}{0b5a2cdcdefaf2091de4757a721ff2bd396f83d6}
+\newcommand{\home}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/blob/main/#1}{#2}}
+\newcommand{\src}[2]{\home{asic/carrytile/encoded/#1}{#2}}
+\newcommand{\head}[1]{\par\medskip\noindent\textbf{#1}\quad}
+\newcommand{\code}[1]{\mbox{\texttt{#1}}}
+\newcommand{\xor}{\mathbin{\oplus}}
+\newcommand{\R}{\mathrm{R}}
+\newcommand{\D}{\mathrm{D}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\teal}[1]{\textcolor{teal}{#1}}
+\newcommand{\rust}[1]{\textcolor{rust}{#1}}
+\theoremstyle{definition}
+\newtheorem{theorem}{Theorem}
+\setlength{\emergencystretch}{1.1em}
+\renewcommand{\arraystretch}{1.13}
+\setlength{\tabcolsep}{5.5pt}
+\setlength{\belowcaptionskip}{4pt}
+\setlength{\intextsep}{11pt plus 2pt minus 2pt}
+\raggedbottom
+\input{values}
+\title{\vspace{-2.6em}\bfseries Detecting Missed Writes in Paired Adders\\with Fixed Logical Operands}
+\author{Silicon Verdict contributors}
+\date{December 2026}
+\begin{document}
+\maketitle
+\vspace{-1.55em}
+\begin{abstract}
+A register can return the correct bit even when it retains its previous
+value. This ambiguity matters when comparing two implementations on
+the same operands. We encode the stored word independently in each lane
+and decode it before addition. For uniform inputs we derive the exact
+worst-case probability of detecting retention at one nominated position
+per lane, subject to a budget on invertible positions. Equal low-bit masks
+are optimal even among unequal, noncontiguous masks. For two 32-bit
+adders tested in both lane orders, a guarantee of 99.5 percent requires
+32 protected positions in total. Fitting previously reported targets uses
+21 positions, but its guarantee under other choices drops to 71.44 percent.
+In two standard-cell maps, eight protected bits per lane added 1.03 to
+1.18 percent to summed cell area. At the inherited positions we could
+distinguish both writes in 255 of 256 reference requests in each order,
+yet only 16 of 66 deliberately difficult requests. These results concern
+arithmetic, cell mapping and functional simulation. Device timing and
+manufacturing variation remain unmeasured.
+\end{abstract}
+
+\section{An ambiguous correct answer}
+Consider an accumulator that holds $Q=0$. Load the other input with
+$A=0$ and toggle the carry from one to zero. The sum changes from one
+to zero. The lowest sum bit therefore makes the desired transition, but
+the register returns zero whether it accepts the result or keeps its old
+value. Repeating that read cannot distinguish the two explanations.
+
+Store 255 instead and complement its low eight bits at the adder input.
+The logical operand is again zero. The same final sum now differs from
+the register at bit zero. A retained bit is visible. This construction
+separates the logical input from the raw value used to expose a missed
+write. Its cost includes the decoder and the possibility that the new
+circuit changes which path should be tested.
+
+\head{Decision.} Should we fit protection to today's timing reports, or
+buy enough for a different set of targets? We answer in units of
+invertible register positions, then measure cell counts and check the
+resulting pins. The unit of cost here is a controllable position.
+
+\newpage
+\section{An experiment with fixed operands}
+
+An unsigned $n$-bit word $A$, a second word $Q$ and a starting carry
+$c$ define a request. Write
+\[
+ S_0=(A+Q+c)\bmod 2^n,\qquad
+ S_1=(A+Q+1-c)\bmod 2^n .
+\]
+The carry toggles on launch. A successful capture stores $S_1$.
+A separate held-launch control stores $S_0$. Each lane has one register
+word and one mask $M_i$ chosen at design time. The host picks a bit $u_i$
+before the trial, writes $R_i=Q\xor(u_iM_i)$ and supplies the same
+control during decoding. Here $u_iM_i$ is either zero or the entire mask.
+The two XOR operations cancel. At capture the result is stored directly.
+The next trial begins with a reset and a new load.
+
+\begin{figure}[ht]
+\centering
+\setlength{\fboxsep}{6pt}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}ccccccc@{}}
+\small Host writes &&\small Physical state&& \small Decode &&\small Addition\\[4pt]
+$Q\xor u_iM_i$ & $\longrightarrow$ &
+\fbox{\makebox[56pt]{\teal{$R_i$}}} &
+$\longrightarrow$ & \fbox{\makebox[55pt]{$\xor\,u_iM_i$}} &
+$\stackrel{Q}{\longrightarrow}$ & \fbox{$+\,A+(1-c)$}\\
+&&$\uparrow$ &&&&$\downarrow$\\[-1pt]
+&&\multicolumn{5}{c}{\teal{\rule[2pt]{33pt}{0.7pt}
+\quad\small Capture the unencoded sum\quad\rule[2pt]{33pt}{0.7pt}}}
+\end{tabular}
+\caption{One active arithmetic lane. At a nominated bit the checker
+compares retention of the physical state $R_i$ against the intended
+write. Control, reset and bypass wiring are omitted.}
+\end{figure}
+
+\head{Choice of target.} Let $k$ be the number of consecutive low ones
+of $A\xor Q$, including $k=n$ for an all-ones word. The changing set is
+$J=\{0,\ldots,\min(k,n-1)\}$. Below $k$, the initial sum bit equals
+$1-c$. At the stop bit $k<n$ it equals $c$. Indeed the low propagate
+bits preserve the incoming carry, and the stop bit makes the outgoing
+carry independent of it.
+
+\head{Endpoint visibility.} A test nominates $j_i\in J$ for each lane.
+The host chooses $u_i$ to make $R_i[j_i]=S_0[j_i]$ if possible.
+This is always possible inside the mask. Outside it, $Q[j_i]$ must
+already equal $S_0[j_i]$. A retained bit is then distinguishable exactly
+when the active write would change it. The test concerns one nominated
+position in each lane. A single encoding need not work for two different
+positions in the same lane.
+
+\head{Assumptions.} Every triple $(A,Q,c)$ has equal probability.
+Nominations are revealed before encoding. The $m$ lanes may be in
+separate copies of a circuit provided that the identical logical request
+is used. Electrical identity is a separate experimental requirement.
+
+\newpage
+\section{The optimal allocation}
+
+For $m,n\ge 1$, budget $B$ limits the cost $\sum_{i=1}^m |M_i|$.
+Each protected bit costs one per lane. The masks are fixed before the targets are known. In the
+\emph{class rule}, a target is a function of the lane, $k$ and $c$.
+In the \emph{operand rule}, it may also depend on $A$ and $Q$.
+Coverage is the probability that all nominated positions would reveal
+retention, allowing a separate choice of the control in each lane.
+
+\begin{theorem}
+For integer $0\le B\le mn$, let $q=\lfloor B/m\rfloor$. Maximizing
+the worst coverage over masks of cost at most $B$ gives
+\begin{equation}\label{eq:bound}
+  V(B)=1-\frac{2}{3}\,2^{-q}(1-4^{-r}),\qquad
+  r=\begin{cases}
+       \min(m,n-q) & \mbox{class rule},\\
+       n-q & \mbox{operand rule}.
+     \end{cases}
+\end{equation}
+Protecting exactly the low $q$ positions of each lane attains the bound.
+\end{theorem}
+
+\begin{proof}
+The pair $(A\xor Q,Q)$ is uniform on word pairs because its defining map
+is a bijection. Conditional on $(k,c)$ the bits of $Q$ are independent
+fair bits. Repeated nominations at the same unprotected position
+impose the same condition on $Q$. A fixed tuple with $d$ distinct
+unprotected demands therefore succeeds with probability $2^{-d}$.
+
+Write $L=|J|$ and $x_+=\max(x,0)$. With the low-$q$ allocation,
+a worst class rule demands
+$d=\min(m,(L-q)_+)$ distinct positions. Under the operand rule a
+failing unprotected position can be chosen whenever one exists. Thus
+the success probability is $2^{-d}$ with $d=(L-q)_+$ in that case.
+For either rule, $\Prob(d\ge i)=2^{-(q+i-1)}$ for $1\le i\le r$,
+including the last bit. Hence
+\[
+  1-\E[2^{-d}]
+   =\sum_{i=1}^r 2^{-i}\Prob(d\ge i)
+   =2^{1-q}\sum_{i=1}^r 4^{-i}.
+\]
+This gives the loss in~\eqref{eq:bound}.
+
+If any lane omits some $j<q$, nominate it whenever $k\ge j$.
+That lane fails with unconditional probability at least $2^{-j-1}
+\ge 2^{-q}$, more than the loss above. Otherwise every lane protects
+the low $q$ positions. Fewer than $m$ additional positions remain.
+For a class with $L>q$, assign $q,\ldots,q+d-1$ to consecutive lanes
+cyclically, with $d$ given by the class rule. The $m$ rotations use
+disjoint lane-position pairs. Each additional protected pair can block
+only one rotation. A surviving rotation supplies $d$ unprotected
+demands. Give any spare lanes arbitrary legal targets. Under the
+operand rule every index at least $q$ is unprotected somewhere, so
+an adversary can still nominate any failing index. Both bounds follow.
+\end{proof}
+
+\newpage
+\section{When an extra copy costs more}
+
+Two equivalent adders can exchange lanes in a second instance. To use
+one workload across both, four captures must be observable together.
+Reusing an index across orders imposes only one condition on the common
+$Q$ bit. The distinction matters even when both copies contain exactly
+the same operations.
+
+\begin{table}[ht]
+\centering
+\caption{Minimum total number of invertible positions for 99.5\%
+coverage at $n=32$. The last two columns give worst class-rule coverage
+at fixed mask widths per lane.}
+\begin{tabular}{@{}r r r r r@{}}
+\toprule
+Lanes & Class rule & Operand rule & Seven bits & Eight bits\\
+\midrule
+\BudgetRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The threshold moves at three lanes. With two lanes seven low positions
+suffice for each. With four lanes and 31 positions, seven entire columns
+can be protected and three additional pairs can be placed anywhere.
+The upper bound in the proof still applies. The last position completing
+the eighth column changes the guarantee from $16299/16384$ to
+$32683/32768$. This step is a property of worst-case selection. It
+does not imply a discontinuity in physical implementation cost.
+
+\begin{figure}[ht]
+\centering
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Position 7 & Position 8 & Position 9 & Position 10\\
+\midrule
+Lane 0 & \rust{A} & \teal{\bfseries D} & C & B\\
+Lane 1 & B & \rust{A} & \teal{\bfseries D} & C\\
+Lane 2 & C & B & A & \teal{\bfseries D}\\
+Lane 3 & \teal{\bfseries D} & C & \rust{B} & A\\
+\bottomrule
+\end{tabular}
+\caption{Four disjoint assignments for $q=7$ and $k\ge 10$. Each
+letter names a rotation. Even if the three rust-colored cells are
+protected, all four bold D cells remain available to the adversary.
+Taking just the first columns handles shorter runs.}
+\end{figure}
+
+\head{Independent enumeration.} For $n,m=1,\ldots,4$ we enumerated mask
+multisets and weighted them by their distinct permutations. This accounts
+for \AllocationCount{} ordered allocations. For each size we generated
+all operand pairs and both carries, computed the changed mask as
+$S_0\xor S_1$, and counted the successful assignments directly.
+The computed optimum at each cost agreed with~\eqref{eq:bound}.
+Separate tests challenge the cyclic construction using individual masks.
+
+\newpage
+\section{A budget fitted to a timing table}
+
+The published version E experiment supplies two orders of two adders,
+each with a pair of nominated endpoints for every $(c,k)$ at fast,
+typical and slow library corners. The first order places Direct first.
+The second places Neural first. The two orders use different routed
+instances. Direct uses inferred addition. Neural uses a carry graph
+from the project's small learning experiment. Each corner supplies
+timing models for the same two geometries.
+
+\head{Instance.} Can one set of four masks cover at least 99.5\% of
+uniform requests at \emph{each} corner for these positions? This analysis
+is retrospective. Our input is the previously archived
+\home{asic/carrytile/bypass/records/directions/classes.csv}{endpoint table}.
+For a given class at one corner, take the union of the unprotected
+target indices across the four lanes. If the union has size $d$, that
+class contributes its probability mass times $1-2^{-d}$ to the uncovered
+mass. The same operand $Q$ is used in both orders.
+
+\begin{table}[ht]
+\centering
+\caption{An exact lower certificate using just the classes with
+$k\le7$. The loss is a fraction of the full population. The allowable
+loss is $1/200$. A survivor satisfies the prefix at all three corners.}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Budget & Subsets tested & Smallest worst loss & Survivors\\
+\midrule
+\PrefixRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every target appearing with $k\le4$ is compulsory. Even at $k=4$ and
+one specified carry, missing just one bit loses at least $1/128$ of all
+inputs. The union forces \ForcedCount{} lane positions. Through $k=7$
+there are only eight additional positions. Enumerating their 256 subsets
+covers every opportunity to reduce the prefix loss. An expenditure
+outside the prefix cannot reduce it.
+
+No budget below 21 passes the prefix test. At 21 both survivors spend
+their entire budget within the prefix. Rechecking the remaining classes
+therefore settles the global minimum. Exactly one mask tuple passes,
+in physical lane order within each copy:
+\[
+  (\code{17},\,\code{79},\,\code{37},\,\code{7F})_{\mathrm{hex}} .
+\]
+Its least coverage across corners is \SpecialCoverage\%. An independent
+integer count over the prefix and the remaining classes recovered
+the same solution.
+
+\head{Exposure to a new table.} The same tuple guarantees only
+$1463/2048$ against other class rules. We checked this by enumerating
+every four-target tuple through $k=7$. Four distinct unprotected
+positions are possible there and remain possible for every longer run.
+We have no cell map for this fitted tuple. Its lower count alone does
+not establish an area advantage.
+
+\newpage
+\section{What was built}
+
+We fixed the \href{https://github.com/nazeeh111/Silicon-Verdict/tree/\plan/asic/carrytile/encoded}{plan and six RTL variants}
+before mapping. For each of the two orders, version F changes the
+version tag and protects 0, 8 or 32 low positions per lane. The tag-only
+variant controls for the version change. The experiment fixes the
+earlier positions to stress the new controls. Recomputing a delay
+ranking for F would require a separate study.
+
+\begin{table}[ht]
+\centering
+\caption{Standalone maps. Area sums the typical Liberty area of every
+mapped cell. Changes use the zero-width reference in the same order.
+The last column is exact coverage on the typical version E targets
+rounded to four decimal places.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+First lane & Width & Cells & Area ($\mu\mathrm{m}^2$) & Change & Coverage\\
+\midrule
+\CostRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Cost.} The plan put eight protected bits at or below a 3\%
+increase in both orders and the full word above it. Both comparisons
+held. The 3\% threshold is a research criterion. These areas leave out
+placement whitespace, interconnect, clock distribution and final fill.
+The chip boundary and process rules were not evaluated on these maps.
+Even small changes in the logic can change a routed comparison
+\cite{pilato}.
+
+\head{Mapping.} A single Yosys build flattened the top. We mapped the
+registers to the IHP library, ran ABC on the combinational network,
+and checked the result \cite{yosys,ihp}. Independently counting cell
+types in each saved Verilog netlist and looking up their areas
+reproduced all six totals. All maps have 142 storage bits. There are
+140 delay cells along a shared reference line, a fork after cell 112,
+separate arithmetic and bypass enables, and sixteen reference samples.
+
+\head{Protocol.} Three synchronous reset edges precede a four-byte load
+of $A$, eight bytes of raw register loads and one starting carry.
+Two copies of the arm command set the controls. With the clock stopped
+we read addresses 0 through 26 and back. Two rising edges launch and
+capture. The same two scans follow. This amounts to 20 rising edges
+and 108 bytes per request. Independent lane preloads cost four extra
+edges compared with a broadcast. A device experiment would also need
+evidence that no edge occurred during either read.
+
+\newpage
+\section{Faults at the two result registers}
+
+For each $(c,k)$ the earlier timing reports supply indices $j_0,j_1$.
+For lane $i$ the bypass repeats the advanced carry, inverted if
+$j_i<k$. This matches the sum at $j_i$ on both a toggled and a held
+launch. We keep the operands, raw state, masks and bypass polarities
+fixed across the four branches of each request. We counted simulated readouts with
+cell and wire delays disabled.
+
+\begin{table}[ht]
+\centering
+\caption{Joint visibility of the two target writes. The first sample
+uses the same 256 triples at typical. Each challenge uses one deliberately
+difficult triple per class and corner. Results for each corner are equal
+at the precision of these counts.}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+First lane & Width & Reference / 256 & Challenge / 66 & Unequal loads / 256\\
+\midrule
+\PanelRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Reference.} We consumed indices 0 to 255 of the SHA-256 stream
+specified in the plan without resampling or excluding hidden writes.
+The input stream is reproducible and shared. Treating its repeated use
+across variants as independent samples would inflate the sample size.
+
+\head{Challenge.} Set $Q=(2^k-c)\bmod 2^{32}$ and
+$A=Q\xor(2^k-1)$. The raw unencoded word agrees with the post-launch
+sum at every changing bit. Thus, without encoding, every nominated
+write can be missed without changing that position. The first eight
+lengths in each carry direction account for 16 of 66 classes but for
+$255/256$ of uniform triples. Equal class weighting deliberately
+stresses the long tail.
+
+\head{Injection.} For each branch we first check all 108 normal bytes.
+After capture, force one mapped register's Q pin to its actual preloaded
+bit, scan both ways, release it and repeat. Do the same independently
+for the other lane. This gives \ShotsPerMap{} transactions and
+\FaultsPerMap{} injections per mapped controller. Under the eight-bit
+mask, \VisiblePins{} of 512 arithmetic injections in each reference
+sample changed the readout. Only \HeldPins{} did under the held control.
+Visibility reverses at each bit. Joint visibility need not reverse.
+
+\head{A split pair.} Take $A=0$, $Q=255$ and $c=1$. With Neural first
+and eight bits protected, the targets are 5 and 8. The stored words
+are 0 and 255. The active sum 255 exposes retention only at bit 5.
+The held sum 256 exposes it only at bit 8. In the 66 challenges at each
+corner, 16 pairs are visible on the active test, 49 on the held test
+and this one on neither.
+
+Forcing a register output after capture models the readout consequence
+of retention. It does not reproduce analog settling, metastability,
+correlated multi-bit failure or a particular distribution of faults.
+
+\newpage
+\section{Which controller answered?}
+
+All six variants report the same version nibble. A status check can
+therefore accept a different design. We constructed a separate
+diagnostic after defining the primary experiment. It uses identical
+\emph{raw} inputs across builds, so the decoded operands can differ.
+Use it to check identity, outside any fixed-operand comparison.
+
+Load $A=\code{0003FF7F}$ and both raw words with \code{001C0000},
+using hexadecimal notation. Start the carry at zero. Send opcode
+\code{C0} twice with data \code{01}, enabling only Direct and enabling
+both decoders. The launch raises the carry. With the same data
+\code{AD} on both \code{C1} edges, check the inactive word, active
+word and all control bytes. Data \code{02} instead of \code{01} on the
+arm command checks the reciprocal response.
+
+\begin{table}[ht]
+\centering
+\caption{Diagnostic output with only Direct enabled. Word order here
+follows the physical address order. The two scans must agree.}
+\begin{tabular}{@{}lrll@{}}
+\toprule
+First lane & Width & Word 0 & Word 1\\
+\midrule
+\SignatureRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Separation.} For this single transaction the six 64-bit results
+have minimum pairwise Hamming distance 21. To see the upper bound,
+first observe that exchanging the implementations is invisible when both
+or neither are enabled. With just one method enabled, fixing its position
+leaves only one 32-bit word in which the three widths can differ. In
+any coordinate, three binary values contribute at most two differences
+over the three unordered pairs. The minimum is at most
+$\lfloor 2\cdot32/3\rfloor=21$. Within either order the three distances
+are 21, 21 and 22. Across orders, each active word differs from the
+inactive value in at least eleven bits. Hence the cross-order distance
+is at least 22. This proves optimality for the stated response and
+transaction.
+
+\head{Use with care.} Both RTL and mapped simulation produced the
+predicted words and complete scans. The reader accepts exact signatures
+only. A mistaken enable label can exchange the apparent lane orders.
+Two different adder graphs computing the same function can be swapped
+without changing their mathematical answers. Checking the selected
+project hash, register enable wiring and gate connectivity remains necessary.
+
+\newpage
+\section{Consequences for a ranking}
+
+The timing study that supplied our targets observed a reversal when
+the endpoint query changed and another when additional inputs became
+eligible. Here we hold the two-direction table fixed and ask a separate
+question. What happens to its reported mean when a request is kept
+only if both targets are distinguishable in both lane orders?
+
+Define the gap to be the Direct period minus the Neural period. A
+negative value favors Direct. For a retained fraction $p$, let $g$
+be the conditional mean on those inputs and let $h$ be the unobserved
+mean on the rest. The whole-population mean is $pg+(1-p)h$.
+If all one knows is $|h|\le H$, its sharp interval is
+\[
+       [\,pg-(1-p)H,\ pg+(1-p)H\,].
+\]
+One choice for the whole population incurs an excess mean period
+equal to the absolute true gap when its sign is wrong, and zero when
+the sign is right.
+
+\begin{table}[ht]
+\centering
+\caption{Selection sensitivity on the earlier Direct-first layout at
+typical. All times in ps. The cap is the largest absolute historical
+gap in each group. The second group contains only requests the earlier
+single-direction query could score.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Population & Width & Retained & Retained mean & Lower & Upper\\
+\midrule
+\SensitivityRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+With the eight-bit mask, both signs survive the illustrated bound. With
+no encoding both intervals cover zero. In the known table the selected
+mean still has the correct sign in each case. The exercise therefore
+demonstrates a change in uncertainty without a demonstrated improvement
+in the fixed decision. The cap uses the entire pre-existing table. It
+cannot be carried over to an unknown device.
+
+\head{Scope.} Repeated uses of the same targets at fast, typical and
+slow corners supply three sensitivity analyses of each layout. They
+provide no estimate of between-die variation. On a device there may
+be no credible finite bound on an unobserved threshold. We would then
+leave the decision unresolved, preserve the missing mass, and report
+the omitted mean required to reverse the decision. Dropping the hard
+requests and calling the remainder representative would hide the very
+effect being tested.
+
+\newpage
+\section{Evidence and limitations}
+
+\head{Related work.} Two-pattern testing can add scan mapping logic
+to transform an initialized state into a second test pattern
+\cite{touba}. Here the two carry states are fixed and a reversible
+encoding changes the stored reference value. Delay test generation
+also asks whether the transition excites a path under appropriate
+side-input conditions \cite{cheng}. Our guarantee starts with a
+nominated changing bit. It makes no assertion about sensitizing an
+entire physical path. Reinforcement learning has been used to choose
+parallel prefix graphs \cite{roy}. Comparing a learned and an inferred
+adder motivates the experiment, but the coverage theorem is independent
+of how they were generated.
+
+\head{Verification.} For all six standard-cell maps, a Boolean decision
+diagram check \cite{bryant} compared 142 state updates and 24 outputs
+against a separate arithmetic recurrence over 161 free bits. The
+\src{mapped_proof.py}{checker} also required a witness for each of ten
+deliberate discrepancies per map. Separately, a 20-edge RTL model
+checked with Z3 \cite{zthree} compared an arbitrary final address,
+including interrupted captures. Simulated pin responses used Icarus
+Verilog \cite{icarus}. The proofs assume binary logic. The testbench
+rejects unknown bits during both directions of each stopped scan.
+
+\head{Reproduction.} The \src{README.md}{experiment guide} links the
+registered sources, six maps and raw scans. The input manifest has
+SHA-256 prefix \code{\RecordID}. We fixed three widths, a 3\% cell-area test,
+an unfiltered reference stream and deliberately difficult inputs before
+mapping. Unequal allocation, operand-dependent targets, the fitted
+solution, diagnostic and selection sensitivity were subsequent analyses.
+No design was submitted for fabrication. A new placement would need
+fresh extracted endpoints, calibrated clock and power limits and
+prospectively frozen predictions before device testing.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{touba} N. A. Touba and E. J. McCluskey.
+\href{https://users.ece.utexas.edu/~touba/research/vts96a.pdf}{Applying Two-Pattern Tests Using Scan-Mapping}.
+\emph{VLSI Test Symposium}, 1996.
+\bibitem{cheng} K.-T. Cheng and H.-C. Chen.
+\href{https://cecs.uci.edu/~papers/compendium94-03/papers/1994/dac94/pdffiles/23_4.pdf}{Generation of High Quality Non-Robust Tests for Path Delay Faults}.
+\emph{Design Automation Conference}, 1994.
+\bibitem{roy} R. Roy et al.
+\href{https://arxiv.org/abs/2205.07000v1}{PrefixRL: Optimization of Parallel Prefix Circuits Using Deep Reinforcement Learning}.
+arXiv:2205.07000v1, 2022.
+\bibitem{pilato} C. Pilato.
+\href{https://arxiv.org/abs/2612.09567}{Reproducible but Not Robust: An Empirical Study of Open-Source RTL-to-GDS Flows}.
+arXiv:2612.09567, 2026.
+\bibitem{bryant} R. E. Bryant.
+\href{https://www.cs.cmu.edu/~bryant/pubdir/ieeetc86.pdf}{Graph-Based Algorithms for Boolean Function Manipulation}.
+\emph{IEEE Transactions on Computers} 35(8), 677--691, 1986.
+\bibitem{yosys} YosysHQ.
+\href{https://yosyshq.readthedocs.io/projects/yosys/en/latest/using_yosys/synthesis/cell_libs.html}{Mapping to cell libraries}. Yosys documentation.
+\bibitem{ihp} IHP and contributors.
+\href{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open PDK}.
+Our SG13CMOS5L snapshot is \code{e73adb40}.
+\bibitem{zthree} L. de Moura and N. Bj{\o}rner.
+\href{https://www.microsoft.com/en-us/research/publication/z3-an-efficient-smt-solver/}{Z3: An Efficient SMT Solver}.
+\emph{TACAS}, 2008.
+\bibitem{icarus} Icarus Verilog contributors.
+\href{https://steveicarus.github.io/iverilog/usage/simulation.html}{Simulation Using Icarus Verilog}. Project documentation.
+\end{thebibliography}
+\endgroup
+\end{document}

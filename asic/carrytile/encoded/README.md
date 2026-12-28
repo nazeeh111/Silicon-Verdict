@@ -2,7 +2,7 @@
 
 A correct word on the pins can be the word already in the register. In this experiment the host controls how the word is stored, while the adder sees the same logical inputs. With eight low bits protected in each lane, **255 of 256** reference requests distinguish a retained bit at both chosen positions. In the deliberate challenge, only **16 of 66** do so. The challenge samples every carry length equally and sets the old word to hide failure. It is a different population.
 
-[Plan and RTL before mapping](https://github.com/nazeeh111/Silicon-Verdict/tree/0b5a2cdcdefaf2091de4757a721ff2bd396f83d6/asic/carrytile/encoded) · [Exact counts](records/coverage.json) · [Gate proofs](records/proof.json) · [Register fault records](records/pins/) · [Diagnostic scans](records/identity/)
+[Paper](../../../output/pdf/capture-visibility.pdf) · [Two-file arXiv archive](../../../paper/retention/capture-visibility-source.tar.gz) · [Reproduction guide](../../../paper/retention/) · [Plan and RTL before mapping](https://github.com/nazeeh111/Silicon-Verdict/tree/0b5a2cdcdefaf2091de4757a721ff2bd396f83d6/asic/carrytile/encoded) · [Exact counts](records/coverage.json) · [Gate proofs](records/proof.json) · [Register fault records](records/pins/) · [Diagnostic scans](records/identity/)
 
 **Pre-silicon study.** All positions come from the earlier [E-series endpoint study](../bypass/direction-results.md). Version F has standalone cell maps. No F layout, operating condition, timing ranking or chip is qualified. There is no authorization to submit a design or power a device.
 

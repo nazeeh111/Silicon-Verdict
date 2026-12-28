@@ -52,6 +52,8 @@ All 9,660 simulated register responses matched. Only six of 24 reference-path pa
 
 ## Can the chip test the prediction?
 
+**[Does a correct answer prove the write happened?](paper/retention/)** With eight protected bits per lane, each adder order exposed a simulated missed write at both chosen positions in 255 of 256 reference requests. A deliberately difficult set gave 16 of 66. [Read the 10-page paper](output/pdf/capture-visibility.pdf) · [Download the arXiv source](paper/retention/capture-visibility-source.tar.gz) · [Replay the raw register scans](asic/carrytile/encoded/#independent-check-of-the-pin-records).
+
 **[Can a bit fail without changing the answer?](bench/carrytile/complement/)** Two complementary inputs exposed each simulated retention fault on one of the two tests. Transferring the original target list missed 174 nominations on two new placements. A [second sweep](bench/carrytile/complement/#what-happened-when-we-tested-every-changing-bit) checked all changing bits in 310,272 injections across eight layouts. A fault confined to one input can still be invisible.
 
 **[Try a missed write in the capture lab](https://nazeeh111.github.io/Silicon-Verdict/bit-lab/).** The earlier inputs exposed 359 of 720 nominated bit faults. The new inputs exposed 620 in gate simulation. In a separate transistor simulation, the eight preselected arrivals shifted by less than 1 ps each at the typical corner. [One other bit shifted by 8.899 ps](https://nazeeh111.github.io/Silicon-Verdict/bit-lab/#page=signals&view=1&d=neural&pin=29&pair=modular&z=zoom). [Inspect the voltage data](characterization/transient/preload_exchange/) or [replay the fault injections](bench/carrytile/targets/).
