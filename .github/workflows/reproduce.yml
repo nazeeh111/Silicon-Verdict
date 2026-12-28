@@ -297,6 +297,8 @@ jobs:
           set -euo pipefail
           python3 -Bu -m fpga.encoded.build both --out build/ui/encoded/boards
           python3 -Bu -m fpga.encoded.build both --verify build/ui/encoded/boards
+          python3 -Bu -m unittest -v fpga.encoded.test_readback
+          python3 -Bu -m fpga.encoded.readback --compare build/ui/encoded/boards --simulate | tee build/ui/encoded/archived-images.txt
           git diff --exit-code
           test -z "$(git status --porcelain)"
       - name: Replay settled pin support from the signed reports and the original cell models
