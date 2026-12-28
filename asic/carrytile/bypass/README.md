@@ -10,6 +10,8 @@ The [uniform input audit](population-results.md) compares naturally visible tria
 
 [Querying both end directions](direction-results.md) recovered all carry classes in all four 82% E layouts. In the original matched block at typical, rescoring the same inputs reversed the average order. Including the newly available inputs reversed it again. The earlier peak comparison is unchanged.
 
+The [internal pin check](pin-results.md) follows 3,072 arithmetic paths. All matched-layout selections passed the strict Boolean screen. A stable-side condition excluded 36 reports on the tagged controls. Replacing those targets changed no winners.
+
 ## Why two bits are enough
 
 Let `P = A XOR Q` and let k be its first zero, or 32 if all bits propagate. A changed sum bit below k is the opposite of the final carry. At k it equals the final carry. This holds for both carry values and follows from the carry recurrence. At a binary target, two correct answers can both differ from the preload only if the answers coincide.
