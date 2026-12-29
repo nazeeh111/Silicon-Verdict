@@ -41,10 +41,13 @@ SAME = b"same as the original bare SPICE under the pinned receipt\n"
 
 
 def receive(mode):
-    number, artifact, size, h = JOBS[mode]
+    return receive_job(SOURCE, *JOBS[mode])
+
+
+def receive_job(revision, number, artifact, size, h):
     entry = json.loads(collect.api(f"runs/{number}"))
     require(
-        entry["head_sha"] == SOURCE
+        entry["head_sha"] == revision
         and entry["head_branch"] == "main"
         and entry["repository"]["full_name"]
         == entry["head_repository"]["full_name"]
@@ -108,6 +111,11 @@ def verify_headers(mode, records, *, expensive=False):
     if expensive:
         fresh, _, _ = edge_deck.identity(mode)
         require(formatted(fresh) == records["identity"], "different deck inputs")
+    check_layout_rows(records, ident, original)
+    return doc
+
+
+def check_layout_rows(records, ident, original):
     for kind in ("bare", "filler"):
         row = json.loads(records[kind + "-checks"])
         inv = row["inventory"]
@@ -134,12 +142,15 @@ def verify_headers(mode, records, *, expensive=False):
             and rules["runner_exit"] == int(bool(rules["markers"])),
             "DRC checks",
         )
-    return doc
 
 
 def verify_data(mode, rows, *, full=False):
     doc = verify_headers(mode, rows, expensive=full)
     entry, _ = device.checked(mode)
+    return verify_networks(rows, doc, entry["content_sha256"]["bare"], full=full)
+
+
+def verify_networks(rows, doc, bare_sha, *, full):
     for k in device.NETS:
         net = doc["networks"][k]
         require(
@@ -151,7 +162,7 @@ def verify_data(mode, rows, *, full=False):
             > 0,
             "SPICE file mismatch",
         )
-    same = digest(rows["bare"]) == entry["content_sha256"]["bare"]
+    same = digest(rows["bare"]) == bare_sha
     if full:
         nets = {
             k: extract.read_text(
