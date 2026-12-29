@@ -4,7 +4,7 @@
 
 A faster bypass could let a lab check the output registers at the clock interval used for arithmetic. We change which stage drives the bypass AND gate while keeping the arithmetic buffer attached to stage 112. **Only one gate input differs between the two standalone mapped networks in each order.** Digital addition alone cannot distinguish the stages.
 
-[See the four routed macros](layout.md). Each passes the original logical and single-macro checks. The revised bypass still needs a separate directional timing test.
+[See the four routed macros](layout.md). Each passes the original logical and single-macro checks. The [directional timing test](outcomes.md) found that stage 108 met the 250 ps clearance objective in all twelve comparisons. The population target for a shared clock failed. At typical a common request reaches one in 8,388,608 inputs. Allowing separate requests reaches one in 128.
 
 ## Before routing
 
