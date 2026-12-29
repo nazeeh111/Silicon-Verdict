@@ -317,7 +317,11 @@ jobs:
             python3 -Bu -m "$mod.schedule"
             python3 -Bu -m "$mod.positions"
             python3 -Bu -m "$mod.ties"
-            python3 -Bu -m unittest -v "$mod.test_orders" "$mod.test_pack" "$mod.test_ties"
+            python3 -Bu -m "$mod.reference" --raw
+            python3 -Bu -m "$mod.controls"
+            python3 -Bu -m "$mod.retiming"
+            python3 -Bu -m unittest -v "$mod.test_orders" "$mod.test_pack" "$mod.test_ties" "$mod.test_controls"
+            python3 -Bu -m "$mod.control_demo" --simulate
             python3 -Bu -m "$mod.rehearse" --simulate
             python3 -Bu -m "$mod.pack" --simulate-rtl
             git diff --exit-code
