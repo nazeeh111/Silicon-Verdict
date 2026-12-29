@@ -57,7 +57,7 @@ python3 scripts/replay.py
 git diff --exit-code
 ```
 
-The optional full suite adds POSIX serial tests, negative controls for evidence and benchmark entries, small cover checks and layout controls. Install Icarus Verilog, a C++17 compiler and the KLayout Python module first. The following example uses an isolated CPython 3.12 environment on Linux x86-64 or macOS arm64 or x86-64. For disconnected replay, download the matching [verified wheel](https://pypi.org/project/klayout/0.30.14/#files) before disconnecting and pass `--no-index --find-links WHEEL_DIRECTORY` to the install command. The KLayout desktop binary alone cannot import `klayout.db`.
+The optional full suite adds POSIX serial tests, negative controls for evidence and benchmark entries, small cover checks and layout controls. Install Poppler (including `pdftotext` and `pdfinfo`), Icarus Verilog, a C++17 compiler and the KLayout Python module first. The following example uses an isolated CPython 3.12 environment on Linux x86-64 or macOS arm64 or x86-64. For disconnected replay, download the matching [verified wheel](https://pypi.org/project/klayout/0.30.14/#files) before disconnecting and pass `--no-index --find-links WHEEL_DIRECTORY` to the install command. The KLayout desktop binary alone cannot import `klayout.db`.
 
 ```sh
 python3.12 -m venv build/geometry-tests

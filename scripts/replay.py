@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -759,6 +760,12 @@ def main():
     require(sys.version_info >= (3, 12), "use Python 3.12 or newer")
     if not __debug__:
         raise RuntimeError("rerun without -O or PYTHONOPTIMIZE")
+    if args.tests:
+        missing = [name for name in ("pdftotext", "pdfinfo") if not shutil.which(name)]
+        if missing:
+            parser.error(
+                "Install Poppler for --tests. Missing PDF commands: " + ", ".join(missing)
+            )
     root = ROOT / "build" / "replays"
     root.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(dir=root, prefix="run-"))
