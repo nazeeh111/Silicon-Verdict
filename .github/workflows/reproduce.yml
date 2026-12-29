@@ -61,7 +61,7 @@ on:
       panel:
         description: Design for the separate metal extraction comparison
         type: choice
-        options: [dsp, base, exchange, mask, mixed, swapped, four, exchange4, fine-four, fine-exchange4, edge-four, carryspan, carryflipspan, carryspace, carryflipspace, carrysquare, carryflipsquare, carryseven, carryflipseven, offset, offsetwide, offsetswapwide, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60, strict-carryjoint, strict-carryflipjoint, strict-carryjoint60, strict-carryflipjoint60, carrytile, carryfliptile, carryrace, carrybase, strict-carrytile, strict-carryfliptile, strict-carryrace, strict-carryfliprace, strict-carrybase, strict-carryflipbase, manual-carrytile, manual-carryfliptile, manual-carryrace, manual-carryfliprace, manual-carrybase, manual-carryflipbase, edge-carryflipbase, patch-carryflipbase, power-carryflipbase, density-carrybase, density-carryflipbase, above-carrybase, above-carryflipbase, carrytile-tagged, carrytile-matched, carryfliptile-tagged, carryfliptile-matched, carrytile-f0, carrytile-f8, carrytile-f32, carryfliptile-f0, carryfliptile-f8, carryfliptile-f32]
+        options: [dsp, base, exchange, mask, mixed, swapped, four, exchange4, fine-four, fine-exchange4, edge-four, carryspan, carryflipspan, carryspace, carryflipspace, carrysquare, carryflipsquare, carryseven, carryflipseven, offset, offsetwide, offsetswapwide, carryjoint, carryflipjoint, carryjoint60, carryflipjoint60, strict-carryjoint, strict-carryflipjoint, strict-carryjoint60, strict-carryflipjoint60, carrytile, carryfliptile, carryrace, carrybase, strict-carrytile, strict-carryfliptile, strict-carryrace, strict-carryfliprace, strict-carrybase, strict-carryflipbase, manual-carrytile, manual-carryfliptile, manual-carryrace, manual-carryfliprace, manual-carrybase, manual-carryflipbase, edge-carryflipbase, patch-carryflipbase, power-carryflipbase, density-carrybase, density-carryflipbase, above-carrybase, above-carryflipbase, carrytile-tagged, carrytile-matched, carryfliptile-tagged, carryfliptile-matched, carrytile-f0, carrytile-f8, carrytile-f32, carryfliptile-f0, carryfliptile-f8, carryfliptile-f32, edge-carryfliptile-f8, edge-carryfliptile-f32]
         default: dsp
 permissions:
   contents: read
@@ -2159,6 +2159,10 @@ jobs:
           elif [[ "$DESIGN" == "carrytile-tagged" || "$DESIGN" == "carrytile-matched" || "$DESIGN" == "carryfliptile-tagged" || "$DESIGN" == "carryfliptile-matched" ]]; then
             build/db-reader/bin/python -Bu -m unittest -v asic.carrytile.density78.test_carrier
             build/db-reader/bin/python -Bu -m asic.carrytile.bypass.carrier "$DESIGN" --fetch
+          elif [[ "$DESIGN" == "edge-carryfliptile-f8" || "$DESIGN" == "edge-carryfliptile-f32" ]]; then
+            python3 -Bu -m scripts.prime_libraries
+            build/db-reader/bin/python -Bu -m unittest -v asic.carrytile.encoded.layout.test_edge
+            build/db-reader/bin/python -Bu -m asic.carrytile.encoded.layout.edge_deck "${DESIGN#edge-}" --run
           elif [[ "$DESIGN" =~ ^carry(flip)?tile-f(0|8|32)$ ]]; then
             python3 -Bu -m scripts.prime_libraries
             build/db-reader/bin/python -Bu -m unittest -v asic.carrytile.density78.test_carrier
