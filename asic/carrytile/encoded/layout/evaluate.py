@@ -346,7 +346,9 @@ def show(result):
         print(
             rule,
             {
-                k: round(float(Fraction(v)) / (1 if k == "wrong_mass" else 1000), 5)
+                (k.removesuffix("_fs") + "_ps" if k.endswith("_fs") else k): round(
+                    float(Fraction(v) / (1000 if k.endswith("_fs") else 1)), 5
+                )
                 for k, v in row.items()
             },
         )

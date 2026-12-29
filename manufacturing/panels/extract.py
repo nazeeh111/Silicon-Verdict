@@ -5,7 +5,7 @@ import json
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from decimal import Decimal
+from decimal import Context, Decimal, Inexact, localcontext
 from pathlib import Path
 from typing import ClassVar
 
@@ -62,7 +62,12 @@ SCALE = {"": 15, "m": 12, "u": 9, "n": 6, "p": 3, "f": 0, "a": -3}
 def femto(token):
     found = full.NUMBER.fullmatch(token)
     require(found, "unrecognized SPICE value")
-    return Decimal(found[1]).scaleb(SCALE[token[found.end(1) :].lower()])
+    # scaleb obeys the caller's context. Preserve every input digit before
+    # comparing bins, even when two values differ only after digit 28.
+    value = Decimal(found[1])
+    with localcontext(Context(prec=len(value.as_tuple().digits))) as context:
+        context.traps[Inexact] = True
+        return value.scaleb(SCALE[token[found.end(1) :].lower()])
 
 
 def numeric(values):
@@ -71,6 +76,20 @@ def numeric(values):
         require(type(n) is int and n > 0, "count")
         bins[femto(token)] += n
     return bins
+
+
+def total_ff(counts):
+    """Sum signed fF with room for every digit, multiplicity and carry."""
+    if not counts:
+        return Decimal(0)
+    # Use a common decimal position for the least significant input digit.
+    # No partial sum can exceed the largest magnitude times the total count.
+    low = min(0, min(k.as_tuple().exponent for k in counts))
+    high = max(0, max(k.adjusted() for k in counts))
+    digits = high - low + 1 + len(str(sum(counts.values())))
+    with localcontext(Context(prec=digits)) as context:
+        context.traps[Inexact] = True
+        return sum((n * k for k, n in counts.items()), Decimal(0))
 
 
 def quantify(observed):
@@ -83,7 +102,7 @@ def quantify(observed):
                 for row, n in observed[key][0].items()
                 if row.endswith(" ; **FLOATING")
             ),
-            "sum_fF": format(sum((n * k for k, n in counts.items()), Decimal(0)), "f"),
+            "sum_fF": format(total_ff(counts), "f"),
             "nonzero": sum(counts.values()) - counts[0],
             "distinct_values": len(counts),
             "equal": base == counts,
