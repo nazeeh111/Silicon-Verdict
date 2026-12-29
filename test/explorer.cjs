@@ -15,7 +15,7 @@ const assert=require('node:assert/strict');
   const page=await ctx.newPage();
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
+  page.on('console',e=>{if(e.type()==='error')errors.push([e.text(),e.location().url.split(/[?#]/)[0]]);});
   page.setDefaultTimeout(120000);
   if(live){
    const origin='https://nazeeh111.github.io/Silicon-Verdict/';

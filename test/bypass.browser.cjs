@@ -14,6 +14,9 @@ module.exports = async function bypass(page, live) {
   const id = (s) => page.locator("#" + s);
   await page.goto(url.href);
   await id("choices").waitFor();
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+  const mark = fs.readFileSync(resolve("docs/mark.svg")).toString("base64");
+  assert.equal(icon, "data:image/svg+xml;base64," + mark);
   const checkWidth = async (w) => {
     await page.setViewportSize({ width: w, height: 870 });
     const broken = await page.evaluate(() => {
