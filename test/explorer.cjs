@@ -70,6 +70,8 @@ const assert=require('node:assert/strict');
    assert.deepEqual(errors,[]);
    await size(1440,1000);
    if(process.argv.includes('--directory')){
+    require('./orders.cjs');
+    await require('./orders.browser.cjs')(page,live);
     require('./inputs.cjs');
     await require('./inputs.browser.cjs')(page,live);
     if (!live) await require('./participant.browser.cjs')(page);

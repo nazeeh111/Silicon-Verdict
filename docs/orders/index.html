@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="Swap two equivalent 32-bit adders. Inspect pre-route predictions, routed timing and visibility of a missed write across six placements."
+    />
+    <title>Trading places · Silicon Verdict</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <link rel="stylesheet" href="orders.css" />
+    <script defer src="data.js"></script>
+    <script defer src="model.js"></script>
+    <script defer src="view.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#plot">Skip to comparison</a>
+    <header class="wrap">
+      <a class="brand" href="../index.html"
+        ><img src="../mark.svg" width="28" height="28" alt="" />Silicon
+        Verdict</a
+      >
+      <nav aria-label="Research links">
+        <a href="#trace">Trace one input</a>
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/encoded/layout/decisions.md"
+          >Read the study</a
+        >
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <p class="context">32-bit adders · Extracted ASIC timing</p>
+          <h1>When the adders trade places</h1>
+        </div>
+        <p>
+          The same two 32-bit adders sit in opposite orders. Compare a
+          prediction made before routing with the timing of each modeled layout.
+          No chip has been measured.
+        </p>
+      </div>
+      <noscript
+        >Enable JavaScript for the controls, or
+        <a
+          href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/encoded/layout/decisions.md"
+          >read the results and tables</a
+        >.</noscript
+      >
+      <div class="settings">
+        <fieldset class="switch">
+          <legend>Library corner</legend>
+          <div>
+            <label
+              ><input type="radio" name="corner" value="ff" /><span
+                >Fast</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="corner" value="tt" checked /><span
+                >Typical</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="corner" value="ss" /><span
+                >Slow</span
+              ></label
+            >
+          </div>
+        </fieldset>
+        <label class="control"
+          >Input population
+          <select id="population">
+            <option value="uniform">Uniform operands</option>
+            <option value="equal">Equal class weights</option>
+            <option value="single">Selected class only</option>
+          </select>
+        </label>
+        <div class="tools">
+          <button
+            type="button"
+            id="link"
+            aria-expanded="false"
+            aria-controls="share-url"
+          >
+            Share view</button
+          ><button type="button" id="reset">Reset</button>
+        </div>
+      </div>
+      <label id="share-url" hidden
+        >Link to this selection <input id="permalink" type="text" readonly
+      /></label>
+      <div class="top">
+        <section id="plot" aria-labelledby="plot-title">
+          <h2 id="plot-title">Which adder leads?</h2>
+          <p class="sub" id="result" role="status"></p>
+          <div class="key">
+            <span><i class="circle"></i>Direct first</span
+            ><span><i class="square"></i>Neural first</span>
+          </div>
+          <div class="head-row" aria-hidden="true">
+            <span>Protected</span>
+            <div class="axis">
+              <div class="names">
+                <span>Direct leads</span><span>Neural leads</span>
+              </div>
+              <div class="ticks">
+                <span id="min"></span><span>0</span><span id="max"></span>
+              </div>
+            </div>
+          </div>
+          <div
+            id="plots"
+            role="group"
+            aria-label="Select a protection width"
+          ></div>
+          <p class="caption">
+            Required period in picoseconds (ps), Direct minus Neural. A line
+            crossing zero means the winner changed. Choose a row to compare
+            predictions.
+          </p>
+        </section>
+        <section id="verdict" aria-labelledby="cost-title">
+          <div class="title">
+            <h2 id="cost-title">Cost of the choice</h2>
+            <span id="chosen"></span>
+          </div>
+          <label for="rule">Decision rule</label>
+          <select id="rule">
+            <option value="matched">Matched E</option>
+            <option value="same">Same order</option>
+            <option value="pool">All four pooled</option>
+            <option value="calibrated" selected>Calibrated</option>
+            <option value="direct">Always Direct</option>
+            <option value="neural">Always Neural</option>
+          </select>
+          <div class="predictions" id="prediction"></div>
+          <p id="cost-note"></p>
+          <details>
+            <summary>How the rules work</summary>
+            <p>
+              Matched E uses one earlier layout. Same order averages two. Pooled
+              uses all four. Calibration fitted a zero weight on the same order
+              and so uses the other two. All four numerical forecasts were fixed
+              before the six new layouts were routed. The two constant rules
+              pick a design without predicting a gap.
+            </p>
+          </details>
+        </section>
+      </div>
+      <section id="trace" aria-labelledby="trace-title">
+        <div class="trace-head">
+          <div>
+            <h2 id="trace-title">Which inputs change the winner?</h2>
+            <p id="share"></p>
+          </div>
+          <fieldset class="switch">
+            <legend>Starting carry</legend>
+            <div>
+              <label
+                ><input type="radio" name="carry" value="0" checked /><span
+                  >0</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="carry" value="1" /><span
+                  >1</span
+                ></label
+              >
+            </div>
+          </fieldset>
+        </div>
+        <div class="track" id="track" aria-hidden="true"></div>
+        <label class="range-title" for="length"
+          ><span>Carry length</span>
+          <output id="k" for="length">1</output></label
+        >
+        <input type="range" min="0" max="32" value="1" step="1" id="length" />
+        <div class="scale" aria-hidden="true">
+          <span>0</span><span>8</span><span>16</span><span>24</span
+          ><span>32</span>
+        </div>
+        <div class="key heat">
+          <span><i></i>Same or tied</span
+          ><span><i class="minor"></i>Switched</span
+          ><span><i class="major"></i>Switched, both gaps above 50 ps</span>
+        </div>
+        <div class="explain">
+          <p id="case" aria-live="polite"></p>
+          <button type="button" id="isolate">Use this class above</button>
+        </div>
+        <p class="caption">
+          Carry length counts the trailing ones in A XOR Q, where A and Q are
+          the two operands. Each bar is one length at this starting carry. Equal
+          bar widths do not imply equal probability.
+        </p>
+      </section>
+
+      <section class="mask" aria-labelledby="mask-title">
+        <div>
+          <h2 id="mask-title">Would a missed write show up?</h2>
+          <p class="sub">
+            A stored bit can already equal the correct result. The host can
+            invert a lane’s protected bits before launch so the chosen bit must
+            change. Both adders still see the same operands.
+          </p>
+          <label class="control" for="mask"
+            >Protection on fixed targets
+            <select id="mask">
+              <option value="none">None</option>
+              <option value="fitted" selected>Fitted 21 positions</option>
+              <option value="low7">Low 7 in each lane</option>
+              <option value="low8">Low 8 in each lane</option>
+              <option value="full">All 32 in each lane</option>
+            </select>
+          </label>
+          <p class="sub" id="probability"></p>
+          <button type="button" id="witness">Show the missing bit</button>
+        </div>
+        <div>
+          <table class="targets">
+            <caption id="target-title">
+              Selected bit in each lane
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">First adder</th>
+                <th scope="col">Lane</th>
+                <th scope="col">Earlier</th>
+                <th scope="col">Now</th>
+                <th scope="col">Protected</th>
+              </tr>
+            </thead>
+            <tbody id="targets"></tbody>
+          </table>
+          <p id="why" aria-live="polite"></p>
+          <p class="caption">
+            Earlier shows the target in the matched E layout. Now shows the new
+            target. Changing the mask leaves those positions fixed. Coverage
+            means all four individual retention faults could be seen on the same
+            input. A shared old bit is counted once.
+          </p>
+        </div>
+      </section>
+      <details class="notes">
+        <summary>Read the assumptions and replay the evidence</summary>
+        <p>
+          Each width changes how many low result bits can be complemented in a
+          lane. Each order is a separate full implementation. The study has one
+          layout per combination and three library corners on each geometry.
+          Position, placement and routing change together. These are six
+          alternatives for a single tile.
+        </p>
+        <p>
+          The signed periods come from directed OpenSTA queries on nominal
+          extraction with settled controls. Forecasts choose Direct on a tie.
+          The class view assumes uniform logical words conditional on that carry
+          class. Only a rising or falling endpoint compatible with the
+          arithmetic is considered. A compatible path need not be electrically
+          sensitizable. All tests are pre-silicon.
+        </p>
+        <p>
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/encoded/layout/plan.md"
+            >Original protocol</a
+          >
+          ·
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/encoded/layout/analysis/classes.csv"
+            >All 1,188 rows</a
+          >
+          ·
+          <a
+            href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/encoded/layout/decisions.md#reproduce"
+            >Offline replay</a
+          >
+        </p>
+      </details>
+    </main>
+    <footer class="wrap">
+      <a href="../index.html">All studies</a
+      ><a href="../inputs/index.html">Earlier input study</a
+      ><a href="https://github.com/nazeeh111/Silicon-Verdict/issues/1"
+        >Offer a replication</a
+      >
+    </footer>
+  </body>
+</html>

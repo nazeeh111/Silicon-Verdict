@@ -4,7 +4,7 @@
 
 All six Tiny Tapeout **single-macro** jobs completed on their first attempt. The jobs produced layouts, extracted parasitics and simulation records. There is no fabricated circuit, measured frequency or fabrication approval. These are six alternatives for a one-tile boundary. They share a top name and cannot be substituted for an assembled shuttle.
 
-**[Read the prospective results](decisions.md).** The calibrated rule improved gap error against matched transfer, while pooling all four controls did better. Every numerical forecast chose the same whole design. The earlier 21-position mask gave 74.83% simultaneous visibility on the new zero-width target tables at typical. [Download all 1,188 scored classes](analysis/classes.csv).
+**[Explore the six placements](https://nazeeh111.github.io/Silicon-Verdict/orders/)** · **[Read the prospective results](decisions.md)** The calibrated rule improved gap error against matched transfer, while pooling all four controls did better. Every numerical forecast chose the same whole design. The earlier 21-position mask gave 74.83% simultaneous visibility on the new zero-width target tables at typical. [Download all 1,188 scored classes](analysis/classes.csv).
 
 **[Inspect the 27a process results](process-results.md).** The separate deck found density markers on all six issued layouts. Four of six detached fill candidates cleared those checks. The two remaining Metal2 failures and all 18 extracted networks are preserved.
 
