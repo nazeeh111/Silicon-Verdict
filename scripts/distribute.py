@@ -58,6 +58,7 @@ FIXED = (
     "output/replication/silicon-verdict-carry.zip",
     "output/replication/silicon-verdict-e-series.zip",
     "output/replication/silicon-verdict-e-pair.zip",
+    "output/replication/silicon-verdict-e-routed.zip",
     "output/replication/sv-open-01.zip",
     "fpga/evidence/silicon-verdict.bin",
     "fpga/probe-evidence/silicon-verdict-probe.bin",

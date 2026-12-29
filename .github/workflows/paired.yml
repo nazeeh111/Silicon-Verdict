@@ -82,6 +82,22 @@ jobs:
           }
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Recheck the same masks in an isolated offline download
+        run: |
+          set -euo pipefail
+          p=asic.carrytile.bypass.paired_views.portable
+          python3 -B -m unittest -v "$p.test_kit"
+          python3 -Bu -m "$p.make" --out build/portable
+          python3 -m venv build/reader
+          python3 -m pip download --dest build/wheels --no-deps --only-binary=:all: --require-hashes -r build/portable/origins/requirements-tests.txt
+          build/reader/bin/python -m pip install --no-index --find-links build/wheels --no-deps --require-hashes -r build/portable/origins/requirements-tests.txt
+          build/reader/bin/python -IBu build/portable/review.py --layout --out build/drawings 2>&1 | tee build/masks.log || {
+            tail -2 build/masks.log | sed -E 's/[^A-Za-z0-9()_ .,=-]/ /g' | cut -c 1-240 | sed 's/^/::error title=Portable masks::/'
+            exit 1
+          }
+          cmp build/drawings/layouts/comparison.json build/independent/comparison.json
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success()
         with:
@@ -90,7 +106,44 @@ jobs:
           path: |
             build/independent/comparison.json
             build/aliases/identity.json
+            build/drawings/lab.json
           retention-days: 14
+  download-windows:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main' && inputs.named_views
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /output/replication/silicon-verdict-e-routed.zip
+            /asic/carrytile/bypass/paired_views/portable/issued.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify the original Windows extraction and reject an unexpected directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -IB - <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          proof = json.loads(Path("asic/carrytile/bypass/paired_views/portable/issued.json").read_bytes())
+          source = Path("output/replication/silicon-verdict-e-routed.zip")
+          assert sys.platform == "win32" and hashlib.sha256(source.read_bytes()).hexdigest() == proof["archive_sha256"]
+          PY
+          python -IB -m zipfile -e output/replication/silicon-verdict-e-routed.zip build
+          cd build/silicon-verdict-e-routed
+          python -IB review.py --out ../checked 2>&1 | tee ../read.log || {
+            tail -2 ../read.log | sed -E 's/[^A-Za-z0-9()_ .,=-]/ /g' | cut -c 1-240 | sed 's/^/::error title=Windows replay::/'
+            exit 1
+          }
+          python -IB -c 'import json; s=json.load(open("../checked/lab.json")); assert s["replayed"]=={} and s["decision"]=="HOLD"'
+          mkdir extra
+          if python -IB review.py > ../rejected.log 2>&1; then exit 1; fi
+          grep -F 'unexpected directory extra' ../rejected.log
   compare:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main' && inputs.named_views
     runs-on: ubuntu-24.04
@@ -145,10 +198,41 @@ jobs:
           cmp build/timing.json asic/carrytile/bypass/paired_views/timing.json
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      - name: Rebuild all download members and rerun gates and 60 OpenSTA queries offline
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 https://github.com/nazeeh111/Silicon-Verdict.git 41cf1906b3eac355d55d6281226f6762345e5b5a 9c583444d88328019df02d22392274fd27f13c00
+          python3 -Bu -m asic.carrytile.bypass.paired_views.portable.make --rebuild --out build/portable 2>&1 | tee build/assemble.log || {
+            tail -2 build/assemble.log | sed -E 's/[^A-Za-z0-9()_ .,=-]/ /g' | cut -c 1-240 | sed 's/^/::error title=Routed download::/'
+            exit 1
+          }
+          python3 -IBu build/portable/review.py --simulate --sta build/timing-tools/bin/sta --out build/rerun 2>&1 | tee build/portable.log || {
+            tail -2 build/portable.log | sed -E 's/[^A-Za-z0-9()_ .,=-]/ /g' | cut -c 1-240 | sed 's/^/::error title=Offline rerun::/'
+            exit 1
+          }
+          python3 -IB - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("build/rerun/lab.json").read_bytes())
+          assert report["decision"] == "HOLD" and report["measurements"] == 0
+          gates = report["replayed"]["functional_gates"]
+          sta = report["replayed"]["sta"]
+          runs = sta["report_sets"]
+          expected = {f"tt_um_sv_e_{order}/{corner}/{view}/{owner}" for order in ("dn","nd")
+                      for corner in ("ff","tt","ss") for view in ("base","0","1","2","3")
+                      for owner in ("original","renamed")}
+          assert gates == "44a709fad957b9758bfc7f4b55ec32b89452a89548111c768c3e605e79cf656a"
+          assert sta["normalized_json_pairs"] == 360 and set(runs) == expected
+          print("::notice title=Offline comparison::", len(runs), "runs, 360 JSON pairs,", gates, "HOLD")
+          PY
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success()
         with:
           name: named-timing-${{ github.sha }}
           if-no-files-found: error
-          path: build/timing.json
+          path: |
+            build/timing.json
+            build/rerun/lab.json
           retention-days: 14

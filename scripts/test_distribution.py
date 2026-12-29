@@ -118,6 +118,23 @@ class Distribution(unittest.TestCase):
         self.assertEqual(ROOT / EXPORTS[TARGET.name], TARGET)
         compare(TARGET, archive(projection()))
 
+    def test_routed_download(self):
+        issued = json.loads((ROOT / "asic/carrytile/bypass/paired_views/portable/issued.json").read_bytes())
+        name = "silicon-verdict-e-routed.zip"
+        self.assertEqual(issued["name"], name)
+        self.assertEqual(issued["decision"], "HOLD")
+        self.assertIs(issued["fabrication_approval"], False)
+        self.assertIs(issued["integrated"], False)
+        self.assertEqual(issued["measurements"], 0)
+        source = ROOT / EXPORTS[name]
+        digest = sha256(source.read_bytes()).hexdigest()
+        self.assertEqual(digest, issued["archive_sha256"])
+        self.assertIn(digest, (ROOT / "docs/downloads.md").read_text())
+        with zipfile.ZipFile(source) as z:
+            self.assertEqual(len(z.infolist()), issued["members"])
+            for file, field in (("inventory.json", "inventory_sha256"), ("review.py", "reader_sha256")):
+                self.assertEqual(sha256(z.read(source.stem + "/" + file)).hexdigest(), issued[field])
+
     def test_offline_downloads(self):
         # Compare the allowlists with every member without extracting anything.
         # The controller ZIP may have been deflated by a different zlib.

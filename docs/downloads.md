@@ -36,6 +36,29 @@ Expect both original designs to be recovered byte for byte and all 259,200 simul
 
 For public replication, report the archive digest, tool versions, which checks you ran and the first disagreement, if any. Keep lab identifiers, local paths, private data and credentials out of public reports.
 
+## Inspect both routed designs without cloning
+
+[Download the routed comparison (4.22 MiB)](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-e-routed.zip) · [Lab instructions](../asic/carrytile/bypass/paired_views/portable/) · [Issued digests](../asic/carrytile/bypass/paired_views/portable/issued.json)
+
+Use this kit to check the RTL, the 32 renamed physical and timing files, both original OASIS streams, and the simulated replies including the silent clock fault. The 92 members include the five required IHP library files. The two isolated macros share no assigned placement or device address. **Hold for fabrication.**
+
+Start in a new directory with the downloaded ZIP. Check its digest before extraction. Run each command only after the previous one succeeds. Python 3.12 or later suffices for the offline evidence check. On Windows, use a short folder path and replace `python3` with `py -3.12`.
+
+```sh
+python3 -IB -c 'import hashlib,pathlib,sys; d=hashlib.sha256(pathlib.Path("silicon-verdict-e-routed.zip").read_bytes()).hexdigest(); print(d); sys.exit(d!="8e9604b6c9b1098a0ce3208301c06a3450703e450befb8a4b7677d63e6eeb7d0")'
+python3 -IB -m zipfile -e silicon-verdict-e-routed.zip .
+cd silicon-verdict-e-routed
+python3 -IB review.py --out ../checked
+```
+
+For an independent tool run, select any of the following commands with the matching tools installed. Use a writable Python 3.12 virtual environment for KLayout, as described in the lab instructions. Use a fresh output folder each time. Check `lab.json` there to distinguish archived evidence from freshly recomputed results.
+
+```sh
+python3 -IB review.py --layout --out ../geometry
+python3 -IB review.py --simulate --out ../gates
+python3 -IB review.py --sta /absolute/path/to/sta --out ../timing
+```
+
 ## Replay the one-tile experiment
 
 Download the [one-tile ZIP](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-one-tile.zip) for offline use without a repository clone. The current ZIP contains 3,858,283 bytes. Check the SHA-256 before extraction. On macOS use `shasum -a 256` in place of `sha256sum`.
@@ -86,6 +109,7 @@ A [fresh Linux reconstruction](https://github.com/nazeeh111/Silicon-Verdict/acti
 
 | Goal | Files |
 |---|---|
+| Check two isolated E layouts offline | [`silicon-verdict-e-routed.zip`](../output/replication/silicon-verdict-e-routed.zip) and the [tool guide](../asic/carrytile/bypass/paired_views/portable/). |
 | Try the benchmark offline | [`silicon-verdict-carry.zip`](../output/replication/silicon-verdict-carry.zip) and its [guide](../benchmark/trace/bitproof.md). Python 3.12+ is sufficient. |
 | Read the main result | [`silicon-verdict.pdf`](../output/pdf/silicon-verdict.pdf) or [its LaTeX source](../paper/silicon-verdict-source.tar.gz). The [paper index](../paper/README.md) also covers the [preserved 71-page report](../paper/report/), the extended edition and six focused studies. |
 | Review one manufacturing candidate | One `silicon-verdict-…-review.zip`, or a practice archive. Review both `fourway-four` and `fourway-exchange4` to examine the position exchange. Start with the included checks. The hold must stay in force. |

@@ -42,6 +42,12 @@ The two top names match the [earlier RTL rehearsal](../pair/). The slot numbers 
 
 The reference counts include via structures. They are not counts of gates. In the [combined GDS writer](gds.py), a common name is allowed only for a matching structure. Discard the 24 bytes of structure timestamps when comparing the underlying records. All 40 shared definitions agree. The second layout also uses `sg13cmos5l_or4_1`. With two distinct roots that gives **43 structures**. Both orderings stay at their individual origins. Never flatten these two roots as if they had physical coordinates on one die.
 
+## Take both layouts to a lab
+
+[Download the complete comparison](../../../../docs/downloads.md#inspect-both-routed-designs-without-cloning) for a standalone offline replay. The [tool guide](portable/) describes the layout, selector and timing checks. The inventory includes the RTL kit, two original OASIS files, all 32 renamed views, the combined GDS, pinned cell models, ten Tcl programs and the raw selector evidence. This is a review copy of isolated macros.
+
+From a shallow checkout, `python3 -B -m asic.carrytile.bypass.paired_views.portable.make` verifies the download and runs its reader in an empty temporary directory. To regenerate every member from the original inputs, populate the pinned library cache as described below and add `--rebuild --fetch`. Regeneration compares the expanded bytes so that a different zlib compressor cannot hide a change to the evidence. The [published file digest](portable/issued.json) also checks the exact distributed ZIP.
+
 ## Reproduce
 
 From the repository root use Python 3.12 or later. Start with these offline checks. No simulator, PDK, Git history or hardware is needed.
