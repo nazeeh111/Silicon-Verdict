@@ -19,6 +19,18 @@ python3 -B benchmark/preview/review.py
 
 The example checks 65,536 input pairs. Open `docs/studio/index.html` in the unpacked kit to try a new design. The checks run locally. Only a deliberate pull request enters the competition. The kit contains no submission history, so [check the latest IDs](https://github.com/nazeeh111/Silicon-Verdict/tree/main/entries) before sharing your one JSON file.
 
+## Check the six layouts and the low-bit result
+
+Download the [104.4 KiB paired-adder demo](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-orders.zip). It contains a self-contained reader, six RTL sources, 9,216 directed periods and all 235,872 recorded digital response bytes in compressed form. The [timing and visibility study](../bench/carrytile/orders/) explains why a nominal 25% coverage rate can conceal the absence of carry-chain tests. No equipment is needed or addressed.
+
+Verify the **106,854-byte** download with SHA-256 `408b4429d9b942c0a81decf57afe3c5b8b2378d79c76da8526967b506b15e5e9`. Extract it to a fresh directory and run the reader there with Python 3.12 or newer.
+
+```sh
+python3 -IB replay.py
+```
+
+The expected result is 216 checked optima, 312 transactions per tier and 624 visible cases among 1,248 injections. Half the gate trials deliberately keep the tested bits unchanged. Run `python3 -IB replay.py --simulate-rtl` with Icarus Verilog and vvp to reproduce the six RTL runs directly. The two gate tiers remain replays unless you use the [full-checkout instructions](../bench/carrytile/orders/#rehearse-the-logic). Use [issue 1](https://github.com/nazeeh111/Silicon-Verdict/issues/1) for independent, non-sensitive replication results and label them as software simulations.
+
 ## Try the two matched controllers without cloning
 
 [Download the paired logic kit (111 KiB)](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-e-pair.zip) · [Read the method and fault table](../asic/carrytile/bypass/pair/) · [Request an independent public replay](https://github.com/nazeeh111/Silicon-Verdict/issues/1)
