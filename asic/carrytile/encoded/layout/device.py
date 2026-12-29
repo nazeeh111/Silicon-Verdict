@@ -130,6 +130,10 @@ def run_data(mode):
 
 
 def validate(mode, parts, *, full=False):
+    return validate_project(mode, parts, process.context(), full=full)
+
+
+def validate_project(mode, parts, view, *, full=False):
     require(set(parts) == set(NAMES), "incomplete deck evidence")
     for value in parts.values():
         require(
@@ -141,8 +145,7 @@ def validate(mode, parts, *, full=False):
         )
     doc = json.loads(parts["comparison"])
     choice = json.loads(parts["selection"])
-    kit, files = process.project(mode)
-    view = process.context()
+    kit, files = view.inspect(mode)
     for item in (doc, choice):
         require(
             item["mode"] == mode
