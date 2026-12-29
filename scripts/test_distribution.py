@@ -101,6 +101,7 @@ class Distribution(unittest.TestCase):
             ("periods", "clock-coverage"),
             ("retention", "capture-visibility"),
             ("visibility", "joint-observation"),
+            ("orders", "paired-adders"),
         ):
             proof = json.loads((ROOT / "paper" / study / "publication.json").read_bytes())
             for filename, key in ((f"{title}.pdf", "published_pdf_sha256"),

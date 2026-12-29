@@ -55,6 +55,8 @@ FIXED = (
     "paper/retention/capture-visibility-source.tar.gz",
     "output/pdf/joint-observation.pdf",
     "paper/visibility/joint-observation-source.tar.gz",
+    "output/pdf/paired-adders.pdf",
+    "paper/orders/paired-adders-source.tar.gz",
     "output/replication/silicon-verdict-carry.zip",
     "output/replication/silicon-verdict-e-series.zip",
     "output/replication/silicon-verdict-e-pair.zip",
