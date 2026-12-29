@@ -142,13 +142,12 @@ def audit_sources(mode, files):
     return spec["inputs"][mode]
 
 
-def receipt(mode, files, meta, *, prove=True):
-    base, width = stage.split(mode)
-    spec = audit_sources(mode, files)
-    require(files.keys() == inventory(), "delivery inventory")
+def physical_checks(mode, files, meta, freeze):
+    """Verify a single-tile package with the F controller and test contract."""
+    require(set(files) == inventory(), "delivery inventory")
     require(
         meta["branch"] == "main"
-        and meta["freeze"] == FREEZE
+        and meta["freeze"] == freeze
         and meta["repository"] == REPO
         and meta["mode"] == mode
         and re.fullmatch("[0-9a-f]{40}", meta["sha"])
@@ -234,6 +233,13 @@ def receipt(mode, files, meta, *, prove=True):
         and all(0 < Decimal(v) <= 1 for v in density["adjustments"]),
         "placement log",
     )
+    return decision, sdf, density, metrics
+
+
+def receipt(mode, files, meta, *, prove=True):
+    base, width = stage.split(mode)
+    spec = audit_sources(mode, files)
+    decision, sdf, density, metrics = physical_checks(mode, files, meta, FREEZE)
     net = files[NET]
     require(digest(net) != spec["pre_route_network"], "wrong netlist stage")
     logical = wires.logical(net, width)

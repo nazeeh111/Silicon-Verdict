@@ -91,14 +91,17 @@ def direction(doc, suite):
     return main, split
 
 
-def check_views(doc, views):
+def check_views(doc, views, *, direct_bypass=None):
     require(set(views) == set(capture.VIEWS), "timing views")
     registers = doc["registers"]
     common = timing.check_base(views["base", 0], registers, 0, width=64)
     zero = views["arithmetic", 0]
     control, slots = direction(doc, zero)
     path_set = timing.directed(
-        {k: zero[k] for k in capture.PLAIN}, registers, "arithmetic"
+        {k: zero[k] for k in capture.PLAIN},
+        registers,
+        "arithmetic",
+        direct_bypass=direct_bypass,
     )
     for (c, lane, b, e), score in control.items():
         item = path_set[DIRECTIONS[c]][lane * 32 + b]
@@ -120,7 +123,10 @@ def check_views(doc, views):
         if key not in checked:
             _, parsed = direction(doc, view)
             timing.directed(
-                {k: view[k] for k in capture.PLAIN}, registers, "arithmetic"
+                {k: view[k] for k in capture.PLAIN},
+                registers,
+                "arithmetic",
+                direct_bypass=direct_bypass,
             )
             checked[key] = parsed
         other = checked[key]
@@ -140,7 +146,9 @@ def check_views(doc, views):
     taps = {k: v[64:] for k, v in path_set.items()}
     bypass = []
     for mask in range(4):
-        values = timing.directed(views["bypass", mask], registers, "bypass")
+        values = timing.directed(
+            views["bypass", mask], registers, "bypass", direct_bypass=direct_bypass
+        )
         row = {}
         for c, sign in enumerate(DIRECTIONS):
             entries = values[sign]

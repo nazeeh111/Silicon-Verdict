@@ -162,10 +162,10 @@ def read(mode, corner, doc, folder):
     return decode(data["reports"], blob)
 
 
-def run(sta, group, mode, corner, folder, tool):
+def gather(sta, group, corner):
+    """Run all original stable selectors in separate OpenSTA processes."""
     sources = {}
     table = {}
-    doc = group[0]
     for view, mask in VIEWS:
         with tempfile.TemporaryDirectory(prefix="sv-sta-") as tmp:
 
@@ -182,6 +182,12 @@ def run(sta, group, mode, corner, folder, tool):
             require(sources.setdefault(h, raw) == raw, "conflicting reply")
             keys[path] = h
         table[name(view, mask)] = keys
+    return sources, table
+
+
+def run(sta, group, mode, corner, folder, tool):
+    doc = group[0]
+    sources, table = gather(sta, group, corner)
     blob = encode(sources)
     meta = receipt(mode, corner, doc, tool, table, blob)
     key = mode + "-" + corner

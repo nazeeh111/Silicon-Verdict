@@ -4,6 +4,8 @@
 
 A faster bypass could let a lab check the output registers at the clock interval used for arithmetic. We change which stage drives the bypass AND gate while keeping the arithmetic buffer attached to stage 112. **Only one gate input differs between the two standalone mapped networks in each order.** Digital addition alone cannot distinguish the stages.
 
+[See the four routed macros](layout.md). Each passes the original logical and single-macro checks. The revised bypass still needs a separate directional timing test.
+
 ## Before routing
 
 The selection rule estimates stage time from the difference between the first and fourth reference taps. For the 36 combinations of earlier layout, corner and starting carry, it estimates the smallest arithmetic time minus the largest bypass time. Positive clearance means that a bypass would meet setup whenever even the shortest nominated arithmetic time passes, subject to the same allowances.

@@ -59,6 +59,18 @@ def select(z, original):
 def download(mode, run, revision=SOURCE):
     stage.split(mode)
     require(type(run) is int and run > 0 and revision == SOURCE, "unregistered source")
+    return read_run(mode, run, revision, d.FREEZE, d.audit_sources)
+
+
+def read_run(mode, run, revision, freeze, audit_sources):
+    """Read the existing public single-tile jobs with a project-specific source lock."""
+    require(
+        type(run) is int
+        and run > 0
+        and re.fullmatch("[0-9a-f]{40}", revision)
+        and re.fullmatch("[0-9a-f]{40}", freeze),
+        "revision or run",
+    )
     url = f"runs/{run}"
     data = json.loads(api(url))
     require(
@@ -109,7 +121,7 @@ def download(mode, run, revision=SOURCE):
         "mode": mode,
         "branch": "main",
         "sha": revision,
-        "freeze": d.FREEZE,
+        "freeze": freeze,
         "run": run,
         "jobs": ids,
         "attempt": 1,
@@ -150,7 +162,7 @@ def download(mode, run, revision=SOURCE):
                 )
                 for k in d.SOURCE:
                     files[k] = select(z, k)
-                d.audit_sources(mode, files)
+                audit_sources(mode, files)
                 for k in d.SUBMISSION:
                     files["submission/" + k] = select(z, "tt_submission/" + k)
             elif name == "GDS_logs":
