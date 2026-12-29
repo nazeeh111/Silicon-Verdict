@@ -6,6 +6,8 @@ At the typical corner, the two eight-bit protection layouts have opposite modele
 
 This is a retrospective test-design exercise on the [six unfilled layouts](../../../asic/carrytile/encoded/layout/). All scheduling evidence comes from extracted static timing. All command and register faults below are digital simulations. **HOLD for physical use.** A numerical request in this study is never a recommendation for a device.
 
+**[Every tied setting](ties.md).** The selected first period is only one of 489 optimal shared requests for the eight-bit pair at typical. Every one covers carry length zero only. An equal-weight comparison across input classes makes a higher-bit alternative optimal too.
+
 ## One example
 
 Take A = Q = 0 with starting carry 0. The expected result goes from zero to one. Direct and Neural compute the same value on bit 0. The distinction is which destination is slower in each separately routed layout.
