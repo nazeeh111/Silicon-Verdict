@@ -104,6 +104,8 @@ python3 -m bench.fourway replay "$RUN/plan.json" "$RUN/procedure.txt" "$PIN" "$R
 
 For the two broadcast layouts on the same die, follow the [paired enrollment and scoring protocol](../bench/fourpair/operator.md). It binds both sets of plans and the analysis before either run, preserves lost attempts and reports all possible counts of joint reversals. For a private write to the monitor, use the [five-probe cohort reader](../bench/witness/). It requires its own precommitment, control and timing estimates. The command-line rehearsal is synthetic and cannot authorize operation.
 
+For a distribution claim on that vehicle, [fix the pilot criteria](../bench/fourpair/pilot/operator.md) after freezing the roster and **before** collecting anything. Define the sampling frame, independent units and shared instrumentation errors. Keep full-byte and selected-bit results separate. Three all-success observations would give a lower 95% confidence bound of only 36.84% on the pass rate for one prespecified policy under independent sampling. No physical cohort has been established.
+
 Use a slow functional check first. Sweep approved conditions with paired assignments on the same identified device. Block by lot, temperature and supply, balance order, reuse held inputs, include clocked idle and repeat near each transition. Do not replace a measured interval with a setpoint. Separate reference and disagreement-selected inputs. Keep a bit pass distinct from a byte pass. Report uncertain order, failure brackets and paired excess period separately. Only integrate synchronized rail traces with a measured uncertainty budget. Omit an energy claim when the contribution cannot be isolated.
 
 ### 4. Fit once and test on new designs

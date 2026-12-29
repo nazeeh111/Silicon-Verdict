@@ -1,6 +1,14 @@
 # Fabrication window for the version E adders
 
-**HOLD · December 27, 2026 UTC · Recommended spend €0.** One three-chip comparison would put the two matched E blocks on the same shuttle die and repeat the experiment on three identified chips. The calculator scenario is **€1,105**. The decisive missing evidence is whether the integrated clock path can deliver and distinguish the two edges needed to measure a ranking. There is no quote, allocation, submission, lab authorization or measured chip result.
+**HOLD · December 29, 2026 UTC · Recommended spend €0.** One three-chip comparison would put the two matched E blocks on the same shuttle die and repeat the experiment on three identified chips. The calculator scenario is **€1,105**. The decisive missing evidence is whether the integrated clock path can deliver and distinguish the two edges needed to measure a ranking. There is no quote, allocation, submission, lab authorization or measured chip result.
+
+## December 29 price and capacity check
+
+From 02:54 to 03:00 UTC the [public TTIHP27a status](https://app.tinytapeout.com/shuttles/ttihp27a) showed **162 of 560 tiles available** and 398 allocated. Of 100 subsidized boards, 76 remained. Ten of sixteen analog positions were open. The [calendar](https://tinytapeout.com/chips/) still lists March 8, 2027 for closure. Capacity is a dated count. Neither the assignment of two addresses nor a particular clock path follows from it.
+
+The [IHP calculator](https://app.tinytapeout.com/calculator?shuttle=ihp&tiles=2&pcbs=3) showed two digital tiles (€160), three academic/industry DevKits (€900) and economy shipping (€45), totaling **€1,105**. Selecting Individual at the same quantities showed €700 for the boards and **€905** total. The [FAQ](https://tinytapeout.com/faq/) limits the early price to one use per person. Eligibility is unverified. Use the higher scenario until the seller confirms quantities, rights, co-residence, taxes, shipping and final terms. No quotation was requested.
+
+Three kits would address feasibility and variation in a pilot. They cannot establish the pass rate for a population. The [device sampling calculation](../bench/fourpair/pilot/operator.md) needs 29 independent devices for one specified rule to support a 90% target with no misses at 95% confidence, even with exact simultaneous measurement bounds. This count does not certify the E design or justify a larger order. Its measurement reader is for a separate four-way vehicle.
 
 ## December 28 capacity and instrument check
 
@@ -34,7 +42,7 @@ Divide the distinct count by the displayed total. For the middle row, two config
 
 For the same two matched layouts, [one kit at €475](../characterization/ihp-prices.json) gives 0.004211 configurations per euro but cannot show chip-to-chip variation. The €630 increment buys two additional kits. This is why maximizing configurations per euro alone would select the wrong experiment.
 
-The [calculator](https://app.tinytapeout.com/calculator?shuttle=ihp&tiles=2&pcbs=3) inputs were digital IHP, academic/industry, €80 per tile, three €300 DevKits and €45 worldwide economy shipping. The [December 24 readings](../characterization/shuttle27/expanded/relocation/snapshot.json) and [December 26 recheck](../characterization/access-and-cost.md) agree. The December 27 record rechecked **14** tiles at €2,065 for another panel. This review could read the public calendar but could not refresh the interactive calculator or map. All amounts above use the dated records.
+The [calculator](https://app.tinytapeout.com/calculator?shuttle=ihp&tiles=2&pcbs=3) inputs were digital IHP, academic/industry, €80 per tile, three €300 DevKits and €45 worldwide economy shipping. The [December 24 readings](../characterization/shuttle27/expanded/relocation/snapshot.json) and [December 26 recheck](../characterization/access-and-cost.md) agree. The December 27 record rechecked **14** tiles at €2,065 for another panel. The December 27 review used dated records for the other quantities. The December 29 check above reconfirmed the two-tile scenario.
 
 The [DevKit terms](https://tinytapeout.com/faq/) describe one chip per kit and no bare-die delivery. Pricing assumes a single combined tile line, separate selectors on every die and three traceable packages. If the two singletons instead require separate three-kit orders, the displayed totals sum to €2,050 before any adjustments. Recheck whether same-die pairing is possible. Taxes, customs, revised freight, fixtures, instruments and operator time remain unpriced.
 

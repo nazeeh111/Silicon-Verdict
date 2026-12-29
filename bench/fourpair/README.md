@@ -14,6 +14,8 @@ These are conditional path estimates from two simulated ASIC layouts. They are a
 
 Counts use 818 probes per row. There are 626 distinct words and just 126 distinct eight-cost tables at each corner. Rows, corners and method pairs are dependent. The last two columns allow independent errors of up to 25 ps in each of the eight costs. This is a sensitivity calculation. No calibration gives those errors a probability interpretation.
 
+**[Which choice is better on the same uncertain table?](pilot/)** Across 818 known probes the shared-table comparison settled 2,873 additional strict inequalities. Optimizing the upper loss bound still selected the nominal choices every time. The [paired pilot guide](pilot/operator.md) explains why three chips cannot establish a 90% population claim.
+
 ## Why a joint count matters
 
 At the typical corner, `w24224-7` permits three distinct pairs to reverse if each pair is considered separately. At most two can reverse together. At the fast corner `w55936-7` and `w64128-7` have identical costs and an upper count of three instead of four. At the slow corner `w56992-7` permits at most two together out of three. The lower limits agree for all probe tables. Small counterexamples in the tests show that lower limits can also differ.
