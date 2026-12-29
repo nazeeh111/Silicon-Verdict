@@ -62,8 +62,13 @@ class Network(prior.Network):
         return isolated_topology(self, self.width)
 
 
-def isolated_topology(bank, width):
-    """Identify both separate cones, the common delay prefix and all 16 taps."""
+def isolated_topology(bank, width, *, direct_bypass=None):
+    """Check all data paths. The default uses the common buffered stage 112."""
+    require(
+        direct_bypass is None
+        or (type(direct_bypass) is int and width == 64 and direct_bypass in (108, 112)),
+        "unregistered bypass connection",
+    )
     require(width in (64, 128, 256), "unsupported lane count")
     source = width + 32
     first_tap = width + 42
@@ -113,7 +118,11 @@ def isolated_topology(bank, width):
         memo[w] = (roots, paths)
         return roots, paths
 
-    required = {(*order[:112], branch, k) for k in gates}
+    required = {(*order[:112], branch, "arithmetic_gate")}
+    if direct_bypass is None:
+        required.add((*order[:112], branch, "bypass_gate"))
+    else:
+        required.add((*order[:direct_bypass], "bypass_gate"))
     for bit, name in bank.bybit.items():
         roots, paths = visit(bank.cells[name][2]["D"])
         if bit < width:
@@ -135,6 +144,7 @@ def isolated_topology(bank, width):
         "tap_indices": list(stage.TAPS),
         "source": bank.bybit[source],
         "fork": branch,
+        **({"direct_bypass_stage": direct_bypass} if direct_bypass is not None else {}),
         "branches": {g: bank.cells[g][0] for g in gates},
         "repair_delays": sum(
             k == "sg13cmos5l_dlygate4sd3_1" and n not in labels

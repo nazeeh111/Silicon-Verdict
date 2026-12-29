@@ -113,8 +113,22 @@ puts "CARRYLINE_DONE"
     return "\n".join(lines) + "\n"
 
 
-def directed(payload, census, view):
+def directed(payload, census, view, *, direct_bypass=None):
     width = size(census)
+    require(
+        direct_bypass == census.get("direct_bypass_stage")
+        and (
+            direct_bypass is None
+            or (
+                type(direct_bypass) is int
+                and width == 64
+                and direct_bypass in (108, 112)
+            )
+        ),
+        "bypass depth and topology",
+    )
+    direct = view == "bypass" and direct_bypass is not None
+    gate_stage = direct_bypass if direct else 112
     require(
         set(payload) == {f"{k}_{d}.json" for k, _ in groups(width) for d in DIRECTIONS},
         "held reports",
@@ -132,7 +146,7 @@ def directed(payload, census, view):
             for j in keys:
                 i, req, item = paths[j]
                 path = item["source_path"]
-                depth = 112 if j < width else stage.TAPS[j - width - 42]
+                depth = gate_stage if j < width else stage.TAPS[j - width - 42]
                 designed = [p for p in path if re.fullmatch(r"delay_\d{3}/X", p["pin"])]
                 require(
                     i == width + 32
@@ -146,7 +160,7 @@ def directed(payload, census, view):
                 )
                 branch = [p for p in path if p["pin"] == census["fork"] + "/X"]
                 require(
-                    len(branch) == int(j < width)
+                    len(branch) == int(j < width and not direct)
                     and all(SENSE[p["sv_transition"]] == polarity for p in branch),
                     "wrong branch",
                 )
