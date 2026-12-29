@@ -1,0 +1,981 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{22,48,73}
+\definecolor{teal}{RGB}{0,95,83}
+\definecolor{rust}{RGB}{147,57,21}
+\definecolor{soft}{RGB}{114,141,140}
+\definecolor{grid}{RGB}{197,210,207}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=ink,citecolor=teal,
+ pdftitle={When an Adder Test Misses the Carry Chain},
+ pdfauthor={Silicon Verdict contributors},
+ pdfsubject={Timing prediction, implementation choice and paired digital tests}}
+\newcommand{\freeze}{1b1aaf870c92e76d649e983bea86c32f37c25acc}
+\newcommand{\protocol}{83c4c760bdbeb5b449e6f8090731872e48a6df52}
+\newcommand{\release}{a155cde80c472387d679368862375da4f0a9216d}
+\newcommand{\repo}{https://github.com/nazeeh111/Silicon-Verdict}
+\newcommand{\head}[1]{\par\medskip\noindent\textbf{#1}\quad}
+\newcommand{\teal}[1]{\textcolor{teal}{#1}}
+\newcommand{\rust}[1]{\textcolor{rust}{#1}}
+\newcommand{\code}[1]{\mbox{\texttt{#1}}}
+\newcommand{\D}{\mathrm{D}}
+\newcommand{\N}{\mathrm{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\xor}{\mathbin{\oplus}}
+\newcommand{\dmark}{\makebox(0,0){\teal{\rule{7pt}{7pt}}}}
+\newcommand{\nmark}{\makebox(0,0){\begingroup\setlength{\fboxsep}{0pt}%
+\setlength{\fboxrule}{1.25pt}\fcolorbox{rust}{white}{\rule{0pt}{5pt}\hspace{5pt}}\endgroup}}
+\newtheorem{lemma}{Lemma}
+\setlength{\emergencystretch}{1.1em}
+\setlength{\intextsep}{11pt plus 2pt minus 2pt}
+\setlength{\belowcaptionskip}{5pt}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.13}
+\raggedbottom
+\input{values}
+\title{\vspace{-2.7em}\LARGE\bfseries When an Adder Test Misses the Carry Chain}
+\author{Silicon Verdict contributors}
+\date{December 2026}
+\begin{document}
+\maketitle
+\vspace{-1.6em}
+\begin{abstract}
+A test that often distinguishes two adders may never exercise the part
+of the circuit that motivated the comparison. We study an inferred
+32-bit adder and a learned carry graph in six routed layouts. At all
+three widths of a register encoding and three library corners, swapping
+the lane assignment changes the winner by mean modeled period.
+We then ask which reversals a two-pulse test could distinguish on the
+same operands in both layouts. With eight protected result bits and
+25 ps each for delivery and threshold error, the best shared setting
+covers one quarter of uniform inputs at each corner. Every tied choice
+covers only inputs for which bit zero is the sole changing sum bit. Requiring
+higher targets in all four lanes reduces the best typical-corner coverage
+to one in 512. A separate requirement that the same pins pass a
+bypass test at that clock also reduces coverage to one in 512. A forecast fixed before routing reduces typical
+mean absolute gap error from 380 to 258 ps against matched transfer.
+Pooling achieves 254 ps. The four numerical forecasts choose the same adder.
+We release the timing reports, exact finite-population
+calculations, logic simulations and fault controls. No device has been
+measured.
+\end{abstract}
+
+\section{Three questions about a reversal}
+A designer can predict the timing gap more accurately, choose the same
+implementation, and still have no useful test of the carry logic.
+These are distinct questions about prediction, decision and observation.
+We separate them on a panel small enough to audit down to the register
+pins. Figure~\ref{fig:orders} gives the layout-level result. A test of
+that result must also specify which bits the input can change.
+
+\begin{figure}[ht]
+\centering
+\setlength{\unitlength}{1pt}
+\begin{picture}(410,100)
+\small
+\put(0,92){\makebox(52,0)[l]{Low bits}}
+\put(143,92){\makebox(0,0){Direct leads}}
+\put(303,92){\makebox(0,0){Neural leads}}
+\put(73,13){\color{grid}\rule{.5pt}{69pt}}
+\put(223,13){\color{ink}\rule{.7pt}{69pt}}
+\put(373,13){\color{grid}\rule{.5pt}{69pt}}
+\put(26,72){\makebox(0,0){0}}
+\put(26,48){\makebox(0,0){8}}
+\put(26,24){\makebox(0,0){32}}
+\put(73,72){\color{grid}\rule{300pt}{.45pt}}
+\put(73,48){\color{grid}\rule{300pt}{.45pt}}
+\put(73,24){\color{grid}\rule{300pt}{.45pt}}
+\OrderPlot
+\put(73,4){\makebox(0,0){$-300$ ps}}
+\put(223,4){\makebox(0,0){0}}
+\put(373,4){\makebox(0,0){$+300$ ps}}
+\end{picture}
+\caption{Mean required period of Direct minus Neural at the typical
+corner. A solid square places Direct in the first lane. An open square
+places Neural there. Each segment joins two separately routed layouts.}
+\label{fig:orders}
+\end{figure}
+
+\noindent
+The experiment links a prediction made before routing to an explicit
+criterion for what an eventual chip could reveal. Sections 2--5 report
+the design and forecasts. Sections 6--11 use the known outcomes to
+analyze paths and design tests. Sections 12--14 assess the evidence
+and its limits.
+
+\newpage
+
+\section{Two programs and six layouts}
+\label{sec:layouts}
+Direct infers addition from \code{a+b+cin}. Neural emits a carry graph
+selected in the Trace-RTL arithmetic pilot~\cite{trace}. Its five small
+predictors have 2,410 learned parameters in total, with an additional
+ridge control. We use one previously selected program from that pilot.
+These two sources were chosen for a known disagreement on earlier
+layouts. The comparison cannot estimate a win rate for learned designs.
+
+\head{A paired controller.}
+Each lane has a private 32-bit result register, reused to hold the
+second operand. Both see the same logical operands $A,Q$ and a shared
+starting carry $c$. An edge launches the opposite carry. The next
+edge captures a sum in each enabled lane. The carry traverses a delay
+line before reaching the adders. The arithmetic path branches at stage
+112 of 140. Sixteen reference taps and a bypass path support control
+experiments. The delay line and registers are part of the timing load.
+
+We used two lane assignments at each of three widths $w$. In a lane,
+a host-controlled complement can protect the lowest $w$ positions
+against a missed write, as explained in Section~\ref{sec:input}. The
+zero-width version changes a status tag relative to a historical
+control. All six projects use the same top name and one-tile outline.
+They are alternative builds. Operating two on one die would require
+integration and distinct project identities.
+
+\begin{table}[ht]
+\centering
+\caption{One first build per design. Cell counts and area cover standard
+cells. Wire is reported signal length. Setup and hold are the reported
+macro slacks at the 125 ns constraint.}
+\label{tab:physical}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+First & $w$ & Cells & Area ($\mu$m$^2$) & Wire ($\mu$m) & Setup (ns) & Hold (ns)\\
+\midrule
+\PhysicalRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{What varied.}
+We used the Tiny Tapeout hardening flow, LibreLane 3.1.0rc1,
+Yosys mapping~\cite{yosys} and the IHP SG13CMOS5L snapshot
+\code{e73adb40}~\cite{pdk}. Each job requested 82\% initial placement
+density. One placer raised it to 83\% for Direct first at $w=32$.
+At both assignments $w=8$ used less cell area but more signal wire
+than $w=32$. Even an unchanged source program can acquire a
+different physical context.
+
+\head{Controls within an order.}
+A complete transaction loads the two words from reset. An arithmetic
+capture writes the unencoded sum when it succeeds.
+The bypass branch can instead drive a chosen polarity to all positions
+in a lane. A held launch leaves the carry fixed. These two controls
+help check the path from a command to the stopped readout. Correct
+addition alone cannot identify the implementation.
+
+\newpage
+
+\section{What an input can reveal}
+\label{sec:input}
+Let $X=A\xor Q$ and let $k$ count trailing ones in $X$, including
+$k=32$ for an all-one word. For independent uniform operands and a
+uniform binary carry, one class $(c,k)$ has probability
+\[
+             p_{ck}=2^{-1-\min(k+1,32)} .
+\]
+The last two lengths have equal probability. This distribution gives
+66 classes, covering all $2^{65}$ triples. It differs sharply from
+weighting every length equally.
+
+\begin{lemma}
+Toggling the carry changes exactly bits $0$ through $\min(k,31)$.
+Their initial values are $c\xor [j<k]$ at position $j$. Conditional
+on $(c,k)$, the word $Q$ is uniform.
+\end{lemma}
+\begin{proof}
+At a one of $X$, the carry propagates and the sum complements the
+incoming carry. At the first zero, the sum equals the incoming carry
+and the outgoing carry is independent of it. No higher sum bit changes.
+If there is no zero, the carry propagates to the end.
+The map $(A,Q)\mapsto(X,Q)$ is a bijection, so conditioning on the
+length of $X$ leaves every value of $Q$ equally likely.
+\end{proof}
+
+\head{A missed write.}
+If a stored bit already equals the intended new value, retention is
+indistinguishable from capture. Store $R_i=Q\xor u_i M_i$ in lane $i$,
+where $u_i$ selects whether to complement all positions of mask $M_i$.
+Apply the same XOR before addition to restore $Q$. The host learns one
+target per lane. At a protected target it can always set $R_i$ to the
+initial sum bit. At each distinct unprotected target, $Q$ must already
+match that bit. Thus the probability of seeing all four individual
+faults in one class is $2^{-d}$ for $d$ distinct unprotected indices.
+Two lanes asking for the same bit impose one condition.
+
+\begin{table}[ht]
+\centering
+\caption{Joint visibility in percent on the typical target tables.
+Rows specify the routed width, columns the hypothetical masks used
+on those fixed targets. A full mask yields 100\% in every row.}
+\label{tab:masks}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$w$ & No mask & Fitted 21 & Low 7 per lane & Low 8 per lane\\
+\midrule
+\MaskRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+This calculation concerns single-bit retention in separate trials.
+One complement control cannot generally make several arbitrarily
+chosen bits of a lane change together.
+
+\head{A guarantee for fixed targets.}
+For four lanes with low $w$ masks and $w\le28$, the largest possible
+$d$ is $\min(4,\max(0,k+1-w))$. The event $d\ge i$ in this worst
+case has probability $2^{-w-i+1}$ for $1\le i\le4$. Summing the loss
+$2^{-i}$ for each additional distinct constraint gives
+$1-\frac23\,2^{-w}(1-4^{-4})$ as a lower bound on joint visibility.
+At $w=8$ it exceeds 99.74\%. This bound does not use the routed
+target table.
+
+\newpage
+
+\section{Predictions made before routing}
+\label{sec:prospective}
+The \href{\repo/tree/\freeze/asic/carrytile/encoded/layout}{public plan,
+source identities and forecasts} precede all six layout runs. We call
+the earlier controller generation E and this experiment F. The E
+training set contains two variants per assignment, a tagged design
+and a control with the bypass polarity selected independently per
+lane. The F study
+keeps every first layout, including its actual placer adjustment.
+
+\head{Endpoint query.}
+OpenSTA~\cite{opensta} reads the routed netlist, clock constraints and
+nominal parasitics. Fast, typical and slow libraries represent
+$(1.32\,\mathrm V,-40^\circ\mathrm C)$, $(1.20\,\mathrm V,25^\circ\mathrm C)$
+and $(1.08\,\mathrm V,125^\circ\mathrm C)$. Query both launch signs and
+both destination directions at each of 64 result pins. A path enters
+the class only if its bit changes in the direction from
+Section~\ref{sec:input}. For each lane take the largest required
+period, breaking ties toward the higher bit. The period is the clock
+constraint minus reported setup slack. Direction compatibility alone
+does not prove electrical sensitization.
+
+\begin{table}[ht]
+\centering
+\caption{Typical Direct-minus-Neural gaps in ps. Peak subtracts
+separate maxima over the directed reports. Reversed gives input
+mass with a sign change from matched E in the same order. Clear
+requires both magnitudes above 50 ps. Moved counts a different target
+in either lane. The last three columns are percentages.}
+\label{tab:gaps}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+First & $w$ & Mean & Peak & Reversed & Clear & Moved\\
+\midrule
+\GapRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Two failures and a successful forecast.}
+We expected a Direct mean advantage and a Neural peak advantage,
+each over 50 ps, on at least four typical layouts. None qualified.
+We also expected setting changes to leave the arithmetic times
+unchanged. Section~\ref{sec:terms} shows the discrepancy.
+
+We predicted that a 21-position mask fitted to E would fall below
+99.5\% joint visibility on at least one zero-width F corner. It failed
+the threshold on all three. When $k=1$, the second target in the
+Direct-first layout moved from bit 0 to bit 1. Its fitted mask
+\code{0x79} omits bit 1. Half of this quarter of inputs hides that
+write, accounting for 12.5 percentage points of lost coverage.
+The four masks in lane order were hexadecimal \code{17}, \code{79},
+\code{37}, \code{7F}. No new layout uses those fitted masks.
+
+\head{Paired contrasts.}
+Under uniform inputs the average of the two mean gaps is positive
+at all nine width and corner combinations. Each pair has one positive
+and one negative gap. Both magnitudes exceed 50 ps in six pairs.
+The zero-width comparisons illustrate why sign counts alone can
+overstate the evidence for a useful separation.
+
+\newpage
+
+\section{Error and decision cost}
+For each class let $\Delta$ be the Direct period minus the Neural period.
+We trained a single coefficient $t$ at typical on E. In each of four
+folds let $x$ be the other same-order gap, $y$ the mean of the two
+opposite-order gaps and $z$ the omitted layout's gap. Minimize mean
+absolute error of $tx+(1-t)y$ against $z$ with $t\in[0,1]$. Each
+layout has equal weight and each class its probability $p_{ck}$. For
+$x\ne y$ the absolute error is $|x-y|\,|t-(z-y)/(x-y)|$. Weight each ratio by
+$p_{ck}|x-y|$. The lower weighted median clipped to the interval
+gives the smallest minimizer. It was zero. On F we used both
+same-order controls for $x$ and both opposite-order controls for $y$.
+The fitted rule thus averaged the opposite-order pair.
+
+\begin{table}[ht]
+\centering
+\caption{Typical losses, averaged over the six layouts. Error is mean
+absolute gap error in ps. Wrong is input mass in percent. Class and
+whole are mean excess periods in ps. The two constant choices make
+no numerical forecast.}
+\label{tab:cost}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Rule & Error & Wrong & Class & Whole\\
+\midrule
+\CostRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Matched transfers one E result. Same order averages two and pooled
+averages all four. The calibrated rule beat matched transfer on every
+typical layout, as predicted for the average. Pooling had lower error
+than calibration. All numerical rules selected Direct for the population
+on every layout. The four whole-design losses therefore coincide.
+
+\head{Cost depends on the decision.}
+Choose Direct for a nonpositive forecast. In a class the cost of a
+wrong decision is $|\Delta|$. Averaging this loss presumes free selection
+with advance class knowledge. To choose one design, apply the same
+rule to the mean gap and compare with the lower of the two means.
+The two comparators differ. A lower frequency of mistakes can still
+give a larger loss if the mistakes are costly~\cite{spo}.
+
+\head{A sharp retrospective bound.}
+The numerical forecasts share one value across widths for fixed order
+and class. Even with the answers revealed, a shared value minimizes
+absolute error at the median of the three gaps. A shared decision
+minimizes cost at the smaller of the sums of their positive and negative
+parts, divided by three. Weighting and averaging gives lower bounds
+of 157.200 ps for error and 55.497 ps for class loss. Applying the latter
+formula to layout means gives 44.023 ps for whole loss. These minima
+apply to this panel and can use different rules.
+
+\head{Stability of the aggregate.}
+Omitting each entire layout in turn gives reductions of 116.043
+to 134.004 ps for calibration relative to matched transfer. Pooling
+beats calibration on gap error at all three corners with either uniform
+inputs or equal class weights. These are deterministic sensitivity
+checks on the panel.
+
+\newpage
+
+\section{Accounting for the gap}
+\label{sec:terms}
+The following diagnostics use known outcomes. In each directed path,
+start with the arrival at the arithmetic gate output. Add successive
+arrival differences along nets and through cells. Add setup margin
+and the 250 ps uncertainty allowance. Subtract capture clock arrival
+and the clock reconvergence pessimism correction. We keep the
+difference from the original slack-based period as a residual. Its
+magnitude never exceeds 25 femtoseconds (fs) across 9,216 reports.
+The shared gate arrival and uncertainty cancel in each class gap.
+
+\head{A term large enough to change the sign.}
+We identify cells whose instance names begin with \code{hold}, the
+documented hold-repair prefix~\cite{rsz}. Downstream of the common
+gate this set coincides with one delay-cell type on these paths.
+A path contains at most one such instance. We subtract only its
+reported input-to-output increment. The fixed calculation retains
+the original endpoints. The second calculation picks the longest
+compatible endpoint again using the adjusted values.
+
+\begin{table}[ht]
+\centering
+\caption{Signed gap accounting at typical in ps. The delay column
+is the contribution of the hold-repair cells. The last column is
+input mass in percent with a changed target after reselection.}
+\label{tab:parts}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+First & $w$ & Original & Delay & Fixed & Reselected & Moved\\
+\midrule
+\PartRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+For Direct first at $w=8$, the contribution is larger than the entire
+gap. Both calculations change the sign on three layouts, with the
+same three at every corner. This accounting cannot predict the result
+of removing a cell. Such an edit changes load and slew and could
+violate hold constraints. The small reselected gap of $-6.431$ ps also
+falls well within the original reporting margin.
+
+\head{Does the control alter its own target?}
+Across all sixteen stable settings of four control bits, no directed
+path identity or availability changed. Enabling both complements
+changed 1,131 of 4,608 periods by up to 2.558 ps. In 4,032 file
+comparisons each lane depended only on its own complement among
+these controls. Recomputing the target with the chosen settings moved
+no nominated bit and produced no strict sign reversal. We retain
+the original view for forecasting and use the chosen settings below.
+
+On the zero-operand trial of Section~\ref{sec:windows}, the two gaps
+are $+398.515$ and $-367.848$ ps. The respective hold-cell terms are
+$+408.775$ and $-382.595$ ps. Discounting them leaves $-10.260$
+and $+14.747$ ps. Both signs change and neither adjusted gap exceeds
+50 ps. There is no higher changing bit to reselect on that input.
+
+\newpage
+
+\section{Two windows for one input}
+\label{sec:windows}
+A start-to-capture interval separates two methods if the faster one
+passes and the slower one fails. Each test uses one common pulse for
+the two lanes. The two layout orders are tested separately. Require
+opposite winners on the \emph{same} operand triple and visibility of
+all four nominated faults.
+
+Let $F<S$ be the two modeled period requirements in one layout,
+in fs. Each true requirement can differ statically by at most $a$.
+Each delivered interval can differ from an integer request $t$ in
+picoseconds by at most $g$, expressed in fs. Assume deterministic
+thresholds with equality passing and no extra variable lane error.
+Separation under every allowed error requires
+\begin{equation}
+           1000t-g\ge F+a,\qquad 1000t+g<S-a .
+\label{eq:window}
+\end{equation}
+The extremes yield both necessity and sufficiency in this model.
+The upper endpoint is open. Rounding it up can admit a setting at
+which both methods pass.
+
+\begin{figure}[ht]
+\centering
+\setlength{\unitlength}{1pt}
+\begin{picture}(416,109)
+\small
+\put(0,90){\makebox(0,0)[l]{Direct first}}
+\put(0,64){\makebox(0,0)[l]{Neural first}}
+\put(0,38){\makebox(0,0)[l]{Shared}}
+\put(92,20){\color{grid}\rule{.6pt}{80pt}}
+\put(392,20){\color{grid}\rule{.6pt}{80pt}}
+\put(92,90){\color{grid}\rule{300pt}{.5pt}}
+\put(92,64){\color{grid}\rule{300pt}{.5pt}}
+\put(92,38){\color{grid}\rule{300pt}{.5pt}}
+\put(129.5,90){\color{teal}\rule[-3pt]{222.75pt}{6pt}}
+\put(157.25,64){\color{rust}\rule[-3pt]{200.25pt}{6pt}}
+\put(157.25,38){\color{ink}\rule[-3pt]{195pt}{6pt}}
+\put(157.25,22){\color{ink}\rule{.7pt}{77pt}}
+\put(92,10){\makebox(0,0){43,845}}
+\put(157.25,10){\makebox(0,0){43,932}}
+\put(352.25,10){\makebox(0,0){44,192}}
+\put(392,10){\makebox(0,0)[l]{\hspace{1pt}ps}}
+\end{picture}
+\caption{Integer requests for $A=Q=c=0$, $w=8$ and the typical
+corner. The common subset starts at 43,932 ps. Both allowances
+are 25 ps. The horizontal origin is 43,845 ps.}
+\label{fig:window}
+\end{figure}
+
+In Figure~\ref{fig:window} the fast and slow periods are
+43,844.210 and 44,242.725 ps in the first layout and 43,881.628
+and 44,249.476 ps in the second. The lower limit in the second layout
+is 43,931.628 ps. The upper limit in the first is 44,192.725 ps.
+The first common integer clears the lower limit by only 0.372 ps.
+This difference reflects numerical precision in a model. No instrument
+resolution is inferred from it.
+
+The two 25 ps allowances are study parameters. They are separate
+from the conservative clock uncertainty already present in the
+reported period. A fluctuating differential error between lanes or
+nonmonotone capture behavior requires a different rule.
+
+\head{Scope of the interval.}
+These bounds apply only to the two arithmetic paths. The 125 ns
+macro constraint in Table~\ref{tab:physical} does not certify operation
+at a shorter period. Control paths, bypass trials and the reference
+taps require separate checks.
+
+\head{What one interval would establish.}
+If a single valid pulse gives one genuine pass and one genuine failure
+under deterministic thresholds, it establishes an order without a
+positive lower bound on the difference. A correct bit already present
+in storage does not certify a pass. The visibility requirement therefore
+enters before we count separated inputs.
+
+\newpage
+
+\section{Coverage at a limited clock budget}
+We fixed the \href{\repo/blob/\protocol/bench/carrytile/orders/plan.md}{schedule
+comparison} after observing the layout outcomes and before solving
+for the requests. Hold the width and library corner fixed. Choose
+one nominal request reused on both orders, or one per order. Neither
+choice may depend on the input. Maximize the probability that the
+chosen requests certify a visible reversal using~\eqref{eq:window}.
+
+\head{Counting.}
+For each class enumerate the assignments to its at most four distinct
+nominated positions in $Q$. Each assignment represents
+$2^{64-\min(k+1,32)-r}$ triples for $r$ distinct positions.
+Reconstruct the setting for each lane and check its actual target
+and period. Retain all inputs in the denominator. For the objective,
+a successful input contributes its multiplicity on the rectangle
+formed by its two integer request windows.
+
+\begin{lemma}
+If an optimum has positive mass, one exists with each coordinate at
+a lower endpoint. For a shared request it suffices to consider lower
+endpoints from either order.
+\end{lemma}
+\begin{proof}
+Take all rectangles containing an optimum. In each dimension replace
+the coordinate by the largest of their lower endpoints. Every rectangle
+still contains the point. On the diagonal use the maximum over both
+dimensions. Positive weights ensure that the value cannot fall.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Percent of all triples at $a=g=25$ ps. Opposite counts
+sign reversals. Clear also requires visible bits and both absolute gaps
+over 50 ps. Eligible adds nonempty windows. Shared and separate
+are optimized under the two budgets.}
+\label{tab:covered}
+\small
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+$w$ & Corner & Opposite & Clear & Eligible & Shared & Separate\\
+\midrule
+\CoverageRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+A weighted sweep, a bitset intersection and an independent enumeration
+agree on the optima. The reported request is lexicographically first
+on ties. At $w=8$ and typical, 51.593\% could be separated with
+input-specific choices. Both fixed budgets cover only 25\%.
+At $w=32$ and slow, the additional setting raises coverage to 37.5\%.
+
+At $w=8$ and fast, raising the delivery allowance to 95.75 ps drops
+the best shared result to zero. Separate requests still cover 25\%.
+This is a sensitivity calculation with unchanged static allowance.
+
+\newpage
+
+\section{Where the coverage comes from}
+Every selected shared request for $w=8$ or $32$ covers exactly one
+class at the primary allowances. In all six cases $k=0$. A quarter of
+the population has this length and a specified starting carry. Only
+bit zero can change, so none of these successes propagates a carry
+into the next column. Disabling the complement on the same layouts
+reduces optimal shared coverage from 25\% to 12.5\% in each case.
+
+\head{Require a higher target.}
+After observing this concentration, we imposed a minimum bit index
+$m$ on all four targets and optimized again. This is a new objective.
+A necessary condition is $k\ge m$, of probability $2^{-m}$ for $m$
+from 0 through 31. We give the original population result and the
+conditional result among these potentially long inputs. Conditioning
+on length still includes invisible and unseparated cases.
+
+\begin{table}[ht]
+\centering
+\caption{Typical corner, shared setting. A denominator $d$ means
+one success per $d$ inputs. Whole uses the original population.
+Conditional restricts it to $k\ge m$. The request is in ps.}
+\label{tab:floor}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$w$ & $m$ & Whole denominator & Conditional denominator & Request\\
+\midrule
+\FloorRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $m=1$ the eight-bit pair covers $1/512$, a factor of 128 below its
+unrestricted value. Restricting the denominator to lengths at least one
+still leaves only $1/256$. The optimum now uses $k=7$ and $c=0$.
+The full-width pair relies on $k=30$ and $c=0$ and covers just
+$2^{-32}$ of the original population. A guarantee that every
+nominated retention fault is visible can coexist with a very small
+probability of timing separation.
+
+Position 4 is the first grouped carry in the Neural source. At $m=4$,
+$w=8$ still leads this comparison. At $m=8$, zero protection instead
+has the highest shared coverage. A high destination is only a proxy
+for the internal logic exercised. Mapping can rewrite the source group.
+
+At $w=8$, $m=4$ and typical, allowing different requests for the two
+orders covers $1/128+1/262144$ of all inputs. Those contributions
+come from lengths 5 and 14. Thus both the chosen destinations and
+the clock budget affect the interpretation of a coverage result.
+
+\newpage
+
+\section{Does the first optimum decide the result?}
+\label{sec:ties}
+A tie can hide a useful test if the solver reports only the earliest
+optimal request. We therefore enumerated every maximizing integer
+request under the shared budget. We also repeated the search with
+equal weight on the 66 classes and uniform $Q$ within each class.
+This changes the objective without changing any path time.
+
+\begin{table}[ht]
+\centering
+\caption{All optimal shared ticks at the primary allowances. Long
+counts ticks covering at least one input with $k>0$. The center and
+extra tolerance use uniform operands. Equal class weights apply only
+to the last two columns.}
+\label{tab:ties}
+\small
+\begin{tabular}{@{}rlrrrrrr@{}}
+\toprule
+&&\multicolumn{4}{c}{Uniform operands}&\multicolumn{2}{c}{Equal classes}\\
+\cmidrule(lr){3-6}\cmidrule(l){7-8}
+$w$ & Corner & Ticks & Long & Center (ps) & Extra (ps) & Ticks & Long\\
+\midrule
+\TieRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{The result survives every tie.}
+At the two nonzero widths there are 1,992 maximizing ticks across
+the six uniform comparisons. Every one covers only $k=0$.
+Changing the population allows a nonzero length among the optimal
+settings in five of the six cases. At $w=8$ and typical, 54 additional
+ticks cover $k=7$ and $c=0$. Each ties the other settings at $1/66$
+under equal class weights.
+
+\head{Clearance without losing coverage.}
+Intersect the two windows of each covered assignment and represent
+the strict upper endpoint by subtracting 1 fs. Partition the tick axis
+at each start and one tick beyond each end. Within an optimal region,
+let $L$ be the largest lower bound of its active intervals in fs and
+$U$ the smallest adjusted upper bound. At tick $t$ the extra delivery
+tolerance preserving every hit is
+\[
+                 \min(1000t-L,\ U-1000t) .
+\]
+The best integer lies at a tick bracketing the midpoint of the
+intersection. No extra positive-weight interval can overlap that
+intersection on the tick grid, since the original setting was optimal.
+Compare the centers of all maximizing regions. In the example of
+Figure~\ref{fig:window}, moving the request to 44,062 ps increases the
+extra tolerance from 0.372 to 130.372 ps for the same inputs.
+Independent enumeration checks every tick with positive mass.
+
+\newpage
+
+\section{Can the control pass at the same clock?}
+\label{sec:bypass}
+A bypass trial can test the same pins with the arithmetic disabled.
+It must succeed at the comparison request to act as a passing control
+there. We specified this stronger \href{\repo/blob/41eb4f566b11c7f167a8ed58ed3ff33e734b7b2f/bench/carrytile/orders/control-plan.md}{comparison}
+after seeing the schedule and some bypass maxima. We repeated
+the search with a new lower bound in each layout.
+
+\head{The added test.}
+Keep the stored words and carry. Select the bypass polarity in each
+lane so the nominated bit has the same intended transition. Disable
+decoding in this trial, matching the reported bypass paths. Require
+the same nominal interval as arithmetic, allowing independent delivery
+errors. In~(\ref{eq:window}) replace $F$ by $\max(F,B)$, where $B$
+is the largest required time for the additional checks. If the interval
+is empty the input cannot qualify.
+
+\begin{table}[ht]
+\centering
+\caption{Fractions of all triples. One and two denote the clock budgets.
+Pin adds a passing bypass on both targets per layout. Word checks all
+64 data paths. With one request, Word and Pin give equal coverage
+in each row. Delay is the least extra time in ps for a separate bypass
+to recover the best one-request arithmetic coverage on the Pin test.}
+\label{tab:guard}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+$w$ & Corner & Arithmetic, one & Pin, one & Pin, two & Word, two & Delay\\
+\midrule
+\GuardRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Requiring the nonlaunch paths and carry echoes to meet setup had
+no effect. Adding the two bypass targets removed all 1,992 original
+optima at nonzero widths. The best shared coverage at $w=8$ and
+typical fell by a factor of 128. It now comes from higher bits. The
+first qualifying optimum is 44,978 ps. Requiring all bypass data
+paths moves it to 45,007 ps. Only the nominated bits have guaranteed
+retention visibility.
+
+For Figure~\ref{fig:window} the largest control requirement is
+8,857.264 ps. The largest bypass target requires 44,855.796 ps,
+so the first passing request is 44,906 ps. The last arithmetic request
+is 44,192 ps. Delaying only the bypass by 714 ps recovers this input
+but loses the same-clock check. We found the last column by testing
+every optimal shared tick and preserving every hit at that tick.
+
+\head{What the taps say.}
+The first and centered requests for this example both predict four of
+sixteen taps reached in each layout. The new optimum predicts five
+on its selected inputs. Near a tap the allowable errors can give two
+counts. Requiring every tap to meet setup eliminates every solution
+on this panel. Taps are observations, and their physical response
+requires calibration.
+
+\newpage
+
+\section{Checking the register evidence}
+The timing model produces candidate inputs. A separate experiment
+checks that the controller issues the intended request, exposes the
+stored bits and detects their retention. The stimulus does not supply
+expected answers to the circuit. The simulated clock is functional.
+It never applies the numerical settings of Table~\ref{tab:floor}.
+
+\head{Logic equivalence.}
+At each routed netlist we compared 142 next-state bits and 24 outputs
+against an independent integer recurrence using Boolean decision
+diagrams~\cite{bryant}. The transition uses 161 free input and state
+bits. Ten deliberately changed claims per design produced witnesses
+of disagreement. We separately checked both emitted source bodies,
+their lane and enable assignments and the structural ancestors of
+all 384 result D pins. Correct addition alone cannot identify a lane
+since exchanging equivalent adders preserves the sum.
+
+\head{A representative for each component.}
+For every successful partial assignment to $Q$, choose unmentioned
+bits as zero and set $A=Q\xor(2^k-1)$. Across the two budgets,
+two protection policies and follow-up restrictions, 87 positive
+schedule groups at the primary tolerance yielded 222 paired
+representatives, counting repeated labels. Test toggled and held
+launches on the arithmetic and bypass branches. Reuse identical
+commands within a design. One transaction contains 128 commands
+and 20 clock rises.
+
+\begin{table}[ht]
+\centering
+\caption{Both lane orders combined. Trials and rises are per tier.
+Bytes include RTL, mapped and routed simulations. Faults and visible
+responses count both gate-level tiers.}
+\label{tab:pins}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$w$ & Trials & Rises & Pin bytes & Faults & Visible\\
+\midrule
+\DemoRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each stopped scan reads 27 bytes forward and backward. We check both
+states of each capture. In gate simulation we force one register Q
+back to its old value, scan, release it and scan again. We repeat for
+the other lane. All 624 intended toggles revealed the forced bit.
+All 624 held controls returned unchanged data. The contrast checks
+detection and specificity under the chosen fault mechanism. It cannot
+establish the frequency or shape of real capture errors.
+
+\head{The separate bypass replay.}
+Of 636 layout instances in 318 labeled pairs from Section~\ref{sec:bypass},
+307 require changing a decoder setting for the bypass trial. The
+156 distinct transactions per tier gave 117,936 simulated bytes.
+The two gate tiers exposed all 312 forced toggled bits and left all
+312 held controls unchanged.
+
+\head{Independence of the arithmetic check.}
+An offline reader forms both 32-bit sums directly, enumerates their
+changed bits and derives each expected register image and read command.
+It checks all four combinations of arithmetic or bypass and toggle or
+hold. Mutations to the target index, encoded word, request time and
+scan length must be rejected. The alternative reader shares the
+extracted period estimates, hence cannot detect a common timing-model
+bias.
+
+\newpage
+
+\section{The boundary of a layout}
+All six original macros passed the ten Tiny Tapeout macro prechecks
+and had a unique Netgen match with standard cells treated as black
+boxes. We ran a separate standalone 27a process study on the exact
+delivered GDS. All six unfilled originals had four density markers.
+Four of the first fill proposals passed this second set of checks.
+Two retained a Metal2 marker. Table~\ref{tab:fill} preserves those
+failures and reports the results of a separate boundary search.
+
+\begin{table}[ht]
+\centering
+\caption{Metal2 area above the 35\% target, in $\mu$m$^2$. Marks
+refers to the first fill proposal. Edge is the final selected setback in
+nm. Last is the final margin. The sum is the signed capacitor total of
+the selected fill-purpose extraction in fF.}
+\label{tab:fill}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+First & $w$ & Initial & Marks & Edge & Last & Sum\\
+\midrule
+\FillRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{A conditional repair.}
+Using the two failures, we held wires and other fill layers fixed.
+Rectangles on a 5 nm grid had sides from 1 to 5 $\mu$m and at least
+420 nm Euclidean spacing to other islands and wires. We swept rows
+and columns, then combined candidates by weighted bipartite selection
+at 64 setbacks. The largest tested successes were 210 and 410 nm.
+We fixed both geometries before rerunning the process checks.
+
+Neither new stream had a marker in the isolated KLayout checks.
+Across 36 ordered pairs, eight abutting directions and four reflections
+of the second layout, none of 1,152 tests violated Metal2 spacing.
+An arbitrary adjacent wire could still conflict with a 210 nm setback.
+Acceptance of the fill interpretation, carrier routing and boundary
+conditions remains unresolved.
+
+\head{Controls.}
+In each standalone device comparison the reference schematic matched.
+A changed device width and a changed flip-flop each failed. Repeating
+the two bare extractions reproduced the original SPICE bytes. The
+capacitance sums in Table~\ref{tab:fill} include coupled entries and
+cannot stand in for switching energy. Timing in this paper always
+uses the original unfilled geometry. New extraction and timing are
+required for the integrated carrier.
+
+The macro flow logged routing and power-distribution warnings on
+each design. The process archive retains both these layout records
+and the isolated rule results. All eight fill proposals are diagnostic.
+No design in this study is cleared for manufacturing.
+
+\newpage
+
+\section{Interpretation and limits}
+\head{What may transfer.}
+PrefixRL searches arithmetic structures with synthesis in the loop
+\cite{roy}. RTL-OPT supplies an evaluation framework for RTL optimization
+\cite{lu}. RTLScout combines model-guided code changes with logic
+synthesis and architecture selection~\cite{arnold}. Our experimental
+unit is much narrower. We ask whether a specific ranking is
+observable under the joint constraints of a stored word and a clock
+budget. The method can be reused with another generator if its
+semantics, targets and input probabilities are specified.
+
+Work on timing consistency uses intermediate physical information
+to reduce errors across routing stages~\cite{chhabria}. Pilato
+examines sensitivity to function-preserving changes in open flows
+\cite{pilato}. Our paired outcomes share the caution that a
+reproducible run need not give a stable ranking. The two orders
+change synthesis, placement and routing together. Stage effects are
+confounded. Library corners reuse a layout and nominal extraction.
+They do not sample a manufacturing distribution.
+
+\head{What remains unknown.}
+Static timing models do not observe a chip. In situ path monitoring,
+including BPath-RO~\cite{li}, uses a different observation mechanism.
+FPGA experiments have also identified sensitivity to load and
+location~\cite{fpga}. An FPGA demonstration of the command protocol
+would not validate these ASIC rankings. We have no measured failure
+boundary, energy per operation or independent laboratory replication.
+
+\head{How to test the interpretation.}
+A physical experiment should place both orders on identified dies.
+Check pulse transfer at the integrated receiver as well as at the
+instrument connector. Freeze device-specific predictions before
+opening outcome traces. Counterbalance the order of paired tests,
+log supply and temperature, and report missing trials. Preserve a
+uniform reference arm separately from deliberate disagreements.
+Include bit-zero controls and report coverage by destination index.
+Require a calibrated current path before making an energy claim.
+
+\head{One decision for a follow-up.}
+Under the current model, a useful comparison would retain the paired
+orders and separately test classes with $k=0$ and $k\ge4$.
+Report both the uniform denominator and the counts in each stratum.
+The unconditioned score can reward perfect coverage of a frequent
+low bit even when a design team needs evidence about much higher
+bits. A stratified experiment can expose that mismatch, but cannot
+remove it by changing the denominator after testing.
+
+\head{Conclusion.}
+On six layouts a smaller prediction error left the choice of adder
+unchanged. Every optimal shared clock at the two nonzero widths
+tested only bit zero. Requiring a passing bypass at the same request
+discarded every one of those optima. For the eight-bit pair at typical,
+the best remaining test reaches one input in 512. Naming both the
+target bits and the required control can change which experiment
+a designer would build.
+
+\newpage
+
+\section*{Data and code}
+The \href{\repo/tree/\release/asic/carrytile/encoded/layout}{layout record}
+includes the six macro packages, original and revised process results,
+path reports and warnings. The \href{\repo/tree/\release/bench/carrytile/orders}{paired
+test record} gives the exact requests, bit restrictions, simulated
+responses and negative controls. The \href{\repo/blob/\release/docs/downloads.md}{download
+guide} links the 106,854-byte standalone kit. Its reader uses Python
+3.12 or later. It checks 216 optima, including the unrestricted
+cross-checks, 312 transactions per tier and 235,872 response bytes.
+A separate \href{https://nazeeh111.github.io/Silicon-Verdict/orders/}{interactive
+view} compares the lane orders.
+
+The evidence index begins with \code{\RecordID}. The
+\href{\repo/blob/690075a2f9d798cc05442f52572ef3b6ea830d46/bench/carrytile/orders/ties.md}{all-optima analysis}
+adds an exhaustive tick check outside the standalone kit. The main forecasts
+precede routing. Path accounting, clock design and the minimum-index
+study use previously seen results. The \href{\repo/blob/e2619affb465fd3cf8e08e81cf6ea09cf4df4b93/bench/carrytile/orders/controls.md}{control replay}
+checks 180 combinations independently of the schedule solver. The first Neural-first zero-width
+process job encountered an HTTP 503 while retrieving a dependency.
+Its retry used the same commit. No layout was replaced.
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{3pt}
+\setlength{\parskip}{0pt}
+\bibitem{trace} Trace-RTL-1B contributors.
+\href{https://github.com/nazeeh111/Trace-RTL-1B/blob/4b6f5437986e57ada72abc386c2e08776866a7ef/prefix/README.md}{Prefix predictor and control}.
+Revision \code{4b6f5437}.
+\bibitem{yosys} YosysHQ.
+\href{https://yosyshq.readthedocs.io/projects/yosys/en/latest/using_yosys/synthesis/cell_libs.html}{Mapping to cell libraries}.
+Yosys documentation.
+\bibitem{pdk} IHP and contributors.
+\href{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open PDK}.
+SG13CMOS5L, revision \code{e73adb40}.
+\bibitem{opensta} OpenSTA contributors.
+\href{https://github.com/The-OpenROAD-Project/OpenSTA}{OpenSTA static timing analyzer}.
+Project documentation.
+\bibitem{spo} A. N. Elmachtoub and P. Grigas.
+\href{https://arxiv.org/abs/1710.08005}{Smart ``Predict, then Optimize''}.
+arXiv:1710.08005, 2017.
+\bibitem{rsz} OpenROAD contributors.
+\href{https://openroad.readthedocs.io/en/latest/main/openroad/rsz/README.html}{Gate Resizer}.
+Timing repair and instance name prefixes.
+\bibitem{bryant} R. E. Bryant.
+\href{https://www.cs.cmu.edu/~bryant/pubdir/ieeetc86.pdf}{Graph-Based Algorithms for Boolean Function Manipulation}.
+\emph{IEEE Transactions on Computers}, 35(8), 677--691, 1986.
+\bibitem{roy} R. Roy et al.
+\href{https://arxiv.org/abs/2205.07000v1}{PrefixRL: Optimization of Parallel Prefix Circuits using Deep Reinforcement Learning}.
+arXiv:2205.07000v1, 2022.
+\bibitem{lu} Y. Lu et al.
+\href{https://arxiv.org/abs/2601.01765}{A New Benchmark for the Appropriate Evaluation of RTL Code Optimization}.
+arXiv:2601.01765, 2026.
+\bibitem{arnold} F. Arnold et al.
+\href{https://arxiv.org/abs/2606.06530}{RTLScout: Joint Agentic Code and Synthesis Optimization for Efficient Digital Circuits}.
+arXiv:2606.06530, 2026.
+\bibitem{chhabria} V. A. Chhabria et al.
+\href{https://arxiv.org/abs/2305.06917}{A Machine Learning Approach to Improving Timing Consistency between Global Route and Detailed Route}.
+arXiv:2305.06917, 2023.
+\bibitem{pilato} C. Pilato.
+\href{https://arxiv.org/abs/2612.09567}{Reproducible but Not Robust: An Empirical Study of Open-Source RTL-to-GDS Flows}.
+arXiv:2612.09567, 2026.
+\bibitem{li} D. Li et al.
+\href{https://doi.org/10.3390/electronics12234853}{BPath-RO: A Performance- and Area-Efficient In Situ Delay Measurement Scheme for Digital IC}.
+\emph{Electronics}, 12(23), 4853, 2023.
+\bibitem{fpga} Y. Mitsuyama, T. Asada and M. Eguchi.
+\href{https://doi.org/10.2197/ipsjtsldm.13.39}{Measurement of Variations in FPGAs under Various Load Conditions}.
+\emph{IPSJ Transactions on System LSI Design Methodology}, 13, 39--41, 2020.
+\end{thebibliography}
+\endgroup
+\end{document}

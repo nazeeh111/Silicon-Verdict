@@ -10,6 +10,12 @@ A learned adder beat an inferred adder by 502.652 ps in a static timing comparis
 
 **The evidence is pre-silicon.** The project has no FPGA board measurements or fabricated samples.
 
+## When an Adder Test Misses the Carry Chain
+
+[Read the paired-adder paper](../output/pdf/paired-adders.pdf) · [Download the arXiv sources](orders/paired-adders-source.tar.gz) · [Check the calculations](orders/)
+
+The best shared setting for the eight-bit pair at typical covers one quarter of the input population. It reaches only bit zero. Requiring the same two pins in each layout to pass a bypass trial at that clock cuts optimal coverage to 1 in 512. Section 11 gives the calculation. The separate 15-page paper includes 71 evidence inputs and both simulated pin studies.
+
 ## Follow-up on transfer
 
 The [12-page companion paper](../output/pdf/timing-transfer.pdf) reports the next two selection tests. The correction helped on accumulators and hurt on filters. Its [two-file LaTeX source](selection/timing-transfer-source.tar.gz), [checks and references](selection/), and [arXiv metadata](selection/arxiv-fields.md) are independent of the 30-page package.

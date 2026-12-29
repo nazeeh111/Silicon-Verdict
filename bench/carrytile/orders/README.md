@@ -10,6 +10,8 @@ This is a retrospective test-design exercise on the [six unfilled layouts](../..
 
 **[Every tied setting](ties.md).** The selected first period is only one of 489 optimal shared requests for the eight-bit pair at typical. Every one covers carry length zero only. An equal-weight comparison across input classes makes a higher-bit alternative optimal too.
 
+[Read the paired-adder paper](../../../output/pdf/paired-adders.pdf) · [Reproduce all 75 rows](../../../paper/orders/) · [Get the arXiv LaTeX files](../../../paper/orders/paired-adders-source.tar.gz)
+
 ## One example
 
 Take A = Q = 0 with starting carry 0. The expected result goes from zero to one. Direct and Neural compute the same value on bit 0. The distinction is which destination is slower in each separately routed layout.
