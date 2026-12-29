@@ -105,6 +105,18 @@ def identity(mode, folder=edge.OUT):
 def execute(mode):
     verify(False)
     info, streams, files = identity(mode)
+    execute_identity(mode, info, streams, files)
+
+
+def execute_identity(mode, info, streams, files):
+    """Recheck the exact locked geometry supplied by the selected study."""
+    require(
+        info["mode"] == mode
+        and info["streams"] == {k: digest(v) for k, v in streams.items()}
+        and info["approved"] is info["physical"] is info["integrated"] is False
+        and info["decision"] == "HOLD",
+        "boundary identity",
+    )
     out = transfer.REPORTS
     out.mkdir(parents=True, exist_ok=False)
     (out / "identity.json").write_bytes(formatted(info))
