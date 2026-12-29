@@ -8,6 +8,8 @@ All six Tiny Tapeout **single-macro** jobs completed on their first attempt. The
 
 **[Inspect the 27a process results](process-results.md).** The separate deck found density markers on all six issued layouts. Four of six detached fill candidates cleared those checks. The two remaining Metal2 failures and all 18 extracted networks are preserved.
 
+**[Trace the timing differences](accounting.md).** Delay-cell contributions are large enough to change the sign of three of the six mean gaps in a sensitivity calculation. **[Both revised fill candidates](boundary.md)** cleared the separate process checks with reduced edge clearances. Their new extractions do not qualify the original timing estimates for use after fill.
+
 ## Geometry and timing checks
 
 At the same requested initial placement density of 82%, the eight-bit designs ended with **more signal wire than the full-width designs in both orders**. The standard-cell area ordering was the opposite. The Direct-first full-width design required 83% as its minimum starting density. The placer raised its request. These numbers describe one run per cell of the experiment. They do not isolate the effect of an XOR gate.
