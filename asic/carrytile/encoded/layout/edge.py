@@ -222,10 +222,14 @@ def consume(mode, folder=OUT):
 
 
 def neighbors(views):
-    require(set(views) == set(stage.MODES), "incomplete views")
+    return boundary_pairs(views, stage.MODES, digest(PLAN.read_bytes()))
+
+
+def boundary_pairs(views, modes, plan):
+    require(set(views) == set(modes), "incomplete views")
     counts = {}
     conflicts = []
-    for a, b in product(stage.MODES, repeat=2):
+    for a, b in product(modes, repeat=2):
         failed = 0
         for offset, mirror in product(clearance.OFFSETS, clearance.MIRRORS):
             row = clearance.assess(views[a], views[b], offset, mirror)
@@ -244,16 +248,16 @@ def neighbors(views):
                 failed += 1
         counts[a + "/" + b] = failed
     n = len(views) ** 2 * len(clearance.OFFSETS) * len(clearance.MIRRORS)
-    require(n == 1152 and sum(counts.values()) == len(conflicts), "neighbor count")
+    require(n == 32 * len(modes) ** 2 and sum(counts.values()) == len(conflicts), "neighbor count")
     return {
-        "schema": "sv-f-abutments-1",
+        "schema": "sv-f-abutments-1" if len(modes) == 6 else "sv-direct-abutments-1",
         "evidence": "geometry_only",
         "decision": "HOLD",
         "physical": False,
         "approved": False,
         "integrated": False,
         "prospective": False,
-        "plan": digest(PLAN.read_bytes()),
+        "plan": plan,
         "orientations": n,
         "conflicts": len(conflicts),
         "largest_extra_nm": max((x["extra_nm"] for x in conflicts), default=0),
