@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compare two routed IHP control paths and solve exact timing windows in your browser.">
+<title>Can the bypass keep up? · Silicon Verdict</title>
+<style>%%CSS%%</style>
+</head>
+<body>
+<header class="wrap">
+<nav aria-label="Research links">
+<a class="brand" href="https://nazeeh111.github.io/Silicon-Verdict/">
+<svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h14v9h16M2 26h14v-9M8 3v28M26 3v28"/><path fill="#d5f3bf" d="M4 4h8v8H4zm18 9h8v8h-8zM4 22h8v8H4z"/></svg>
+Silicon Verdict</a>
+<a href="https://nazeeh111.github.io/Silicon-Verdict/orders/">Lane orders</a>
+<a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/output/pdf/paired-adders.pdf">Paper</a>
+<a href="#clock" class="jump">Clock test ↓</a>
+</nav>
+</header>
+<div class="hero">
+<div class="wrap">
+<div>
+<div class="kicker">Routed IHP models · No chip measurements</div>
+<h1>Can the bypass keep up?</h1>
+<p>A clock that separates two adders can be too short for the control that checks them. We moved one wire four delay stages earlier and routed both lane orders again.</p>
+</div>
+<figure class="diagram">
+<svg viewBox="0 0 464 198" fill="none" role="img" aria-label="The arithmetic branch always leaves stage 112. The bypass draws from either stage 112 or stage 108, four stages earlier.">
+<defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="6" cy="7" r=".9" fill="#b2d2c9" opacity=".26"/></pattern></defs>
+<rect x="0" y="0" width="464" height="198" fill="url(#dots)" />
+<g stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#99bab1" stroke-width="2.3" d="M10 94H438M286 94V29H342"/>
+<path d="M286 94V151H342" stroke="#ffae74" stroke-width="3" stroke-dasharray="5 6"/>
+<path d="M90 94V131Q90 157 114 157H342" stroke="#b5f6af" stroke-width="3.5"/>
+<g fill="#09373a" stroke="#c1e0da" stroke-width="2">
+<path d="M16 82v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12z"/>
+<path d="M342 14h14a15 15 0 0 1 0 30h-14zm0 125h14a15 15 0 0 1 0 30h-14z"/>
+</g>
+<circle cx="90" cy="94" r="5" fill="#b5f6af"/><circle cx="286" cy="94" r="5" fill="#ffae74"/>
+</g>
+<g font-family="monospace" font-size="15">
+<text x="90" y="70" fill="#b5f6af" text-anchor="middle">108</text>
+<text x="296" y="70" fill="#ffd7bb" text-anchor="start">112</text>
+<text x="379" y="34" fill="#f2f7f2">ADD</text><text x="379" y="159" fill="#f2f7f2">BYPASS</text>
+<text x="100" y="181" fill="#b5f6af">4 stages earlier</text>
+</g>
+</svg>
+<figcaption>Only the bypass connection moves. Addition still uses stage 112.</figcaption>
+</figure>
+</div>
+</div>
+<main class="wrap">
+<p class="opening"><strong>Tap 108 cleared the 250 ps target in all 12 comparisons.</strong> At the typical corner, one shared clock still missed the higher-bit coverage goal.</p>
+<p id="missing" role="alert">This page needs JavaScript and integer support to calculate the clocks. <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/early/outcomes.md">Read the static tables</a>.</p>
+<form id="choices" autocomplete="off" hidden>
+<section aria-labelledby="headA">
+<div class="top"><div><div class="tag">01 · Prediction test</div><h2 id="headA">How much time is left?</h2></div><button id="defaults" type="button">Reset</button></div>
+<p class="intro">Clearance is the shortest arithmetic requirement minus the longest bypass requirement. Positive clearance means the bypass should pass whenever the faster arithmetic path passes under the same error allowances.</p>
+<div class="controls">
+<fieldset><legend>First lane</legend><div class="switch">
+<label><input type="radio" name="order" value="carrytile" checked>Direct</label>
+<label><input type="radio" name="order" value="carryfliptile">Neural</label>
+</div></fieldset>
+<fieldset><legend>Library corner</legend><div class="switch">
+<label><input type="radio" name="corner" value="ff">Fast</label>
+<label><input type="radio" name="corner" value="tt" checked>Typical</label>
+<label><input type="radio" name="corner" value="ss">Slow</label>
+</div></fieldset>
+<fieldset><legend>Carry transition</legend><div class="switch">
+<label><input type="radio" name="carry" value="0" checked>Rising</label>
+<label><input type="radio" name="carry" value="1">Falling</label>
+</div></fieldset>
+<label><span class="label">Prediction rule</span><select name="rule">
+<option value="linear">Linear advance</option><option value="transfer">Unadjusted transfer</option><option value="pooled">Pooled</option><option value="fitted">Fitted</option>
+</select></label>
+</div>
+<div class="compare">
+<figure class="graph">
+<h3>Forecast and routed clearance</h3>
+<div class="inline legend"><span><i class="mark forecast"></i>Forecast</span><span><i class="mark routed"></i>Routed model</span><span class="goal">Design target</span></div>
+<div id="chart" class="chart" aria-hidden="true"></div>
+<table aria-label="Clearance in picoseconds"><thead><tr><th>Tap</th><th>Forecast (ps)</th><th>Routed (ps)</th><th>Target</th></tr></thead><tbody id="rows"></tbody></table>
+<figcaption id="condition" class="note"></figcaption>
+</figure>
+<article class="calc" aria-live="polite" aria-atomic="true">
+<div class="tag">Change from 112 to 108</div><div id="difference" class="num"></div>
+<p id="judgement"></p>
+<div class="eqs" id="math"></div>
+<p class="caption" id="pins"></p>
+</article>
+</div>
+<details><summary>What did the prediction use?</summary>
+<p>Direct uses inferred addition. Neural uses a selected carry graph from a small Trace-RTL pilot. In the historical layouts the two gates shared a buffer. Each new bypass connects directly at the chosen stage. The arithmetic gate keeps its original buffer.</p>
+<p>Transfer copies the older clearance for eight protected low bits. Linear adds four estimated stages for tap 108. A stage estimate is the earlier time difference between reference taps 112 and 104 divided by eight. Pooled uses the historical mean clearance in stage units. Fitted weights the same and opposite lane orders using errors when each historical protection width was held out. Both add the estimated advance.</p>
+<p id="errors"></p>
+<a href="https://github.com/nazeeh111/Silicon-Verdict/blob/8237c225f569829574acbfa7ed7f58bb2b344462/asic/carrytile/early/plan.md">Read the frozen analysis plan</a></details>
+</section>
+<section id="clock" aria-labelledby="headB">
+<div class="tag">02 · Clock test</div>
+<h2 id="headB">Which inputs would distinguish the adders?</h2>
+<p class="intro">A hit requires opposite winners for the same input in the two layouts. Both starting carries and both lane orders are included at the selected corner. The prediction rule has no effect on this calculation.</p>
+<div class="controls">
+<fieldset><legend>Nominal requests</legend><div class="switch">
+<label><input type="radio" name="clock" value="common" checked>One shared</label>
+<label><input type="radio" name="clock" value="separate">One per order</label>
+</div></fieldset>
+<fieldset><legend>Lowest target bit</legend><div class="switch">
+<label><input type="radio" name="floor" value="0" checked>0</label><label><input type="radio" name="floor" value="1">1</label><label><input type="radio" name="floor" value="4">4</label>
+</div></fieldset>
+<div><label class="label" for="tolerance">Pulse delivery tolerance</label>
+<div class="slider"><input id="tolerance" name="tolerance" type="range" value="25" min="0" max="250" step="1"><output for="tolerance" id="tol">±25 ps</output></div></div>
+</div>
+<p id="scope"></p>
+<div class="grid" aria-live="polite" aria-atomic="true" id="coverage"></div>
+<p class="note">Each row chooses the best clock for its own requirements. Every denominator includes all 2<sup>65</sup> uniform operand and carry triples. With two requests, Direct first is listed before Neural first. A dash means no positive solution.</p>
+<details><summary>How do the clocks qualify?</summary>
+<p>Every nominated register bit must reveal a failed write. The arithmetic gaps must both exceed 50 ps in magnitude. Require a fast pass and a slow failure in each layout under the pulse tolerance and ±25 ps static threshold error. Equality passes at a threshold. The intervals are mathematical predictions on a 1 ps grid.</p>
+<p>The first row also checks general control paths. The second adds the two nominated bypass pins per layout. The third requires setup on all 64 bypass data paths. Only the nominated bits are guaranteed to expose a retained value.</p>
+<p>Carry length counts trailing ones in A exclusive-or Q. With length zero only sum bit zero changes. The calculation partitions the inputs by target positions and uses exact integer weights. Tap arrival counts need their own calibration.</p>
+</details>
+</section>
+<section aria-labelledby="headC">
+<div class="tag">03 · Exploratory analysis</div>
+<h2 id="headC">How far apart can the clocks be?</h2>
+<p class="intro">For stage 108, allow the two requests to differ by up to a chosen amount. Keep whole-bypass checks and the current corner, tolerance and bit floor. The search reoptimizes both requests. We asked this question after seeing the original results.</p>
+<div class="inline adjust"><label for="distance">Maximum difference</label><input id="distance" name="distance" type="range" min="0" max="1200" value="33" step="1"><output for="distance" id="dist">33 ps</output></div>
+<div class="inline shortcuts" aria-label="Choose a difference"><button type="button" data-point="0">0 ps</button><button type="button" data-point="33">33 ps</button><button type="button" data-point="34">34 ps</button><button type="button" data-point="223">223 ps</button></div>
+<div id="partial" aria-live="polite" aria-atomic="true"></div>
+<p id="explain" class="note"></p>
+</section>
+</form>
+</main>
+<footer class="wrap">
+<div class="inline"><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/early/outcomes.md">Results and source</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/early/layout.md">Layout records</a><a href="https://github.com/nazeeh111/Silicon-Verdict/issues/1">Replicate publicly</a><button type="button" id="download" hidden>Save offline HTML</button></div>
+<p>All data needed for these calculations are embedded. These are extracted timing models of unfilled layouts. Real operation requires separate electrical, process and instrument checks. No board or chip has been measured.</p><p class="id" id="fingerprint"></p>
+</footer>
+<script id="paths" type="application/json">%%DATA%%</script>
+<script>%%ENGINE%%</script>
+<script>%%VIEW%%</script>
+</body>
+</html>

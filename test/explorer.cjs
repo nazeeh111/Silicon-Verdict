@@ -72,6 +72,7 @@ const assert=require('node:assert/strict');
    if(process.argv.includes('--directory')){
     require('./orders.cjs');
     await require('./orders.browser.cjs')(page,live);
+    await require('./bypass.browser.cjs')(page,live);
     require('./inputs.cjs');
     await require('./inputs.browser.cjs')(page,live);
     if (!live) await require('./participant.browser.cjs')(page);

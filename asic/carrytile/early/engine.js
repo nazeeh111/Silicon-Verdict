@@ -231,6 +231,85 @@ const DirectTiming = (() => {
       classes,
     };
   }
-  return { extreme, enumerate, optimize, population, fraction };
+  function frontier(rows, minimum, jitterFs) {
+    insist(
+      Number.isSafeInteger(jitterFs) && jitterFs >= 0 && jitterFs <= 1000000,
+      "Bad tolerance",
+    );
+    insist(
+      Number.isInteger(minimum) && minimum >= 0 && minimum < 32,
+      "Bad bit",
+    );
+    const g = 25000 + jitterFs;
+    const boxes = [];
+    for (const row of rows) {
+      if (row.floor < minimum) continue;
+      const [[x, r], [y, u]] = row.arms.map((a) => [
+        Math.ceil((a.word + g) / 1000),
+        Math.floor((a.slow - g - 1) / 1000),
+      ]);
+      if (x <= r && y <= u) boxes.push({ x, r, y, u, row });
+    }
+    // Make a grid of constant active sets. In a nonempty cell the two
+    // closest integers are the first possible witnesses for that score.
+    const edge = (l, r) =>
+      Array.from(new Set(boxes.flatMap((v) => [v[l], v[r] + 1]))).sort(
+        (a, b) => a - b,
+      );
+    const xs = edge("x", "r"),
+      ys = edge("y", "u");
+    const byDistance = new Map();
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const x = xs[i],
+        r = xs[i + 1] - 1;
+      const band = boxes.filter((z) => z.x <= x && x <= z.r);
+      if (!band.length) continue;
+      for (let j = 0; j + 1 < ys.length; j++) {
+        const y = ys[j],
+          u = ys[j + 1] - 1;
+        let count = 0n;
+        for (const item of band)
+          if (item.y <= y && y <= item.u) count += item.row.mass;
+        if (!count) continue;
+        const a = Math.max(x, Math.min(y, r)),
+          b = Math.max(y, Math.min(x, u));
+        const dist = Math.abs(a - b);
+        const prior = byDistance.get(dist);
+        if (!prior || prior.mass < count)
+          byDistance.set(dist, {
+            mass: count,
+            requests_ps: [a, b],
+            separation_ps: dist,
+            fraction: fraction(count),
+          });
+      }
+    }
+    const result = [];
+    for (const point of [...byDistance.values()].sort(
+      (a, b) => a.separation_ps - b.separation_ps,
+    )) {
+      if (result.length && result.at(-1).mass >= point.mass) continue;
+      let count = 0n;
+      const classes = new Map();
+      for (const row of rows)
+        if (
+          row.floor >= minimum &&
+          row.arms.every(
+            (a, i) =>
+              point.requests_ps[i] * 1000 - jitterFs >= a.word + 25000 &&
+              point.requests_ps[i] * 1000 + jitterFs < a.slow - 25000,
+          )
+        ) {
+          const name = row.c + "/" + row.k;
+          classes.set(name, (classes.get(name) || 0n) + row.mass);
+          count += row.mass;
+        }
+      insist(count === point.mass, "Frontier recount");
+      result.push({ ...point, classes });
+    }
+    return result;
+  }
+
+  return { extreme, enumerate, optimize, frontier, population, fraction };
 })();
 if (typeof module === "object" && module.exports) module.exports = DirectTiming;

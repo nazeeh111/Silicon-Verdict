@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compare two routed IHP control paths and solve exact timing windows in your browser.">
+<title>Can the bypass keep up? · Silicon Verdict</title>
+<style>:root {
+  color-scheme: light;
+  --ink: #102e32;
+  --main: #006452;
+  --mint: #bde8b4;
+  --soft: #e8efe9;
+  --paper: #f6f7f3;
+  --line: #bdcdc6;
+  --mute: #465f5e;
+  --rust: #943811;
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  scroll-padding-top: 18px;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+figure,
+fieldset,
+legend,
+form {
+  padding: 0;
+  margin: 0;
+}
+a {
+  color: var(--main);
+  text-underline-offset: 4px;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button {
+  border: 1px solid #89a29d;
+  padding: 8px 15px;
+  border-radius: 7px;
+  background: white;
+  min-height: 42px;
+}
+button:hover {
+  background: var(--soft);
+}
+:is(a, button, select, input, summary):focus-visible,
+.switch label:has(:focus-visible) {
+  outline: 3px solid #1961ca;
+  outline-offset: 4px;
+}
+.wrap {
+  max-width: 1150px;
+  width: 92%;
+  margin: 0 auto;
+}
+nav {
+  min-height: 66px;
+  display: flex;
+  gap: 14px 22px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.91rem;
+}
+nav .brand {
+  font-size: 1.08rem;
+  font-weight: 800;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-right: auto;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.brand svg {
+  width: 33px;
+  height: 33px;
+}
+.hero {
+  background: #0a3539;
+  color: #fcfdf5;
+}
+.hero .wrap {
+  display: grid;
+  grid-template-columns: 1.14fr 1fr;
+  gap: 4%;
+  align-items: center;
+  padding: 38px 0;
+}
+.kicker,
+.tag {
+  font: 700 0.74rem/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.kicker {
+  color: var(--mint);
+}
+h1 {
+  text-wrap: balance;
+  font-size: clamp(2.5rem, 4.7vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  margin: 11px 0 18px;
+  max-width: 14ch;
+}
+h2 {
+  text-wrap: balance;
+  font-size: clamp(1.7rem, 2.4vw, 2.21rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  margin: 4px 0 12px;
+}
+h3 {
+  font-size: 1.13rem;
+  letter-spacing: -0.018em;
+}
+.hero p {
+  max-width: 53ch;
+  color: #e1eeeb;
+  line-height: 1.48;
+}
+.diagram svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.diagram figcaption {
+  color: #c2dad2;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.opening {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+}
+.opening strong {
+  color: var(--main);
+}
+main section {
+  padding: 34px 0 32px;
+  border-bottom: 1px solid var(--line);
+}
+.tag {
+  color: var(--main);
+}
+.intro {
+  color: var(--mute);
+  max-width: 86ch;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+#defaults {
+  background: transparent;
+  font-size: 0.9rem;
+}
+#defaults:hover {
+  background: var(--soft);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin: 22px 0;
+  align-items: flex-end;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+legend,
+.label {
+  font-weight: 650;
+  line-height: 1.4;
+  font-size: 0.87rem;
+  margin-bottom: 6px;
+  display: block;
+}
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  background: #e4ece6;
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+.switch label {
+  position: relative;
+  font-size: 0.91rem;
+  padding: 9px 15px;
+  flex: 1 0 auto;
+  text-align: center;
+  font-weight: 560;
+  border-radius: 7px;
+  cursor: pointer;
+  min-width: 43px;
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+.switch label:has(input:checked),
+button[aria-pressed="true"] {
+  background: #095447;
+  color: white;
+}
+.switch label:not(:has(input:checked)):hover {
+  background: #d5e2d8;
+}
+select {
+  background: white;
+  border: 1px solid #98aeaa;
+  border-radius: 7px;
+  padding: 9px;
+  min-height: 46px;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 22px;
+  align-items: stretch;
+}
+.graph,
+.calc,
+.cover {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px;
+  min-width: 0;
+}
+.graph figcaption,
+.caption {
+  font-size: 0.87rem;
+  color: var(--mute);
+}
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 10px 21px;
+  flex-wrap: wrap;
+}
+.chart {
+  position: relative;
+  margin: 30px 24px 36px 80px;
+}
+.track {
+  position: relative;
+  height: 58px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(
+    to right,
+    #fbefe7 0 var(--zero),
+    #edf4ef var(--zero) var(--goal),
+    #e2f1df var(--goal)
+  );
+}
+.track::before,
+.track::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 0;
+  border-left: 1px solid #687e77;
+  left: var(--zero);
+}
+.track::after {
+  left: var(--goal);
+  border-left: 2px dotted #447356;
+}
+.track .tap {
+  position: absolute;
+  width: 75px;
+  left: -75px;
+  top: 19px;
+  font: 600 0.93rem var(--mono);
+}
+.track .join {
+  position: absolute;
+  top: 29px;
+  height: 2px;
+  background: var(--ink);
+}
+.mark {
+  display: inline-block;
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  z-index: 1;
+}
+.track .mark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  top: 50%;
+  margin: 0;
+}
+.mark.routed {
+  background: var(--main);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px white;
+}
+.mark.forecast {
+  border: 2px solid var(--ink);
+  background: white;
+}
+.axis {
+  position: absolute;
+  top: 100%;
+  transform: translate(-50%, 6px);
+  font: 0.78rem var(--mono);
+  color: var(--mute);
+  white-space: nowrap;
+}
+.tlab {
+  position: absolute;
+  bottom: 100%;
+  font: 600 0.77rem var(--mono);
+  transform: translate(-50%, -6px);
+  white-space: nowrap;
+  color: #3f684a;
+}
+.legend {
+  font-size: 0.88rem;
+  padding: 10px 0;
+  color: var(--mute);
+}
+.legend .goal {
+  border-left: 2px dotted var(--main);
+  padding-left: 7px;
+}
+.calc {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.num {
+  font: 650 clamp(1.6rem, 2.55vw, 2.2rem) var(--mono);
+  letter-spacing: -0.04em;
+  color: var(--main);
+}
+.loss {
+  color: var(--rust);
+}
+.pass {
+  color: var(--main);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92rem;
+}
+th,
+td {
+  text-align: right;
+  vertical-align: middle;
+  padding: 12px 7px;
+  border-bottom: 1px solid #dbe4df;
+}
+th {
+  font-size: 0.82rem;
+  line-height: 1.28;
+  color: var(--mute);
+  font-weight: 610;
+}
+tr > :first-child {
+  text-align: left;
+  padding-left: 0;
+}
+tr > :last-child {
+  padding-right: 0;
+}
+.eqs {
+  background: var(--soft);
+  padding: 14px 17px;
+  border-radius: 9px;
+}
+.eqs div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.87rem;
+}
+.eqs div + div {
+  margin-top: 9px;
+}
+.eqs div:last-child {
+  border-top: 1px solid #baccc4;
+  padding-top: 9px;
+  font-weight: 700;
+}
+.eqs span + span {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+details {
+  margin-top: 20px;
+  color: var(--mute);
+  max-width: 85ch;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--main);
+}
+details p {
+  margin: 10px 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+.cover h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 15px;
+}
+.cover strong {
+  font-size: clamp(1.9rem, 2.7vw, 2.43rem);
+  letter-spacing: -0.035em;
+  line-height: 1.14;
+}
+.cover .blurb {
+  min-height: 3em;
+  margin: 12px 0 14px;
+  font-size: 0.95rem;
+}
+.cover td,
+.cover th {
+  font-size: 0.86rem;
+}
+.note {
+  font-size: 0.92rem;
+  color: var(--mute);
+  margin: 14px 0 0;
+}
+.slider {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  min-height: 44px;
+}
+input[type="range"] {
+  margin: 0;
+  width: 185px;
+  max-width: 100%;
+  accent-color: var(--main);
+  min-height: 30px;
+}
+output {
+  font: 600 1rem var(--mono);
+  min-width: 72px;
+}
+#scope {
+  padding: 13px 18px;
+  border-left: 4px solid var(--main);
+  background: #e8efe8;
+}
+#scope.alt {
+  border-color: var(--rust);
+  background: #f6ece1;
+}
+.adjust {
+  margin: 22px 0 12px;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+.adjust input {
+  width: min(46vw, 460px);
+}
+.shortcuts {
+  gap: 7px;
+}
+.shortcuts button {
+  font: 600 0.88rem var(--mono);
+}
+#partial {
+  margin-top: 20px;
+  background: var(--soft);
+  padding: 16px 18px;
+  border-radius: 10px;
+}
+.partialResult {
+  color: var(--main);
+  font-weight: 730;
+  font-size: 1.28rem;
+}
+footer {
+  padding: 28px 0 48px;
+}
+footer p {
+  font-size: 0.89rem;
+  margin: 14px 0;
+  color: var(--mute);
+}
+.id {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+#missing {
+  background: #ffe4cc;
+  padding: 16px;
+  margin-top: 18px;
+}
+@media (max-width: 990px) {
+  .hero .wrap {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .controls {
+    gap: 16px;
+  }
+  .switch label {
+    padding: 10px 11px;
+  }
+  .compare {
+    grid-template-columns: 1.17fr 1fr;
+    gap: 12px;
+  }
+  .graph,
+  .calc,
+  .cover {
+    padding: 16px;
+  }
+  .chart {
+    margin-left: 66px;
+  }
+  .track .tap {
+    left: -66px;
+    width: 66px;
+  }
+}
+@media (max-width: 800px) {
+  .compare,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .hero .wrap {
+    grid-template-columns: 1fr;
+    padding: 26px 0 22px;
+    gap: 10px;
+  }
+  .diagram {
+    max-width: 460px;
+    width: 100%;
+    margin: auto;
+  }
+  .hero p {
+    max-width: none;
+  }
+  h1 {
+    max-width: none;
+  }
+  .cover .blurb {
+    min-height: auto;
+  }
+  main section {
+    padding: 27px 0;
+  }
+  .grid {
+    gap: 12px;
+  }
+  .controls {
+    gap: 14px 20px;
+  }
+}
+@media (max-width: 530px) {
+  nav {
+    gap: 12px;
+    font-size: 0.8rem;
+    padding: 10px 0;
+    min-height: 52px;
+  }
+  nav .brand {
+    font-size: 1rem;
+  }
+  .brand svg {
+    width: 24px;
+    height: 24px;
+  }
+  .wrap {
+    width: 91%;
+  }
+  .graph,
+  .calc,
+  .cover {
+    padding: 14px;
+  }
+  h1 {
+    max-width: 14ch;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .switch label {
+    font-size: 0.88rem;
+    padding: 11px 6px;
+  }
+  .opening,
+  .intro {
+    font-size: 0.94rem;
+  }
+  .graph table td,
+  .graph table th,
+  .cover td,
+  .cover th {
+    font-size: 0.77rem;
+    padding: 11px 3px;
+  }
+  th {
+    overflow-wrap: anywhere;
+  }
+  .cover th:first-child {
+    width: 26%;
+  }
+  .legend {
+    gap: 8px 12px;
+  }
+  .chart {
+    margin: 35px 17px 36px 53px;
+  }
+  .track .tap {
+    left: -53px;
+    width: 53px;
+    font-size: 0.78rem;
+  }
+  .axis,
+  .tlab {
+    font-size: 0.68rem;
+  }
+  .num {
+    font-size: 1.75rem;
+  }
+  .diagram figcaption {
+    font-size: 0.8rem;
+  }
+  .diagram {
+    margin-top: 2px;
+  }
+  .slider input {
+    flex: 1;
+    min-width: 0;
+  }
+  .controls select {
+    width: 100%;
+  }
+  .adjust {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: 1fr auto;
+  }
+  .adjust label {
+    grid-column: span 2;
+  }
+  .adjust input {
+    width: 100%;
+  }
+  .shortcuts button {
+    padding: 7px 10px;
+  }
+  .jump {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .graph table td,
+  .graph table th,
+  .cover td,
+  .cover th {
+    font-size: 0.71rem;
+    padding: 10px 2px;
+  }
+  .chart .axis {
+    font-size: 0.63rem;
+  }
+  .eqs div {
+    font-size: 0.79rem;
+  }
+  .cover strong {
+    font-size: 1.52rem;
+  }
+  .switch label {
+    font-size: 0.82rem;
+  }
+  .graph,
+  .calc,
+  .cover {
+    padding: 10px;
+  }
+}
+@media print {
+  .hero {
+    background: transparent;
+    color: var(--ink);
+  }
+  .hero p,
+  .diagram figcaption,
+  .kicker {
+    color: var(--ink);
+  }
+  .diagram svg {
+    background: #093536;
+  }
+  .compare,
+  .grid {
+    break-inside: avoid;
+  }
+  #defaults,
+  #download {
+    display: none;
+  }
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+<nav aria-label="Research links">
+<a class="brand" href="https://nazeeh111.github.io/Silicon-Verdict/">
+<svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h14v9h16M2 26h14v-9M8 3v28M26 3v28"/><path fill="#d5f3bf" d="M4 4h8v8H4zm18 9h8v8h-8zM4 22h8v8H4z"/></svg>
+Silicon Verdict</a>
+<a href="https://nazeeh111.github.io/Silicon-Verdict/orders/">Lane orders</a>
+<a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/output/pdf/paired-adders.pdf">Paper</a>
+<a href="#clock" class="jump">Clock test ↓</a>
+</nav>
+</header>
+<div class="hero">
+<div class="wrap">
+<div>
+<div class="kicker">Routed IHP models · No chip measurements</div>
+<h1>Can the bypass keep up?</h1>
+<p>A clock that separates two adders can be too short for the control that checks them. We moved one wire four delay stages earlier and routed both lane orders again.</p>
+</div>
+<figure class="diagram">
+<svg viewBox="0 0 464 198" fill="none" role="img" aria-label="The arithmetic branch always leaves stage 112. The bypass draws from either stage 112 or stage 108, four stages earlier.">
+<defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="6" cy="7" r=".9" fill="#b2d2c9" opacity=".26"/></pattern></defs>
+<rect x="0" y="0" width="464" height="198" fill="url(#dots)" />
+<g stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#99bab1" stroke-width="2.3" d="M10 94H438M286 94V29H342"/>
+<path d="M286 94V151H342" stroke="#ffae74" stroke-width="3" stroke-dasharray="5 6"/>
+<path d="M90 94V131Q90 157 114 157H342" stroke="#b5f6af" stroke-width="3.5"/>
+<g fill="#09373a" stroke="#c1e0da" stroke-width="2">
+<path d="M16 82v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12zm49 0v24l20-12z"/>
+<path d="M342 14h14a15 15 0 0 1 0 30h-14zm0 125h14a15 15 0 0 1 0 30h-14z"/>
+</g>
+<circle cx="90" cy="94" r="5" fill="#b5f6af"/><circle cx="286" cy="94" r="5" fill="#ffae74"/>
+</g>
+<g font-family="monospace" font-size="15">
+<text x="90" y="70" fill="#b5f6af" text-anchor="middle">108</text>
+<text x="296" y="70" fill="#ffd7bb" text-anchor="start">112</text>
+<text x="379" y="34" fill="#f2f7f2">ADD</text><text x="379" y="159" fill="#f2f7f2">BYPASS</text>
+<text x="100" y="181" fill="#b5f6af">4 stages earlier</text>
+</g>
+</svg>
+<figcaption>Only the bypass connection moves. Addition still uses stage 112.</figcaption>
+</figure>
+</div>
+</div>
+<main class="wrap">
+<p class="opening"><strong>Tap 108 cleared the 250 ps target in all 12 comparisons.</strong> At the typical corner, one shared clock still missed the higher-bit coverage goal.</p>
+<p id="missing" role="alert">This page needs JavaScript and integer support to calculate the clocks. <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/early/outcomes.md">Read the static tables</a>.</p>
+<form id="choices" autocomplete="off" hidden>
+<section aria-labelledby="headA">
+<div class="top"><div><div class="tag">01 · Prediction test</div><h2 id="headA">How much time is left?</h2></div><button id="defaults" type="button">Reset</button></div>
+<p class="intro">Clearance is the shortest arithmetic requirement minus the longest bypass requirement. Positive clearance means the bypass should pass whenever the faster arithmetic path passes under the same error allowances.</p>
+<div class="controls">
+<fieldset><legend>First lane</legend><div class="switch">
+<label><input type="radio" name="order" value="carrytile" checked>Direct</label>
+<label><input type="radio" name="order" value="carryfliptile">Neural</label>
+</div></fieldset>
+<fieldset><legend>Library corner</legend><div class="switch">
+<label><input type="radio" name="corner" value="ff">Fast</label>
+<label><input type="radio" name="corner" value="tt" checked>Typical</label>
+<label><input type="radio" name="corner" value="ss">Slow</label>
+</div></fieldset>
+<fieldset><legend>Carry transition</legend><div class="switch">
+<label><input type="radio" name="carry" value="0" checked>Rising</label>
+<label><input type="radio" name="carry" value="1">Falling</label>
+</div></fieldset>
+<label><span class="label">Prediction rule</span><select name="rule">
+<option value="linear">Linear advance</option><option value="transfer">Unadjusted transfer</option><option value="pooled">Pooled</option><option value="fitted">Fitted</option>
+</select></label>
+</div>
+<div class="compare">
+<figure class="graph">
+<h3>Forecast and routed clearance</h3>
+<div class="inline legend"><span><i class="mark forecast"></i>Forecast</span><span><i class="mark routed"></i>Routed model</span><span class="goal">Design target</span></div>
+<div id="chart" class="chart" aria-hidden="true"></div>
+<table aria-label="Clearance in picoseconds"><thead><tr><th>Tap</th><th>Forecast (ps)</th><th>Routed (ps)</th><th>Target</th></tr></thead><tbody id="rows"></tbody></table>
+<figcaption id="condition" class="note"></figcaption>
+</figure>
+<article class="calc" aria-live="polite" aria-atomic="true">
+<div class="tag">Change from 112 to 108</div><div id="difference" class="num"></div>
+<p id="judgement"></p>
+<div class="eqs" id="math"></div>
+<p class="caption" id="pins"></p>
+</article>
+</div>
+<details><summary>What did the prediction use?</summary>
+<p>Direct uses inferred addition. Neural uses a selected carry graph from a small Trace-RTL pilot. In the historical layouts the two gates shared a buffer. Each new bypass connects directly at the chosen stage. The arithmetic gate keeps its original buffer.</p>
+<p>Transfer copies the older clearance for eight protected low bits. Linear adds four estimated stages for tap 108. A stage estimate is the earlier time difference between reference taps 112 and 104 divided by eight. Pooled uses the historical mean clearance in stage units. Fitted weights the same and opposite lane orders using errors when each historical protection width was held out. Both add the estimated advance.</p>
+<p id="errors"></p>
+<a href="https://github.com/nazeeh111/Silicon-Verdict/blob/8237c225f569829574acbfa7ed7f58bb2b344462/asic/carrytile/early/plan.md">Read the frozen analysis plan</a></details>
+</section>
+<section id="clock" aria-labelledby="headB">
+<div class="tag">02 · Clock test</div>
+<h2 id="headB">Which inputs would distinguish the adders?</h2>
+<p class="intro">A hit requires opposite winners for the same input in the two layouts. Both starting carries and both lane orders are included at the selected corner. The prediction rule has no effect on this calculation.</p>
+<div class="controls">
+<fieldset><legend>Nominal requests</legend><div class="switch">
+<label><input type="radio" name="clock" value="common" checked>One shared</label>
+<label><input type="radio" name="clock" value="separate">One per order</label>
+</div></fieldset>
+<fieldset><legend>Lowest target bit</legend><div class="switch">
+<label><input type="radio" name="floor" value="0" checked>0</label><label><input type="radio" name="floor" value="1">1</label><label><input type="radio" name="floor" value="4">4</label>
+</div></fieldset>
+<div><label class="label" for="tolerance">Pulse delivery tolerance</label>
+<div class="slider"><input id="tolerance" name="tolerance" type="range" value="25" min="0" max="250" step="1"><output for="tolerance" id="tol">±25 ps</output></div></div>
+</div>
+<p id="scope"></p>
+<div class="grid" aria-live="polite" aria-atomic="true" id="coverage"></div>
+<p class="note">Each row chooses the best clock for its own requirements. Every denominator includes all 2<sup>65</sup> uniform operand and carry triples. With two requests, Direct first is listed before Neural first. A dash means no positive solution.</p>
+<details><summary>How do the clocks qualify?</summary>
+<p>Every nominated register bit must reveal a failed write. The arithmetic gaps must both exceed 50 ps in magnitude. Require a fast pass and a slow failure in each layout under the pulse tolerance and ±25 ps static threshold error. Equality passes at a threshold. The intervals are mathematical predictions on a 1 ps grid.</p>
+<p>The first row also checks general control paths. The second adds the two nominated bypass pins per layout. The third requires setup on all 64 bypass data paths. Only the nominated bits are guaranteed to expose a retained value.</p>
+<p>Carry length counts trailing ones in A exclusive-or Q. With length zero only sum bit zero changes. The calculation partitions the inputs by target positions and uses exact integer weights. Tap arrival counts need their own calibration.</p>
+</details>
+</section>
+<section aria-labelledby="headC">
+<div class="tag">03 · Exploratory analysis</div>
+<h2 id="headC">How far apart can the clocks be?</h2>
+<p class="intro">For stage 108, allow the two requests to differ by up to a chosen amount. Keep whole-bypass checks and the current corner, tolerance and bit floor. The search reoptimizes both requests. We asked this question after seeing the original results.</p>
+<div class="inline adjust"><label for="distance">Maximum difference</label><input id="distance" name="distance" type="range" min="0" max="1200" value="33" step="1"><output for="distance" id="dist">33 ps</output></div>
+<div class="inline shortcuts" aria-label="Choose a difference"><button type="button" data-point="0">0 ps</button><button type="button" data-point="33">33 ps</button><button type="button" data-point="34">34 ps</button><button type="button" data-point="223">223 ps</button></div>
+<div id="partial" aria-live="polite" aria-atomic="true"></div>
+<p id="explain" class="note"></p>
+</section>
+</form>
+</main>
+<footer class="wrap">
+<div class="inline"><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/early/outcomes.md">Results and source</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/early/layout.md">Layout records</a><a href="https://github.com/nazeeh111/Silicon-Verdict/issues/1">Replicate publicly</a><button type="button" id="download" hidden>Save offline HTML</button></div>
+<p>All data needed for these calculations are embedded. These are extracted timing models of unfilled layouts. Real operation requires separate electrical, process and instrument checks. No board or chip has been measured.</p><p class="id" id="fingerprint"></p>
+</footer>
+<script id="paths" type="application/json">{"errors":{"fitted":{"mae":119652.09763219005,"misses":0},"linear":{"mae":89610.66666666667,"misses":0},"pooled":{"mae":125366.61985178007,"misses":0},"transfer":{"mae":1857817.0833333333,"misses":12}},"layouts":{"carryfliptile-b108/ff":{"bypass":[[[29449432,29457994,29465732,29703898,29278980,29527058,29447030,29271796,29269956,29404838,29421926,29410579,29717072,29690071,29395906,29397860,29568583,29467401,29465653,29399459,29401520,29480511,29399630,29298761,29534853,29522433,29420633,29435825,29453709,29687883,29699727,29430403,29276414,29323545,29262332,29298605,29252505,29373006,29303500,29308339,29386016,29489322,29369282,29320248,29326515,29330423,29279804,29470947,29245591,29254977,29272400,29258210,29283918,29370419,29246643,29275832,29416285,29382662,29398507,29315267,29375734,29394215,29642351,29576725],[30116780,30124668,30146154,30394930,29946243,30234333,30132654,29978431,29927222,30078980,30105454,30083818,30406945,30389856,30067327,30069110,30259188,30150140,30153572,30063916,30085374,30157424,30064222,30018392,30215873,30215148,30104467,30117250,30152407,30367936,30370920,30112404,29930235,29989330,29950258,29970430,29936502,29960291,29989451,29918568,30078738,30119445,30061607,29956489,30000664,29978722,29970188,30103159,29936885,29883538,29957384,29951309,29922028,30011926,29927897,29907760,30050060,30044646,30041321,29973762,30037043,30042245,30301628,30229842]],[[29474137,29482024,29503511,29752286,29303593,29591689,29490004,29335787,29284223,29436031,29462513,29440870,29763996,29746915,29424385,29426161,29616494,29507497,29510929,29421273,29442731,29514780,29421571,29375727,29572874,29572199,29461518,29474301,29509458,29724987,29727972,29469455,29276414,29323545,29262332,29298605,29252505,29373006,29303500,29308339,29386016,29489322,29369282,29320248,29326515,29330423,29279804,29470947,29245591,29254977,29272400,29258210,29283918,29370419,29246643,29275832,29416285,29382662,29398507,29315267,29375734,29394215,29642351,29576725],[30064605,30073167,30080898,30319065,29894153,30142218,30062197,29886963,29885122,30019998,30037093,30025746,30332231,30305231,30011066,30013020,30183756,30082568,30080827,30014626,30016693,30095670,30014803,29913935,30150020,30137592,30035793,30050984,30068876,30303042,30314894,30045563,29930235,29989330,29950258,29970430,29936502,29960291,29989451,29918568,30078738,30119445,30061607,29956489,30000664,29978722,29970188,30103159,29936885,29883538,29957384,29951309,29922028,30011926,29927897,29907760,30050060,30044646,30041321,29973762,30037043,30042245,30301628,30229842]],[[29449432,29457994,29465732,29703898,29278980,29527058,29447030,29271796,29269956,29404838,29421926,29410579,29717072,29690071,29395906,29397860,29568583,29467401,29465653,29399459,29401520,29480511,29399630,29298761,29534853,29522433,29420633,29435825,29453709,29687883,29699727,29430403,29316013,29375095,29336001,29356201,29322252,29346055,29375187,29304346,29464396,29505117,29447264,29342147,29386336,29364387,29355818,29488831,29322671,29269316,29343156,29337059,29307799,29397690,29313647,29293524,29435718,29430311,29426978,29359413,29422701,29427902,29687286,29615507],[30116780,30124668,30146154,30394930,29946243,30234333,30132654,29978431,29927222,30078980,30105454,30083818,30406945,30389856,30067327,30069110,30259188,30150140,30153572,30063916,30085374,30157424,30064222,30018392,30215873,30215148,30104467,30117250,30152407,30367936,30370920,30112404,29882472,29929609,29868403,29904669,29858569,29979063,29909558,29914404,29992066,30095379,29975340,29926305,29932565,29936473,29885854,30076997,29851656,29861042,29878457,29864275,29889975,29976477,29852707,29881889,30022335,29988712,30004557,29921317,29981784,30000266,30248408,30182776]],[[29474137,29482024,29503511,29752286,29303593,29591689,29490004,29335787,29284223,29436031,29462513,29440870,29763996,29746915,29424385,29426161,29616494,29507497,29510929,29421273,29442731,29514780,29421571,29375727,29572874,29572199,29461518,29474301,29509458,29724987,29727972,29469455,29316013,29375095,29336001,29356201,29322252,29346055,29375187,29304346,29464396,29505117,29447264,29342147,29386336,29364387,29355818,29488831,29322671,29269316,29343156,29337059,29307799,29397690,29313647,29293524,29435718,29430311,29426978,29359413,29422701,29427902,29687286,29615507],[30064605,30073167,30080898,30319065,29894153,30142218,30062197,29886963,29885122,30019998,30037093,30025746,30332231,30305231,30011066,30013020,30183756,30082568,30080827,30014626,30016693,30095670,30014803,29913935,30150020,30137592,30035793,30050984,30068876,30303042,30314894,30045563,29882472,29929609,29868403,29904669,29858569,29979063,29909558,29914404,29992066,30095379,29975340,29926305,29932565,29936473,29885854,30076997,29851656,29861042,29878457,29864275,29889975,29976477,29852707,29881889,30022335,29988712,30004557,29921317,29981784,30000266,30248408,30182776]]],"control_fs":6024117,"sums":[[[[[30270869,30359019,30468400,30823700,30694018,30884550,30893937,30999829,31152759,31277779,31404199,31544389,31939472,32022385,31924337,31963524,32537173,32362962,32489979,32584055,32724387,32945586,32968757,33051535,33460978,33402614,33434745,33541241,33706613,34104666,34148286,34049279],[30237061,30380534,30512084,30872443,30726114,30924526,30926586,31106403,31178203,31302904,31437260,31562820,31991164,32077552,31910013,32101426,32579721,32379717,32507544,32599374,32741568,32936470,32981135,33175624,33510475,33445354,33452253,33566068,33710428,34058886,34157687,33971134]],[[30875143,30996987,31112024,31456765,31312993,31502850,31515996,31641847,31767066,31890935,32028233,32157800,32551064,32621550,32521683,32687801,33170118,32987487,33112187,33199854,33274823,33527954,33605474,33728455,34111658,34041151,34075015,34182861,34272887,34710027,34767439,34629949],[30823643,30897923,31020008,31378974,31243033,31431157,31422161,31578410,31680543,31799076,31929361,32059873,32484181,32578442,32429611,32485162,33086622,32888025,33021493,33103334,33281644,33475658,33530441,33669167,34045897,33979845,33985899,34085233,34274216,34610381,34709899,34582840]]],[[[30270869,30359019,30468400,30823700,30694018,30884550,30893937,30999829,31152759,31277779,31404199,31544389,31939472,32022385,31924337,31963524,32537173,32362962,32489979,32584055,32724387,32945586,32968757,33051535,33460978,33402614,33434745,33541241,33706613,34104666,34148286,34049279],[30237061,30380534,30512084,30872464,30726114,30924526,30926586,31106403,31178203,31302904,31437260,31562820,31991164,32077552,31910013,32101426,32579721,32379717,32507544,32599374,32741568,32936470,32981135,33175624,33510475,33445354,33452253,33566068,33710428,34058886,34157687,33971134]],[[30875143,30997107,31112151,31456892,31313121,31502978,31516109,31641960,31767186,31891063,32028354,32157921,32551185,32621671,32521797,32687922,33170238,32987600,33112308,33199968,33274944,33528075,33605595,33728569,34111779,34041272,34075129,34182982,34273001,34710148,34767553,34630077],[30823643,30898036,31020150,31379216,31243161,31431285,31422289,31578530,31680671,31799196,31929474,32059987,32484295,32578562,32429725,32485282,33086735,32888153,33021614,33103462,33281765,33475786,33530555,33669281,34046025,33979973,33986012,34085354,34274337,34610501,34710027,34582968]]]],[[[[30299504,30463191,30549359,30726547,30858978,31060239,31158223,31272294,31393775,31752983,31636546,31740953,31947295,32062538,32225082,32599800,32502669,32650633,32813034,32925563,33079786,33285361,33308176,33438120,33679072,33778264,33899866,33996280,34145103,34253631,34650128,34735621],[30303014,30435679,30547128,30702154,30853052,30951896,31151771,31191519,31376445,31733834,31617745,31681765,31923570,32011897,32312777,32542872,32528022,32633246,32825369,32949672,33041140,33220133,33296132,33372487,33652100,33725386,33881328,33996628,34118728,34279836,34631754,34695220]],[[30905355,31050377,31099518,31270375,31372679,31562600,31620332,31726387,31811596,32180857,32008274,32108204,32269093,32374317,32561261,32867632,32759417,32894157,33029395,33141909,33252668,33426176,33417983,33543515,33745252,33795942,33921680,34012601,34127268,34277690,34599012,34648650],[30877075,31046284,31126320,31278688,31391899,31483339,31644810,31677061,31821728,32141671,32020310,32079754,32277910,32352745,32572615,32838529,32758536,32848860,33011347,33129141,33192386,33392240,33433949,33502069,33673658,33775806,33862662,33985259,34078845,34198110,34552244,34630233]]],[[[30299504,30463191,30549359,30726547,30858978,31060239,31158223,31272294,31393775,31752983,31636546,31740953,31947295,32062538,32225082,32599800,32502669,32650633,32813034,32925563,33079786,33285361,33308176,33438120,33679072,33778264,33899866,33996280,34145103,34253631,34650128,34735621],[30303014,30435693,30547128,30702211,30853052,30951896,31151771,31191519,31376445,31733834,31617745,31681765,31923570,32011897,32312777,32542872,32528022,32633246,32825369,32949672,33041140,33220133,33296132,33372487,33652100,33725386,33881328,33996628,34118728,34279836,34631754,34695220]],[[30905355,31050377,31099518,31270375,31372679,31562600,31620332,31726387,31811596,32180857,32008274,32108204,32269093,32374317,32561261,32867632,32759417,32894157,33029395,33141909,33252668,33426176,33417983,33543515,33745252,33795942,33921680,34012601,34127268,34277690,34599012,34648650],[30877075,31046298,31126320,31278745,31391899,31483339,31644810,31677061,31821728,32141671,32020310,32079754,32277910,32352745,32572615,32838529,32758536,32848860,33011347,33129141,33192386,33392240,33433949,33502069,33673658,33775806,33862662,33985259,34078845,34198110,34552244,34630233]]]]]},"carryfliptile-b108/ss":{"bypass":[[[67806930,67833114,67852213,68402919,67401594,68008646,67809644,67382374,67391199,67717629,67760120,67735528,68452288,68388239,67696043,67699240,68096334,67866502,67858636,67693790,67694899,67892288,67696121,67448888,68018800,68011360,67752801,67799334,67824097,68365957,68394386,67779660,67373705,67490781,67344878,67419358,67321601,67636372,67462026,67460896,67654604,67866602,67610380,67487044,67509504,67509206,67408465,67817595,67299915,67325736,67358834,67338178,67394645,67602926,67306722,67371382,67729346,67634332,67683360,67478681,67624569,67692718,68239828,68074819],[71545323,71568884,71626247,72215933,71136427,71824914,71579877,71211204,71087769,71459809,71521463,71474666,72257791,72219351,71431267,71434123,71861337,71626893,71634070,71418065,71481061,71644969,71420303,71310680,71756198,71797949,71515501,71553402,71638702,72155743,72154286,71536278,71072222,71214018,71119090,71167676,71087534,71155839,71219859,71051943,71426911,71520660,71383632,71137144,71242021,71193860,71182903,71480010,71088408,70958365,71134771,71119011,71051766,71268666,71059226,71013190,71361854,71350258,71342840,71178548,71338313,71343124,71969233,71793345]],[[67848149,67871710,67929072,68518759,67439253,68127740,67882702,67514052,67390076,67762237,67823891,67777087,68560212,68521772,67733687,67736544,68164042,67929719,67936896,67720912,67783909,67947817,67723157,67613542,68058498,68100377,67817922,67855830,67941130,68458171,68456714,67838698,67373705,67490781,67344878,67419358,67321601,67636372,67462026,67460896,67654604,67866602,67610380,67487044,67509504,67509206,67408465,67817595,67299915,67325736,67358834,67338178,67394645,67602926,67306722,67371382,67729346,67634332,67683360,67478681,67624569,67692718,68239828,68074819],[71417823,71444014,71463113,72013819,71012494,71619546,71420544,70993281,71002077,71328508,71370991,71346406,72063166,71999118,71306922,71310119,71707220,71477402,71469536,71304690,71305799,71503188,71307021,71059788,71629686,71622232,71363673,71410206,71434968,71976828,72005250,71390531,71072222,71214018,71119090,71167676,71087534,71155839,71219859,71051943,71426911,71520660,71383632,71137144,71242021,71193860,71182903,71480010,71088408,70958365,71134771,71119011,71051766,71268666,71059226,71013190,71361854,71350258,71342840,71178548,71338313,71343124,71969233,71793345]],[[67806930,67833114,67852213,68402919,67401594,68008646,67809644,67382374,67391199,67717629,67760120,67735528,68452288,68388239,67696043,67699240,68096334,67866502,67858636,67693790,67694899,67892288,67696121,67448888,68018800,68011360,67752801,67799334,67824097,68365957,68394386,67779660,67455382,67597157,67502186,67550829,67470666,67539013,67602976,67435132,67809794,67903571,67766514,67519985,67624875,67576714,67565658,67862942,67471611,67341553,67517945,67502150,67434933,67651804,67442351,67396364,67744736,67733140,67725722,67561395,67721196,67726006,68352115,68176199],[71545323,71568884,71626247,72215933,71136427,71824914,71579877,71211204,71087769,71459809,71521463,71474666,72257791,72219351,71431267,71434123,71861337,71626893,71634070,71418065,71481061,71644969,71420303,71310680,71756198,71797949,71515501,71553402,71638702,72155743,72154286,71536278,70962344,71079413,70933524,71007996,70910247,71225010,71050657,71049535,71243243,71455233,71199019,71075682,71098143,71097844,70997096,71406234,70888547,70914368,70947465,70926810,70983284,71191558,70895347,70960013,71317985,71222971,71271998,71067320,71213208,71281356,71828467,71663458]],[[67848149,67871710,67929072,68518759,67439253,68127740,67882702,67514052,67390076,67762237,67823891,67777087,68560212,68521772,67733687,67736544,68164042,67929719,67936896,67720912,67783909,67947817,67723157,67613542,68058498,68100377,67817922,67855830,67941130,68458171,68456714,67838698,67455382,67597157,67502186,67550829,67470666,67539013,67602976,67435132,67809794,67903571,67766514,67519985,67624875,67576714,67565658,67862942,67471611,67341553,67517945,67502150,67434933,67651804,67442351,67396364,67744736,67733140,67725722,67561395,67721196,67726006,68352115,68176199],[71417823,71444014,71463113,72013819,71012494,71619546,71420544,70993281,71002077,71328508,71370991,71346406,72063166,71999118,71306922,71310119,71707220,71477402,71469536,71304690,71305799,71503188,71307021,71059788,71629686,71622232,71363673,71410206,71434968,71976828,72005250,71390531,70962344,71079413,70933524,71007996,70910247,71225010,71050657,71049535,71243243,71455233,71199019,71075682,71098143,71097844,70997096,71406234,70888547,70914368,70947465,70926810,70983284,71191558,70895347,70960013,71317985,71222971,71271998,71067320,71213208,71281356,71828467,71663458]]],"control_fs":13768450,"sums":[[[[[69654036,69869671,70132714,70965108,70677409,71139148,71153558,71407272,71792627,72089229,72394308,72738338,73666996,73864542,73652004,73740992,75134111,74723843,75028446,75254399,75587259,76130313,76171887,76366796,77354422,77232301,77293933,77560323,77947370,78873754,78973422,78756841],[69583372,69922614,70245896,71105149,70752819,71221628,71225778,71671494,71844127,72144225,72471828,72776708,73812338,74017173,73606820,74101657,75219653,74756365,75064740,75281769,75630567,76090594,76198554,76676386,77451915,77330761,77332111,77611148,77956983,78782670,79010605,78572477]],[[73287900,73596262,73874944,74676614,74356202,74819120,74846092,75158021,75470283,75771141,76108961,76427085,77351985,77519019,77303980,77738016,78881634,78445538,78747903,78959296,79129578,79725396,79923645,80222336,81140890,80989274,81060265,81329475,81531369,82531507,82675769,82367344],[73176175,73355416,73655315,74514262,74193025,74640028,74620232,75004863,75259593,75547341,75864677,76185103,77211944,77440682,77076770,77212669,78650935,78201041,78526370,78721989,79163677,79627235,79736410,80077307,80960398,80841410,80842554,81089368,81547732,82355811,82561933,82265061]]],[[[69654036,69869671,70132714,70965115,70677409,71139148,71153558,71407272,71792627,72089229,72394308,72738338,73666996,73864542,73652004,73740992,75134111,74723843,75028446,75254399,75587259,76130313,76171887,76366796,77354422,77232301,77293933,77560323,77947370,78873754,78973422,78756841],[69583372,69922614,70245904,71105213,70752819,71221628,71225778,71671494,71844127,72144225,72471828,72776708,73812338,74017173,73606820,74101657,75219653,74756365,75064740,75281769,75630567,76090594,76198554,76676386,77451915,77330761,77332111,77611148,77956983,78782670,79010605,78572477]],[[73287900,73596496,73875178,74676869,74356457,74819376,74846348,75158276,75470539,75771397,76109217,76427341,77352240,77519275,77304236,77738271,78881890,78445794,78748158,78959552,79129834,79725652,79923901,80222592,81141146,80989530,81060520,81329731,81531624,82531763,82676025,82367599],[73176175,73355644,73655656,74514788,74193274,74640284,74620488,75005119,75259848,75547597,75864932,76185359,77212200,77440938,77077026,77212924,78651191,78201296,78526626,78722245,79163933,79627491,79736666,80077563,80960654,80841666,80842810,81089624,81547988,82356067,82562188,82265317]]]],[[[[69729680,70117672,70322884,70714059,71043140,71524412,71753192,71983238,72282035,73081936,72826168,73049464,73559903,73795214,74203946,75029633,74822438,75164970,75534587,75809709,76160774,76635850,76682639,76970715,77567357,77764462,78055941,78276621,78614569,78878806,79773131,79960508],[69752339,70064381,70319473,70678432,71030805,71260409,71726383,71802234,72232759,73052505,72776864,72918631,73495329,73692945,74406629,74927179,74898076,75118045,75582748,75873011,76078870,76491617,76651091,76825885,77492971,77655408,78008548,78267554,78567091,78915513,79763240,79903281]],[[73374430,73727286,73848910,74256740,74517580,74994191,75129599,75368562,75581866,76433324,76048011,76284593,76688046,76928807,77405226,78090700,77852271,78199563,78506340,78801073,79057572,79483926,79461977,79760490,80276081,80378982,80691173,80909388,81172942,81559144,82283436,82408100],[73314603,73727385,73910720,74294889,74560575,74796965,75172111,75258513,75593178,76349096,76068602,76223735,76696026,76891724,77421710,78050384,77869224,78079460,78484448,78772161,78926164,79410804,79493653,79670741,80094886,80344045,80545263,80838511,81075016,81341234,82208047,82401535]]],[[[69729680,70117672,70322884,70714059,71043140,71524412,71753192,71983238,72282035,73081936,72826168,73049464,73559903,73795214,74203946,75029633,74822438,75164970,75534587,75809709,76160774,76635850,76682639,76970715,77567357,77764462,78055941,78276621,78614569,78878806,79773131,79960508],[69752339,70064381,70319473,70678638,71030805,71260409,71726383,71802234,72232759,73052505,72776864,72918631,73495329,73692945,74406629,74927179,74898076,75118045,75582748,75873011,76078870,76491617,76651091,76825885,77492971,77655408,78008548,78267554,78567091,78915513,79763240,79903281]],[[73374430,73727286,73848910,74256740,74517580,74994191,75129599,75368562,75581866,76433324,76048011,76284593,76688046,76928807,77405226,78090700,77852271,78199563,78506340,78801073,79057572,79483926,79461977,79760490,80276081,80378982,80691173,80909388,81172942,81559144,82283436,82408100],[73314603,73727385,73910720,74295095,74560575,74796965,75172111,75258513,75593178,76349096,76068602,76223735,76696026,76891724,77421710,78050384,77869224,78079460,78484448,78772161,78926164,79410804,79493653,79670741,80094886,80344045,80545263,80838511,81075016,81341234,82208047,82401535]]]]]},"carryfliptile-b108/tt":{"bypass":[[[42859533,42874646,42885745,43233072,42608008,42983388,42862254,42595659,42604484,42805368,42831118,42815643,43265644,43223629,42792195,42794696,43044949,42896346,42891671,42794099,42793218,42919887,42795023,42637425,42995552,42985832,42827445,42854531,42872884,43212765,43232035,42843667,42601819,42673648,42583502,42630831,42568154,42761968,42655103,42655600,42773714,42913598,42745171,42671715,42685450,42685564,42622730,42884168,42552955,42570122,42592554,42577611,42613209,42747410,42558675,42600263,42817675,42760491,42789147,42664205,42752476,42792444,43141299,43043144],[44767895,44781644,44821001,45188401,44510806,44943704,44791499,44562228,44476778,44714220,44752966,44722455,45215004,45186369,44695767,44697913,44972822,44818990,44825100,44688236,44728964,44833243,44689230,44623221,44904710,44929600,44750067,44771490,44828667,45148646,45146905,44762153,44475265,44567934,44508156,44537906,44488133,44521649,44570392,44459178,44704919,44751019,44678125,44514614,44586926,44553119,44544095,44725426,44489454,44400935,44518430,44508781,44463775,44600782,44472756,44436689,44659160,44652083,44647621,44544024,44642825,44647962,45036110,44926225]],[[42924924,42938673,42978030,43345438,42667836,43100741,42948529,42719251,42633552,42871079,42909804,42879308,43371856,43343221,42852620,42854772,43129745,42976020,42982137,42845244,42885972,42990252,42846239,42780222,43061441,43086445,42906912,42928328,42985505,43305491,43303743,42918998,42601819,42673648,42583502,42630831,42568154,42761968,42655103,42655600,42773714,42913598,42745171,42671715,42685450,42685564,42622730,42884168,42552955,42570122,42592554,42577611,42613209,42747410,42558675,42600263,42817675,42760491,42789147,42664205,42752476,42792444,43141299,43043144],[44651600,44666713,44677812,45025140,44400075,44775462,44654321,44387726,44396536,44597428,44623178,44607703,45057697,45015682,44584255,44586756,44837023,44688413,44683738,44586166,44585278,44711954,44587083,44429492,44787612,44777892,44619498,44646584,44664944,45004818,45024081,44635726,44475265,44567934,44508156,44537906,44488133,44521649,44570392,44459178,44704919,44751019,44678125,44514614,44586926,44553119,44544095,44725426,44489454,44400935,44518430,44508781,44463775,44600782,44472756,44436689,44659160,44652083,44647621,44544024,44642825,44647962,45036110,44926225]],[[42859533,42874646,42885745,43233072,42608008,42983388,42862254,42595659,42604484,42805368,42831118,42815643,43265644,43223629,42792195,42794696,43044949,42896346,42891671,42794099,42793218,42919887,42795023,42637425,42995552,42985832,42827445,42854531,42872884,43212765,43232035,42843667,42681791,42774460,42714689,42744432,42694673,42728175,42776932,42665697,42911197,42957297,42884402,42720892,42793197,42759396,42750287,42931703,42695973,42607461,42724956,42715321,42670301,42807322,42679297,42643223,42865438,42858361,42853898,42750301,42849102,42854240,43242388,43132502],[44767895,44781644,44821001,45188401,44510806,44943704,44791499,44562228,44476778,44714220,44752966,44722455,45215004,45186369,44695767,44697913,44972822,44818990,44825100,44688236,44728964,44833243,44689230,44623221,44904710,44929600,44750067,44771490,44828667,45148646,45146905,44762153,44379512,44451341,44361194,44408523,44345854,44539661,44432796,44433293,44551406,44691291,44522864,44449408,44463143,44463256,44400423,44661874,44330641,44347815,44370239,44355304,44390902,44525095,44336361,44377949,44595368,44538183,44566839,44441898,44530168,44570136,44918992,44820837]],[[42924924,42938673,42978030,43345438,42667836,43100741,42948529,42719251,42633552,42871079,42909804,42879308,43371856,43343221,42852620,42854772,43129745,42976020,42982137,42845244,42885972,42990252,42846239,42780222,43061441,43086445,42906912,42928328,42985505,43305491,43303743,42918998,42681791,42774460,42714689,42744432,42694673,42728175,42776932,42665697,42911197,42957297,42884402,42720892,42793197,42759396,42750287,42931703,42695973,42607461,42724956,42715321,42670301,42807322,42679297,42643223,42865438,42858361,42853898,42750301,42849102,42854240,43242388,43132502],[44651600,44666713,44677812,45025140,44400075,44775462,44654321,44387726,44396536,44597428,44623178,44607703,45057697,45015682,44584255,44586756,44837023,44688413,44683738,44586166,44585278,44711954,44587083,44429492,44787612,44777892,44619498,44646584,44664944,45004818,45024081,44635726,44379512,44451341,44361194,44408523,44345854,44539661,44432796,44433293,44551406,44691291,44522864,44449408,44463143,44463256,44400423,44661874,44330641,44347815,44370239,44355304,44390902,44525095,44336361,44377949,44595368,44538183,44566839,44441898,44530168,44570136,44918992,44820837]]],"control_fs":8904813,"sums":[[[[[44057785,44194124,44359524,44878121,44697217,44989008,45003162,45159766,45404477,45592060,45784816,46001567,46585562,46710057,46576787,46639883,47500066,47247397,47439436,47582930,47796491,48144017,48164893,48284619,48905975,48829549,48874022,49040040,49289774,49879937,49942742,49807085],[44018265,44229680,44437002,44975423,44758970,45052218,45057348,45342667,45444381,45635680,45843379,46034963,46686566,46813512,46563315,46857821,47573600,47275556,47471993,47609710,47836707,48121720,48188405,48494407,48984461,48907453,48907140,49081621,49307609,49822717,49970020,49694436]],[[45846889,46038196,46212208,46715116,46511751,46802903,46824156,47014325,47213888,47401884,47613803,47812918,48394711,48498507,48361734,48634789,49352267,49083795,49273467,49406410,49516118,49897146,50016851,50200896,50780067,50684364,50732837,50900283,51032373,51673112,51762186,51565998],[45781150,45888690,46080189,46616563,46418407,46695945,46684434,46930836,47083518,47265260,47464596,47665793,48311414,48451881,48225573,48312153,49223516,48933004,49138407,49261800,49540191,49831528,49901928,50121742,50678551,50602978,50600605,50753720,51044950,51549997,51686016,51503556]]],[[[44057785,44194124,44359524,44878121,44697217,44989008,45003162,45159766,45404477,45592060,45784816,46001567,46585562,46710057,46576787,46639883,47500066,47247397,47439436,47582930,47796491,48144017,48164893,48284619,48905975,48829549,48874022,49040040,49289774,49879937,49942742,49807085],[44018265,44229680,44437002,44975451,44758970,45052218,45057348,45342667,45444381,45635680,45843379,46034963,46686566,46813512,46563315,46857821,47573600,47275556,47471993,47609710,47836707,48121720,48188405,48494407,48984461,48907453,48907140,49081621,49307609,49822717,49970020,49694436]],[[45846889,46038366,46212378,46715286,46511929,46803081,46824333,47014503,47214059,47402061,47613981,47813089,48394888,48498684,48361912,48634960,49352437,49083973,49273638,49406580,49516295,49897324,50017029,50201074,50780244,50684534,50733007,50900461,51032551,51673283,51762364,51566176],[45781150,45888854,46080374,46616947,46418578,46696116,46684605,46931007,47083688,47265438,47464767,47665971,48311592,48452052,48225744,48312330,49223694,48933174,49138578,49261971,49540369,49831705,49902099,50121912,50678722,50603149,50600775,50753897,51045120,51550174,51686186,51503733]]]],[[[[44104823,44349946,44483727,44737824,44946433,45254694,45403027,45557826,45748323,46261846,46102457,46250009,46572552,46729412,46988987,47521347,47391638,47611181,47854904,48024866,48256922,48562100,48594956,48783768,49164726,49297548,49485891,49624206,49850869,50015061,50592391,50714292],[44124939,44323940,44487827,44720565,44946191,45089806,45393563,45445880,45725465,46244829,46080786,46171550,46541267,46670970,47127685,47453789,47448694,47588273,47888911,48072238,48210176,48474135,48584340,48694048,49127636,49232569,49466344,49628042,49824252,50053224,50585826,50679447]],[[45901160,46124726,46198132,46458276,46616848,46918992,47000732,47158238,47287543,47829417,47581111,47734389,47982163,48138603,48432071,48874313,48717425,48935214,49131984,49313506,49476299,49748806,49730886,49923976,50235677,50304621,50499139,50634498,50805668,51046414,51507840,51587222],[45868632,46131533,46242775,46487259,46650797,46795549,47034462,47090581,47302258,47774933,47603024,47699516,47996210,48120782,48455164,48845380,48738414,48863449,49122562,49301960,49399304,49705172,49759663,49868050,50129544,50286133,50416390,50599823,50748348,50920221,51460610,51583797]]],[[[44104823,44349946,44483727,44737824,44946433,45254694,45403027,45557826,45748323,46261846,46102457,46250009,46572552,46729412,46988987,47521347,47391638,47611181,47854904,48024866,48256922,48562100,48594956,48783768,49164726,49297548,49485891,49624206,49850869,50015061,50592391,50714292],[44124939,44323955,44487827,44720644,44946191,45089806,45393563,45445880,45725465,46244829,46080786,46171550,46541267,46670970,47127685,47453789,47448694,47588273,47888911,48072238,48210176,48474135,48584340,48694048,49127636,49232569,49466344,49628042,49824252,50053224,50585826,50679447]],[[45901160,46124726,46198132,46458276,46616848,46918992,47000732,47158238,47287543,47829417,47581111,47734389,47982163,48138603,48432071,48874313,48717425,48935214,49131984,49313506,49476299,49748806,49730886,49923976,50235677,50304621,50499139,50634498,50805668,51046414,51507840,51587222],[45868632,46131547,46242775,46487344,46650797,46795549,47034462,47090581,47302258,47774933,47603024,47699516,47996210,48120782,48455164,48845380,48738414,48863449,49122562,49301960,49399304,49705172,49759663,49868050,50129544,50286133,50416390,50599823,50748348,50920221,51460610,51583797]]]]]},"carryfliptile-b112/ff":{"bypass":[[[30580921,30607972,30581312,30830464,30632564,30683552,30244209,30415905,30311668,30711192,30469579,30440461,30468528,30459006,30466709,30449386,30665334,30580786,30561353,30597022,30439651,30484671,30402007,30388634,30605044,30588467,30542460,30744240,30552713,30530515,30763559,30498605,30502747,30543987,30484799,30528021,30496445,30842046,30500630,30686707,30433015,30724877,30589846,30569254,30574796,30578285,30449201,30442692,30482028,30450636,30463468,30451674,30467916,30532888,30451389,30493667,30615894,30595367,30617578,30553437,30617258,30636272,30618829,30833988],[31243673,31263781,31257685,31521850,31297305,31369524,30888245,31122959,30956798,31369950,31139628,31094345,31134860,31134946,31120720,31104691,31341145,31260143,31243019,31279307,31115860,31153548,31059990,31090245,31266531,31273857,31207037,31420101,31242202,31194937,31424868,31167595,31225916,31275086,31229519,31267767,31242209,31521239,31239353,31379656,31164589,31419490,31344996,31269807,31317953,31297383,31189913,31129872,31231480,31139067,31195129,31194219,31170586,31235132,31182623,31187526,31320106,31316290,31322799,31281531,31339433,31343092,31339561,31553938]],[[30616036,30636145,30630048,30894214,30669668,30741888,30254839,30495301,30328863,30742051,30511722,30466439,30506954,30507039,30492814,30476791,30713480,30632507,30615382,30651670,30488202,30525883,30432332,30462602,30638603,30645950,30579131,30792194,30614302,30567037,30796962,30539696,30502747,30543987,30484799,30528021,30496445,30842046,30500630,30686707,30433015,30724877,30589846,30569254,30574796,30578285,30449201,30442692,30482028,30450636,30463468,30451674,30467916,30532888,30451389,30493667,30615894,30595367,30617578,30553437,30617258,30636272,30618829,30833988],[31197672,31224730,31198070,31447215,31249315,31300303,30861074,31032656,30928419,31327936,31086323,31057205,31085264,31075743,31083446,31066130,31282092,31197544,31178104,31213773,31056402,31101429,31018772,31005385,31221795,31205218,31159204,31360984,31169457,31147266,31380296,31115349,31225916,31275086,31229519,31267767,31242209,31521239,31239353,31379656,31164589,31419490,31344996,31269807,31317953,31297383,31189913,31129872,31231480,31139067,31195129,31194219,31170586,31235132,31182623,31187526,31320106,31316290,31322799,31281531,31339433,31343092,31339561,31553938]],[[30580921,30607972,30581312,30830464,30632564,30683552,30244209,30415905,30311668,30711192,30469579,30440461,30468528,30459006,30466709,30449386,30665334,30580786,30561353,30597022,30439651,30484671,30402007,30388634,30605044,30588467,30542460,30744240,30552713,30530515,30763559,30498605,30544428,30593597,30548037,30586279,30560713,30839744,30557864,30697422,30482340,30737255,30662762,30587586,30635732,30615155,30507671,30447652,30549217,30456825,30512894,30511942,30488345,30552897,30500346,30506030,30637878,30634063,30640571,30599310,30657205,30660857,30657333,30871718],[31243673,31263781,31257685,31521850,31297305,31369524,30888245,31122959,30956798,31369950,31139628,31094345,31134860,31134946,31120720,31104691,31341145,31260143,31243019,31279307,31115860,31153548,31059990,31090245,31266531,31273857,31207037,31420101,31242202,31194937,31424868,31167595,31128920,31170153,31110972,31154187,31122611,31468219,31126796,31312866,31059173,31351029,31216004,31195413,31200948,31204437,31075360,31068851,31108172,31076795,31089613,31077832,31094075,31159033,31077548,31119840,31242046,31221518,31243730,31179596,31243410,31262431,31244980,31460140]],[[30616036,30636145,30630048,30894214,30669668,30741888,30254839,30495301,30328863,30742051,30511722,30466439,30506954,30507039,30492814,30476791,30713480,30632507,30615382,30651670,30488202,30525883,30432332,30462602,30638603,30645950,30579131,30792194,30614302,30567037,30796962,30539696,30544428,30593597,30548037,30586279,30560713,30839744,30557864,30697422,30482340,30737255,30662762,30587586,30635732,30615155,30507671,30447652,30549217,30456825,30512894,30511942,30488345,30552897,30500346,30506030,30637878,30634063,30640571,30599310,30657205,30660857,30657333,30871718],[31197672,31224730,31198070,31447215,31249315,31300303,30861074,31032656,30928419,31327936,31086323,31057205,31085264,31075743,31083446,31066130,31282092,31197544,31178104,31213773,31056402,31101429,31018772,31005385,31221795,31205218,31159204,31360984,31169457,31147266,31380296,31115349,31128920,31170153,31110972,31154187,31122611,31468219,31126796,31312866,31059173,31351029,31216004,31195413,31200948,31204437,31075360,31068851,31108172,31076795,31089613,31077832,31094075,31159033,31077548,31119840,31242046,31221518,31243730,31179596,31243410,31262431,31244980,31460140]]],"control_fs":6174233,"sums":[[[[[30182022,30268524,30342094,30696235,30800308,30802930,30794013,30919367,31011979,31412370,31230229,31370093,31522760,31616239,31746787,31830624,32308606,32164181,32257418,32400294,32532157,32708485,32703042,32805844,33244689,33185004,33278028,33584954,33511981,33635189,33940623,33819589],[30146524,30280070,30381898,30747202,30839914,30830308,30818797,31031832,31035384,31428968,31260214,31400888,31561129,31670986,31763989,31945568,32354365,32182698,32275097,32416509,32554354,32706481,32741049,32922614,33279840,33234386,33285858,33601438,33521460,33601971,33945227,33742524]],[[30783099,30911828,30996340,31330309,31423447,31437353,31415937,31574487,31628723,32020552,31845929,31990531,32133834,32231903,32350585,32532910,32930580,32775397,32865686,33006586,33092825,33292537,33350233,33476767,33884618,33822844,33915711,34214424,34083641,34243982,34549189,34388706],[30727819,30805609,30890327,31258147,31360443,31328313,31324831,31505877,31546250,31943799,31776054,31906460,32068926,32161225,32276134,32351395,32860769,32694743,32788094,32923282,33060545,33218342,33252313,33409805,33804739,33770562,33806266,34126267,34071128,34138502,34499906,34356575]]],[[[30182022,30268524,30342094,30696235,30800308,30802930,30794013,30919367,31011979,31412370,31230229,31370093,31522760,31616239,31746787,31830624,32308606,32164181,32257418,32400294,32532157,32708485,32703042,32805844,33244689,33185004,33278028,33584954,33511981,33635189,33940623,33819589],[30146524,30280070,30381898,30747210,30839914,30830308,30818797,31031832,31035384,31428968,31260214,31400888,31561129,31670986,31763989,31945568,32354365,32182698,32275097,32416509,32554354,32706481,32741049,32922614,33279840,33234386,33285858,33601438,33521460,33601971,33945227,33742524]],[[30783099,30912048,30996560,31330530,31423668,31437580,31416164,31574715,31628943,32020772,31846156,31990752,32134054,32232123,32350812,32533130,32930800,32775617,32865913,33006806,33093045,33292764,33350460,33476987,33884846,33823064,33915925,34214644,34083861,34244202,34549402,34388926],[30727819,30805822,30890547,31258402,31360664,31328533,31325058,31506105,31546478,31944019,31776274,31906680,32069153,32161452,32276362,32351622,32860996,32694971,32788315,32923510,33060772,33218570,33252534,33410032,33804966,33770782,33806487,34126487,34071349,34138722,34500119,34356795]]]],[[[[30190052,30330412,30412679,30534622,30651038,31094061,30896303,31066407,31175560,31563396,31431832,31543494,31770213,31864360,31927513,32087307,32403051,32452747,32601776,32718262,32860896,33059344,33120586,33225760,33475246,33592208,33739461,33838483,34041499,34156784,34328196,34680270],[30194478,30310169,30398049,30521236,30634226,31013251,30874844,30985902,31163531,31563772,31414985,31480703,31751597,31815944,31993018,32022861,32404401,32428176,32608618,32737575,32841484,33013841,33105252,33167155,33457326,33545234,33719609,33848174,34005624,34187586,34295354,34634269]],[[30792194,30913377,30962717,31079878,31164192,31605282,31369034,31536033,31597793,32003740,31804987,31910773,32097845,32175891,32256722,32361172,32638454,32658164,32788521,32909071,33006153,33169457,33201176,33300190,33513232,33578872,33724405,33822119,33985274,34146226,34229906,34544535],[30765506,30917086,30976509,31096470,31177024,31548901,31379827,31481563,31611308,31950777,31816079,31876738,32101604,32149444,32269377,32327307,32622282,32625082,32767425,32888167,32959158,33151466,33211429,33268350,33446682,33562053,33666496,33800390,33929524,34056285,34173908,34521208]]],[[[30190052,30330412,30412679,30534622,30651038,31094061,30896303,31066407,31175560,31563396,31431832,31543494,31770213,31864360,31927513,32087307,32403051,32452747,32601776,32718262,32860896,33059344,33120586,33225760,33475246,33592208,33739461,33838483,34041499,34156784,34328196,34680270],[30194478,30310169,30398049,30521236,30634226,31013251,30874844,30985902,31163531,31563772,31414985,31480703,31751597,31815944,31993018,32022861,32404401,32428176,32608618,32737575,32841484,33013841,33105252,33167155,33457326,33545234,33719609,33848174,34005624,34187586,34295354,34634269]],[[30792194,30913377,30962717,31079878,31164192,31605282,31369034,31536033,31597793,32003740,31804987,31910773,32097845,32175891,32256722,32361172,32638454,32658164,32788521,32909071,33006153,33169457,33201176,33300190,33513232,33578872,33724405,33822119,33985274,34146226,34229906,34544535],[30765506,30917086,30976509,31096470,31177024,31548901,31379827,31481563,31611308,31950777,31816079,31876738,32101604,32149444,32269377,32327307,32622282,32625082,32767425,32888167,32959158,33151466,33211429,33268350,33446682,33562053,33666496,33800390,33929524,34056285,34173908,34521208]]]]]},"carryfliptile-b112/ss":{"bypass":[[[70402379,70477064,70397761,70981976,70502623,70670290,69591721,70004682,69765776,70697248,70143770,70078429,70144204,70125467,70137986,70090579,70598205,70417613,70359228,70455151,70044031,70159296,69960876,69930934,70457084,70434738,70335077,70773610,70340264,70289502,70813492,70214618,70214967,70320617,70183369,70278184,70214277,71018846,70237192,70686064,70063607,70737848,70447172,70392744,70415574,70415212,70106623,70090742,70158351,70088483,70119960,70094586,70128543,70287456,70090032,70190574,70513324,70455038,70513061,70356578,70509828,70582303,70516436,71004436],[74204231,74256697,74239530,74870492,74327581,74503575,73325986,73908680,73510798,74493642,73948805,73845648,73948229,73957289,73904524,73862438,74398394,74243964,74193885,74288771,73885780,73964636,73740111,73821838,74223792,74280678,74119044,74612359,74208544,74093301,74628851,74015489,74156774,74276187,74167410,74264712,74200316,74873114,74194795,74553718,74015503,74625206,74452395,74277260,74392127,74350503,74085122,73942893,74162337,73941522,74078244,74072738,74018040,74172690,74037431,74056644,74400291,74391572,74403055,74305369,74449332,74454605,74451421,74962664]],[[70470066,70522532,70505365,71136327,70593409,70769410,69578889,70174537,69775738,70758681,70213844,70110680,70213261,70222328,70169556,70127478,70664264,70509806,70459720,70554606,70151643,70230499,70005982,70087659,70488767,70545710,70384083,70877398,70473583,70358340,70893890,70280528,70214967,70320617,70183369,70278184,70214277,71018846,70237192,70686064,70063607,70737848,70447172,70392744,70415574,70415212,70106623,70090742,70158351,70088483,70119960,70094586,70128543,70287456,70090032,70190574,70513324,70455038,70513061,70356578,70509828,70582303,70516436,71004436],[74098296,74172981,74093677,74677893,74198539,74366199,73287432,73700598,73461664,74393128,73839651,73774310,73840085,73821340,73833867,73786460,74294121,74113530,74055145,74151068,73739934,73855205,73656786,73626851,74152979,74130618,74030958,74469490,74036145,73985384,74509373,73910499,74156774,74276187,74167410,74264712,74200316,74873114,74194795,74553718,74015503,74625206,74452395,74277260,74392127,74350503,74085122,73942893,74162337,73941522,74078244,74072738,74018040,74172690,74037431,74056644,74400291,74391572,74403055,74305369,74449332,74454605,74451421,74962664]],[[70402379,70477064,70397761,70981976,70502623,70670290,69591721,70004682,69765776,70697248,70143770,70078429,70144204,70125467,70137986,70090579,70598205,70417613,70359228,70455151,70044031,70159296,69960876,69930934,70457084,70434738,70335077,70773610,70340264,70289502,70813492,70214618,70285211,70404639,70295762,70393171,70328646,71001573,70323182,70680976,70142719,70752499,70579653,70404525,70519384,70477768,70212366,70070243,70289439,70068687,70205460,70199754,70145262,70299905,70164461,70185088,70527556,70518837,70530320,70432620,70576597,70581870,70578686,71089929],[74204231,74256697,74239530,74870492,74327581,74503575,73325986,73908680,73510798,74493642,73948805,73845648,73948229,73957289,73904524,73862438,74398394,74243964,74193885,74288771,73885780,73964636,73740111,73821838,74223792,74280678,74119044,74612359,74208544,74093301,74628851,74015489,73935724,74041360,73904119,73998934,73935027,74739589,73957942,74406785,73784328,74458562,74167901,74113473,74136303,74135940,73827352,73811471,73879051,73809197,73840667,73815301,73849251,74008164,73810753,73911316,74234052,74175766,74233789,74077299,74230556,74303032,74237164,74725165]],[[70470066,70522532,70505365,71136327,70593409,70769410,69578889,70174537,69775738,70758681,70213844,70110680,70213261,70222328,70169556,70127478,70664264,70509806,70459720,70554606,70151643,70230499,70005982,70087659,70488767,70545710,70384083,70877398,70473583,70358340,70893890,70280528,70285211,70404639,70295762,70393171,70328646,71001573,70323182,70680976,70142719,70752499,70579653,70404525,70519384,70477768,70212366,70070243,70289439,70068687,70205460,70199754,70145262,70299905,70164461,70185088,70527556,70518837,70530320,70432620,70576597,70581870,70578686,71089929],[74098296,74172981,74093677,74677893,74198539,74366199,73287432,73700598,73461664,74393128,73839651,73774310,73840085,73821340,73833867,73786460,74294121,74113530,74055145,74151068,73739934,73855205,73656786,73626851,74152979,74130618,74030958,74469490,74036145,73985384,74509373,73910499,73935724,74041360,73904119,73998934,73935027,74739589,73957942,74406785,73784328,74458562,74167901,74113473,74136303,74135940,73827352,73811471,73879051,73809197,73840667,73815301,73849251,74008164,73810753,73911316,74234052,74175766,74233789,74077299,74230556,74303032,74237164,74725165]]],"control_fs":14145194,"sums":[[[[[69425362,69638702,69800507,70632680,70882813,70932537,70897066,71201903,71439637,72367584,71951000,72295031,72661514,72889016,73199758,73396116,74551473,74208977,74420435,74773560,75080763,75506691,75479250,75727087,76787537,76658936,76891937,77585689,77439133,77725752,78423476,78156063],[69349533,69661987,69906257,70780623,71000301,70980562,70950996,71481331,71485801,72415205,72019937,72366234,72753963,73023337,73233736,73690132,74638713,74245861,74458292,74803829,75134978,75486881,75568544,76017379,76848722,76776026,76898118,77637545,77461508,77643080,78450910,77971194]],[[73071690,73396542,73589135,74368338,74593459,74673914,74612530,75004657,75140484,76054733,75662023,76022431,76364416,76604181,76886878,77349256,78289603,77920504,78129453,78478664,78674056,79133571,79283368,79594237,80574573,80440217,80679023,81351047,81061899,81422194,82127002,81765968],[72949810,73136939,73337148,74221625,74469121,74396496,74389647,74840188,74942961,75886732,75494114,75813127,76210221,76439179,76704616,76884753,78096101,77723258,77940030,78273743,78608352,78981280,79040952,79430621,80359250,80317023,80402721,81156763,81044739,81204178,82036948,81700066]]],[[[69425362,69638702,69800507,70632680,70882813,70932537,70897066,71201903,71439637,72367584,71951000,72295031,72661514,72889016,73199758,73396116,74551473,74208977,74420435,74773560,75080763,75506691,75479250,75727087,76787537,76658936,76891937,77585689,77439133,77725752,78423476,78156063],[69349533,69661987,69906257,70780672,71000301,70980562,70950996,71481331,71485801,72415205,72019937,72366234,72753963,73023337,73233736,73690132,74638713,74245861,74458292,74803829,75134978,75486881,75568544,76017379,76848722,76776026,76898118,77637545,77461508,77643080,78450910,77971194]],[[73071690,73397154,73589746,74368949,74594070,74674525,74613141,75005268,75141095,76055344,75662634,76023042,76365027,76604792,76887489,77349867,78290214,77921115,78130064,78479275,78674667,79134182,79283979,79594848,80575184,80440828,80679634,81351658,81062510,81422805,82127614,81766580],[72949810,73137493,73337759,74222463,74469732,74397108,74390258,74840799,74943572,75887343,75494726,75813738,76210832,76439790,76705227,76885364,78096712,77723868,77940641,78274354,78608963,78981892,79041563,79431232,80359861,80317634,80403332,81157374,81045350,81204789,82037559,81700677]]]],[[[[69443047,69774068,69971272,70230748,70516684,71530693,71089687,71470020,71729915,72608103,72309483,72552311,73118102,73297777,73447439,73809616,74572391,74661024,75009126,75286416,75611148,76067622,76213091,76434340,77056108,77299554,77652736,77878888,78355527,78638195,79019003,79823664],[69470517,69737915,69936818,70219891,70475373,71374146,71025781,71292419,71697827,72623408,72265110,72411844,73062474,73204099,73602529,73666641,74592549,74598426,75040056,75339180,75576374,75971919,76171759,76305021,77006682,77203893,77603275,77895003,78283925,78686640,78953981,79754081]],[[73099415,73393501,73518607,73788087,74003460,75033718,74506154,74901579,75054537,76003638,75549807,75800543,76275072,76441659,76645599,76898701,77566476,77618481,77924021,78228659,78453077,78854662,78935287,79164750,79711853,79854062,80213767,80452715,80837424,81253681,81430308,82172854],[73045726,73412274,73548428,73846231,74029359,74932985,74515406,74783287,75078113,75887450,75568530,75725915,76267412,76397008,76670162,76824591,77548272,77530494,77890420,78182325,78355037,78820961,78951466,79096026,79546070,79826350,80071019,80399446,80721712,81010363,81313353,82155495]]],[[[69443047,69774068,69971272,70230748,70516684,71530693,71089687,71470020,71729915,72608103,72309483,72552311,73118102,73297777,73447439,73809616,74572391,74661024,75009126,75286416,75611148,76067622,76213091,76434340,77056108,77299554,77652736,77878888,78355527,78638195,79019003,79823664],[69470517,69737915,69936818,70219891,70475373,71374146,71025781,71292419,71697827,72623408,72265110,72411844,73062474,73204099,73602529,73666641,74592549,74598426,75040056,75339180,75576374,75971919,76171759,76305021,77006682,77203893,77603275,77895003,78283925,78686640,78953981,79754081]],[[73099415,73393501,73518607,73788087,74003460,75033718,74506154,74901579,75054537,76003638,75549807,75800543,76275072,76441659,76645599,76898701,77566476,77618481,77924021,78228659,78453077,78854662,78935287,79164750,79711853,79854062,80213767,80452715,80837424,81253681,81430308,82172854],[73045726,73412274,73548428,73846231,74029359,74932985,74515406,74783287,75078113,75887450,75568530,75725915,76267412,76397008,76670162,76824591,77548272,77530494,77890420,78182325,78355037,78820961,78951466,79096026,79546070,79826350,80071019,80399446,80721712,81010363,81313353,82155495]]]]]},"carryfliptile-b112/tt":{"bypass":[[[44509193,44553005,44507530,44873062,44578244,44672149,44012190,44264155,44117897,44705580,44352028,44312231,44350174,44337711,44350643,44322192,44637247,44517322,44483422,44540926,44295838,44367852,44242782,44218752,44550447,44531746,44468721,44751374,44475741,44440142,44776123,44396473,44392444,44455860,44370694,44429712,44390888,44900972,44401205,44679503,44294396,44720708,44529600,44497768,44512192,44510671,44321304,44310056,44358565,44313964,44333092,44318000,44338279,44437883,44316188,44377231,44569404,44533707,44570257,44472650,44568566,44612044,44571678,44883074],[46435439,46467428,46461416,46854915,46510437,46624351,45884406,46254471,45997468,46617388,46277009,46210133,46278587,46279780,46248388,46223264,46566648,46460805,46432362,46489987,46239862,46290396,46147285,46202090,46454418,46489618,46380358,46692861,46439901,46369614,46701352,46318789,46412439,46489433,46421761,46480494,46441507,46857096,46438743,46657377,46325227,46698162,46602040,46482875,46562015,46532904,46367788,46268696,46421548,46275233,46367319,46364221,46328495,46424575,46344639,46347204,46563514,46558228,46566641,46504966,46594664,46598622,46595730,46914480]],[[44586728,44618716,44612698,45006204,44661718,44775640,44026969,44405717,44148351,44768342,44427971,44361088,44429541,44430735,44399343,44374218,44717894,44612094,44583651,44641269,44391115,44441649,44298538,44353371,44605322,44640580,44531319,44843823,44590856,44520576,44852314,44469744,44392444,44455860,44370694,44429712,44390888,44900972,44401205,44679503,44294396,44720708,44529600,44497768,44512192,44510671,44321304,44310056,44358565,44313964,44333092,44318000,44338279,44437883,44316188,44377231,44569404,44533707,44570257,44472650,44568566,44612044,44571678,44883074],[46335757,46379569,46334087,46699619,46404800,46498713,45838754,46090719,45944447,46532122,46178571,46138780,46176723,46164260,46177192,46148742,46463797,46343886,46309978,46367483,46122395,46194402,46069332,46045308,46376997,46358288,46295270,46577917,46302283,46266692,46602665,46223015,46412439,46489433,46421761,46480494,46441507,46857096,46438743,46657377,46325227,46698162,46602040,46482875,46562015,46532904,46367788,46268696,46421548,46275233,46367319,46364221,46328495,46424575,46344639,46347204,46563514,46558228,46566641,46504966,46594664,46598622,46595730,46914480]],[[44509193,44553005,44507530,44873062,44578244,44672149,44012190,44264155,44117897,44705580,44352028,44312231,44350174,44337711,44350643,44322192,44637247,44517322,44483422,44540926,44295838,44367852,44242782,44218752,44550447,44531746,44468721,44751374,44475741,44440142,44776123,44396473,44474519,44551541,44483812,44542589,44503537,44919183,44500794,44719187,44386944,44759922,44663850,44544692,44623825,44594714,44429513,44330506,44483287,44337057,44429136,44425925,44390326,44486399,44406335,44409305,44625324,44620038,44628458,44566783,44656474,44660439,44657540,44976297],[46435439,46467428,46461416,46854915,46510437,46624351,45884406,46254471,45997468,46617388,46277009,46210133,46278587,46279780,46248388,46223264,46566648,46460805,46432362,46489987,46239862,46290396,46147285,46202090,46454418,46489618,46380358,46692861,46439901,46369614,46701352,46318789,46233275,46296698,46211526,46270543,46231719,46741811,46242036,46520328,46135220,46561525,46370417,46338599,46353023,46351495,46162129,46150888,46199382,46154796,46173910,46158818,46179096,46278707,46157013,46218063,46410222,46374531,46411074,46313474,46409383,46452868,46412510,46723898]],[[44586728,44618716,44612698,45006204,44661718,44775640,44026969,44405717,44148351,44768342,44427971,44361088,44429541,44430735,44399343,44374218,44717894,44612094,44583651,44641269,44391115,44441649,44298538,44353371,44605322,44640580,44531319,44843823,44590856,44520576,44852314,44469744,44474519,44551541,44483812,44542589,44503537,44919183,44500794,44719187,44386944,44759922,44663850,44544692,44623825,44594714,44429513,44330506,44483287,44337057,44429136,44425925,44390326,44486399,44406335,44409305,44625324,44620038,44628458,44566783,44656474,44660439,44657540,44976297],[46335757,46379569,46334087,46699619,46404800,46498713,45838754,46090719,45944447,46532122,46178571,46138780,46176723,46164260,46177192,46148742,46463797,46343886,46309978,46367483,46122395,46194402,46069332,46045308,46376997,46358288,46295270,46577917,46302283,46266692,46602665,46223015,46233275,46296698,46211526,46270543,46231719,46741811,46242036,46520328,46135220,46561525,46370417,46338599,46353023,46351495,46162129,46150888,46199382,46154796,46173910,46158818,46179096,46278707,46157013,46218063,46410222,46374531,46411074,46313474,46409383,46452868,46412510,46723898]]],"control_fs":9141047,"sums":[[[[[43916870,44049230,44157148,44673506,44831637,44858325,44844200,45032117,45182574,45771742,45510085,45725628,45953258,46096474,46298340,46424582,47141186,46931220,47068128,47288580,47488144,47760168,47740237,47892329,48558946,48479322,48626490,49070011,48979743,49165607,49606612,49438953],[43870664,44067733,44225658,44773664,44913762,44902578,44885489,45221363,45219857,45805976,45560363,45777299,46026799,46194345,46327273,46607774,47213398,46961702,47099846,47317222,47533732,47752536,47804193,48091721,48615377,48568609,48639720,49107485,49004001,49119798,49627609,49326062]],[[45715282,45913652,46038835,46524648,46665570,46711300,46678366,46919780,47008044,47585346,47336812,47561827,47773924,47924211,48107346,48394540,48984476,48756960,48889746,49106021,49234189,49529725,49621363,49811455,50427801,50345179,50493668,50923561,50742301,50977392,51424010,51194420],[45641216,45752828,45882068,46434501,46590934,46544841,46541274,46826749,46886641,47478537,47231936,47432380,47687962,47828884,47995457,48109520,48877667,48635627,48774368,48981946,49194782,49432004,49473144,49721784,50306284,50276654,50325078,50800850,50732240,50836868,51361795,51153599]]],[[[43916870,44049230,44157148,44673506,44831637,44858325,44844200,45032117,45182574,45771742,45510085,45725628,45953258,46096474,46298340,46424582,47141186,46931220,47068128,47288580,47488144,47760168,47740237,47892329,48558946,48479322,48626490,49070011,48979743,49165607,49606612,49438953],[43870664,44067733,44225658,44773693,44913762,44902578,44885489,45221363,45219857,45805976,45560363,45777299,46026799,46194345,46327273,46607774,47213398,46961702,47099846,47317222,47533732,47752536,47804193,48091721,48615377,48568609,48639720,49107485,49004001,49119798,49627609,49326062]],[[45715282,45914000,46039176,46524989,46665918,46711648,46678707,46920128,47008385,47585701,47337160,47562182,47774279,47924559,48107694,48394881,48984824,48757308,48890101,49106376,49234537,49530073,49621704,49811803,50428149,50345520,50494024,50923902,50742642,50977747,51424358,51194775],[45641216,45753140,45882416,46435034,46591282,46545196,46541630,46827097,46886996,47478885,47232291,47432721,47688318,47829232,47995798,48109868,48878022,48635968,48774723,48982301,49195137,49432359,49473499,49722132,50306632,50277002,50325426,50801205,50732581,50837216,51362143,51153947]]]],[[[[43928708,44137025,44265648,44437329,44621921,45273680,44991417,45241152,45406253,45968719,45784923,45945243,46300088,46423424,46522352,46756881,47243475,47307296,47534542,47707303,47921987,48212968,48311698,48458105,48854226,49013487,49243731,49384269,49695644,49873059,50123731,50636082],[43951119,44124306,44252460,44437897,44603368,45169500,44963315,45131444,45396292,45980166,45766001,45859096,46276014,46369593,46633602,46668092,47266518,47276501,47561095,47749197,47908984,48161695,48294389,48380372,48832867,48960800,49222934,49404008,49654922,49916267,50087074,50592874]],[[45733714,45918043,45995037,46169689,46303811,46962903,46617935,46874590,46962754,47564300,47275755,47438420,47728193,47839464,47963617,48128328,48538155,48572730,48767192,48956615,49097487,49351926,49402566,49551858,49882942,49974006,50199816,50347282,50592505,50853217,50965824,51434889],[45704440,45939374,46022095,46213316,46327465,46893185,46635563,46801468,46987211,47489749,47296084,47393116,47733593,47815626,47995499,48082463,48534716,48522310,48753634,48935185,49045511,49339079,49421004,49511570,49786550,49963816,50119028,50323451,50524328,50708863,50897505,51424039]]],[[[43928708,44137025,44265648,44437329,44621921,45273680,44991417,45241152,45406253,45968719,45784923,45945243,46300088,46423424,46522352,46756881,47243475,47307296,47534542,47707303,47921987,48212968,48311698,48458105,48854226,49013487,49243731,49384269,49695644,49873059,50123731,50636082],[43951119,44124306,44252460,44437897,44603368,45169500,44963315,45131444,45396292,45980166,45766001,45859096,46276014,46369593,46633602,46668092,47266518,47276501,47561095,47749197,47908984,48161695,48294389,48380372,48832867,48960800,49222934,49404008,49654922,49916267,50087074,50592874]],[[45733714,45918043,45995037,46169689,46303811,46962896,46617928,46874590,46962754,47564292,47275755,47438420,47728193,47839464,47963610,48128328,48538148,48572730,48767192,48956608,49097480,49351926,49402559,49551851,49882942,49974006,50199816,50347275,50592505,50853217,50965824,51434882],[45704440,45939374,46022095,46213316,46327458,46893178,46635563,46801461,46987211,47489749,47296084,47393116,47733593,47815618,47995499,48082456,48534716,48522303,48753627,48935178,49045511,49339079,49420997,49511570,49786550,49963809,50119028,50323444,50524321,50708856,50897498,51424039]]]]]},"carrytile-b108/ff":{"bypass":[[[29729165,29505600,29414146,29427611,29253528,29419262,29265479,29430254,29255454,29425280,29418480,29527272,29269728,29289325,29274887,29293993,29520415,29255816,29239637,29542861,29675668,29465142,29456622,29695116,29109302,29181337,29253904,29700616,29440017,29433011,29487112,29125573,29457752,29549320,29475800,29287804,29441509,29500697,29541610,29500719,29271661,29493556,29276962,29316617,29334835,29559900,29325861,29345401,29564916,29335546,29135088,29137219,29857304,29633164,29584897,29610284,29425636,29420399,29467153,29589821,29849879,29649293,29586986,29689858],[30338889,30104865,30022449,30028609,29842646,30020715,29851982,30035757,29847130,30033903,30025945,30120660,29863749,29868986,29860573,29877733,30109689,29862911,29871998,30137315,30281200,30085957,30080891,30302829,29659013,29757388,29879616,30303312,30046934,30032318,30154809,29672620,30101404,30158290,30095066,29903163,30081886,30115615,30169702,30123801,29918866,30109590,29909153,29989025,30015180,30197008,29953249,30028083,30198727,29934853,29744911,29748613,30511686,30268787,30234318,30284355,30084834,30078468,30089680,30237580,30504254,30278031,30236138,30349696]],[[29702122,29468098,29385675,29391849,29205879,29383955,29215223,29398990,29210362,29397136,29389170,29483886,29226982,29232219,29223806,29240966,29472915,29226144,29235231,29500548,29644433,29449197,29444124,29666062,29041694,29120735,29242856,29666552,29410174,29395551,29518035,29055358,29457752,29549320,29475800,29287804,29441509,29500697,29541610,29500719,29271661,29493556,29276962,29316617,29334835,29559900,29325861,29345401,29564916,29335546,29135088,29137219,29857304,29633164,29584897,29610284,29425636,29420399,29467153,29589821,29849879,29649293,29586986,29689858],[30214871,29991299,29899852,29913310,29739248,29904968,29751192,29915960,29741159,29910986,29904186,30012992,29755448,29775045,29760600,29779706,30006121,29741522,29725342,30028560,30161388,29950855,29942342,30180829,29593807,29667078,29739610,30186336,29925730,29918724,29972824,29610064,30101404,30158290,30095066,29903163,30081886,30115615,30169702,30123801,29918866,30109590,29909153,29989025,30015180,30197008,29953249,30028083,30198727,29934853,29744911,29748613,30511686,30268787,30234318,30284355,30084834,30078468,30089680,30237580,30504254,30278031,30236138,30349696]],[[29729165,29505600,29414146,29427611,29253528,29419262,29265479,29430254,29255454,29425280,29418480,29527272,29269728,29289325,29274887,29293993,29520415,29255816,29239637,29542861,29675668,29465142,29456622,29695116,29109302,29181337,29253904,29700616,29440017,29433011,29487112,29125573,29537049,29593935,29530711,29338800,29517530,29551260,29605339,29559431,29354510,29545227,29344797,29424662,29450824,29632645,29388893,29463728,29634365,29370505,29180541,29184250,29947323,29704424,29669956,29719985,29520479,29514112,29525325,29673217,29939891,29713668,29671775,29785334],[30338889,30104865,30022449,30028609,29842646,30020715,29851982,30035757,29847130,30033903,30025945,30120660,29863749,29868986,29860573,29877733,30109689,29862911,29871998,30137315,30281200,30085957,30080891,30302829,29659013,29757388,29879616,30303312,30046934,30032318,30154809,29672620,30063007,30154560,30081054,29893045,30046756,30105938,30146858,30105966,29876901,30098797,29882209,29921857,29940083,30165147,29931109,29950641,30170164,29940793,29740335,29742467,30462545,30238411,30190151,30215532,30030876,30025646,30072386,30195068,30455120,30254540,30192226,30295105]],[[29702122,29468098,29385675,29391849,29205879,29383955,29215223,29398990,29210362,29397136,29389170,29483886,29226982,29232219,29223806,29240966,29472915,29226144,29235231,29500548,29644433,29449197,29444124,29666062,29041694,29120735,29242856,29666552,29410174,29395551,29518035,29055358,29537049,29593935,29530711,29338800,29517530,29551260,29605339,29559431,29354510,29545227,29344797,29424662,29450824,29632645,29388893,29463728,29634365,29370505,29180541,29184250,29947323,29704424,29669956,29719985,29520479,29514112,29525325,29673217,29939891,29713668,29671775,29785334],[30214871,29991299,29899852,29913310,29739248,29904968,29751192,29915960,29741159,29910986,29904186,30012992,29755448,29775045,29760600,29779706,30006121,29741522,29725342,30028560,30161388,29950855,29942342,30180829,29593807,29667078,29739610,30186336,29925730,29918724,29972824,29610064,30063007,30154560,30081054,29893045,30046756,30105938,30146858,30105966,29876901,30098797,29882209,29921857,29940083,30165147,29931109,29950641,30170164,29940793,29740335,29742467,30462545,30238411,30190151,30215532,30030876,30025646,30072386,30195068,30455120,30254540,30192226,30295105]]],"control_fs":5591901,"sums":[[[[[30557985,30400109,30421028,30543504,30659926,30747501,30869252,30969574,31081200,31195967,31310322,31713000,31584776,31718088,31808810,31947096,32322120,32186407,32262790,32679467,32773599,32681442,32771006,33113253,32939191,33119719,33139280,33533027,33405911,33572320,33681403,33745274],[30541884,30434670,30463838,30565090,30683737,30774615,30902975,31021941,31120990,31232830,31380196,31763897,31627622,31741316,31837907,32030883,32362913,32235129,32358827,32727769,32817980,32730086,32820509,33156909,33004959,33154493,33222733,33562565,33434724,33563176,33782968,33744080]],[[31149490,31032045,31042369,31156191,31267604,31358610,31472439,31584080,31678134,31787821,31941035,32316038,32181390,32304769,32395306,32592837,32925641,32777351,32864598,33268350,33361602,33261358,33341508,33691223,33507988,33683435,33709071,34092736,33916763,34132811,34267956,34278898],[31104875,30943000,30972842,31070499,31187291,31266694,31397576,31496434,31608878,31720234,31832187,32244416,32120667,32239484,32322554,32465664,32836575,32716493,32824460,33202881,33287421,33199250,33294470,33614122,33467558,33612672,33668954,34015983,33905693,34012942,34265036,34264190]]],[[[30557985,30400109,30421028,30543504,30659926,30747501,30869252,30969574,31081200,31195967,31310322,31713000,31584776,31718088,31808810,31947096,32322120,32186407,32262790,32679467,32773599,32681442,32771006,33113253,32939191,33119719,33139280,33533027,33405911,33572320,33681403,33745274],[30542069,30434670,30463838,30565090,30683737,30774615,30902975,31021941,31120990,31232830,31380196,31763897,31627622,31741316,31837907,32030883,32362913,32235129,32358827,32727769,32817980,32730086,32820509,33156909,33004959,33154493,33222733,33562565,33434724,33563176,33782968,33744080]],[[31149490,31032059,31042376,31156205,31267611,31358617,31472453,31584080,31678141,31787821,31941042,32316045,32181404,32304783,32395313,32592844,32925655,32777358,32864606,33268357,33361602,33261373,33341508,33691237,33507995,33683442,33709078,34092736,33916763,34132818,34267970,34278905],[31105067,30943000,30972857,31070514,31187298,31266694,31397591,31496441,31608878,31720248,31832187,32244416,32120682,32239491,32322561,32465678,32836582,32716500,32824474,33202881,33287428,33199257,33294470,33614129,33467565,33612679,33668961,34015990,33905693,34012942,34265043,34264190]]]],[[[[30268794,30436056,30483321,30566824,30664566,30812871,30977134,31028194,31086387,31254658,31325328,31447883,31575738,31908329,31789114,31932480,32268418,32224179,32272965,32387164,32875733,32774601,32858879,32973390,33049496,33145249,33316553,33387267,33772047,33698733,33730544,34143803],[30259159,30434869,30487137,30578129,30675288,30827373,30989881,31052380,31141440,31278688,31372118,31531436,31662012,31952183,31826403,32040348,32322689,32238660,32285080,32488466,32911757,32781373,32871057,33037211,33100385,33200721,33334011,33422588,33803645,33689389,33748478,34110116]],[[30859880,31078472,31114198,31176214,31269338,31427917,31581266,31638614,31690391,31868084,31920522,32050324,32163584,32494526,32377429,32542303,32877410,32814186,32844348,33055870,33482323,33354504,33441318,33571468,33622499,33720980,33892249,33968960,34345249,34258349,34285776,34646107],[30824893,30933549,30998479,31100058,31186226,31322010,31484930,31534306,31625838,31749579,31859173,32002113,32143973,32426030,32297521,32485886,32767688,32702360,32764767,32880962,33369475,33277950,33370384,33493478,33578275,33666126,33801612,33873221,34254875,34152876,34212150,34609045]]],[[[30268794,30436383,30483605,30567094,30664850,30813148,30977404,31028471,31086664,31254942,31325606,31448160,31576022,31908606,31789391,31932757,32268695,32224449,32273249,32387441,32876010,32774878,32859156,32973667,33049773,33145526,33316823,33387537,33772324,33699010,33730821,34144080],[30259429,30435146,30487414,30578406,30675566,30827650,30990165,31052650,31141710,31278973,31372395,31531713,31662296,31952453,31826687,32040632,32322959,32238937,32285357,32488743,32912041,32781657,32871342,33037495,33100662,33200998,33334288,33422865,33803929,33689674,33748762,34110386]],[[30859880,31078649,31114382,31176399,31269522,31428101,31581451,31638792,31690576,31868268,31920706,32050508,32163769,32494711,32377614,32542488,32877587,32814363,32844526,33056054,33482501,33354681,33441495,33571652,33622684,33721165,33892434,33969144,34345434,34258534,34285961,34646292],[30825163,30933720,30998656,31100236,31186403,31322188,31485108,31534484,31626016,31749757,31859358,32002291,32144158,32426208,32297706,32486071,32767872,32702545,32764945,32881147,33369652,33278127,33370569,33493656,33578459,33666311,33801790,33873406,34255052,34153054,34212335,34609230]]]]]},"carrytile-b108/ss":{"bypass":[[[68418466,67887008,67672531,67706751,67280866,67688731,67312023,67713721,67287332,67697819,67680304,67908382,67317252,67374472,67336324,67389671,67898704,67296512,67261994,67957309,68262111,67787028,67769165,68313725,66938967,67107714,67288270,68331176,67724088,67698089,67845832,66983873,67785735,68028037,67843395,67397061,67758457,67912311,68021628,67905333,67354954,67889197,67367317,67461081,67507500,68020036,67497794,67542082,68033771,67513497,67023372,67028524,68747547,68240205,68117352,68183013,67730099,67714474,67836716,68127563,68723587,68285864,68117459,68336078],[72045239,71497056,71305664,71313729,70862221,71297294,70885683,71338058,70873242,71331620,71311931,71523040,70911298,70926824,70906716,70951920,71490242,70917985,70943593,71568501,71916318,71458971,71443644,71970618,70397995,70642237,70952446,71963769,71365790,71326113,71636748,70433494,71513796,71668098,71498335,71029163,71458409,71551526,71689151,71569034,71067248,71533130,71051261,71239285,71304953,71737780,71163712,71346847,71731847,71114308,70636304,70645790,72504684,71937784,71846224,71983536,71487336,71469380,71499635,71851851,72483580,71959633,71846039,72110759]],[[68360670,67812487,67621095,67629160,67177659,67612725,67201121,67653488,67188673,67647051,67627362,67838478,67226736,67242262,67222154,67267351,67805672,67233416,67259031,67883932,68231757,67774409,67759082,68286056,66760642,66957960,67267877,68279207,67681228,67641551,67952186,66796247,67785735,68028037,67843395,67397061,67758457,67912311,68021628,67905333,67354954,67889197,67367317,67461081,67507500,68020036,67497794,67542082,68033771,67513497,67023372,67028524,68747547,68240205,68117352,68183013,67730099,67714474,67836716,68127563,68723587,68285864,68117459,68336078],[71756120,71224662,71010185,71044404,70618526,71026385,70649684,71051375,70624992,71035473,71017958,71246042,70654913,70712133,70673984,70727332,71236365,70634173,70599654,71294970,71599772,71124689,71106826,71651386,70273885,70445410,70625923,71668836,71061749,71035750,71183493,70318784,71513796,71668098,71498335,71029163,71458409,71551526,71689151,71569034,71067248,71533130,71051261,71239285,71304953,71737780,71163712,71346847,71731847,71114308,70636304,70645790,72504684,71937784,71846224,71983536,71487336,71469380,71499635,71851851,72483580,71959633,71846039,72110759]],[[68418466,67887008,67672531,67706751,67280866,67688731,67312023,67713721,67287332,67697819,67680304,67908382,67317252,67374472,67336324,67389671,67898704,67296512,67261994,67957309,68262111,67787028,67769165,68313725,66938967,67107714,67288270,68331176,67724088,67698089,67845832,66983873,67996155,68150456,67980693,67511522,67940768,68033885,68171510,68051392,67549607,68015489,67533620,67721644,67787312,68220139,67646070,67829206,68214206,67596666,67118642,67128127,68987042,68420143,68328582,68465895,67969694,67951739,67981994,68334210,68965939,68441992,68328398,68593117],[72045239,71497056,71305664,71313729,70862221,71297294,70885683,71338058,70873242,71331620,71311931,71523040,70911298,70926824,70906716,70951920,71490242,70917985,70943593,71568501,71916318,71458971,71443644,71970618,70397995,70642237,70952446,71963769,71365790,71326113,71636748,70433494,71408863,71651165,71466524,71020189,71381585,71535439,71644756,71528462,70978082,71512325,70990446,71084209,71130636,71643165,71120923,71165211,71656899,71136626,70646500,70651645,72370675,71863333,71740480,71806142,71353228,71337603,71459845,71750691,72346716,71908993,71740587,71959207]],[[68360670,67812487,67621095,67629160,67177659,67612725,67201121,67653488,67188673,67647051,67627362,67838478,67226736,67242262,67222154,67267351,67805672,67233416,67259031,67883932,68231757,67774409,67759082,68286056,66760642,66957960,67267877,68279207,67681228,67641551,67952186,66796247,67996155,68150456,67980693,67511522,67940768,68033885,68171510,68051392,67549607,68015489,67533620,67721644,67787312,68220139,67646070,67829206,68214206,67596666,67118642,67128127,68987042,68420143,68328582,68465895,67969694,67951739,67981994,68334210,68965939,68441992,68328398,68593117],[71756120,71224662,71010185,71044404,70618526,71026385,70649684,71051375,70624992,71035473,71017958,71246042,70654913,70712133,70673984,70727332,71236365,70634173,70599654,71294970,71599772,71124689,71106826,71651386,70273885,70445410,70625923,71668836,71061749,71035750,71183493,70318784,71408863,71651165,71466524,71020189,71381585,71535439,71644756,71528462,70978082,71512325,70990446,71084209,71130636,71643165,71120923,71165211,71656899,71136626,70646500,70651645,72370675,71863333,71740480,71806142,71353228,71337603,71459845,71750691,72346716,71908993,71740587,71959207]]],"control_fs":13190302,"sums":[[[[[70305610,69925079,69977155,70273068,70550258,70755242,71048611,71290373,71552599,71827373,72100314,73043950,72763428,73091776,73303668,73645097,74509636,74219287,74404454,75370061,75590194,75399271,75613095,76402948,76007787,76441083,76484320,77408388,77123105,77515381,77789118,77941465],[70263532,70003310,70082408,70317029,70605829,70816143,71128256,71415940,71648010,71915899,72277566,73190876,72872745,73144492,73371197,73853777,74625611,74339767,74639701,75510592,75720174,75520404,75732153,76530285,76161669,76518433,76686355,77489190,77195104,77496033,78048665,77934587]],[[73946055,73675537,73699873,73975692,74244796,74463380,74739205,75012338,75233772,75501376,75879385,76750141,76457468,76761090,76974146,77475306,78229057,77907182,78124998,79058239,79278998,79070674,79265846,80076596,79662073,80082451,80145917,81046238,80640320,81133827,81487550,81517065],[73837122,73456456,73537599,73768938,74056679,74241264,74563389,74803289,75074198,75343998,75615205,76601502,76315452,76602518,76799047,77152926,78029736,77768199,78030397,78928082,79127212,78931301,79156984,79916049,79565354,79913861,80053099,80876355,80626222,80886381,81493276,81464180]]],[[[70305610,69925079,69977155,70273068,70550258,70755242,71048611,71290373,71552599,71827373,72100314,73043950,72763428,73091776,73303668,73645097,74509636,74219287,74404454,75370061,75590194,75399271,75613095,76402948,76007787,76441083,76484320,77408388,77123105,77515381,77789118,77941465],[70264094,70003310,70082408,70317029,70605829,70816143,71128256,71415940,71648010,71915899,72277566,73190876,72872745,73144492,73371197,73853777,74625611,74339767,74639701,75510592,75720174,75520404,75732153,76530285,76161669,76518433,76686355,77489190,77195104,77496033,78048665,77934587]],[[73946055,73675544,73699873,73975692,74244796,74463380,74739205,75012338,75233772,75501376,75879385,76750141,76457468,76761090,76974146,77475306,78229057,77907182,78124998,79058239,79278998,79070674,79265846,80076596,79662073,80082451,80145917,81046238,80640320,81133827,81487550,81517065],[73837683,73456456,73537599,73768938,74056679,74241264,74563389,74803289,75074198,75343998,75615205,76601502,76315452,76602518,76799047,77152926,78029736,77768199,78030397,78928082,79127212,78931301,79156984,79916049,79565354,79913861,80053099,80876355,80626222,80886381,81493276,81464180]]]],[[[[69612128,70030140,70140260,70343284,70566678,70929311,71334768,71437626,71573531,71980793,72139656,72435171,72742047,73506741,73252409,73601413,74385575,74311146,74422104,74700118,75854338,75648061,75841222,76117459,76293716,76517417,76941355,77104737,77998422,77864663,77922430,78902737],[69609293,70034404,70141070,70360670,70584534,70959175,71355700,71496494,71700868,72036372,72258111,72638315,72949910,73634809,73340140,73869579,74533034,74344840,74444330,74960276,75951569,75657823,75863469,76278319,76419177,76655276,76978460,77183948,78089322,77828645,77959890,78826823]],[[73251713,73809482,73887975,74035782,74252228,74645662,75026272,75149935,75270450,75707768,75824694,76140396,76413415,77177170,76934576,77339067,78121041,78004320,78071125,78608189,79595573,79325645,79528334,79848874,79966818,80201716,80627459,80809408,81686928,81520739,81570427,82431527],[73189618,73461174,73604682,73851070,74052416,74389000,74791473,74901657,75116653,75419387,75684646,76027789,76372068,77041023,76740101,77205570,77871448,77733873,77878845,78166807,79335145,79143405,79359112,79670585,79870397,80078856,80409663,80575610,81485666,81260268,81394213,82340727]]],[[[69612490,70031028,70141049,70344072,70567467,70930099,71335556,71438415,71574320,71981582,72140445,72435960,72742836,73507529,73253198,73602202,74386364,74311935,74422893,74700907,75855127,75648849,75842010,76118248,76294505,76518205,76942144,77105526,77999211,77865451,77923218,78903526],[69610174,70035192,70141859,70361459,70585323,70959964,71356489,71497283,71701656,72037161,72258900,72639104,72950698,73635598,73340928,73870368,74533823,74345629,74445119,74961065,75952358,75658612,75864257,76279108,76419966,76656065,76979248,77184737,78090111,77829434,77960678,78827611]],[[73252075,73810505,73888998,74036805,74253251,74646686,75027295,75150958,75271473,75708791,75825718,76141419,76414438,77178193,76935600,77340090,78122064,78005343,78072148,78609212,79596596,79326668,79529358,79849898,79967841,80202739,80628482,80810431,81687951,81521762,81571450,82432550],[73190499,73462133,73605705,73852093,74053439,74390023,74792496,74902680,75117676,75420410,75685670,76028812,76373091,77042046,76741124,77206593,77872472,77734896,77879868,78167830,79336168,79144428,79360135,79671608,79871420,80079879,80410686,80576634,81486690,81261291,81395236,82341750]]]]]},"carrytile-b108/tt":{"bypass":[[[43263988,42928633,42793950,42818982,42553517,42807116,42572524,42819046,42557190,42809802,42799414,42951342,42576758,42610623,42587168,42618901,42947569,42561553,42537593,42979849,43170310,42868266,42856755,43201326,42347360,42453294,42555954,43215465,42830479,42816268,42902159,42374367,42858979,43009479,42893604,42617927,42842075,42934772,42999858,42931802,42590969,42921542,42596213,42652467,42681208,43006452,42672369,42700620,43018886,42689088,42387754,42390767,43458727,43134336,43060510,43098354,42819068,42810115,42885830,43067537,43445170,43165287,43061846,43201880],[45088115,44738997,44621828,44625750,44342940,44614908,44357464,44642747,44349861,44639485,44626312,44756014,44375213,44383640,44371192,44399407,44734762,44377316,44394028,44784550,45004527,44719940,44710447,45040139,44054460,44203688,44402711,45033133,44659388,44634611,44829335,44075236,44746998,44839993,44737675,44437926,44711946,44768229,44854560,44781246,44468408,44757712,44453899,44574634,44615149,44881077,44522054,44639400,44877929,44491827,44191275,44197464,45364282,45009273,44952856,45037880,44726861,44715997,44732055,44956508,45352245,45023072,44953851,45119578]],[[43252868,42903750,42786582,42790504,42507694,42779661,42522217,42807500,42514614,42804239,42791065,42920761,42539966,42548386,42535945,42564153,42899515,42542070,42558782,42949303,43169280,42884693,42875201,43204892,42246114,42368626,42567464,43197886,42824141,42799364,42994089,42266976,42858979,43009479,42893604,42617927,42842075,42934772,42999858,42931802,42590969,42921542,42596213,42652467,42681208,43006452,42672369,42700620,43018886,42689088,42387754,42390767,43458727,43134336,43060510,43098354,42819068,42810115,42885830,43067537,43445170,43165287,43061846,43201880],[44872735,44537380,44402697,44427729,44162264,44415856,44181270,44427793,44165944,44418556,44408168,44560089,44185505,44219377,44195915,44227648,44556316,44170293,44146347,44588596,44779057,44477006,44465495,44810065,43954671,44062098,44164701,44824205,44439219,44425022,44510906,43981672,44746998,44839993,44737675,44437926,44711946,44768229,44854560,44781246,44468408,44757712,44453899,44574634,44615149,44881077,44522054,44639400,44877929,44491827,44191275,44197464,45364282,45009273,44952856,45037880,44726861,44715997,44732055,44956508,45352245,45023072,44953851,45119578]],[[43263988,42928633,42793950,42818982,42553517,42807116,42572524,42819046,42557190,42809802,42799414,42951342,42576758,42610623,42587168,42618901,42947569,42561553,42537593,42979849,43170310,42868266,42856755,43201326,42347360,42453294,42555954,43215465,42830479,42816268,42902159,42374367,43019213,43112209,43009891,42710142,42984162,43040444,43126775,43053462,42740624,43029928,42726114,42846850,42887365,43153293,42794270,42911616,43150145,42764043,42463484,42469665,43636497,43281489,43225072,43310095,42999077,42988212,43004271,43228724,43624461,43295288,43226067,43391794],[45088115,44738997,44621828,44625750,44342940,44614908,44357464,44642747,44349861,44639485,44626312,44756014,44375213,44383640,44371192,44399407,44734762,44377316,44394028,44784550,45004527,44719940,44710447,45040139,44054460,44203688,44402711,45033133,44659388,44634611,44829335,44075236,44648239,44798739,44682864,44407188,44631335,44724033,44789118,44721063,44380230,44710802,44385473,44441727,44470468,44795712,44461629,44489880,44808147,44478348,44177014,44180027,45247987,44923596,44849770,44887614,44608328,44599375,44675091,44856798,45234430,44954547,44851106,44991140]],[[43252868,42903750,42786582,42790504,42507694,42779661,42522217,42807500,42514614,42804239,42791065,42920761,42539966,42548386,42535945,42564153,42899515,42542070,42558782,42949303,43169280,42884693,42875201,43204892,42246114,42368626,42567464,43197886,42824141,42799364,42994089,42266976,43019213,43112209,43009891,42710142,42984162,43040444,43126775,43053462,42740624,43029928,42726114,42846850,42887365,43153293,42794270,42911616,43150145,42764043,42463484,42469665,43636497,43281489,43225072,43310095,42999077,42988212,43004271,43228724,43624461,43295288,43226067,43391794],[44872735,44537380,44402697,44427729,44162264,44415856,44181270,44427793,44165944,44418556,44408168,44560089,44185505,44219377,44195915,44227648,44556316,44170293,44146347,44588596,44779057,44477006,44465495,44810065,43954671,44062098,44164701,44824205,44439219,44425022,44510906,43981672,44648239,44798739,44682864,44407188,44631335,44724033,44789118,44721063,44380230,44710802,44385473,44441727,44470468,44795712,44461629,44489880,44808147,44478348,44177014,44180027,45247987,44923596,44849770,44887614,44608328,44599375,44675091,44856798,45234430,44954547,44851106,44991140]]],"control_fs":8377804,"sums":[[[[[44475613,44237453,44265072,44455362,44627868,44763198,44944372,45096855,45264734,45439009,45613263,46208641,46031339,46237460,46372456,46587033,47137462,46948287,47063587,47678761,47818915,47696936,47832942,48334372,48085653,48363795,48387556,48976503,48799493,49053526,49211039,49316612],[44455590,44290588,44344845,44492140,44677947,44809412,45009102,45191570,45339604,45510462,45736755,46309516,46113016,46284953,46431026,46728772,47213632,47037773,47229016,47774450,47909090,47787296,47922768,48425051,48202147,48422351,48533295,49031329,48856258,49042157,49387581,49326140]],[[46258350,46084772,46097064,46273869,46438487,46580198,46748902,46920619,47060795,47227438,47464909,48016134,47829815,48019573,48153879,48465957,48951833,48741790,48875933,49470103,49609597,49474906,49596459,50109449,49846470,50115219,50149183,50721497,50466746,50786270,50994615,51019370],[46196860,45949421,46003464,46147222,46330037,46443496,46647870,46798434,46969703,47139182,47307893,47926570,47749311,47930321,48055455,48275823,48825804,48663424,48828952,49391105,49517546,49396299,49537889,50014222,49800193,50013633,50104589,50613665,50460479,50623882,51008996,50998125]]],[[[44475613,44237453,44265072,44455362,44627868,44763198,44944372,45096855,45264734,45439009,45613263,46208641,46031339,46237460,46372456,46587033,47137462,46948287,47063587,47678761,47818915,47696936,47832942,48334372,48085653,48363795,48387556,48976503,48799493,49053526,49211039,49316612],[44456030,44290588,44344845,44492140,44677947,44809412,45009102,45191570,45339604,45510462,45736755,46309516,46113016,46284953,46431026,46728772,47213632,47037773,47229016,47774450,47909090,47787296,47922768,48425051,48202147,48422351,48533295,49031329,48856258,49042157,49387581,49326140]],[[46258350,46084779,46097071,46273876,46438501,46580212,46748909,46920633,47060802,47227445,47464923,48016141,47829822,48019587,48153886,48465964,48951847,48741797,48875947,49470117,49609604,49474920,49596466,50109464,49846478,50115233,50149190,50721511,50466753,50786284,50994629,51019385],[46197300,45949421,46003479,46147229,46330044,46443504,46647884,46798448,46969717,47139189,47307907,47926577,47749325,47930328,48055469,48275837,48825811,48663438,48828966,49391112,49517553,49396306,49537896,50014237,49800207,50013640,50104596,50613672,50460486,50623889,51009011,50998139]]]],[[[[44041279,44304379,44373224,44496631,44640601,44867307,45119706,45191080,45278867,45535231,45637364,45822447,46016695,46503502,46341114,46560757,47061008,47010296,47084271,47260265,47982333,47848161,47975306,48146483,48260162,48403287,48669606,48777068,49343719,49256457,49296375,49916715],[44043276,44306802,44379789,44515488,44661427,44896609,45147374,45238807,45373341,45581189,45723283,45968222,46165141,46592902,46412012,46745513,47156967,47042790,47106838,47421971,48048776,47865719,47997731,48257938,48351780,48502415,48704507,48834814,49403895,49241699,49327909,49880299]],[[45823427,46168708,46218190,46308699,46445834,46689891,46924967,47007639,47085365,47359010,47432878,47630401,47801877,48286140,48128456,48382333,48881177,48802328,48847192,49180159,49806637,49630600,49762640,49961052,50035581,50183637,50450155,50568787,51122989,51014084,51047238,51587861],[45788824,45949371,46043255,46194885,46324388,46533536,46786682,46857040,46996931,47182724,47352110,47571988,47788469,48203916,48017498,48310440,48722967,48639336,48730258,48908888,49643092,49521944,49656379,49853554,49983072,50113983,50319130,50423552,50995269,50852990,50939448,51538393]]],[[[44041450,44305068,44373820,44497220,44641198,44867896,45120288,45191669,45279457,45535814,45637954,45823029,46017284,46504084,46341697,46561340,47061590,47010886,47084854,47260855,47982923,47848758,47975888,48147072,48260759,48403877,48670202,48777651,49344308,49257054,49296965,49917304],[44043702,44307385,44380379,44516071,44662017,44897199,45147957,45239404,45373924,45581779,45723873,45968811,46165738,46593499,46412595,46746102,47157556,47043372,47107428,47422560,48049366,47866309,47998320,48258528,48352362,48502998,48705097,48835404,49404484,49242289,49328499,49880889]],[[45823598,46169277,46218759,46309268,46446403,46690467,46925536,47008214,47085934,47359578,47433446,47630977,47802445,48286715,48129025,48382902,48881752,48802903,48847767,49180734,49807213,49631169,49763216,49961628,50036157,50184213,50450730,50569355,51123564,51014652,51047813,51588430],[45789250,45949911,46043823,46195453,46324957,46534112,46787250,46857608,46997507,47183299,47352686,47572556,47789044,48204491,48018066,48311009,48723543,48639905,48730833,48909456,49643667,49522513,49656954,49854123,49983641,50114558,50319699,50424127,50995844,50853558,50940017,51538962]]]]]},"carrytile-b112/ff":{"bypass":[[[30582356,30382815,30370260,30347032,30314581,30306950,30305245,30297287,30342598,30337333,30622687,30613855,30360092,30773045,30520113,30522642,30354173,30349284,30359758,30612086,30539106,30526728,30517050,30779077,30028844,30411798,30331741,30438223,30529350,30376811,30358685,30262200,30243328,30316272,30254647,30225167,30073722,30153814,30280333,30277491,30226694,30267544,30262499,30271693,30266833,30273896,30281385,30271551,30679907,30561424,30408167,30826954,30566639,30625401,30588211,30577695,30439068,30419841,30460271,30427742,30834954,30634738,30574143,30680625],[31199832,30999317,31003993,30963762,30931951,30915637,30925478,30912944,30965787,30955818,31250181,31244774,30982762,31417685,31154358,31162188,30973361,30987821,31033082,31241719,31186602,31177152,31173912,31421948,30618765,31030510,30997825,31044508,31172270,30994620,31015887,30840632,30863604,30902840,30854217,30845698,30677711,30739436,30893631,30872656,30874951,30861074,30895841,30944435,30940157,30906513,30912866,30946922,31326238,31164177,31049794,31482614,31216729,31257060,31237271,31243716,31104243,31083410,31082643,31069178,31491112,31271313,31222463,31344314]],[[30536889,30336374,30341049,30300818,30269007,30252693,30262534,30249993,30302843,30292867,30587231,30581831,30319811,30754734,30491407,30499237,30310418,30324870,30370146,30578775,30523659,30514208,30510961,30758997,29964540,30367574,30334882,30381571,30509327,30331677,30352944,30186286,30243328,30316272,30254647,30225167,30073722,30153814,30280333,30277491,30226694,30267544,30262499,30271693,30266833,30273896,30281385,30271551,30679907,30561424,30408167,30826954,30566639,30625401,30588211,30577695,30439068,30419841,30460271,30427742,30834954,30634738,30574143,30680625],[31056601,30857052,30844497,30821269,30788826,30781195,30779482,30771524,30816836,30811578,31096924,31088092,30834329,31247282,30994343,30996880,30828418,30823529,30833995,31086316,31013343,31000966,30991288,31253308,30500808,30886042,30805978,30912460,31003588,30851048,30832922,30734477,30863604,30902840,30854217,30845698,30677711,30739436,30893631,30872656,30874951,30861074,30895841,30944435,30940157,30906513,30912866,30946922,31326238,31164177,31049794,31482614,31216729,31257060,31237271,31243716,31104243,31083410,31082643,31069178,31491112,31271313,31222463,31344314]],[[30582356,30382815,30370260,30347032,30314581,30306950,30305245,30297287,30342598,30337333,30622687,30613855,30360092,30773045,30520113,30522642,30354173,30349284,30359758,30612086,30539106,30526728,30517050,30779077,30028844,30411798,30331741,30438223,30529350,30376811,30358685,30262200,30296292,30335528,30286906,30278386,30110386,30172125,30326320,30305344,30307639,30293762,30328522,30377123,30372846,30339195,30345547,30379603,30758919,30596866,30482483,30915303,30649418,30689748,30669952,30676404,30536924,30516091,30515324,30501866,30923801,30704001,30655144,30777003],[31199832,30999317,31003993,30963762,30931951,30915637,30925478,30912944,30965787,30955818,31250181,31244774,30982762,31417685,31154358,31162188,30973361,30987821,31033082,31241719,31186602,31177152,31173912,31421948,30618765,31030510,30997825,31044508,31172270,30994620,31015887,30840632,30838550,30911487,30849862,30820388,30668943,30749036,30875555,30872706,30821909,30862765,30857720,30866908,30862048,30869110,30876606,30866773,31275122,31156638,31003382,31422168,31161861,31220623,31183433,31172917,31034290,31015056,31055493,31022957,31430176,31229959,31169357,31275846]],[[30536889,30336374,30341049,30300818,30269007,30252693,30262534,30249993,30302843,30292867,30587231,30581831,30319811,30754734,30491407,30499237,30310418,30324870,30370146,30578775,30523659,30514208,30510961,30758997,29964540,30367574,30334882,30381571,30509327,30331677,30352944,30186286,30296292,30335528,30286906,30278386,30110386,30172125,30326320,30305344,30307639,30293762,30328522,30377123,30372846,30339195,30345547,30379603,30758919,30596866,30482483,30915303,30649418,30689748,30669952,30676404,30536924,30516091,30515324,30501866,30923801,30704001,30655144,30777003],[31056601,30857052,30844497,30821269,30788826,30781195,30779482,30771524,30816836,30811578,31096924,31088092,30834329,31247282,30994343,30996880,30828418,30823529,30833995,31086316,31013343,31000966,30991288,31253308,30500808,30886042,30805978,30912460,31003588,30851048,30832922,30734477,30838550,30911487,30849862,30820388,30668943,30749036,30875555,30872706,30821909,30862765,30857720,30866908,30862048,30869110,30876606,30866773,31275122,31156638,31003382,31422168,31161861,31220623,31183433,31172917,31034290,31015056,31055493,31022957,31430176,31229959,31169357,31275846]]],"control_fs":5139057,"sums":[[[[[30270911,30123730,30150929,30256104,30371361,30455482,30547597,30656288,30764056,30884444,31266808,31358788,31234486,31579333,31429458,31532381,31658068,31773510,31879026,32253084,32121122,32266101,32317871,32692420,32548883,32736210,32738840,33132004,33005066,33195697,33218094,33594234],[30254505,30157210,30198777,30271750,30399292,30473899,30594890,30690899,30806547,30918102,31310471,31417763,31267547,31625462,31463017,31602810,31685979,31823959,31979518,32297223,32179671,32289634,32377998,32736857,32648430,32752354,32821703,33167041,33045012,33175042,33293276,33580023]],[[30849158,30749362,30756262,30859752,30964060,31046810,31143287,31242380,31353381,31469981,31845829,31949029,31811155,32153125,31998070,32130046,32229856,32334953,32447162,32817532,32689357,32806640,32874027,33241101,33115711,33273480,33280508,33676472,33505160,33717797,33780509,34098577],[30812928,30659152,30701472,30768782,30906925,30967357,31075104,31174821,31281495,31396241,31787963,31880554,31740143,32091663,31926355,32032731,32139959,32283566,32427110,32741028,32614907,32758095,32812871,33175340,33059664,33191441,33250778,33589586,33470457,33613972,33739852,34077090]]],[[[30270911,30123900,30151071,30256246,30371496,30455617,30547739,30656424,30764199,30884579,31266950,31358923,31234620,31579475,31429594,31532523,31658211,31773652,31879168,32253226,32121264,32266236,32318006,32692555,32549018,32736346,32738982,33132139,33005201,33195832,33218228,33594368],[30254668,30157352,30198926,30271892,30399434,30474041,30595033,30691041,30806689,30918244,31310606,31417898,31267682,31625604,31463152,31602952,31686114,31824101,31979653,32297358,32179806,32289769,32378140,32736992,32648572,32752496,32821845,33167176,33045154,33175184,33293418,33580158]],[[30849158,30749377,30756269,30859767,30964074,31046824,31143302,31242387,31353395,31469988,31845844,31949043,31811162,32153132,31998077,32130061,32229864,32334960,32447176,32817539,32689372,32806654,32874034,33241108,33115718,33273494,33280515,33676486,33505174,33717804,33780524,34098584],[30813098,30659152,30701522,30768789,30906932,30967371,31075118,31174836,31281502,31396255,31787970,31880561,31740158,32091677,31926362,32032745,32139966,32283581,32427117,32741042,32614914,32758102,32812878,33175354,33059678,33191455,33250786,33589601,33470471,33613980,33739866,34077104]]]],[[[[30017958,30143298,30193391,30288433,30407904,30590229,30694608,30783071,30838394,30990791,31055699,31170757,31278276,31393604,31494551,31585998,31971908,32132562,31924067,32308350,32169354,32333660,32385373,32483662,32603282,32694992,32849457,32914422,33288487,33204927,33255702,33616950],[30000443,30156287,30211155,30298750,30424637,30600589,30697351,30789878,30895692,31003922,31091567,31246657,31350389,31425160,31535088,31691464,32009098,32143433,31952397,32344581,32185071,32339159,32409887,32535127,32663060,32749881,32859880,32942474,33322962,33213880,33279022,33600131]],[[30596098,30774175,30818136,30882092,31017720,31192855,31282497,31378576,31440117,31584264,31636638,31753132,31844920,31966707,32068528,32178719,32547348,32700854,32489453,32873232,32718745,32879158,32932477,33030475,33147657,33232688,33382208,33449382,33820357,33731262,33779856,34075768],[30560607,30648380,30701436,30816665,30915004,31091013,31205900,31280763,31365232,31477854,31575468,31717136,31844089,31891233,31994546,32125158,32457706,32593619,32400749,32787298,32636791,32792713,32846672,32965545,33097379,33178239,33288864,33358376,33737536,33626620,33693695,34068436]]],[[[30017958,30143433,30193505,30288540,30408018,30590343,30694722,30783177,30838507,30990897,31055805,31170871,31278383,31393711,31494665,31586112,31972022,32132676,31924174,32308457,32169460,32333773,32385480,32483769,32603389,32695098,32849570,32914528,33288594,33205034,33255816,33617056],[30000564,30156400,30211261,30298864,30424744,30600696,30697457,30789991,30895798,31004035,31091674,31246764,31350496,31425273,31535194,31691571,32009204,32143547,31952510,32344687,32185185,32339273,32410000,32535241,32663167,32749995,32859987,32942580,33323076,33213986,33279136,33600245]],[[30596098,30774175,30818136,30882092,31017720,31192855,31282497,31378576,31440117,31584264,31636638,31753132,31844920,31966707,32068528,32178719,32547348,32700854,32489453,32873232,32718745,32879158,32932477,33030475,33147657,33232688,33382208,33449382,33820357,33731262,33779856,34075768],[30560728,30648394,30701436,30816665,30915004,31091013,31205900,31280763,31365232,31477854,31575468,31717136,31844089,31891233,31994546,32125158,32457706,32593619,32400749,32787298,32636791,32792713,32846672,32965545,33097379,33178239,33288864,33358376,33737536,33626620,33693695,34068436]]]]]},"carrytile-b112/ss":{"bypass":[[[70330082,69853947,69837342,69782708,69701933,69678478,69672858,69652700,69771481,69763964,70423092,70407033,69823969,70787494,70210220,70218278,69811556,69793508,69820580,70409279,70268314,70231956,70204266,70812917,68999875,69956663,69763523,69983692,70229902,69871810,69830932,69533137,69525385,69716372,69556421,69485637,69124561,69335499,69625706,69625884,69492146,69605264,69582655,69606238,69595821,69618743,69641004,69605932,70574395,70298107,69953842,70925175,70323516,70480617,70384730,70353714,70023582,69984005,70089932,69993249,70941582,70507241,70346190,70571688],[74077520,73611695,73640749,73535063,73460925,73409403,73440760,73408572,73547185,73526550,74230393,74219621,73591288,74648576,74018886,74042376,73563151,73604739,73717523,74217042,74111754,74085733,74069931,74667270,72680969,73707710,73636742,73717303,74070208,73638894,73677996,73207844,73313466,73418718,73282344,73257013,72848238,73020346,73382708,73338648,73329723,73312130,73391775,73509867,73500935,73424318,73442564,73516646,74437928,74047968,73786865,74821586,74186453,74297624,74243524,74266090,73919509,73876216,73875285,73825654,74838525,74333692,74203861,74483481]],[[70206312,69740488,69769549,69663862,69589717,69538196,69569552,69537365,69675977,69655350,70359193,70348414,69720081,70777368,70147678,70171169,69691943,69733538,69846323,70345834,70240546,70214526,70198724,70796063,68831348,69836510,69765534,69846103,70199001,69767687,69806788,69358208,69525385,69716372,69556421,69485637,69124561,69335499,69625706,69625884,69492146,69605264,69582655,69606238,69595821,69618743,69641004,69605932,70574395,70298107,69953842,70925175,70323516,70480617,70384730,70353714,70023582,69984005,70089932,69993249,70941582,70507241,70346190,70571688],[73758472,73282337,73265732,73211098,73130323,73106868,73101248,73081090,73199871,73192354,73851482,73835423,73252359,74215884,73638610,73646668,73239946,73221898,73248970,73837669,73696704,73660346,73632656,74241307,72423319,73385053,73191913,73412082,73658292,73300200,73259322,72957058,73313466,73418718,73282344,73257013,72848238,73020346,73382708,73338648,73329723,73312130,73391775,73509867,73500935,73424318,73442564,73516646,74437928,74047968,73786865,74821586,74186453,74297624,74243524,74266090,73919509,73876216,73875285,73825654,74838525,74333692,74203861,74483481]],[[70330082,69853947,69837342,69782708,69701933,69678478,69672858,69652700,69771481,69763964,70423092,70407033,69823969,70787494,70210220,70218278,69811556,69793508,69820580,70409279,70268314,70231956,70204266,70812917,68999875,69956663,69763523,69983692,70229902,69871810,69830932,69533137,69661155,69766408,69630034,69604703,69195906,69368049,69730398,69686337,69677413,69659820,69739457,69857549,69848618,69772000,69790247,69864328,70785611,70395650,70134547,71169268,70534135,70645307,70591206,70613773,70267192,70223898,70222967,70173336,71186208,70681374,70551544,70831164],[74077520,73611695,73640749,73535063,73460925,73409403,73440760,73408572,73547185,73526550,74230393,74219621,73591288,74648576,74018886,74042376,73563151,73604739,73717523,74217042,74111754,74085733,74069931,74667270,72680969,73707710,73636742,73717303,74070208,73638894,73677996,73207844,73243541,73434528,73274578,73203794,72842717,73053649,73343863,73344040,73210302,73323420,73300804,73324394,73313977,73336900,73359161,73324088,74292551,74016264,73671999,74643332,74041673,74198774,74102886,74071871,73741738,73702161,73808089,73711405,74659738,74225398,74064346,74289844]],[[70206312,69740488,69769549,69663862,69589717,69538196,69569552,69537365,69675977,69655350,70359193,70348414,69720081,70777368,70147678,70171169,69691943,69733538,69846323,70345834,70240546,70214526,70198724,70796063,68831348,69836510,69765534,69846103,70199001,69767687,69806788,69358208,69661155,69766408,69630034,69604703,69195906,69368049,69730398,69686337,69677413,69659820,69739457,69857549,69848618,69772000,69790247,69864328,70785611,70395650,70134547,71169268,70534135,70645307,70591206,70613773,70267192,70223898,70222967,70173336,71186208,70681374,70551544,70831164],[73758472,73282337,73265732,73211098,73130323,73106868,73101248,73081090,73199871,73192354,73851482,73835423,73252359,74215884,73638610,73646668,73239946,73221898,73248970,73837669,73696704,73660346,73632656,74241307,72423319,73385053,73191913,73412082,73658292,73300200,73259322,72957058,73243541,73434528,73274578,73203794,72842717,73053649,73343863,73344040,73210302,73323420,73300804,73324394,73313977,73336900,73359161,73324088,74292551,74016264,73671999,74643332,74041673,74198774,74102886,74071871,73741738,73702161,73808089,73711405,74659738,74225398,74064346,74289844]]],"control_fs":11948430,"sums":[[[[[69576892,69226623,69294594,69546858,69826534,70018935,70232773,70492334,70747049,71040447,71929918,72144836,71876429,72670155,72337550,72583994,72891240,73162142,73414306,74290185,74005748,74349700,74465774,75339941,75023259,75481090,75477793,76388666,76110262,76567872,76614733,77499877],[69535965,69304598,69413446,69577155,69891769,70055194,70350531,70573954,70851492,71120148,72058377,72314187,71955278,72806458,72414338,72763307,72949647,73286430,73661525,74418431,74148368,74406970,74613510,75469743,75255329,75506883,75679182,76487958,76210178,76518632,76795459,77477971]],[[73240934,73014313,73030677,73281875,73537813,73730668,73960955,74198830,74467046,74753096,75630823,75876678,75575443,76363890,76019504,76344783,76581224,76830489,77104488,77969837,77699753,77975315,78136495,78992763,78726530,79110137,79123425,80044146,79654541,80145277,80304190,81054289],[73153892,72794905,72908798,73062438,73406881,73540164,73804692,74042028,74299031,74577820,75517548,75737909,75405090,76243502,75847666,76110269,76360955,76715232,77061373,77812288,77522963,77868180,77995204,78862407,78583483,78906382,79056548,79848889,79580005,79933735,80205503,81003890]]],[[[69576949,69227262,69295155,69547419,69827096,70019496,70233334,70492895,70747611,71041008,71930480,72145398,71876990,72670716,72338111,72584556,72891801,73162703,73414867,74290746,74006309,74350261,74466336,75340502,75023820,75481652,75478354,76389228,76110823,76568434,76615294,77500438],[69536505,69305159,69414036,69577716,69892330,70055755,70351092,70574515,70852053,71120710,72058939,72314748,71955839,72807019,72414899,72763868,72950208,73286991,73662086,74418992,74148929,74407531,74614072,75470304,75255891,75507444,75679744,76488519,76210739,76519193,76796020,77478532]],[[73240990,73014313,73030684,73281882,73537820,73730675,73960962,74198838,74467053,74753104,75630830,75876685,75575450,76363897,76019511,76344790,76581231,76830496,77104496,77969844,77699760,77975322,78136502,78992770,78726537,79110144,79123432,80044153,79654548,80145284,80304197,81054296],[73154432,72794905,72909011,73062445,73406888,73540172,73804700,74042035,74299038,74577827,75517555,75737916,75405098,76243510,75847673,76110276,76360962,76715239,77061380,77812296,77522970,77868187,77995211,78862414,78583490,78906389,79056555,79848896,79580012,79933742,80205510,81003897]]]],[[[[68978253,69293670,69405978,69638169,69919892,70374455,70616878,70829373,70946954,71319647,71458026,71736118,71992020,72268030,72508769,72723190,73628101,74023042,73544321,74433239,74120841,74527094,74643751,74870059,75160245,75383355,75762344,75898513,76768032,76612963,76720142,77558959],[68953085,69330824,69445477,69652956,69953934,70396738,70618484,70839406,71080301,71345802,71543987,71919601,72166899,72342737,72606128,72986176,73731706,74064893,73607481,74536601,74150713,74530370,74695095,74997601,75307576,75518159,75778246,75961716,76865831,76624041,76770441,77533258]],[[72642174,73096054,73195096,73342399,73671629,74110297,74317946,74553583,74691968,75048370,75157267,75443204,75661355,75959094,76207592,76471928,77332246,77713807,77230773,78123009,77773976,78174424,78298925,78528679,78815525,79025647,79395470,79541792,80406601,80240533,80344940,81032440],[72575375,72793746,72904776,73186286,73421234,73867220,74137617,74317861,74509302,74787870,75015194,75360547,75669704,75780854,76030162,76344790,77133166,77474944,77015919,77933663,77575600,77962916,78090118,78379770,78701426,78901956,79167173,79319634,80224233,79982456,80134413,81020446]]],[[[68978615,69294096,69406355,69638546,69920269,70374832,70617255,70829750,70947330,71320024,71458402,71736494,71992396,72268407,72509146,72723566,73628478,74023419,73544698,74433615,74121218,74527471,74644128,74870436,75160621,75383732,75762721,75898889,76768409,76613340,76720518,77559335],[68953497,69331208,69445854,69653332,69954311,70397114,70618860,70839782,71080678,71346179,71544364,71919978,72167275,72343113,72606504,72986552,73732082,74065270,73607858,74536978,74151089,74530746,74695472,74997978,75307952,75518536,75778623,75962092,76866208,76624417,76770818,77533635]],[[72642536,73096054,73195096,73342399,73671629,74110297,74317946,74553583,74691968,75048370,75157267,75443204,75661355,75959094,76207592,76471928,77332246,77713807,77230773,78123009,77773976,78174424,78298925,78528679,78815525,79025647,79395470,79541792,80406601,80240533,80344940,81032440],[72575788,72793810,72904790,73186286,73421234,73867220,74137617,74317861,74509302,74787870,75015194,75360547,75669704,75780854,76030162,76344790,77133166,77474944,77015919,77933663,77575600,77962916,78090118,78379770,78701426,78901956,79167173,79319634,80224233,79982456,80134413,81020446]]]]]},"carrytile-b112/tt":{"bypass":[[[44476977,44178322,44163812,44131895,44080096,44070547,44063939,44051490,44120882,44114956,44531767,44519198,44150355,44754487,44388493,44392636,44146141,44134190,44149616,44518736,44421171,44400508,44384834,44767902,43655050,44237425,44109584,44263814,44402647,44179714,44151705,43993332,43971014,44088538,43989857,43947516,43723873,43849795,44032589,44030813,43951097,44017213,43998611,44013092,44005731,44019501,44032042,44012751,44620969,44450438,44226774,44838771,44458816,44552053,44494925,44473581,44268603,44241937,44307882,44253575,44849742,44571024,44472025,44616016],[46356320,46059242,46078945,46011181,45967781,45935082,45955418,45935537,46019572,46005426,46446225,46437663,46046502,46707016,46314263,46328424,46027225,46054908,46127383,46435212,46370929,46353428,46345861,46716530,45480491,46116832,46075457,46121500,46344518,46069531,46102187,45808463,45868177,45933490,45852815,45835791,45576045,45681049,45914263,45883496,45886594,45866102,45920580,45997709,45991172,45939715,45950998,46001347,46571153,46324907,46162541,46814897,46418492,46485312,46451938,46466142,46248872,46219647,46216578,46188888,46826436,46508874,46427985,46604058]],[[44426202,44129138,44148834,44081070,44037670,44004978,44025299,44005425,44089461,44075322,44516114,44507559,44116391,44776911,44384152,44398313,44097107,44124804,44197272,44505100,44440818,44423317,44415750,44786418,43563354,44186720,44145346,44191396,44414407,44139427,44172083,43891390,43971014,44088538,43989857,43947516,43723873,43849795,44032589,44030813,43951097,44017213,43998611,44013092,44005731,44019501,44032042,44012751,44620969,44450438,44226774,44838771,44458816,44552053,44494925,44473581,44268603,44241937,44307882,44253575,44849742,44571024,44472025,44616016],[46122566,45823910,45809401,45777484,45725685,45716135,45709527,45697078,45766470,45760544,46177356,46164786,45795943,46400075,46034082,46038224,45791730,45779778,45795204,46164324,46066760,46046097,46030422,46413490,45298038,45883013,45755172,45909403,46048236,45825303,45797293,45636881,45868177,45933490,45852815,45835791,45576045,45681049,45914263,45883496,45886594,45866102,45920580,45997709,45991172,45939715,45950998,46001347,46571153,46324907,46162541,46814897,46418492,46485312,46451938,46466142,46248872,46219647,46216578,46188888,46826436,46508874,46427985,46604058]],[[44476977,44178322,44163812,44131895,44080096,44070547,44063939,44051490,44120882,44114956,44531767,44519198,44150355,44754487,44388493,44392636,44146141,44134190,44149616,44518736,44421171,44400508,44384834,44767902,43655050,44237425,44109584,44263814,44402647,44179714,44151705,43993332,44077979,44143292,44062617,44045592,43785846,43890850,44124065,44093298,44096396,44075904,44130381,44207511,44200974,44149516,44160800,44211149,44780954,44534709,44372343,45024699,44628294,44695114,44661740,44675943,44458674,44429449,44426379,44398690,45036238,44718675,44637787,44813860],[46356320,46059242,46078945,46011181,45967781,45935082,45955418,45935537,46019572,46005426,46446225,46437663,46046502,46707016,46314263,46328424,46027225,46054908,46127383,46435212,46370929,46353428,46345861,46716530,45480491,46116832,46075457,46121500,46344518,46069531,46102187,45808463,45798132,45915656,45816975,45774634,45550991,45676913,45859708,45857931,45778215,45844331,45825729,45840203,45832849,45846619,45859153,45839869,46448080,46277549,46053885,46665889,46285926,46379164,46322043,46300699,46095714,46069048,46134993,46080686,46676853,46398135,46299136,46443134]],[[44426202,44129138,44148834,44081070,44037670,44004978,44025299,44005425,44089461,44075322,44516114,44507559,44116391,44776911,44384152,44398313,44097107,44124804,44197272,44505100,44440818,44423317,44415750,44786418,43563354,44186720,44145346,44191396,44414407,44139427,44172083,43891390,44077979,44143292,44062617,44045592,43785846,43890850,44124065,44093298,44096396,44075904,44130381,44207511,44200974,44149516,44160800,44211149,44780954,44534709,44372343,45024699,44628294,44695114,44661740,44675943,44458674,44429449,44426379,44398690,45036238,44718675,44637787,44813860],[46122566,45823910,45809401,45777484,45725685,45716135,45709527,45697078,45766470,45760544,46177356,46164786,45795943,46400075,46034082,46038224,45791730,45779778,45795204,46164324,46066760,46046097,46030422,46413490,45298038,45883013,45755172,45909403,46048236,45825303,45797293,45636881,45798132,45915656,45816975,45774634,45550991,45676913,45859708,45857931,45778215,45844331,45825729,45840203,45832849,45846619,45859153,45839869,46448080,46277549,46053885,46665889,46285926,46379164,46322043,46300699,46095714,46069048,46134993,46080686,46676853,46398135,46299136,46443134]]],"control_fs":7663545,"sums":[[[[[44017171,43797769,43835570,43998405,44170598,44299441,44433392,44597471,44760036,44944884,45508301,45646402,45475830,45980166,45769923,45926072,46123056,46292755,46451568,47004548,46823033,47043216,47119216,47671734,47470373,47763479,47759010,48342528,48168168,48461480,48482271,49048211],[43997688,43848786,43922057,44026791,44227463,44331408,44519638,44663750,44839311,45009444,45598000,45760175,45539210,46073922,45833226,46050687,46168261,46383505,46623143,47095270,46929948,47092833,47225108,47761475,47637372,47789442,47903541,48408581,48242058,48431403,48613821,49043621]],[[45814645,45668714,45675151,45835194,45990078,46116789,46258450,46407152,46575835,46755020,47308717,47465321,47272821,47772375,47552910,47756494,47910327,48064152,48234327,48781104,48606879,48782426,48884076,49424685,49254084,49498582,49501765,50089995,49844857,50161987,50253093,50730250],[45767266,45531266,45605084,45701164,45918341,46000509,46167628,46318192,46479102,46654030,47241876,47380148,47175490,47700255,47454578,47617576,47775530,47999464,48219192,48686545,48507460,48723195,48803188,49345744,49179029,49375409,49472974,49966424,49801045,50020731,50205778,50705552]]],[[[44017171,43798181,43835925,43998760,44170953,44299796,44433748,44597826,44760391,44945239,45508657,45646758,45476185,45980521,45770278,45926427,46123411,46293110,46451924,47004903,46823388,47043571,47119571,47672089,47470728,47763834,47759365,48342884,48168524,48461836,48482626,49048566],[43997972,43849142,43922441,44027147,44227818,44331764,44519993,44664106,44839666,45009799,45598356,45760530,45539565,46074277,45833581,46051042,46168616,46383861,46623498,47095626,46930304,47093188,47225463,47761830,47637727,47789797,47903896,48408936,48242413,48431758,48614176,49043976]],[[45814645,45668728,45675165,45835208,45990085,46116796,46258464,46407159,46575849,46755027,47308724,47465328,47272828,47772389,47552917,47756501,47910334,48064166,48234334,48781118,48606893,48782440,48884090,49424699,49254098,49498596,49501772,50090009,49844865,50162001,50253100,50730258],[45767550,45531266,45605212,45701171,45918349,46000516,46167642,46318206,46479116,46654037,47241884,47380155,47175505,47700269,47454585,47617590,47775537,47999478,48219200,48686559,48507474,48723209,48803202,49345758,49179036,49375416,49472988,49966431,49801060,50020738,50205785,50705559]]]],[[[[43640924,43837808,43911698,44052030,44231932,44512618,44669122,44803507,44884381,45116998,45206633,45381697,45544624,45719958,45872554,46009646,46586941,46835283,46532705,47097302,46900823,47153108,47231410,47373405,47556739,47697342,47936240,48029961,48580852,48478889,48549694,49084506],[43628447,43864390,43940624,44071214,44262436,44540088,44681116,44821732,44981249,45143985,45274931,45514718,45671186,45781306,45949264,46191431,46655238,46865644,46580354,47165216,46928662,47167433,47271456,47465271,47661885,47794714,47958615,48077198,48645575,48494443,48588817,49074778]],[[45438249,45718565,45783310,45873265,46080196,46350039,46483308,46631094,46723166,46943640,47013444,47191336,47328811,47515485,47670064,47837766,48386341,48624216,48317773,48882797,48661470,48907481,48988703,49130790,49310913,49441482,49672807,49770996,50317475,50207021,50274992,50710711],[45399922,45531025,45604168,45778983,45926392,46205507,46375249,46488765,46616066,46785999,46933366,47152320,47345744,47412783,47569671,47769320,48259445,48473524,48185641,48762004,48540493,48781857,48860173,49044161,49246538,49371664,49536731,49634444,50201294,50048520,50145147,50708764]]],[[[43641123,43838156,43911996,44052328,44232231,44512916,44669420,44803805,44884679,45117297,45206932,45381995,45544923,45720256,45872852,46009945,46587239,46835581,46533004,47097601,46901122,47153407,47231709,47373704,47557038,47697640,47936539,48030259,48581150,48479187,48549993,49084804],[43628660,43864688,43940922,44071513,44262734,44540386,44681414,44822031,44981548,45144283,45275229,45515016,45671485,45781605,45949563,46191730,46655537,46865943,46580652,47165514,46928961,47167731,47271755,47465570,47662184,47795013,47958914,48077496,48645873,48494741,48589115,49075077]],[[45438441,45718565,45783310,45873265,46080189,46350032,46483308,46631087,46723159,46943640,47013444,47191336,47328811,47515478,47670057,47837759,48386341,48624216,48317766,48882797,48661463,48907481,48988696,49130790,49310913,49441482,49672807,49770989,50317468,50207021,50274984,50710711],[45400136,45531053,45604182,45778976,45926385,46205500,46375249,46488758,46616052,46785999,46933359,47152313,47345736,47412783,47569664,47769312,48259438,48473524,48185641,48762004,48540486,48781857,48860173,49044161,49246538,49371657,49536724,49634437,50201294,50048513,50145147,50708764]]]]]}},"observed":{"carryfliptile-b108/ff/0":473065,"carryfliptile-b108/ff/1":416698,"carryfliptile-b108/ss/0":1023160,"carryfliptile-b108/ss/1":918384,"carryfliptile-b108/tt/0":646409,"carryfliptile-b108/tt/1":566146,"carryfliptile-b112/ff/0":-747690,"carryfliptile-b112/ff/1":-826119,"carryfliptile-b112/ss/0":-1786794,"carryfliptile-b112/ss/1":-2012854,"carryfliptile-b112/tt/0":-1135540,"carryfliptile-b112/tt/1":-1273264,"carrytile-b108/ff/0":311836,"carrytile-b108/ff/1":313207,"carrytile-b108/ss/0":622251,"carrytile-b108/ss/1":684934,"carrytile-b108/tt/0":404782,"carrytile-b108/tt/1":424542,"carrytile-b112/ff/0":-923358,"carrytile-b112/ff/1":-930505,"carrytile-b112/ss/0":-2233123,"carrytile-b112/ss/1":-2263150,"carrytile-b112/tt/0":-1407791,"carrytile-b112/tt/1":-1426514},"predicted":{"carryfliptile-b108/ff/0":{"fitted":469397.2379742328,"linear":417894.0,"pooled":460075.3171380769,"transfer":-699459.0},"carryfliptile-b108/ff/1":{"fitted":428356.29925964907,"linear":318958.5,"pooled":430908.0524573137,"transfer":-817210.0},"carryfliptile-b108/ss/0":{"fitted":1026237.3025820707,"linear":891013.0,"pooled":1006924.3500954151,"transfer":-1700748.0},"carryfliptile-b108/ss/1":{"fitted":982858.0698436835,"linear":711644.0,"pooled":992696.155159966,"transfer":-1991793.0},"carryfliptile-b108/tt/0":{"fitted":651618.9702031589,"linear":562224.0,"pooled":637549.4626268802,"transfer":-1074312.0},"carryfliptile-b108/tt/1":{"fitted":597441.001695079,"linear":432336.5,"pooled":603417.5185617971,"transfer":-1255856.0},"carryfliptile-b112/ff/0":{"fitted":-647955.7620257672,"linear":-699459.0,"pooled":-657277.6828619231,"transfer":-699459.0},"carryfliptile-b112/ff/1":{"fitted":-707812.200740351,"linear":-817210.0,"pooled":-705260.4475426862,"transfer":-817210.0},"carryfliptile-b112/ss/0":{"fitted":-1565523.6974179293,"linear":-1700748.0,"pooled":-1584836.649904585,"transfer":-1700748.0},"carryfliptile-b112/ss/1":{"fitted":-1720578.9301563164,"linear":-1991793.0,"pooled":-1710740.8448400341,"transfer":-1991793.0},"carryfliptile-b112/tt/0":{"fitted":-984917.0297968411,"linear":-1074312.0,"pooled":-998986.5373731198,"transfer":-1074312.0},"carryfliptile-b112/tt/1":{"fitted":-1090751.498304921,"linear":-1255856.0,"pooled":-1084774.9814382028,"transfer":-1255856.0},"carrytile-b108/ff/0":{"fitted":447245.1254949873,"linear":338150.5,"pooled":456494.492639918,"transfer":-770506.0},"carrytile-b108/ff/1":{"fitted":431317.0539430086,"linear":275051.0,"pooled":428777.9150026787,"transfer":-855501.0},"carrytile-b108/ss/0":{"fitted":978610.2348361833,"linear":742286.5,"pooled":997747.1676562246,"transfer":-1825853.0},"carrytile-b108/ss/1":{"fitted":996333.1055619731,"linear":630483.0,"pooled":986555.8733237016,"transfer":-2056232.0},"carrytile-b108/tt/0":{"fitted":618319.0718124122,"linear":484074.5,"pooled":632272.1184099029,"transfer":-1138915.0},"carrytile-b108/tt/1":{"fitted":606170.1743283077,"linear":377255.5,"pooled":600225.2748702304,"transfer":-1302006.0},"carrytile-b112/ff/0":{"fitted":-661411.3745050126,"linear":-770506.0,"pooled":-652162.007360082,"transfer":-770506.0},"carrytile-b112/ff/1":{"fitted":-699234.9460569915,"linear":-855501.0,"pooled":-701774.0849973214,"transfer":-855501.0},"carrytile-b112/ss/0":{"fitted":-1589529.2651638167,"linear":-1825853.0,"pooled":-1570392.3323437753,"transfer":-1825853.0},"carrytile-b112/ss/1":{"fitted":-1690381.894438027,"linear":-2056232.0,"pooled":-1700159.1266762984,"transfer":-2056232.0},"carrytile-b112/tt/0":{"fitted":-1004670.4281875878,"linear":-1138915.0,"pooled":-990717.3815900971,"transfer":-1138915.0},"carrytile-b112/tt/1":{"fitted":-1073091.3256716924,"linear":-1302006.0,"pooled":-1079036.2251297696,"transfer":-1302006.0}},"sha":"7af03457026d6faaeb1e19ea4519d288dc77dad39db0919c7dc941a8b73e557c"}</script>
+<script>/* Exact integer reference for the direct-bypass experiment.
+ * No dependencies, remote calls or layout-specific results.
+ * Times are in fs until the integer ps clock request is chosen.
+ */
+"use strict";
+const DirectTiming = (() => {
+  const population = 1n << 65n;
+  const word = 0xffffffffn;
+  function insist(ok, message) {
+    if (!ok) throw new Error(message);
+  }
+  function gcd(a, b) {
+    while (b) [a, b] = [b, a % b];
+    return a;
+  }
+  function fraction(count) {
+    if (count === 0n) return "0";
+    const divisor = gcd(count, population);
+    return divisor === population
+      ? "1"
+      : count / divisor + "/" + population / divisor;
+  }
+  function bit(v, i) {
+    return Number((v >> BigInt(i)) & 1n);
+  }
+  function extreme(layout, c) {
+    let f = Infinity,
+      b = -Infinity;
+    let sumPin, copyPin;
+    for (const lane of [0, 1]) {
+      for (const complement of [0, 1]) {
+        for (const start of [0, 1]) {
+          layout.sums[lane][complement][c][start].forEach((value, position) => {
+            if (
+              value < f ||
+              (value === f &&
+                lane === sumPin.lane &&
+                complement === sumPin.complement &&
+                position < sumPin.position)
+            ) {
+              f = value;
+              sumPin = { lane, complement, start, position };
+            }
+          });
+        }
+      }
+    }
+    layout.bypass.forEach((directions, mask) => {
+      directions[c].forEach((value, j) => {
+        if (value >= b) {
+          b = value;
+          copyPin = { lane: j >> 5, position: j % 32, mask };
+        }
+      });
+    });
+    insist(Number.isSafeInteger(f) && Number.isSafeInteger(b), "Missing path");
+    return { fastest: f, latest: b, clearance: f - b, sumPin, copyPin };
+  }
+
+  function nominate(layout, c, changed, prior, lane, use) {
+    const values = layout.sums[lane][use][c];
+    let period = 0,
+      position = -1;
+    for (let i = 0; i < 32; i++) {
+      if (!bit(changed, i)) continue;
+      const p = values[bit(prior, i)][i];
+      if (p >= period) {
+        period = p;
+        position = i;
+      }
+    }
+    insist(period > 0, "Missing direction");
+    return { period, position };
+  }
+
+  function enumerate(layouts) {
+    insist(layouts.length === 2, "Expected a matched pair");
+    const positives = [];
+    let volume = 0n;
+    for (const c of [0, 1]) {
+      for (let k = 0; k <= 32; k++) {
+        const mask = (1n << BigInt(k)) - 1n;
+        const before = (mask + BigInt(c)) & word;
+        const after = (mask + BigInt(1 - c)) & word;
+        const changed = before ^ after;
+        const possibilities = layouts.map((layout) =>
+          [0, 1].map((lane) => {
+            const choices = [0, 1].map((u) =>
+              nominate(layout, c, changed, before, lane, u),
+            );
+            insist(
+              choices[0].position === choices[1].position,
+              "A complement changed a target",
+            );
+            return choices;
+          }),
+        );
+        const all = possibilities.flat().map((z) => z[0].position);
+        const targetBits = Array.from(new Set(all)).sort((a, b) => a - b);
+        const mass = 1n << BigInt(64 - Math.min(k + 1, 32) - targetBits.length);
+        for (let j = 0; j < 1 << targetBits.length; j++) {
+          volume += mass;
+          let q = 0n;
+          targetBits.forEach((position, i) => {
+            if ((j >> i) & 1) q |= 1n << BigInt(position);
+          });
+          const a = q ^ mask;
+          const original = (a + q + BigInt(c)) & word;
+          const intended = (a + q + BigInt(1 - c)) & word;
+          let visible = true;
+          const arms = layouts.map((layout, order) => {
+            let polarity = 0;
+            const times = possibilities[order].map((slot, lane) => {
+              const position = slot[0].position;
+              const flip = position < 8 && bit(q ^ original, position);
+              const raw = flip ? q ^ 255n : q;
+              if (!bit(raw ^ intended, position)) visible = false;
+              polarity |= (bit(original, position) ^ c) << lane;
+              return slot[flip ? 1 : 0].period;
+            });
+            const bypass = layout.bypass[polarity][c];
+            const target = Math.max(
+              bypass[all[2 * order]],
+              bypass[32 + all[2 * order + 1]],
+            );
+            const fast = Math.min(...times),
+              slow = Math.max(...times);
+            const controller = Math.max(fast, layout.control_fs);
+            return {
+              d: times[order] - times[1 - order],
+              slow,
+              arithmetic: fast,
+              control: controller,
+              targets: Math.max(controller, target),
+              word: Math.max(controller, ...bypass),
+            };
+          });
+          const [x, y] = arms.map((v) => v.d);
+          if (
+            !visible ||
+            x * y >= 0 ||
+            Math.min(Math.abs(x), Math.abs(y)) <= 50000
+          )
+            continue;
+          positives.push({ arms, c, k, mass, floor: targetBits[0] });
+        }
+      }
+    }
+    insist(volume === population, "Input accounting");
+    return positives;
+  }
+
+  // Sweep the x coordinate using exact input multiplicities. For each active
+  // x slab the interval endpoints in y give its first optimal solution.
+  function optimize(rows, level, minimum, common, jitterFs) {
+    insist(
+      ["arithmetic", "control", "targets", "word"].includes(level),
+      "Unknown control",
+    );
+    insist(
+      Number.isInteger(minimum) && minimum >= 0 && minimum <= 31,
+      "Bad minimum bit",
+    );
+    insist(
+      Number.isSafeInteger(jitterFs) && jitterFs >= 0 && jitterFs <= 1000000,
+      "Bad tolerance",
+    );
+    const allowance = 25000 + jitterFs;
+    const feasible = [];
+    for (const row of rows) {
+      if (row.floor < minimum) continue;
+      const ranges = row.arms.map((z) => [
+        Math.ceil((z[level] + allowance) / 1000),
+        Math.floor((z.slow - allowance - 1) / 1000),
+      ]);
+      let [[l, h], [a, b]] = ranges;
+      if (common) {
+        l = Math.max(l, a);
+        h = Math.min(h, b);
+      }
+      if (l <= h && a <= b) feasible.push({ l, h, a, b, row });
+    }
+    let count = 0n,
+      clock = [];
+    const ticks = Array.from(new Set(feasible.map((r) => r.l))).sort(
+      (x, y) => x - y,
+    );
+    for (const t of ticks) {
+      const events = new Map();
+      function change(key, n) {
+        events.set(key, (events.get(key) || 0n) + n);
+      }
+      for (const { l, h, a, b, row } of feasible) {
+        if (t < l || t > h) continue;
+        change(common ? t : a, row.mass);
+        change(common ? t + 1 : b + 1, -row.mass);
+      }
+      let n = 0n;
+      for (const point of Array.from(events.keys()).sort((x, y) => x - y)) {
+        n += events.get(point);
+        if (n > count) {
+          count = n;
+          clock = [t, point];
+        }
+      }
+      insist(n === 0n, "Unbalanced intervals");
+    }
+    // Count again using the original unrounded thresholds.
+    const classes = new Map();
+    let confirm = 0n;
+    if (clock.length)
+      for (const row of rows) {
+        if (
+          row.floor < minimum ||
+          !row.arms.every(
+            (arm, i) =>
+              clock[i] * 1000 - jitterFs >= arm[level] + 25000 &&
+              clock[i] * 1000 + jitterFs < arm.slow - 25000,
+          )
+        )
+          continue;
+        const key = row.c + "/" + row.k;
+        classes.set(key, (classes.get(key) || 0n) + row.mass);
+        confirm += row.mass;
+      }
+    insist(confirm === count, "Setpoint discrepancy");
+    return {
+      mass: count,
+      fraction: fraction(count),
+      requests_ps: clock,
+      classes,
+    };
+  }
+  function frontier(rows, minimum, jitterFs) {
+    insist(
+      Number.isSafeInteger(jitterFs) && jitterFs >= 0 && jitterFs <= 1000000,
+      "Bad tolerance",
+    );
+    insist(
+      Number.isInteger(minimum) && minimum >= 0 && minimum < 32,
+      "Bad bit",
+    );
+    const g = 25000 + jitterFs;
+    const boxes = [];
+    for (const row of rows) {
+      if (row.floor < minimum) continue;
+      const [[x, r], [y, u]] = row.arms.map((a) => [
+        Math.ceil((a.word + g) / 1000),
+        Math.floor((a.slow - g - 1) / 1000),
+      ]);
+      if (x <= r && y <= u) boxes.push({ x, r, y, u, row });
+    }
+    // Make a grid of constant active sets. In a nonempty cell the two
+    // closest integers are the first possible witnesses for that score.
+    const edge = (l, r) =>
+      Array.from(new Set(boxes.flatMap((v) => [v[l], v[r] + 1]))).sort(
+        (a, b) => a - b,
+      );
+    const xs = edge("x", "r"),
+      ys = edge("y", "u");
+    const byDistance = new Map();
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const x = xs[i],
+        r = xs[i + 1] - 1;
+      const band = boxes.filter((z) => z.x <= x && x <= z.r);
+      if (!band.length) continue;
+      for (let j = 0; j + 1 < ys.length; j++) {
+        const y = ys[j],
+          u = ys[j + 1] - 1;
+        let count = 0n;
+        for (const item of band)
+          if (item.y <= y && y <= item.u) count += item.row.mass;
+        if (!count) continue;
+        const a = Math.max(x, Math.min(y, r)),
+          b = Math.max(y, Math.min(x, u));
+        const dist = Math.abs(a - b);
+        const prior = byDistance.get(dist);
+        if (!prior || prior.mass < count)
+          byDistance.set(dist, {
+            mass: count,
+            requests_ps: [a, b],
+            separation_ps: dist,
+            fraction: fraction(count),
+          });
+      }
+    }
+    const result = [];
+    for (const point of [...byDistance.values()].sort(
+      (a, b) => a.separation_ps - b.separation_ps,
+    )) {
+      if (result.length && result.at(-1).mass >= point.mass) continue;
+      let count = 0n;
+      const classes = new Map();
+      for (const row of rows)
+        if (
+          row.floor >= minimum &&
+          row.arms.every(
+            (a, i) =>
+              point.requests_ps[i] * 1000 - jitterFs >= a.word + 25000 &&
+              point.requests_ps[i] * 1000 + jitterFs < a.slow - 25000,
+          )
+        ) {
+          const name = row.c + "/" + row.k;
+          classes.set(name, (classes.get(name) || 0n) + row.mass);
+          count += row.mass;
+        }
+      insist(count === point.mass, "Frontier recount");
+      result.push({ ...point, classes });
+    }
+    return result;
+  }
+
+  return { extreme, enumerate, optimize, frontier, population, fraction };
+})();
+if (typeof module === "object" && module.exports) module.exports = DirectTiming;
+</script>
+<script>"use strict";
+(() => {
+  const $ = (id) => document.getElementById(id),
+    model = DirectTiming;
+  const data = JSON.parse($("paths").textContent);
+  const form = $("choices");
+  const corners = {
+    ff: "Fast · 1.32 V · −40 °C",
+    tt: "Typical · 1.20 V · 25 °C",
+    ss: "Slow · 1.08 V · 125 °C",
+  };
+  const lanes = ["Direct first", "Neural first"];
+  const integer = (x) => x.toLocaleString("en-US");
+  const ps = (v, signed = false) =>
+    (v < 0 ? "−" : signed && v > 0 ? "+" : "") +
+    (Math.abs(v) / 1000).toLocaleString("en-US", {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    });
+  function item(tag, txt, cls) {
+    const a = document.createElement(tag);
+    if (txt !== undefined) a.textContent = txt;
+    if (cls) a.className = cls;
+    return a;
+  }
+  function tr(node, cols, head = false) {
+    const r = item("tr");
+    cols.forEach((v, i) => {
+      const c = item(head || !i ? "th" : "td", v);
+      if (head || !i) c.scope = head ? "col" : "row";
+      r.append(c);
+    });
+    node.append(r);
+    return r;
+  }
+  const rec = (order, depth, t) => data.layouts[order + "-b" + depth + "/" + t];
+  const population = new Map();
+  function pop(depth, t) {
+    const key = depth + "/" + t;
+    if (!population.has(key))
+      population.set(
+        key,
+        model.enumerate(
+          ["carrytile", "carryfliptile"].map((o) => rec(o, depth, t)),
+        ),
+      );
+    return population.get(key);
+  }
+  const showFraction = (f) => {
+    if (!f || f === "0") return "No hits";
+    const parts = f.split("/");
+    return parts.length === 1
+      ? f
+      : integer(BigInt(parts[0])) + " in " + integer(BigInt(parts[1]));
+  };
+  const percent = (v) => {
+    if (v === 0n) return "0%";
+    const p = (Number(v) * 100) / Number(model.population);
+    return (p < 0.000001 ? p.toExponential(2) : Number(p.toPrecision(5))) + "%";
+  };
+  const clocks = (row, shared = false) =>
+    row?.requests_ps?.length
+      ? shared
+        ? integer(row.requests_ps[0])
+        : row.requests_ps.map(integer).join(" / ")
+      : "—";
+  const displayClasses = (row) => {
+    if (!row?.mass)
+      return "No clock setting separates the two orders under these requirements.";
+    const labels = [...row.classes.keys()].map((k) => k.split("/"));
+    const len = [...new Set(labels.map((pair) => Number(pair[1])))].sort(
+      (a, b) => a - b,
+    );
+    const carry = [...new Set(labels.map((pair) => Number(pair[0])))].sort();
+    return (
+      (len.length === 1 ? "Carry length " : "Carry lengths ") +
+      len.join(", ") +
+      ". " +
+      (carry.length === 1
+        ? "Starting carry " + carry[0] + "."
+        : "Both starting carries.")
+    );
+  };
+  const field = (name) => form.elements.namedItem(name);
+  let active = "";
+  let curves = [];
+  function drawForecast(o, t, c, rule) {
+    const graph = $("chart");
+    graph.replaceChildren();
+    $("rows").replaceChildren();
+    const points = [112, 108].map((tap) => {
+      const id = o + "-b" + tap + "/" + t + "/" + c;
+      const result = model.extreme(rec(o, tap, t), c);
+      if (result.clearance !== data.observed[id])
+        throw Error("Report and model differ");
+      return { ...result, tap, estimate: data.predicted[id][rule] };
+    });
+    const target = 250000;
+    const low = -2600000,
+      high = 1500000;
+    const where = (v) => (100 * (v - low)) / (high - low) + "%";
+    const spot = (node, v) => {
+      node.style.left = where(v);
+      return node;
+    };
+    graph.style.setProperty("--goal", where(target));
+    graph.style.setProperty("--zero", where(0));
+    for (const row of points) {
+      const track = item("div", undefined, "track");
+      track.append(item("span", "Tap " + row.tap, "tap"));
+      const link = spot(
+        item("i", undefined, "join"),
+        Math.min(row.clearance, row.estimate),
+      );
+      link.style.width =
+        (100 * Math.abs(row.clearance - row.estimate)) / (high - low) + "%";
+      const p = spot(item("i", undefined, "mark forecast"), row.estimate),
+        s = spot(item("i", undefined, "mark routed"), row.clearance);
+      if (Math.abs(row.clearance - row.estimate) / (high - low) < 0.075) {
+        p.style.top = "32%";
+        s.style.top = "68%";
+        link.style.display = "none";
+      }
+      track.append(link, p, s);
+      graph.append(track);
+      const pass = row.clearance >= target;
+      const r = tr($("rows"), [
+        row.tap,
+        ps(row.estimate, true),
+        ps(row.clearance, true),
+        pass ? "Met" : "Missed",
+      ]);
+      r.lastChild.className = pass ? "pass" : "loss";
+    }
+    for (const x of [-2000000, 0, 1000000])
+      graph.append(
+        spot(
+          item(
+            "span",
+            x === 0 ? "0" : (x > 0 ? "+" : "−") + integer(Math.abs(x / 1000)),
+            "axis",
+          ),
+          x,
+        ),
+      );
+    graph.append(spot(item("span", "+250 ps", "tlab"), target));
+    const [control, newer] = points;
+    $("condition").textContent =
+      corners[t] +
+      " · " +
+      lanes[+(o === "carryfliptile")] +
+      " · " +
+      (c ? "falling" : "rising") +
+      " carry";
+    $("difference").textContent =
+      ps(newer.clearance - control.clearance, true) + " ps";
+    $("judgement").textContent =
+      "Tap 108 clears the 250 ps design target by " +
+      ps(newer.clearance - target) +
+      " ps in this comparison.";
+    const math = $("math");
+    math.replaceChildren();
+    for (const [key, val] of [
+      ["Fastest arithmetic", ps(newer.fastest)],
+      ["Longest bypass", ps(newer.latest)],
+      ["Clearance at 108", ps(newer.clearance, true)],
+    ]) {
+      const div = item("div");
+      div.append(item("span", key), item("span", val + " ps"));
+      math.append(div);
+    }
+    const x = newer.sumPin,
+      y = newer.copyPin;
+    $("pins").textContent =
+      "The extremes occur in lane " +
+      x.lane +
+      " at arithmetic bit " +
+      x.position +
+      " and lane " +
+      y.lane +
+      " at bypass bit " +
+      y.position +
+      ". They may involve different inputs.";
+    const errors = data.errors[rule];
+    $("errors").textContent =
+      "The selected rule’s mean absolute error over the twelve stage-108 comparisons is " +
+      ps(errors.mae) +
+      " ps. It missed the 250 ps classification in " +
+      errors.misses +
+      " of 12.";
+  }
+  function card(depth, t, bit, common, tol) {
+    const body = item("article", undefined, "cover");
+    const h = item("h3", "Tap " + depth);
+    const labels = {
+      control: "Arithmetic",
+      targets: "Target pins",
+      word: "Whole bypass",
+    };
+    const results = Object.fromEntries(
+      Object.keys(labels).map((k) => [
+        k,
+        model.optimize(pop(depth, t), k, bit, common, tol),
+      ]),
+    );
+    const answer = results.word;
+    h.append(item("span", percent(answer.mass), "tag"));
+    body.append(h);
+    body.append(
+      item(
+        "strong",
+        showFraction(answer.fraction),
+        answer.mass ? "pass" : "loss",
+      ),
+      item("p", displayClasses(answer), "blurb"),
+    );
+    const table = item("table");
+    table.setAttribute("aria-label", "Tap " + depth + " clock solutions");
+    tr(table.createTHead(), ["Requires", "Fraction", "Requests (ps)"], true);
+    const list = table.createTBody();
+    for (const k in results)
+      tr(list, [labels[k], results[k].fraction, clocks(results[k], common)]);
+    body.append(table);
+    return body;
+  }
+  function distance() {
+    const limit = Number(field("distance").value);
+    $("dist").textContent = limit + " ps";
+    for (const b of document.querySelectorAll("[data-point]"))
+      b.setAttribute("aria-pressed", String(Number(b.dataset.point) === limit));
+    const row = curves.filter((x) => x.separation_ps <= limit).at(-1);
+    const next = curves.find((x) => x.separation_ps > limit);
+    const el = $("partial");
+    el.replaceChildren(item("p", showFraction(row?.fraction), "partialResult"));
+    if (row)
+      el.append(
+        item(
+          "p",
+          "Requests of " +
+            clocks(row) +
+            " ps differ by " +
+            row.separation_ps +
+            " ps. " +
+            displayClasses(row),
+        ),
+      );
+    else el.append(item("p", "No solution within this separation."));
+    $("explain").textContent = next
+      ? "The next increase is at " +
+        integer(next.separation_ps) +
+        " ps, reaching " +
+        showFraction(next.fraction) +
+        "."
+      : "No larger separation increases coverage at these settings.";
+  }
+  function draw() {
+    const o = field("order").value,
+      t = field("corner").value;
+    const c = Number(field("carry").value),
+      r = field("rule").value;
+    const common = field("clock").value === "common";
+    const bit = Number(field("floor").value),
+      j = Number(field("tolerance").value);
+    $("tol").textContent = "±" + j + " ps";
+    drawForecast(o, t, c, r);
+    const code = [t, bit, common, j].join("/");
+    if (active !== code) {
+      const cap = $("scope");
+      cap.classList.toggle("alt", j !== 25);
+      cap.textContent =
+        (j === 25
+          ? "Frozen error assumptions"
+          : "Exploratory delivery tolerance") +
+        " · " +
+        corners[t] +
+        ". Static threshold error remains ±25 ps.";
+      $("coverage").replaceChildren(
+        ...[112, 108].map((d) => card(d, t, bit, common, j * 1000)),
+      );
+      curves = model.frontier(pop(108, t), bit, j * 1000);
+      active = code;
+    }
+    distance();
+  }
+  form.addEventListener("submit", (e) => e.preventDefault());
+  form.addEventListener("input", (e) =>
+    e.target.name === "distance" ? distance() : draw(),
+  );
+  $("defaults").onclick = () => {
+    form.reset();
+    draw();
+  };
+  document.querySelectorAll("[data-point]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        field("distance").value = b.dataset.point;
+        distance();
+      }),
+  );
+  const original = "<!doctype html>\n" + document.documentElement.outerHTML;
+  $("download").onclick = () => {
+    const url = URL.createObjectURL(
+      new Blob([original], { type: "text/html;charset=UTF-8" }),
+    );
+    const a = item("a");
+    a.download = "silicon-verdict-bypass.html";
+    a.href = url;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
+  $("fingerprint").textContent = "Timing table SHA-256 · " + data.sha;
+  draw();
+  $("missing").hidden = true;
+  form.hidden = false;
+  $("download").hidden = false;
+})();
+</script>
+</body>
+</html>

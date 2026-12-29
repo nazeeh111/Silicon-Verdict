@@ -6,6 +6,10 @@ A faster bypass could let a lab check the output registers at the clock interval
 
 [See the four routed macros](layout.md). Each passes the original logical and single-macro checks. The [directional timing test](outcomes.md) found that stage 108 met the 250 ps clearance objective in all twelve comparisons. The population target for a shared clock failed. At typical a common request reaches one in 8,388,608 inputs. Allowing separate requests reaches one in 128.
 
+**[Explore the timing windows](https://nazeeh111.github.io/Silicon-Verdict/bypass/)** · [Save the self-contained HTML](https://github.com/nazeeh111/Silicon-Verdict/raw/main/docs/bypass/index.html) · [Independent clean replay](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52527423533)
+
+The page includes all directional period tables and solves the two-order test in the browser. Set the clock difference to 33, 34 or 223 ps to inspect the typical-corner breakpoints. These settings explore a later question. The original common-clock objective used zero separation.
+
 ## Before routing
 
 The selection rule estimates stage time from the difference between the first and fourth reference taps. For the 36 combinations of earlier layout, corner and starting carry, it estimates the smallest arithmetic time minus the largest bypass time. Positive clearance means that a bypass would meet setup whenever even the shortest nominated arithmetic time passes, subject to the same allowances.

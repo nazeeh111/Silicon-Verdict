@@ -56,6 +56,21 @@ for (const depth of [112, 108])
     for (const [tolerance, curve] of Object.entries(
       detailed.panels[key].curves,
     )) {
+      const points = engine.frontier(pop, 0, Number(tolerance));
+      assert.deepEqual(
+        points.map((p) => [
+          p.separation_ps,
+          p.fraction,
+          p.requests_ps,
+          [...p.classes.keys()].sort(),
+        ]),
+        curve.map((p) => [
+          p.separation_ps,
+          p.fraction,
+          p.example_ps,
+          Object.keys(p.classes).sort(),
+        ]),
+      );
       for (const shared of [true, false]) {
         const check = engine.optimize(
           pop,
@@ -76,7 +91,7 @@ assert.equal(tests, 192);
 assert.throws(() => engine.optimize([], "word", 0, false, -1));
 assert.equal(engine.population, 36893488147419103232n);
 console.log(
-  "Checked 24 extrema and",
+  "Checked 24 separation curves, 24 extrema and",
   tests,
   "independent exact coverage calculations.",
 );
