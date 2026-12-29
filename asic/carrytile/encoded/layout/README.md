@@ -6,6 +6,8 @@ All six Tiny Tapeout **single-macro** jobs completed on their first attempt. The
 
 **[Read the prospective results](decisions.md).** The calibrated rule improved gap error against matched transfer, while pooling all four controls did better. Every numerical forecast chose the same whole design. The earlier 21-position mask gave 74.83% simultaneous visibility on the new zero-width target tables at typical. [Download all 1,188 scored classes](analysis/classes.csv).
 
+**[Inspect the 27a process results](process-results.md).** The separate deck found density markers on all six issued layouts. Four of six detached fill candidates cleared those checks. The two remaining Metal2 failures and all 18 extracted networks are preserved.
+
 ## Geometry and timing checks
 
 At the same requested initial placement density of 82%, the eight-bit designs ended with **more signal wire than the full-width designs in both orders**. The standard-cell area ordering was the opposite. The Direct-first full-width design required 83% as its minimum starting density. The placer raised its request. These numbers describe one run per cell of the experiment. They do not isolate the effect of an XOR gate.
