@@ -32,11 +32,12 @@ def add(x, y):
 
 
 @cache
-def expected(a, b):
+def expected(a, b, *, symmetric=False):
     # Add each sample bit's signed weight modulo 4096 on all assignments.
     v = [0] * 12
     for j in range(20):
-        weight = (a, b, -b, -a)[j // 5] << (j % 5)
+        weights = (a, b, b, a) if symmetric else (a, b, -b, -a)
+        weight = weights[j // 5] << (j % 5)
         v = add(v, [COL[j] if (weight >> i) & 1 else 0 for i in range(12)])
     return v
 
@@ -60,7 +61,7 @@ def digest(values):
     return h.hexdigest()
 
 
-def verify(data, a, b):
+def verify(data, a, b, *, symmetric=False):
     nets = data["nets"]
     clk, rx, tx = (nets[x][0] for x in ("CLK", "RX", "TX"))
     x, y, capture = (nets[t] for t in ("samples", "y", "captured"))
@@ -91,13 +92,22 @@ def verify(data, a, b):
             else:
                 need(kind == "SB_CARRY" and param is None and len(pins) == 3, "carry")
             gates[out] = (kind, param, pins)
-    need(set(dff) == set(x + capture + [tx]), "unexpected state")
+    # A bit that maps to the same constant before and after capture
+    # needs no flop. Verify the constant against the full truth table below.
+    kept = [v for v in capture if type(v) is int]
+    need(all(type(v) is int or v in ("0", "1") for v in capture), "constant code")
+    need(
+        not set(x + kept) & {clk, rx, tx}
+        and all(type(v) is int for v in x + [clk, rx, tx]),
+        "state port alias",
+    )
+    need(set(dff) == set(x + kept + [tx]), "unexpected state")
     need([dff[k] for k in x] == [rx, *x[:-1]], "shift transition")
-    need([dff[k] for k in capture] == y, "capture transition")
+    need([dff[k] if type(k) is int else k for k in capture] == y, "capture transition")
     values = {"0": 0, "1": ALL, rx: 0, clk: 0}
     depth = dict.fromkeys(values, 0)
     leaves = {v: set() if type(v) is str else {v} for v in values}
-    for outputs in (x, list(dict.fromkeys(capture)), [tx]):
+    for outputs in (x, list(dict.fromkeys(kept)), [tx]):
         for j, k in enumerate(outputs):
             values[k] = COL[j]
             leaves[k] = {k}
@@ -120,7 +130,7 @@ def verify(data, a, b):
 
     got = [gate(k) for k in y]
     need(all(leaves[k] <= set(x) for k in y), "non-sample dependency")
-    want = expected(a, b)
+    want = expected(a, b, symmetric=symmetric)
     for j, (actual, right) in enumerate(zip(got, want, strict=True)):
         diff = actual ^ right
         need(not diff, f"bit {j} differs at sample {(diff & -diff).bit_length() - 1}")
