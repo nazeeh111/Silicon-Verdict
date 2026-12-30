@@ -33,7 +33,7 @@ def integer(s, minimum, maximum):
 
 
 def parse(text):
-    need(len(text) <= 2_000_000, "input too large")
+    need(len(text) <= 3_000_000, "input too large")
     rows = csv.reader(io.StringIO(text.removeprefix("\ufeff")), strict=True)
     need(next(rows, []) == HEADER.split(","), "expected " + HEADER)
     table = {}
@@ -50,7 +50,10 @@ def parse(text):
         value = None
         if period:
             need(
-                re.fullmatch(r"[0-9]{1,80}(\.[0-9]{1,40}|/[1-9][0-9]{0,79})?", period),
+                re.fullmatch(
+                    r"(?:[0-9]{1,80}\.[0-9]{1,40}|[0-9]{1,120}(?:/[1-9][0-9]{0,79})?)",
+                    period,
+                ),
                 "positive period required",
             )
             value = Q(period)
@@ -116,7 +119,7 @@ def frontier(table, ppm=20100):
         gap = PPM * (value / smallest - 1)
         stop_ppm = -(-gap.numerator // gap.denominator)
     return {
-        "format": "filter-race-1",
+        "format": "filter-race-2",
         "menu": as_csv(table),
         "limit_ppm": ppm,
         "status": "choose" if safe else "test",
@@ -125,7 +128,7 @@ def frontier(table, ppm=20100):
         "completed_best": incumbent,
         "minimum_stop_ppm": stop_ppm,
         "lower": {m: str(v) for m, v in low.items()},
-        "possible_winner": floor[1],
+        "favorable_choice": floor[1],
         "best_case_effort": floor[0],
         "worst_case_effort": price,
         "unresolved": open_rows,
@@ -149,7 +152,7 @@ def main():
             "duplicate option",
         )
         ppm = integer(args.limit[0], 0, 10 * PPM) if args.limit else 20100
-        need(args.menu.stat().st_size <= 2_000_000, "input size")
+        need(args.menu.stat().st_size <= 3_000_000, "input size")
         out = frontier(parse(args.menu.read_text(encoding="utf-8")), ppm)
         if args.proof:
             with args.proof[0].open("x", encoding="utf8") as f:
