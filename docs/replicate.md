@@ -2,6 +2,10 @@
 
 A second operator can contribute now without purchasing anything. Report through a public [replication issue](https://github.com/nazeeh111/Silicon-Verdict/issues/new?template=replication.yml). Report the exact revision, tool versions, platform, command, hash of results and any divergence. Do not add private lab or student information. A successful maintainer rerun never counts as independent adoption.
 
+## Check an interrupted timing study
+
+Start with [the timing planner](https://nazeeh111.github.io/Silicon-Verdict/race/). The [offline guide](../bench/filter/desk/) includes a one-ppm boundary and a clock error that changes the decision. Open a private CSV or use the archived cases. Save a proof and run `python3 -IB check.py` inside its extracted folder. Keep the original job list and assumptions for comparison. [Rerun the six selective queues](../bench/filter/assessment.md#reproduce-the-simulation) and retain the first-stage receipt before auditing. Report any change to the chosen design, timing strings, price or evidence subset.
+
 ## Choose the next comparison
 
 [Open the comparison planner](https://nazeeh111.github.io/Silicon-Verdict/next-test/) or open [the standalone HTML](next-test/index.html) locally. The page needs no server, network, hardware or login. It computes a strategy from a declared test menu and a common positive cost per option. Earlier results and failed attempts stay in the calculation.

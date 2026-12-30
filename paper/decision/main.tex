@@ -1,0 +1,459 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[left=1.04in,right=1.04in,top=0.95in,bottom=0.98in,footskip=29pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage[colorlinks,linkcolor=deep,urlcolor=deep,citecolor=deep]{hyperref}
+\definecolor{deep}{RGB}{16,81,85}
+\hypersetup{pdftitle={How many placement runs settle a circuit choice?},pdfauthor={}}
+\linespread{1.08}
+\setlength{\parindent}{1em}
+\setlength{\emergencystretch}{1.2em}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.13}
+\pagestyle{plain}
+\raggedbottom
+\newcommand{\lead}[1]{\par\medskip\noindent\textbf{#1}\quad}
+\newcommand{\note}[1]{\par\smallskip\noindent{\small#1\par}}
+\newcommand{\source}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/commit/#1}{#2}}
+\input{values}
+\newcommand{\smallbar}[2]{\makebox[132pt][l]{%
+\rlap{\color{black!16}\rule{132pt}{6pt}}%
+\rlap{\color{black!60}\rule{#2pt}{6pt}}%
+{\color{deep}\rule{#1pt}{6pt}}}}
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries How many placement runs settle\\[3pt]a circuit choice?\par}
+\medskip
+{\large Exact stopping and evidence costs under shared timing errors\par}
+\end{center}
+\begin{abstract}
+A circuit selected for its worst period across several placements can be
+disqualified by a single slow run. How many reports suffice to select it?
+We give sharp bounds on the additional effort needed from any partially
+observed table with arbitrary positive entries. We also give a minimum-cost
+certificate when reports have both local and case-specific scale errors.
+In a four-implementation FPGA experiment, a sequential queue stopped
+after 36 of 72 placement jobs across six new filters. All six choices were
+already strict optima over their three specified seeds. A subsequent audit
+ran all 36 remaining jobs. The same reasoning applied to 1,770 archived
+oscillator measurements illustrates the role of calibration. A hypothetical
+5\% scale uncertainty preserves all 17 group decisions when shared within
+each setting and removes every guarantee when assigned separately.
+These are conditional statements about finite tables. No circuit in the
+routing study was measured on hardware.
+\end{abstract}
+
+\section{What is a decision worth?}
+Consider four functionally equivalent implementations, each to be judged
+by the greatest required period over three specified placements. The timing
+tool can fill all twelve cells. An engineer who needs one defensible
+choice can ask a narrower question. Which cells remain capable of
+changing the decision?
+
+This is a two-level minimax search. Pruning in game trees already
+exploits bounds on unfinished branches \cite{tree}. Statistical racing
+eliminates alternatives using accumulated empirical evidence \cite{race}.
+Algorithm configuration also uses adaptive capping to stop expensive
+evaluations \cite{cap}. Here every unreported period may be any positive
+number. The guarantee must hold for every completion. A learned ranking
+can direct a query but contributes no evidence to the guarantee.
+
+We separate three quantities that are easily confused. A \emph{certificate}
+is a set of observed values sufficient to justify a choice. A
+\emph{policy} decides which value to request next without knowing the
+others. An \emph{audit} can run the omitted jobs to evaluate the policy.
+Their costs can differ even if all three identify exactly the same circuit.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Panel & Fraction consulted & Minimum & Policy / full\\
+\midrule
+Reference replay & \smallbar{66}{70.125} & 48 & 51 / 96\\
+Challenge replay & \smallbar{66}{66} & 24 & 24 / 48\\
+Smoothing queue & \smallbar{66}{66} & 36 & 36 / 72\\
+\bottomrule
+\end{tabular}
+\end{center}
+\note{\textbf{Figure 1.} At 2.01\% allowed excess, each bar begins
+with the minimum supporting fraction in teal. A short dark extension
+shows three additional queries. Light gray marks jobs omitted by the
+policy. All jobs ran for scoring.}
+
+\newpage
+\section{Effort after an interruption}
+Let $i$ index at least two options, each with a nonempty finite list of
+jobs $s$. The cost of an option is $P_i=\max_s x_{is}$ for positive job
+values $x_{is}$. Querying a job costs a known positive price $w_{is}$.
+The target is $P_i\le q\min_j P_j$, with fixed finite $q\ge1$.
+Until Section~3, a report reveals its entry exactly.
+
+Let $L_i$ be the largest reported value in row $i$, or zero if untouched.
+Write $R_i$ for the sum of unqueried prices in that row and $p_i$ for
+the cheapest of those prices. Define $U$ as the smallest completed row
+maximum. Empty minima are infinite. Any unfinished choice could still be
+arbitrarily expensive. Unobserved rivals could be arbitrarily cheap. Hence
+one may stop exactly when
+\begin{equation}
+ U\le q\min_i L_i .
+\end{equation}
+When the inequality holds, return a completed minimizer of $U$.
+
+\lead{Worst case.}
+The minimum worst-case remaining effort for a deterministic policy is
+\begin{equation}
+ W=\sum_{i:\ qL_i<U} R_i .
+\end{equation}
+Finishing just these rows suffices since $U$ can only decrease. For the
+reverse inequality, select $H$ larger than $q$ times every initial
+observation and any finite incumbent. On each threatening row, reply
+with tiny positive values until the last missing entry and reply $H$ on that entry.
+If an incumbent exists, choose the tiny values below $U/q$. Otherwise
+choose them below $H/q$. Set every missing entry on the other unfinished rows to $H$. This keeps them from lowering the incumbent. Every threatening
+row must be finished. The transcript defines a single admissible table
+against the given policy. An initially empty table requires every job in
+the worst case.
+
+\lead{Favorable case.}
+The cheapest certificate attainable under some completion has price
+\begin{equation}
+ B=\min_i\left(R_i+
+ \sum_{\substack{j\ne i\\L_j=0\ \mathrm{or}\ qL_j<L_i}} p_j\right).
+\end{equation}
+The indicated rivals each need a new reading. Otherwise one of them
+could cost too little. To attain the bound, make the chosen row's
+remaining values smaller than every positive observed value, and one
+cheapest new reading on each indicated rival sufficiently large.
+If no value has been observed, use any two sufficiently separated levels.
+An impossible candidate incurs infinite price. This best case need not
+occur along a specified policy. With four untouched rows of three
+unit-price jobs, $B=6$ and $W=12$.
+
+\lead{One part per million.}
+Take a completed row at 10,201 and two rivals with lower bounds 10,000
+and 8,400. Their single remaining jobs cost 9 and 3. At $q=1.0201$ the
+first rival meets the pruning threshold exactly, giving $B=W=3$. Lower
+$q$ by $10^{-6}$ and the worst price rises to 12 while $B$ stays at 3.
+
+\newpage
+\section{A shared scale changes the proof}
+Now let a reported $x_{is}$ stand for a positive quantity
+$x_{is}a_{is}b_s$. Each $a_{is}$ lies in $[1-e,1+e]$ and $b_s$ in
+$[1-r,1+r]$, with $0\le e,r<1$. A setting's $b_s$ is common to every
+row bearing that label. All allowed combinations are possible. These
+are simultaneous limits without probabilistic assumptions. Define
+$A=(1+e)/(1-e)$ and $d=(1-r)/(1+r)$. Let $y_{js}$ be rival $j$'s
+reading at $s$, or zero if absent. For fully separate scales use
+$y_{js}=0$ everywhere.
+
+\lead{Sharp bound.}
+For completed $i$ with at least one reading on every rival, the supremum
+of its cost divided by the least cost is
+\begin{equation}
+ \mathcal R_i=\max\left\{1,\max_{j\ne i}\max_s
+ \frac{A x_{is}}{\max\{y_{js}, d L_j\}}\right\}.
+ \label{eq:ratio}
+\end{equation}
+An unfinished choice or an untouched rival gives an unbounded ratio. For a fixed rival and
+numerator job, raise the numerator's local factor and lower the rival's.
+Raise the scale at $s$ and lower all others. The aligned denominator term
+moves by the same multiplier as the numerator. Every other denominator
+term becomes less restrictive. Give unobserved rival entries sufficiently
+small positive values. This realizes the inner ratio. Finite maxima over
+jobs and rivals commute with taking the supremum. The outer 1 accounts
+for comparison with the chosen option itself. In particular a ratio
+bound should never penalize uncertainty by comparing a design's upper
+endpoint with its own lower endpoint.
+
+\lead{Least expensive supporting subset.}
+Retain the chosen row. For a single rival, try every available report
+$t$ as a prospective largest retained value $p=x_{jt}$. The jobs
+satisfying $A x_{is}\le qdp$ are covered. Each remaining job needs its
+own aligned report satisfying $A x_{is}\le q y_{js}$. Reject an offer
+with a missing or inadequate match. Otherwise price the union of $t$
+and the required reports, counting a repeated report once.
+
+Each such offer suffices even if a mandatory match exceeds $p$. For a
+cheapest proof, take a largest retained report as $t$. Every mandatory
+match must belong to that proof, so the offer costs no more. Rival
+prices add independently. Sorting candidate jobs by decreasing value
+turns each offer into a prefix sum and at most one extra price. With
+$m$ candidate jobs and $n$ rival jobs the work per pair is
+$O((m+n)\log(m+1))$ using constant-time label lookup, ignoring integer
+bit complexity.
+
+\lead{Which alignments matter?}
+With all reports available, fix a candidate and rival. Every task with
+$A x_{is}>qdL_j$ needs an aligned reading. Losing that alignment alone
+breaks the bound for this pair. The remaining tasks need no alignment.
+Across rivals these required sets are nested, since only $L_j$ changes.
+This identifies which calibration assumptions need support.
+
+\newpage
+\section{Equivalent filters and recorded periods}
+We used four five-bit unsigned samples $x_0,\ldots,x_3$. For the first
+family let $u=x_0-x_3$, $v=x_1-x_2$. For the second replace both
+differences by sums. For odd integers $3\le a<b\le31$ the output is
+$y=au+bv$. A signed twelve-bit word suffices in the first family and an
+unsigned twelve-bit word in the second. We compared four expressions.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Implementation & Expression before synthesis\\
+\midrule
+Direct & $ax_0+bx_1\mp bx_2\mp ax_3$\\
+Fold & $au+bv$\\
+Delta & $a(u+v)+(b-a)v$\\
+Butterfly & $\tfrac{a+b}{2}(u+v)+\tfrac{b-a}{2}(v-u)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Direct and Fold are conventional controls. A coding assistant proposed
+the last two expressions. Both use elementary identities, so this
+experiment cannot isolate an effect of authorship. The same shift,
+capture and parity registers surround every implementation. Their paths
+count toward the objective.
+
+\lead{Allocation.}
+We sorted the 105 coefficient pairs by the SHA-256 digest of the ASCII
+string \texttt{sv-filter-v1|a|b}, substituting decimal coefficients without
+padding. The first six pairs served for development, the next eight for
+reference. Of the following eight we took four with the most pairwise
+disagreements among logic depth, lookup-table count and carry count,
+breaking ties by draw order. We retained all maps. The second family
+used positions 23 through 28. This deliberate stress selection makes
+pooling the challenge and reference sets inappropriate.
+
+\lead{Verification.}
+The 112 Yosys maps were evaluated by bit-parallel enumeration over all
+$2^{20}$ possible sample states. A separate C program enumerated the
+arithmetic specification. We checked the register transitions and
+simulated 2,079 serial cycles per design after filling the input bank.
+Four maps in the second family had a provably constant high output bit.
+Our first checker incorrectly required a flip-flop for that bit. Before
+routing this family we required the constant to agree with the
+pre-capture value over every state, included it in parity, tested
+mutations and reran both families. These tests cover mapped logic before routing.
+
+\lead{Timing.}
+We used Yosys and nextpnr \cite{tools} for an iCE40 UP5K SG48 at
+a 12 MHz request with fixed pins and seeds 17, 53 and 97. Period in ps
+is $10^6/f$ for the reported achieved frequency $f$ in MHz. We converted
+the decimal strings to exact fractions and verified register-path sums
+to within 1 ps. This objective refers solely to those specified runs.
+\newpage
+\section{Predicting the next route}
+The development set supplied 72 timing reports. We fit a correction by
+ridge regression with unit penalty, no intercept and no feature scaling.
+For each implementation relative to Direct on the same task, let $z$
+contain the three log ratios for depth, lookup tables and carries
+(after adding one to each count) and three indicator variables for the
+other implementations. The fitted log-period ratio is
+\begin{equation}
+ z_1+z^\top\widehat\beta,\qquad
+ \widehat\beta=\mathop{\rm argmin}_\beta\sum_{i,k}
+ \big[\log(P_{ik}/P_{\mathrm{Direct},k})-z_{ik,1}-z_{ik}^\top\beta\big]^2
+ +\|\beta\|_2^2 .
+\end{equation}
+For a second ranking we also prioritized seeds by descending development
+mean of their own period divided by their row maximum.
+
+An ordered policy finishes the first row then prunes each subsequent
+row as soon as $qL_i\ge U$. The adaptive rule, called Race here, takes
+the unfinished row with smallest $L_i$ until (1) holds. Ties follow
+declaration order. The design order and fitted parameters were
+\source{5aa67661ea35e3a24416f3e0e023ff112d8ed422}{published before}
+the 144 held routes. We executed every job to score every policy.
+
+\begin{center}
+{\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Reference}&\multicolumn{2}{c}{Challenge}&\multicolumn{2}{c}{Smoothing}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Priority & Exact & 2.01\% & Exact & 2.01\% & Exact & 2.01\%\\
+\midrule
+\JobRows
+\bottomrule
+\end{tabular}}
+\end{center}
+\note{\textbf{Table 1.} Jobs consulted for eight reference tasks, four
+disagreement tasks and six later smoothing tasks. All entries describe
+replays except the full panels and the actual 2.01\% Race queue for
+smoothing. The last two columns concern the separate study in Section~6.}
+
+\lead{What the ranking changed.}
+On the eight reference tasks at 2.01\%, the correction and depth each
+required 57 jobs. The correction used less on one task and more on one.
+Leaving one out moves their paired mean difference from $-1/7$ to
+$+1/7$ jobs per task. Changing the seed order added no benefit here.
+Race used 51 jobs, three above the hindsight floor. All eight choices
+were exact. No result establishes that a learned ordering is preferable.
+
+\newpage
+\section{Six decisions before the audit}
+Having seen the first study, we chose Race for a
+\source{cf705fe26b774f8340cc139ce3795178888da776}{separate protocol}
+before synthesizing the six smoothing tasks. The queue could read only
+the reports it requested. We published its
+\source{d58cdac07ce6b24746c5a8f3349ed6ae65ba5e7a}{choices and remaining
+job list} before starting the complement. Every task first used one
+seed on each design and then two more on one design.
+
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Design & Seed 17 & Seed 53 & Seed 97\\
+\midrule
+\EarlyRows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{\textbf{Table 2.} Information at stopping on $(a,b)=(5,15)$.
+Periods in ns are rounded only for display. Blank jobs, marked by
+dashes, were still unknown.}
+
+The chosen row's maximum lies strictly below each observed rival bound.
+All missing entries can change freely without overturning the
+choice. A tolerance of 2.01\% was allowed, so strict separation required
+a further check. For every task we extracted the reports again without
+opening the audit file. Table~3 gives the lowest rival bound minus the
+chosen maximum, rounded down in ps.
+
+\begin{center}
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+$a,b$ & Direct & Fold & Delta & Butterfly & Gap (ps) & Ridge first\\
+\midrule
+\ChoiceRows
+\bottomrule
+\end{tabular}}
+\end{center}
+\note{\textbf{Table 3.} Final three-seed maxima in ns, with the earlier
+choice in bold. The gap uses only first-stage evidence. Ridge uses the
+first study's coefficients with no refitting.}
+
+\lead{Cost accounting.}
+Any valid choice must have three observations of its own and at least
+one on every other row. Conversely the winner's three values and one
+maximum from each rival suffice in hindsight. All six certificates met this bound. Removing any one of their 36 entries
+invalidated its certificate. We ran all 36 deferred jobs to verify the
+outcomes. Ridge ranked the winner first on three tasks, compared with
+five for lookup-table count. The audit cost the other half of the panel.
+These counts imply no measured saving of time or energy.
+
+\newpage
+\section{How much calibration matters}
+A strict gap can be sensitive to a small perturbation. Holding shared
+error at zero, the weakest early guarantee allowed \EarlyRadius{} parts per million (ppm) of local error for exact selection. With the audit available it rose to
+\AllRadius{} ppm. We varied the two hard bounds retrospectively using
+a \source{8b366a58924546fbb51247a574613d76c4dbd8bb}{written plan}.
+Equal router seeds are hypothetical matching labels. They supply no
+physical basis for a common clock error.
+
+\begin{center}
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrlrrrrrr@{}}
+\toprule
+& & & \multicolumn{3}{c}{Exact} & \multicolumn{3}{c}{Within 2.01\%}\\
+\cmidrule(lr){4-6}\cmidrule(l){7-9}
+$e$ (\%) & $r$ (\%) & Scales & Early & Full & Devices & Early & Full & Devices\\
+\midrule
+\StressRows
+\bottomrule
+\end{tabular}}
+\end{center}
+\note{\textbf{Table 4.} Certified choices and, in parentheses, summed
+minimum evidence costs for certified menus only. Early and Full each cover six filter menus. Devices covers 17. Costs with different denominators are
+not directly comparable. Each report costs one unit.}
+
+\lead{An external comparison.}
+We used a public excerpt from Strobel's 22 nm FDSOI ring oscillator
+measurements \cite{archive}. We took reciprocal frequencies for devices
+6 through 10 at all 354 retained settings, grouping by 17 recorded
+supply labels, each with 20 or 21 settings. The match key is the triple
+of supply and bias codes. Each device is evaluated by its maximum period
+within a group. The measurements concern devices, whereas the routing
+study compares circuits.
+
+Device 8 was strictly fastest at every individual setting. That strong
+dominance explains why its rank survives \emph{any} common positive
+multiplier per setting when local error vanishes. Even so, at 5\% shared
+uncertainty an exact certificate requires 652 readings across the groups,
+up from 422 with reported values treated as exact. Permitting only 0.5\%
+additional local uncertainty leaves six exact group choices. Allowing
+separate 5\% multipliers leaves none. A failure to certify means some
+allowed assignment defeats the choice. It provides no evidence that
+a particular instrument made such an error.
+
+Among 272 combinations of device group and error scenario,
+\PriceTies{} had multiple qualifying options tied for minimum evidence cost.
+We broke price ties by the smaller worst excess, then by device order.
+
+\newpage
+\section{Reproduction and limits}
+\lead{Ranking checks.}
+A proxy can rank well in one family and poorly in the next. We counted
+a reversal only when both comparisons were strict. The denominators
+omit ties. Pairwise comparisons within a task overlap, and preparation
+of the challenge set explicitly used disagreements.
+
+\begin{center}
+{\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Reversals / strict pairs & Reference & Challenge & Smoothing\\
+\midrule
+\ProxyRows
+\bottomrule
+\end{tabular}}
+\end{center}
+
+\lead{Independent calculations.}
+A second reader replayed 192 histories on the first two held panels.
+All 1,152 deletions from their reduced certificates broke the respective
+proofs. On 192 synthetic weighted menus a separate game solver visited
+\Games{} states and agreed with (2) and (3). The scale checker also
+reconstructs minimum prices by taking the hardest open task in turn.
+Either one discounted report settles all remaining tasks, or its aligned
+report is mandatory. On 256 generated menus we enumerated \Subsets{}
+rival subsets and \Extremes{} endpoint assignments with no discrepancy.
+The \Pivotal{} included reports across the repeated sensitivity scenarios
+were each necessary within their certificates. These exercises
+supplement the arguments, and do not measure empirical error rates.
+
+\lead{Scope and artifacts.}
+A fresh run on the same installation reproduced 112 logic maps and
+288 portable timing reports. This is a local software repeat. Unseen
+placements, fabrication, power, correctness at speed and transfer to
+another technology require new evidence. No inference here treats
+router seeds as independent chips. The
+\href{https://github.com/nazeeh111/Silicon-Verdict/tree/7c63138f854d31d03d18b5b97acccbdf5aa5d076/bench/filter}{pinned code and reports}
+include the RTL, mapped logic, raw numeric reports and independent
+readers. Run \texttt{strict.py} in that directory to check the early
+choices without the deferred data, then \texttt{guard/sensitivity.py}
+for Table~4.
+
+{\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{tree} D.~E. Knuth and R.~W. Moore.
+\href{https://doi.org/10.1016/0004-3702(75)90019-3}{An analysis of alpha-beta pruning}.
+\emph{Artificial Intelligence} 6, 293--326 (1975).
+\bibitem{race} M. Birattari, T. St\"utzle, L. Paquete and K. Varrentrapp.
+\href{https://iridia.ulb.ac.be/~stuetzle/publications/BirStuPaqVar02.pdf}{A Racing Algorithm for Configuring Metaheuristics} (2002).
+\bibitem{cap} F. Hutter, H.~H. Hoos, K. Leyton-Brown and T. St\"utzle.
+\href{https://arxiv.org/abs/1401.3492}{ParamILS: An Automatic Algorithm Configuration Framework}.
+\emph{JAIR} 36, 267--306 (2009).
+\bibitem{tools} D. Shah et al.
+\href{https://arxiv.org/abs/1903.10407}{Yosys+nextpnr: an Open Source Framework from Verilog to Bitstream for Commercial FPGAs}.
+arXiv:1903.10407 (2019).
+\bibitem{archive} T. Strobel.
+\href{https://doi.org/10.18419/DARUS-5866}{Ring Oscillator Characterization under Supply Voltage and Body Bias Variation in 22nm FDSOI Technology}.
+DaRUS V1 (2026), \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. Derived reciprocal frequencies.
+\end{thebibliography}}
+\end{document}

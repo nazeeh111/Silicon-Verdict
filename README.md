@@ -6,7 +6,7 @@ Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype
 
 **Pre-silicon pilot.** No chip has been submitted or fabricated. No board has been tested. The public challenge accepts entries for reproducible evaluation. Physical selection depends on signoff, funding, equipment and explicit approval.
 
-[Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Choose the next test](https://nazeeh111.github.io/Silicon-Verdict/next-test/) · [Change one carry bit](https://nazeeh111.github.io/Silicon-Verdict/one-tile/) · [Enter SV Open 01](benchmark/README.md) · [30-page preprint](output/pdf/silicon-verdict.pdf) · [arXiv LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
+[Explore results](https://nazeeh111.github.io/Silicon-Verdict/) · [Check a timing table](https://nazeeh111.github.io/Silicon-Verdict/race/) · [Choose the next test](https://nazeeh111.github.io/Silicon-Verdict/next-test/) · [Change one carry bit](https://nazeeh111.github.io/Silicon-Verdict/one-tile/) · [Enter SV Open 01](benchmark/README.md) · [30-page preprint](output/pdf/silicon-verdict.pdf) · [arXiv LaTeX](paper/silicon-verdict-source.tar.gz) · [Replicate](docs/replicate.md)
 
 [Try both matched controllers without cloning (111 KiB)](docs/downloads.md#try-the-two-matched-controllers-without-cloning) · [Download the one-tile kit (3.68 MiB)](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-one-tile.zip) · [Verify it offline](docs/downloads.md#replay-the-one-tile-experiment) · [Step through two FPGA simulations](https://nazeeh111.github.io/Silicon-Verdict/burst/) · [Inspect clock uncertainty](https://nazeeh111.github.io/Silicon-Verdict/clock/) · [Rehearse the lab handoff](docs/continuation.md)
 
@@ -117,6 +117,8 @@ In the [shared-error test](manufacturing/toggles/shared/), matching edges in two
 On [twelve new filters](benchmark/portability/), the FPGA rule picked eight ASIC-model winners. The pre-placement ASIC rule and its learned correction made identical choices and picked ten. Both averaged 0.081% excess period. [Follow the rankings](https://nazeeh111.github.io/Silicon-Verdict/portability/) across two pin configurations and three cell libraries. These are diagnostic timing estimates.
 
 ## How much routing decides a winner?
+
+[Remove a reading and check the cost](https://nazeeh111.github.io/Silicon-Verdict/race/). Six new smoothing filters needed **36 of 72 placement jobs** to establish six strict winners over three declared seeds. The later audit ran the other 36. A separate analysis of archived oscillator data shows how sensitive a choice can be to shared calibration. Bring a CSV, inspect the missing jobs and export both independent readers. [Try it offline](bench/filter/desk/) · [Experiment](bench/filter/assessment.md) · [Proofs and results](output/pdf/comparison-proof.pdf) · [LaTeX](paper/decision/comparison-proof-source.tar.gz)
 
 On [88 new arithmetic tasks](benchmark/cutoff/), an adaptive search proved the winner in **743 simulated layout calls** across the cohort, compared with 749 for the registered fixed order. We actually ran all 1,760 layouts to check both policies. Among equally good training orders, 1,152 tied the adaptive schedule on the new tasks. [Try removing an observation](https://nazeeh111.github.io/Silicon-Verdict/queries/) · [Eight-page paper](output/pdf/layout-queries.pdf) · [LaTeX](paper/queries/layout-queries-source.tar.gz) · [Inspect the 32 development tasks](https://nazeeh111.github.io/Silicon-Verdict/representation/).
 
