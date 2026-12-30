@@ -2413,6 +2413,15 @@ jobs:
           fi
           if [[ '${{ inputs.stage }}' =~ ^interface-filters(-live)?$ ]]; then exit 0; fi
           if [[ '${{ inputs.stage }}' =~ ^interface(-directory|-directory-live|-live)?$ ]]; then
+            python3 -B bench/filter/strict.py
+            python3 -B bench/filter/test_schedule.py -v
+            python3 -B bench/filter/guard/test_scale.py -v
+            python3 -IB paper/decision/build.py --check
+            python3 -IB bench/filter/desk/bundle.py
+            python3 -IB bench/filter/desk/compare.py
+            python3 -IB bench/filter/desk/roundtrip.py
+            node bench/filter/desk/browser.cjs
+            if [[ '${{ inputs.stage }}' =~ ^interface(-directory)?-live$ ]]; then node bench/filter/desk/browser.cjs --live; fi
             python3 -IB bench/next_test/bundle.py
             python3 -B bench/next_test/test_next.py -v
             python3 -B bench/next_test/unfamiliar.py

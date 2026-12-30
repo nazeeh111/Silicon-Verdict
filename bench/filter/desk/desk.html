@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Decide which timing jobs still matter, see how calibration can change the answer and save an independently checkable proof. Runs offline.">
+<title>Timing decisions · Silicon Verdict</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath stroke='%23104d46' stroke-width='3' d='M1 3h4l10 14h4M1 17h4l10-14h4'/%3E%3C/svg%3E">
+<style>{{style}}</style>
+</head>
+<body>
+<a href="#main" class="skip">Skip to decision</a>
+<header>
+  <div class="wrap bar">
+    <a class="wordmark" href="https://nazeeh111.github.io/Silicon-Verdict/">{{logo}}<span>Silicon Verdict</span></a>
+    <span class="chapter">Timing decisions</span>
+    <div class="tools">
+      <button class="link" id="help">How it works</button>
+      <button id="import"><svg viewBox="0 0 20 20"><path d="M2 7h6l2 2h8l-2 8H2zM2 7V4h6l2 2h7v3"/></svg>Open table</button>
+      <button id="export" class="primary"><svg viewBox="0 0 20 20"><path d="M10 2v11m-4-4 4 4 4-4M3 14v3h14v-3"/></svg>Save proof</button>
+    </div>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <noscript>Enable JavaScript to check a table locally, or use the command-line readers in bench/filter.</noscript>
+  <div id="fatal" role="alert" hidden></div>
+  <div class="picker">
+    <div class="modes" role="group" aria-label="Data source">
+      <button data-mode="fpga" aria-pressed="true">FPGA routes</button>
+      <button data-mode="device" aria-pressed="false">Oscillators</button>
+      <button data-mode="own" aria-pressed="false">My table</button>
+    </div>
+    <label id="choosecase"><span class="sr">Example</span><select id="example"></select></label>
+    <span id="source"></span>
+    <button id="reset" class="link"><svg viewBox="0 0 20 20"><path d="M4 9a6 6 0 1 1 2 6M4 4v5h5"/></svg>Reset</button>
+  </div>
+  <div class="workspace" id="workspace">
+    <section aria-labelledby="title" class="focus">
+      <div class="status" id="status"></div>
+      <h1 id="title"></h1>
+      <p class="lead" id="lead"></p>
+      <div id="announce" aria-live="polite" class="sr"></div>
+      <div class="progress">
+        <div class="counter"><b id="seen"></b><div id="track" aria-hidden="true"></div></div>
+        <div class="acts">
+          <button class="link" id="undo"><svg viewBox="0 0 20 20"><path d="M4 7h7a5 5 0 1 1 0 10H8M8 3 4 7l4 4"/></svg>Undo</button>
+          <button id="step" class="primary">Next report</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="controls" aria-label="Assumptions">
+      <div class="line">
+        <h2>Decision rules</h2>
+        <button class="link" id="ruleshelp" aria-label="Explain the decision rules"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M8 7a2 2 0 1 1 3 2l-1 1v1m0 3v.1"/></svg></button>
+      </div>
+      <label for="fixed">Design to test</label>
+      <select id="fixed"></select>
+      <div class="number-row">
+        <label for="limit">Allowed excess</label>
+        <div class="unit"><input type="text" inputmode="decimal" id="limit" maxlength="10" value="2.01" aria-describedby="limitsHelp"><span>%</span></div>
+      </div>
+      <div class="number-row">
+        <label for="local">Local error</label>
+        <div class="unit"><input type="text" inputmode="decimal" id="local" maxlength="9" value="0" aria-describedby="limitsHelp"><span>%</span></div>
+      </div>
+      <div class="number-row">
+        <label for="common">Scale error</label>
+        <div class="unit"><input type="text" inputmode="decimal" id="common" maxlength="9" value="0" aria-describedby="limitsHelp"><span>%</span></div>
+      </div>
+      <div class="modes pair" role="group" aria-label="Scale behavior">
+        <button data-split="yes" aria-pressed="true">Separate</button>
+        <button data-split="no" aria-pressed="false">Matched</button>
+      </div>
+      <div id="limitsHelp"></div>
+      <div id="bad" role="alert" hidden></div>
+      <button id="stress"></button>
+    </aside>
+
+    <section class="plot" aria-labelledby="chartTitle">
+      <div class="line">
+        <h2 id="chartTitle">Worst period by design</h2>
+        <span id="units" class="quiet"></span>
+      </div>
+      <div id="chart" role="img"></div>
+      <div class="legend"><span><i class="dot"></i>Complete</span><span><i class="arrow"></i>Lower bound</span><span id="whisker"><i class="whisker"></i>Error range</span></div>
+      <p id="plotNote" class="quiet"></p>
+    </section>
+    <section id="audit" aria-labelledby="titleAudit">
+      <h2 id="titleAudit">What could change it?</h2>
+      <div id="story"></div>
+      <div id="numbers"></div>
+      <details id="links"><summary id="dependency"></summary><div id="calibration"></div></details>
+    </section>
+
+    <section class="measure" aria-labelledby="dataTitle">
+      <div class="line">
+        <h2 id="dataTitle">Reported periods</h2>
+        <div class="linebuttons"><button class="link" id="rewind">Start empty</button><button class="link" id="csv">Save CSV</button></div>
+      </div>
+      <p id="hint" class="quiet"></p>
+      <div id="matrix" tabindex="0" role="region" aria-label="Editable evidence. Scroll for additional cases."></div>
+      <div class="keyline">
+        <span id="evidence"></span><span id="cost"></span>
+      </div>
+    </section>
+  </div>
+  <section class="context">
+    <h2>About these results</h2>
+    <p id="provenance"></p>
+    <p id="caution">The calculation applies to this finite list only. An omitted condition, failed mapping or unsupported calibration can invalidate the conclusion. No hardware action is authorized.</p>
+    <div class="resources">
+      <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/96d9f706574ed6d8e8a8de79efd5a5361d3c36bb/output/pdf/comparison-proof.pdf">Read the paper</a>
+      <a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/filter">Reports and independent readers</a>
+      <a href="https://nazeeh111.github.io/Silicon-Verdict/next-test/">Plan paired tests</a>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap bar"><span>Runs on this device. Files stay local.</span><button class="link" id="offline">Save offline page</button></div></footer>
+
+<dialog id="data" aria-labelledby="dataHeading">
+<form id="tableForm">
+<div class="line"><h2 id="dataHeading">Open a job table</h2><button type="button" class="close" aria-label="Close">×</button></div>
+<p>Paste CSV or tab-separated data. Include all required jobs. A smaller worst period is better. Use the same units throughout. Leave unknown periods blank.</p>
+<div class="files">
+  <label class="button" for="file">Browse files</label><input id="file" class="sr" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+  <button type="button" id="exampleJob" class="link">Unequal prices</button>
+  <button type="button" id="exampleClock" class="link">Shared clock</button>
+</div>
+<label for="paste">Job table</label>
+<textarea id="paste" spellcheck="false" autocapitalize="off" rows="9" wrap="off"></textarea>
+<p class="quiet">Use 2–64 designs and up to 4,096 jobs. Set positive integer effort and positive decimal or fractional periods. The case code is case-sensitive across designs.</p>
+<p class="error" id="parseError" role="alert" hidden></p>
+<div class="bottom"><button type="submit" class="primary">Check table</button></div>
+</form>
+</dialog>
+
+<dialog id="entry" aria-labelledby="entryHeading">
+<form id="jobForm">
+<div class="line"><h2 id="entryHeading">Record a result</h2><button type="button" class="close" aria-label="Close">×</button></div>
+<p id="jobName"></p>
+<label for="reading">Period in the table's units</label>
+<input id="reading" type="text" spellcheck="false" inputmode="decimal" maxlength="201" autocomplete="off">
+<p class="quiet" id="explainJob"></p>
+<p class="error" id="jobError" role="alert" hidden></p>
+<div class="bottom"><button id="clearJob" type="button">Mark unknown</button><button type="submit" class="primary">Save reading</button></div>
+</form>
+</dialog>
+
+<dialog id="learn" aria-labelledby="learnHeading">
+<div class="line"><h2 id="learnHeading">How to read the decision</h2><button class="close" aria-label="Close">×</button></div>
+<p>Each design pays its largest period over the listed jobs. A design with one unknown result could still be arbitrarily slow. A rival's worst observed period puts a floor on its final cost.</p>
+<h3>When to stop</h3>
+<p>A choice must be complete and within your allowed excess of the best design for every permitted completion and error. A 2.01% target allows a ratio up to 1.0201. To minimize evidence cost among qualifying options, leave the design selection on Automatic. Price ties favor the smaller worst excess, then input order.</p>
+<h3>Two sources of uncertainty</h3>
+<p>Each reading can move by its local percentage, then by the scale percentage. The factors multiply. Separate lets every reading move independently. Matched lets readings with exactly the same job code share their scale factor. Select Matched only if you can support this assumption. A shared label alone proves nothing about calibration.</p>
+<h3>Try breaking it</h3>
+<p>Remove a report, inspect the threshold and undo the change. In a replay, reveal a deferred result to see which guarantee it restores. A proposed next reading can help without being guaranteed to settle the comparison.</p>
+<h3>Verification</h3>
+<p>Save the proof, extract the ZIP and run <code>python3 -IB check.py</code> in the extracted folder. No installation beyond Python 3.12 or later is needed. The check verifies the math against the supplied readings and assumptions. It cannot verify their origin.</p>
+</dialog>
+
+<dialog id="save" aria-labelledby="saveHeading">
+<div class="line"><h2 id="saveHeading">Save a checkable decision</h2><button class="close" aria-label="Close">×</button></div>
+<p id="summary"></p>
+<p>The ZIP includes the current table, declared assumptions, decision, nominal schedule and two independent Python readers. Unknown cells stay blank. Your full table may contain private information.</p>
+<p>Unzip locally. With Python 3.12 or later, open that folder and run</p>
+<pre>python3 -IB check.py</pre>
+<div class="bottom"><button class="primary" id="packet">Download ZIP</button></div>
+</dialog>
+<div id="feedback" role="status" hidden></div>
+<script>"use strict";const DEMOS={{examples}};const READERS={{readers}};
+{{body}}</script>
+</body></html>
