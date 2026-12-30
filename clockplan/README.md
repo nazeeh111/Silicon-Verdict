@@ -1,6 +1,6 @@
 # Which clock settings would actually distinguish two circuits?
 
-[Open a worked report](https://nazeeh111.github.io/Silicon-Verdict/clockplan.html) · [Download the offline Python app](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-clockplan.pyz) · [Example CSV](starter.csv) · [Import OpenSTA paths](reports.md) · [Instrument and coverage limits](sampling.md) · [Model results and proof](results.md)
+[Open a worked report](https://nazeeh111.github.io/Silicon-Verdict/clockplan.html) · [Download the offline Python app](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-clockplan.pyz) · [Example CSV](starter.csv) · [Import OpenSTA paths](reports.md) · [Instrument and coverage limits](sampling.md) · [Model results and proof](results.md) · [Paper and sources](../paper/capture/)
 
 You have time to calibrate two clock periods. Do you keep the one that worked best in simulation and add a second? On one pair of routed adders, **every best first setting rules out the best two-setting experiment**. The same tool also handles a feedback circuit with multiple copies and three timing corners.
 

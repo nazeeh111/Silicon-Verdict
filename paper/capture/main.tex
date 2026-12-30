@@ -1,0 +1,710 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{20,48,57}
+\definecolor{teal}{RGB}{0,100,84}
+\definecolor{rust}{RGB}{153,65,25}
+\definecolor{faint}{RGB}{197,212,210}
+\definecolor{stone}{RGB}{74,94,98}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=ink,citecolor=teal,
+ pdftitle={When the Best Clock Setting Rules Out the Best Pair},
+ pdfauthor={Silicon Verdict contributors},
+ pdfsubject={Clock selection and observability in paired circuit tests}}
+\newcommand{\repo}{https://github.com/nazeeh111/Silicon-Verdict}
+\newcommand{\pin}{59d73f39a394829f57737fcbf3026b846b1a658f}
+\newcommand{\code}[1]{\mbox{\texttt{#1}}}
+\newcommand{\lead}[1]{\par\medskip\noindent\textbf{#1}\quad}
+\newcommand{\soft}[1]{\textcolor{stone}{#1}}
+\newcommand{\chosen}[1]{\textcolor{teal}{#1}}
+\newcommand{\warn}[1]{\textcolor{rust}{#1}}
+\newcommand{\marker}{\makebox(0,0){\chosen{\rule{6pt}{6pt}}}}
+\newcommand{\contrast}{\makebox(0,0){\warn{\rule{6pt}{6pt}}}}
+\newtheorem{proposition}{Proposition}
+\setlength{\emergencystretch}{1.15em}
+\setlength{\tabcolsep}{7pt}
+\setlength{\intextsep}{10pt plus 1pt minus 1pt}
+\setlength{\belowcaptionskip}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\raggedbottom
+\input{values}
+\title{\vspace{-2.75em}\LARGE\bfseries When the Best Clock Setting Rules Out the Best Pair}
+\author{Silicon Verdict contributors}
+\date{December 2026}
+\begin{document}
+\maketitle
+\vspace{-1.8em}
+\begin{abstract}
+A test engineer can afford to calibrate one more clock period. Should
+the best existing period be retained? We study this decision in a
+paired test of two equivalent arithmetic implementations. An input
+earns credit only if the selected periods distinguish the predictions
+in every required context and a missed write would be visible.
+In one pair of routed 32-bit adder layouts, all 64 optimal single
+periods limit the best extension to 129 parts in 8,388,608 of uniform
+input weight. Replacing both periods covers one part in 128. Both
+strategies cover two representative cases. We certify the gap by
+enumerating clock membership patterns and check visibility through
+2,496 register interventions in logic simulation. Simpler scheduling
+rules match the exact score on three comparison panels. We also show
+why faster sampling alone cannot recover the original pair under a
+specified measurement rule. The analysis uses existing timing estimates.
+It reports no device measurements.
+\end{abstract}
+
+\section{The cost of keeping a setting}
+
+Suppose a design team has two ways to implement addition. In one
+placement the timing model favors the first adder. In another it
+favors the second. A useful test of that prediction must separate the
+two adders on the \emph{same input} in both placements. A period useful
+in just one placement earns no credit until the other has a suitable
+period too.
+
+\begin{figure}[!ht]
+\centering
+\setlength{\unitlength}{1pt}
+\begin{picture}(428,107)
+\small
+\put(122,90){\makebox(0,0)[l]{\soft{Covered weight per $2^{23}$ inputs, logarithmic axis}}}
+\color{faint}
+\multiput(122,14)(57,0){5}{\line(0,1){62}}
+\color{ink}
+\put(0,68){\makebox(0,0)[l]{Best single period}}
+\put(0,46){\makebox(0,0)[l]{Keep it and add one}}
+\put(0,24){\makebox(0,0)[l]{Choose both anew}}
+\put(122,68){\contrast}
+\put(122,46){\color{rust}\line(1,0){100}}
+\put(222,46){\contrast}
+\put(122,24){\color{teal}\line(1,0){228}}
+\put(350,24){\marker}
+\put(414,68){\makebox(0,0)[r]{1}}
+\put(414,46){\makebox(0,0)[r]{129}}
+\put(414,24){\makebox(0,0)[r]{65,536}}
+\footnotesize
+\put(122,4){\makebox(0,0){$2^0$}}
+\put(179,4){\makebox(0,0){$2^4$}}
+\put(236,4){\makebox(0,0){$2^8$}}
+\put(293,4){\makebox(0,0){$2^{12}$}}
+\put(350,4){\makebox(0,0){$2^{16}$}}
+\end{picture}
+\caption{The same two-setting budget, with and without a retained
+request. The ratio $65{,}536/129$ concerns modeled input coverage.}
+\label{fig:cost}
+\end{figure}
+
+The difference in Figure~\ref{fig:cost} survives every tie for the
+initial choice. It also survives a weaker requirement to retain only
+the input that the first choice covered. We show how to distinguish
+a poor extension from an impossible experiment, and how the answer
+changes when a reader must establish the delivered period.
+
+\newpage
+\section{What a clock can distinguish}
+
+For a given input and placement, take the setup requirement of a
+nominated endpoint on each physical copy. A shorter required period
+is better. We call a method the leader only if \emph{every} copy has
+a smaller requirement than every copy of its rival. We also require
+at least one control. A controller that could be late at the test
+period would compromise the interpretation of a failure.
+
+Let $F$ be the largest requirement among the leading copies and
+the controls. Let $S$ be the smallest requirement among the trailing
+copies. Each threshold may differ from its estimate by up to $a$.
+A programmed period $t$ may be delivered anywhere in $[t-b,t+b]$.
+In the deterministic threshold model, meeting setup includes equality.
+Thus a separating period must satisfy
+\begin{equation}
+  t-b\ge F+a,\qquad t+b<S-a. \label{eq:rule}
+\end{equation}
+These inequalities are necessary and sufficient for separation for
+every realization in the stated box. The latest possible leading
+requirement must fit at the shortest period, and the earliest possible
+trailing requirement must exceed the longest period. No probability
+law over errors is assumed.
+
+\lead{A concrete input.}
+Take $A=31$, $Q=0$ and a rising carry. The sum advances from 31 to
+32. At both placements we inspect bit 5, counting from zero. In the
+first, the nominated requirements are 44,763.198 and 44,867.307 ps.
+All required controls lie below the smaller number. With $a=b=25$
+ps and integer-ps commands, just four requests work in this placement.
+
+\begin{table}[!ht]
+\centering
+\caption{Separating windows for the same input. First and last are
+inclusive, in ps. The example chooses one setting per placement.}
+\label{tab:interval}
+\begin{tabular}{lrrr}
+\toprule
+First lane & First & Last & Example\\
+\midrule
+\WindowRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two intervals in Table~\ref{tab:interval} do not intersect.
+Direct leads in the first placement, Neural in the second. A single
+clock cannot exercise this proposed reversal. Two suffice. The example
+settings also cover a second class of operands. Section~5 shows the
+combined weight and checks the result against every other class.
+
+\lead{Audit trail.}
+For this input we reopened seven checks or groups of checks per
+placement. Two identify arithmetic paths by launch pin, endpoint
+and transition. Two bound all 64 bypass data pins. Two cover
+background control groups. The last contains minimum-delay checks.
+We reproduce the reported slack from the arrival and required times,
+then subtract the setup slack rounded to integer femtoseconds from
+the 125 ns reference period. The original 250 ps clock uncertainty
+is already in the path analysis. The allowances $a$ and $b$ in
+Eq.~\eqref{eq:rule} are additional sensitivity parameters.
+
+\lead{Scope of the observation.}
+A prediction of negative setup slack cannot tell us which logic
+value a register will capture. We ask the narrower experimental
+question of when the two model predictions separate and a particular
+failure mechanism would be detectable. An observed failure would
+still require clock, control, hold and signal-integrity checks.
+
+\newpage
+\section{The cost of a complete case}
+
+Let $P$ be the ordered set of legal clock settings. Each case $i$
+has a positive integer weight $w_i$ and requires a list of intervals
+$I_{ij}$ on $P$. Each interval describes a group of runs sharing a
+request. Intersect their individual windows before rounding inward
+to $P$. For a set $T$ of programmed periods, the objective is
+\begin{equation}
+ V(T)=\sum_i w_i\prod_j {\bf 1}\{T\cap I_{ij}\ne\varnothing\}.
+ \label{eq:objective}
+\end{equation}
+The indicator in Eq.~\eqref{eq:objective} is one for a hit. A case
+is blocked if a required check cannot pass. We set its contribution
+to zero and keep its weight in the denominator when reporting a share. With a budget $k$ and a set of locked
+requests $R$, maximize $V(T)$ subject to $R\subseteq T\subseteq P$
+and $|T|\le k$. One request may serve any number of cases and runs.
+Each case may use different members of $T$ in different groups.
+
+\begin{proposition}
+Even an optimal single request has no positive uniform guarantee
+for the fraction of optimal two-request weight retained on extension.
+\end{proposition}
+\begin{proof}
+Take three available periods $x,y,z$. A unit-weight case requires
+$x$ in both runs. A second case of weight $M$ requires $y$ in the
+first and $z$ in the second. The unique best single period is $x$.
+Keeping it earns at most one unit with two periods, whereas choosing
+$y,z$ earns $M$. Let $M$ grow.
+\end{proof}
+
+In this example the marginal value of $z$ is zero on the empty set
+and $M$ after selecting $y$. Thus the objective is monotone but need
+not be submodular. A test engineer counting only immediate gains
+can miss cases whose value requires two different comparisons.
+
+The same construction can encode an arbitrary simple graph. Give each vertex a legal period.
+For each edge create a unit-weight case whose two windows are the two
+endpoint singletons. The objective counts induced edges, the dense
+$k$-subgraph objective~\cite{dense}. In particular, attaining
+$\binom{k}{2}$ is equivalent to selecting a clique of size $k$.
+This explains why the general budgeted problem can be hard even
+when the full-coverage problem has a short certificate.
+
+\lead{Where the grouping matters.}
+With one interval per case the optimal weight is concave in the
+number of available points~\cite{interval}. Requiring every listed
+interval to receive a hit allows increasing marginal returns. A union
+of disjoint intervals, as in the transversal problem
+of Aharoni et al.~\cite{union}, would instead be hit by a point in
+\emph{any} component. In a placement comparison, accepting just one
+component could count an input for which the reversal cannot be
+tested. Section~7 exhibits a flat step followed by a positive step in
+a routed feedback model.
+
+\newpage
+\section{Optimality and independent checks}
+
+First remove the obligations already satisfied by $R$. Keep any
+credit earned by completed cases. Discard a case from the active
+search if it is blocked or has an empty required interval. Of the
+remaining intervals let $d$ be the smallest right endpoint.
+
+\begin{proposition}
+Some optimum takes $d$ or gives up every case requiring an interval
+that ends at $d$.
+\end{proposition}
+\begin{proof}
+If a solution hits any such interval, let $x$ be one of its new
+points doing so. Every remaining interval containing $x$ begins at
+or before $x$ and ends at or after $d$. Replacing $x$ by $d$ preserves
+all its hits. No locked setting could already hit that interval.
+If the solution hits none of those intervals, each corresponding
+case has zero value.
+\end{proof}
+
+\lead{Search.}
+One branch takes $d$, removes every interval containing it, and pays
+a case when its last interval disappears. The other branch abandons
+each affected case, including all its remaining obligations. Each
+step eliminates a deadline. Equal residual lists may share a state
+because they will earn credit together. We cache states with the
+remaining budget. On a score tie we prefer fewer settings. Finally,
+at that count, we maximize delivery tolerance while preserving the
+score. Tightening the window by increasing $b$ cannot create a hit.
+Binary search therefore suffices on integer femtoseconds (fs),
+where 1 ps equals 1,000 fs.
+
+\lead{Full coverage.}
+If the aim is to cover every individually possible case, take $d$
+at each step. The intervals forcing successive choices are disjoint.
+A different solution must spend at least one point on each. Those
+points plus the locked settings certify a minimum. This argument
+also bounds the search when the budget is loose.
+
+\lead{An independent upper check.}
+Test whether some roster worth at least one unit more can fit.
+Sweep intervals from the largest left endpoint to find a disjoint
+family. If it exceeds the budget, at least one owning case must
+be dropped. Branch over the owners and prune when the remaining
+weight falls short. Otherwise a placement exists by the preceding
+argument with the order reversed. This checker also rejects the same
+score at one fewer setting and verifies the optimum one fs past the
+reported tolerance. It shares the input parser with the first search.
+For the four study panels a third check enumerates combinations of
+distinct endpoint membership patterns.
+
+\lead{Size of the finite check.}
+Let $D$ be the number of distinct right endpoints after satisfying
+the locked requests. There is always an optimal completion drawn
+from those endpoints by repeated application of Proposition~2.
+An exhaustive check can therefore use at most
+$\sum_{j=0}^{\min(D,k-|R|)}\binom{D}{j}$ subsets. It need never
+expand the operand population. This is useful for small budgets
+and does not give a polynomial bound for arbitrary $k$.
+Our tests also compare both searches with direct subset enumeration
+on 900 small cases and 360 cases with locked settings.
+
+\newpage
+\section{A calibration choice that excludes the best pair}
+
+Direct is an inferred \code{a+b+cin}. Neural is a particular carry
+graph selected in a small learned search~\cite{trace}. We use the
+paired SG13CMOS5L macro layouts and extracted timing reports from
+Silicon Verdict~\cite{pdk,sta}. Each input consists of two 32-bit
+words and a starting carry. The two layouts exchange the methods'
+physical lanes. The arithmetic path branches at stage 112 of a
+delay line. The bypass for control tests leaves at either 108 or 112.
+Placement and routing can change after the branch moves.
+
+Each adder panel uses the typical library corner. Require opposite
+leaders on the two assignments, observable writes at all four target
+pins, and setup on the whole bypass and the background controls.
+Both allowances are 25 ps. The feedback panels use a different
+protocol described in Section~7.
+
+\begin{table}[!ht]
+\centering
+\caption{A case is possible if it can be covered on its own. The Lists
+column counts distinct ordered windows among those cases. Full is
+the minimum number of periods for all possible cases.}
+\begin{tabular}{lrrrr}
+\toprule
+Panel & Cases & Possible & Lists & Full\\
+\midrule
+\PanelRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Stage 108 shares of all $2^{65}$ inputs. Greedy awards new
+complete weight at each step, breaking ties by newly hit window
+weight and then earlier deadline. Separate optimizes hit window
+weight, then we score its complete cases.}
+\label{tab:budgets}
+\begin{tabular}{rrrr}
+\toprule
+Budget & Optimal & Greedy & Separate\\
+\midrule
+\CompareRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 64 best first settings run from 47,869 through 47,932 ps. Each
+covers only the class with starting carry zero and carry length 20
+whose targeted stored bits are all zero. We partitioned the 3,268
+useful periods by membership in all windows. There are 65 distinct
+patterns. Enumerating the 2,138 realizable pairs of patterns, including
+repeats where two distinct periods exist, gave four optimal pairs
+of patterns. None includes a best first setting. Preserving that
+first class, even with both periods free to move, gives exactly the
+same bound as preserving the period.
+
+The two simpler rules match the optimum at every tested budget on
+the other three panels. On stage 112 the best two and three periods
+both cover $1/4096$. Thus the extension cost in
+Table~\ref{tab:budgets} depends on which layout pair is under test.
+
+\newpage
+\section{What a stopped read can reveal}
+
+Changing the carry affects the low-order sum bits through the first
+position at which the two operands agree. Let $r$ count the trailing
+ones of $A\mathbin{\oplus} Q$, up to 32. With the starting carry fixed,
+the changed positions are $0$ through $\min(r,31)$. The first layout
+and its exchange can have different latest eligible pins. We select
+the latest modeled requirement in each lane among the changing
+endpoints, breaking a tie by larger index. We then apply the existing
+low-byte encoding. The target must remain the same under this choice.
+
+\lead{Counting inputs.}
+For a fixed starting carry and $r$, there are
+$2^{64-\min(r+1,32)}$ operand pairs. At fixed exclusive-or the
+second word $Q$ is free. Only its positions selected by at least
+one lane can affect the choice to complement the stored low byte or
+the visibility of a retained bit. If $m$ distinct positions are read,
+each assignment to them therefore has weight
+$2^{64-\min(r+1,32)-m}$. In particular, two lanes selecting the same
+position do not supply two independent bits. We sum to $2^{65}$ over
+all classes before applying any timing or visibility filter.
+
+For example, when $r=5$, one fixed carry and one distinct nominated
+position give $2^{57}$ inputs per assignment. Two assignments to
+that bit have total share $2\cdot2^{57}/2^{65}=1/128$. An input
+generator may select a specific representative for a directed test
+without changing the weight of the class.
+
+\lead{Checking observability.}
+Each result register holds the encoded operand before capture.
+If its target lies in the low byte, the controller can complement
+that byte on loading and undo the change on the arithmetic input.
+This lets the stored bit match the old sum bit without changing the
+logical operand. We require the final expected bit to differ from
+the actual preloaded bit. Otherwise retaining it is silent. Dropping this condition leaves
+78 stage 108 classes satisfying the other screens. Of these,
+29, 10, 14, 10 and 15 have respectively zero through four hidden
+targets. We simulated every one of the 78 classes in both layouts.
+
+\begin{table}[!ht]
+\centering
+\caption{Functional replay, both layouts combined. Each intervention
+forces one register to its initial value and then releases it.}
+\begin{tabular}{lrrr}
+\toprule
+Level & Programs & Response bytes & Interventions\\
+\midrule
+\GateRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each class receives arithmetic and bypass commands, both with a
+carry transition and with carry held. Both scans read 27 addresses
+forwards and backwards. The simulator receives no expected bytes.
+In each gate model and layout, 92 of the 156 arithmetic interventions
+with a transition changed the readout. The other 64 were silent.
+Holding carry interchanged the counts. The matched bypass repeated
+this pattern. Mapped and routed responses were byte-identical.
+These are functional tests of retained bits. We did not drive the
+predicted periods in simulation.
+
+\newpage
+\section{A plateau in feedback tests}
+
+To test the same scheduling method on a different data path, use an
+eight-bit state register with update
+\[
+    Q'=(21A+25Q)\bmod 256 .
+\]
+A case fixes an input, preload and output bit. The first update launches
+a transition and a second update supplies the result. Of 65,536
+input and preload words, 2,048 change a single state bit on the
+first update. Requiring a common supported path across all copies
+leaves 818 word and bit combinations on 626 words. We give each of
+those combinations unit weight. Different output bits on one word
+remain dependent. The denominator is the supported list.
+
+\lead{A different obligation.}
+Compare Binary with Skew and Signed with Direct, separately.
+Each method occurs twice in each layout. For each of three library
+corners, require one period shared by both placements. It must
+separate the copies in each placement and clear both control
+ceilings. A case earns credit only when all three corners have a
+suitable period. Here a reversal is optional. The archived feedback
+rows lack matched hold evidence. We explicitly score setup alone.
+The planner otherwise blocks missing hold checks.
+
+\begin{table}[!ht]
+\centering
+\caption{Complete probes out of 818, after optimizing across all
+corners. A fourth period alone is worth nothing in either comparison.}
+\begin{tabular}{rrr}
+\toprule
+Budget & Binary vs. Skew & Signed vs. Direct\\
+\midrule
+\FeedbackRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The gain from three to four periods is zero, yet the gain from four
+to five is 32 probes for Binary against Skew. Its 256 individually
+possible probes represent only eight distinct window lists. The
+48 Signed versus Direct cases share a single list. Repetition makes
+search easier. It provides no additional evidence about independent
+manufacturing variation.
+
+\lead{Turning coverage into a requirement.}
+For an illustrative goal of 30\%, one needs at least 246 probes.
+With 25 ps of delivery error, five periods suffice and four cannot
+work. With four periods the target can instead be met through
+11.730 ps of delivery error. The limits apply to the 818 known probes.
+The two feasible witnesses answer
+different planning questions. A witness at the tolerance boundary
+need not contain the same cases as the cheapest solution at the
+original error allowance. The choice of 30\% is retrospective.
+
+\newpage
+\section{When the period must be observed}
+
+A setpoint cannot establish the separation of two physical edges.
+Consider an ideal reader with sample spacing $h$. It records the
+last definitely low and the first definitely high sample for each
+rising edge. A sample exactly on an edge is ambiguous. Extend the
+difference of the two brackets by an additional $e$ on both sides.
+For a request $t$ the outer interval over delivery error and phase is
+\begin{align}
+ L(t)&=\bigl(\lceil(t-b)/h\rceil-2\bigr)h-e, \nonumber\\
+ U(t)&=\bigl(\lfloor(t+b)/h\rfloor+2\bigr)h+e. \label{eq:sample}
+\end{align}
+To see this, put the first edge exactly on a sample. Its bracketing
+indices are $-1,1$. For separation $y$ the second pair is
+$\lceil y/h\rceil-1,\lfloor y/h\rfloor+1$. At an intermediate phase
+$z\in(0,h)$ the first pair is $0,1$. The lower difference cannot
+decrease, and the upper difference cannot increase. Monotonicity in
+$y$ gives the extremes at $t-b$ and $t+b$.
+
+Require $L(t)\ge F+a$ and $U(t)<S-a$. Each resulting set is still
+an interval on the programming grid. A second implementation tests
+the inequalities directly by binary search. For a conservative
+comparison, enclose every request using the same radius $b+2h+e$,
+rounded upward to a whole number of femtoseconds.
+
+\begin{table}[!ht]
+\centering
+\caption{Stage 108, two periods, $a=b=25$ ps and $e=2$ ps. Each
+entry gives the optimal share of the whole input population.}
+\begin{tabular}{rrr}
+\toprule
+Rate (GSa/s) & Symmetric enclosure & All-phase bounds\\
+\midrule
+\ReaderRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+We used the listed ceiling of 16 billion samples per second
+(GSa/s) on a Virginia Tech scope~\cite{vt} to motivate one row.
+Other rates are sensitivity scenarios. The 2 ps term is an
+assumption. The model has perfect plateaus and no bandwidth or
+voltage error. It neither characterizes a real probe nor transfers
+a measured pad period to an internal terminal.
+
+Across two delivery allowances (0 and 25 ps), nine rates and four
+budgets or retention policies, exact brackets beat the symmetric
+enclosure on 10 of 72 comparisons. Replanning beat direct reuse in
+40. These comparisons reuse the same timing data.
+
+\newpage
+\section{An upper bound for every rate}
+
+The unsampled optimizer returns 44,815 and 45,202 ps at $b=25$ ps.
+It covers two classes with a five-bit carry, including the input in
+Table~\ref{tab:interval}. The maximum $b$ preserving $1/128$ with
+two integer-ps settings is 26.802 ps. At 26.803 ps even the best
+replacement covers only $1/256$. Both original classes are lost.
+
+Equation~\eqref{eq:sample} implies that $[L(t),U(t)]$ contains
+$[t-b-e,t+b+e]$ for any positive $h$. With $e=2$ ps the effective
+radius is therefore at least 27 ps. The original pair covers
+\emph{zero} complete inputs at that radius. Even after reoptimizing,
+no sampling rate beats $1/256$ on this grid under this rule.
+
+\begin{figure}[!ht]
+\centering
+\setlength{\unitlength}{1pt}
+\begin{picture}(425,110)
+\small
+\put(12,97){\makebox(0,0)[l]{\soft{Offset from 44,815 ps}}}
+\put(12,56){\color{stone}\line(1,0){400}}
+\put(12,51){\line(0,1){10}}
+\put(412,51){\line(0,1){10}}
+\put(91.2,51){\chosen{\rule{43.6pt}{10pt}}}
+\put(91.2,62){\color{teal}\line(0,1){15}}
+\put(134.4,62){\color{teal}\line(0,1){15}}
+\put(89,81){\makebox(0,0)[r]{198 fs}}
+\put(137,81){\makebox(0,0)[l]{306 fs}}
+\put(12,38){\makebox(0,0)[l]{0 fs}}
+\put(412,38){\makebox(0,0)[r]{1,000 fs}}
+\put(12,13){\makebox(0,0)[l]{\chosen{109 integer offsets recover the five-bit carry pair.}}}
+\end{picture}
+\caption{The limiting window misses both adjacent integer settings.
+The shaded region is on the programming grid, before accounting for
+a finite sampling pitch.}
+\label{fig:offset}
+\end{figure}
+
+The lost fraction is sensitive to quantization. In the Direct-first
+layout the common usable region for the two five-bit classes is
+44,815.198 through 44,815.306 ps. Shifting the 1 ps grid by a fixed
+offset across both layouts yields the following exhaustive result.
+
+\begin{table}[!ht]
+\centering
+\caption{All grid offsets in integer fs at the limiting 27 ps radius.}
+\begin{tabular}{rrrr}
+\toprule
+First & Last & Offsets & Optimal share\\
+\midrule
+\PhaseRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+There are 74 regions on which all rounded endpoints are constant
+in grid coordinates. We enumerated pairs of left endpoints in each,
+then checked the first and last offsets separately. Even a 1 fs
+programming grid leaves only 54 fs of additional headroom. This
+sensitivity is a warning about the precision of the model.
+
+\lead{An actionable distinction.}
+The rate-independent bound applies only to the stated reader and
+uncertainty box. It rules out spending effort on sampling rate alone
+if the goal is $1/128$ with the original integer grid. A design team
+could instead change the stimulus, recalibrate the error allowance,
+or test a different reading rule on independent traces. The 54 fs
+reserve does not establish that an offset adjustment is practical.
+
+\newpage
+\section{Interpretation and reuse}
+
+\lead{A directed alternative.}
+At 16 GSa/s the model with 25 ps delivery error admits an informative
+test with $A=\code{0x07ffffff}$, $Q=\code{0x08000000}$ and a rising
+carry. The sum changes from \code{0x0fffffff} to \code{0x10000000}.
+With Direct first, 49,188 ps gives the reconstructed range
+49,060.5--49,314.5 ps. Direct bit 27 is predicted to meet setup and
+Neural bit 28 to miss it. With Neural first, 49,688 ps gives
+49,560.5--49,814.5 ps. At bit 28 Neural is predicted to meet setup
+and Direct to miss it. The input class has weight $2^{-32}$ under
+uniform operands and carry. A directed test can select it immediately.
+It would be a poor surrogate for typical behavior.
+
+At this rate all three individually possible classes together
+represent just $5/2^{34}$ of the input mass. Even perfect delivery
+leaves the same ceiling under our sampling assumptions. A different
+application distribution could assign much more or much less weight
+to these cases. The correct response is to specify that distribution
+before comparing schedules and retain unsupported inputs in the
+reported denominator.
+
+\lead{Related work.}
+Learning with synthesis feedback can propose parallel prefix
+circuits~\cite{prefix}. Models of timing consistency between global
+and detailed routing address a separate prediction problem~\cite{route}.
+Our method takes candidate implementations and timing estimates
+as inputs. We ask which cross-placement predictions a particular
+experiment can distinguish. Selecting useful test frequencies has
+precedents in testing for hidden delay faults~\cite{fast,built}.
+EffiTest uses tunable buffers and statistical prediction to reduce
+the need for path-wise stepping~\cite{effi}. We hold the implemented
+circuits fixed and optimize a conjunction of required comparisons
+per stimulus. We make no priority claim for the underlying interval
+or graph algorithms.
+
+\lead{Limits.}
+The adder selection was informed by known disagreement. The whole
+analysis is retrospective. We use extracted timing on unfilled
+layouts, selected data paths, and a simplified failure mechanism.
+A positive result establishes neither a manufactured reversal nor
+an improvement by a learning method. The layouts are separate
+implementations. Their difference cannot isolate lane position,
+wiring or any one gate as the cause.
+
+\lead{A prospective test.}
+Before a new measurement, publish the layout identities, selected
+and unfiltered inputs, clock requests, predicted bit directions,
+allowed errors, and rules for rejected traces. Check the clock path,
+control integrity, stability of the setup and hold margins, and the
+independence of the readback. Balance ordering within each die and
+operating condition. Keep both scans, calibration data and failed
+attempts. A one-bit reversal needs a separate interpretation from a
+whole-word limit or an energy comparison. Repeated probes on one
+die cannot yield a population confidence interval across chips.
+
+\newpage
+\section*{Reproduction}
+
+The \href{\repo}{Silicon Verdict repository} contains the
+\href{\repo/tree/\pin/asic/carrytile/early}{paired layout records} and
+\href{\repo/tree/\pin/asic/fourway}{feedback circuit evidence}.
+Use Python 3.12 or later. For all four panels run
+\begin{center}\code{python3 -B -m clockplan.study}\end{center}
+\noindent Replace \code{study} by \code{existing} to check every first-setting
+tie, \code{raw\_case} to rederive Table~\ref{tab:interval} from
+14 timing reports, \code{sampled} to compare 72 measurement scenarios,
+or \code{phase} to enumerate programming offsets. The
+\code{demonstrate} module uses Icarus Verilog and the matching cell
+models. The input digest begins with \code{\RecordID}.
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{4pt}
+\setlength{\parskip}{0pt}
+\bibitem{trace} Trace-RTL-1B contributors.
+\href{https://github.com/nazeeh111/Trace-RTL-1B/blob/4b6f5437986e57ada72abc386c2e08776866a7ef/prefix/README.md}{Learning carry prefix graphs under a timing constraint}.
+Code and project description, revision \code{4b6f5437}.
+\bibitem{pdk} IHP and contributors.
+\href{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open PDK}.
+Process design kit and documentation.
+\bibitem{sta} OpenSTA contributors.
+\href{https://github.com/The-OpenROAD-Project/OpenSTA}{OpenSTA}.
+Static timing analysis engine and reporting code.
+\bibitem{dense} U. Feige, G. Kortsarz and D. Peleg.
+\href{https://sites.rutgers.edu/guy-kortsarz/wp-content/uploads/sites/855/2022/07/The-Dense-k-subgraph-problem.pdf}{The Dense $k$-Subgraph Problem}.
+Author manuscript, April 1999.
+\bibitem{interval} J. Brank and T. Ho\v{c}evar.
+\href{https://arxiv.org/abs/2611.34089v2}{Cardinality-constrained interval stabbing problem}.
+arXiv:2611.34089v2, 2026.
+\bibitem{union} R. Aharoni, T. Kaiser and S. Zerbib.
+\href{https://arxiv.org/abs/1402.2064}{Fractional covers and matchings in families of weighted $d$-intervals}.
+arXiv:1402.2064, 2014.
+\bibitem{vt} Virginia Tech, BRICCS.
+\href{https://bricc.ece.vt.edu/equipment_facilities.html}{Equipment and facilities}.
+Infiniium EXR-Series listing, accessed 30 December 2026.
+\bibitem{prefix} R. Roy et al.
+\href{https://arxiv.org/abs/2205.07000}{PrefixRL: Optimization of Parallel Prefix Circuits using Deep Reinforcement Learning}.
+arXiv:2205.07000, 2022.
+\bibitem{route} V. A. Chhabria, W. Jiang, A. B. Kahng and S. S. Sapatnekar.
+\href{https://arxiv.org/abs/2305.06917}{A Machine Learning Approach to Improving Timing Consistency between Global Route and Detailed Route}.
+arXiv:2305.06917, 2023.
+\bibitem{fast} M. Kampmann, M. A. Kochte, E. Schneider, T. Indlekofer,
+S. Hellebrand and H.-J. Wunderlich.
+\href{https://doi.org/10.1109/ATS.2015.26}{Optimized Selection of Frequencies for Faster-Than-at-Speed Test}.
+IEEE Asian Test Symposium, pp.~109--114, 2015.
+\bibitem{built} M. Kampmann, M. A. Kochte, C. Liu, E. Schneider,
+S. Hellebrand and H.-J. Wunderlich.
+\href{https://doi.org/10.1109/TCAD.2018.2864255}{Built-in Test for Hidden Delay Faults}.
+IEEE TCAD, 38(10), 1956--1968, 2019.
+\bibitem{effi} G. L. Zhang, B. Li and U. Schlichtmann.
+\href{https://arxiv.org/abs/1705.04992}{EffiTest: Efficient Delay Test and Statistical Prediction for Configuring Post-silicon Tunable Buffers}.
+Design Automation Conference, 2016. Author version arXiv:1705.04992.
+\end{thebibliography}
+\endgroup
+\end{document}
