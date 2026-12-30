@@ -2,6 +2,8 @@
 
 [Try the explorer](https://nazeeh111.github.io/Silicon-Verdict/reserve/) · [Download the standalone checker](https://github.com/nazeeh111/Silicon-Verdict/raw/main/clockplan/reserve/reserve.py) · [240 model results](results.csv) · [Proof and assumptions](proof.md) · [Clock planner](../)
 
+**Already promised specific inputs?** [Protect exactly those cases and verify the minimum budget](replication.md). [Run the 57,775-byte kit](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-reserve.pyz) with Python 3.12 or later. The example needs no checkout or equipment.
+
 Suppose you finish a sweep. The calibration log rules out one range of requested periods, invalidating **every** use of those settings. No reruns are available. Can you still compare the same two circuits on the cases you promised to test?
 
 On a pair of routed adder models, optimizing the amount of evidence left can leave **no particular case** protected. A different plan with the same number of settings protects four named cases. Both plans use 16 case and clock assignments, including backups. This is a retrospective study of conditional setup predictions. The loss scenarios are hypothetical. There are no hardware measurements.
