@@ -620,7 +620,7 @@
         p.errors +
         " --losses " +
         p.losses +
-        " menu.csv proof.json",
+        " --notes notes.csv menu.csv proof.json",
     );
     put(
       "panel",
