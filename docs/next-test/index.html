@@ -1,0 +1,2872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Choose the next paired measurement, compare fixed and adaptive plans, or prove why the current experiment must stop. Runs locally.">
+<title>Next comparison · Silicon Verdict</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath stroke='%23152424' stroke-width='3' d='M1 3h4l10 14h4M1 17h4L15 3h4'/%3E%3C/svg%3E">
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  --paper: #f6f5f0;
+  --sheet: #fffefa;
+  --ink: #172e2c;
+  --sub: #52625e;
+  --rule: #d6d8cf;
+  --dark: #103935;
+  --low: #d4e5df;
+  --mark: #f9cc69;
+  --warn: #a63616;
+  --mono:
+    ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font:
+    16px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body,
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+pre {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+button,
+.file,
+select,
+input,
+textarea {
+  border: 1px solid #b8c1b9;
+  color: inherit;
+  background: var(--sheet);
+  font: inherit;
+  min-height: 42px;
+  border-radius: 6px;
+  padding: 9px 14px;
+  font-weight: 580;
+  font-size: 14px;
+  line-height: 1.4;
+  max-width: 100%;
+}
+button,
+.file,
+select,
+summary {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button,
+.file {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+button:hover:not(:disabled),
+.file:hover,
+select:hover {
+  background: #e9eeea;
+  border-color: #718c80;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.53;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+:focus-visible,
+.file:focus-within {
+  outline: 3px solid #a15319;
+  outline-offset: 3px;
+}
+.focus :focus-visible {
+  outline-color: var(--mark);
+}
+[hidden] {
+  display: none !important;
+}
+.sr,
+.skip:not(:focus),
+.file input {
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+}
+.wide {
+  width: min(1160px, 92%);
+  margin-inline: auto;
+}
+header {
+  border-bottom: 1px solid var(--rule);
+}
+.top,
+.rail,
+.intro,
+.tools,
+.headrow,
+footer,
+.bottom,
+.inputtools,
+.newrow,
+.line,
+.options,
+.pairinputs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.top {
+  min-height: 72px;
+}
+.tools,
+.inputtools,
+.newrow,
+.bottom {
+  justify-content: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  font-size: 19px;
+  font-weight: 690;
+  letter-spacing: -0.6px;
+}
+.logo svg {
+  width: 28px;
+  height: 28px;
+}
+.ic {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex: none;
+}
+.primary {
+  color: white;
+  background: var(--dark);
+  border-color: var(--dark);
+}
+button.primary:hover:not(:disabled) {
+  background: #23504b;
+  color: white;
+}
+button.plain,
+button.link {
+  background: none;
+  border-color: transparent;
+  padding-inline: 7px;
+}
+button.link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding-inline: 1px;
+  color: #224b43;
+}
+.intro {
+  align-items: flex-end;
+  margin-block: 40px 26px;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: clamp(36px, 4.1vw, 56px);
+  line-height: 1.06;
+  letter-spacing: -0.052em;
+  font-weight: 630;
+}
+h2 {
+  font-size: 23px;
+  line-height: 1.22;
+  letter-spacing: -0.65px;
+  font-weight: 630;
+}
+h3 {
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.23px;
+}
+.intro p {
+  font-size: 17px;
+  color: var(--sub);
+  margin-top: 10px;
+}
+.intro strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.setup select {
+  min-width: 174px;
+}
+.grid,
+.ledger {
+  display: grid;
+  grid-template-columns: minmax(0, 1.77fr) minmax(320px, 1fr);
+  gap: 18px;
+}
+.focus,
+.effort {
+  border-radius: 14px;
+  min-width: 0;
+}
+.focus {
+  padding: 20px clamp(22px, 3vw, 39px) 26px;
+  background: var(--dark);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  position: relative;
+}
+.focus .rail {
+  border-bottom: 1px solid #47706a;
+  padding-bottom: 10px;
+  gap: 6px;
+}
+#tag {
+  color: var(--mark);
+  font: 620 14px/1.45 var(--mono);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#tag:before {
+  content: "";
+  display: block;
+  background: var(--mark);
+  height: 9px;
+  width: 9px;
+  flex: none;
+}
+.focus button.plain {
+  color: var(--low);
+}
+.focus button.plain:hover:not(:disabled) {
+  background: #274f4b;
+  border-color: #668a80;
+  color: white;
+}
+.focus h2 {
+  font-size: clamp(25px, 2.8vw, 36px);
+  line-height: 1.13;
+  letter-spacing: -0.037em;
+  font-weight: 580;
+  overflow-wrap: anywhere;
+  margin: 24px 0 10px;
+}
+.focus p {
+  font-size: 15px;
+  color: var(--low);
+  max-width: 63ch;
+}
+.focus strong {
+  color: #fff;
+}
+#actions {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.choicegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px minmax(0, 1fr);
+  align-items: stretch;
+}
+.choice {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  border: 1px solid #bad6c9;
+  border-radius: 8px;
+  line-height: 1.25;
+  background: #f7faf2;
+  color: var(--dark);
+  text-align: left;
+  padding: 15px 18px 18px;
+}
+.choice b {
+  font-size: clamp(21px, 2.3vw, 28px);
+  letter-spacing: -0.033em;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.choice span {
+  font-size: 13px;
+  color: #455d52;
+  font-weight: 530;
+}
+.choice small {
+  font-size: 13px;
+  line-height: 1.4;
+  display: block;
+  padding-top: 10px;
+  margin-top: auto;
+  color: #324e45;
+  overflow-wrap: anywhere;
+  font-weight: 490;
+}
+.choice:hover:not(:disabled) {
+  background: #fae2a6;
+  border-color: var(--mark);
+}
+.versus {
+  align-self: center;
+  justify-self: center;
+  color: var(--low);
+  font:
+    italic 18px Georgia,
+    serif;
+}
+.options {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 11px -8px -6px;
+}
+.options button.plain {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 500;
+}
+.focus[data-state="impossible"],
+.focus[data-state="blocked"] {
+  background: #453025;
+}
+.focus[data-state="impossible"] .rail,
+.focus[data-state="blocked"] .rail {
+  border-color: #8a7163;
+}
+.focus .secondary {
+  background: var(--mark);
+  color: #253c30;
+  border: 1px solid var(--mark);
+}
+#ranges {
+  color: var(--low);
+  border-top: 1px solid #47706a;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+.pairinputs {
+  margin-block: 8px;
+  align-items: flex-end;
+}
+.pairinputs span {
+  width: 33%;
+  overflow-wrap: anywhere;
+}
+.pairinputs label {
+  width: 31%;
+}
+.pairinputs input {
+  color: var(--ink);
+  padding-inline: 8px;
+  font: 15px var(--mono);
+}
+#rangeanswer {
+  padding-block: 10px;
+}
+.effort {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  padding: 25px 28px 16px;
+  display: flex;
+  flex-direction: column;
+}
+.mono,
+.num,
+.meter,
+.report,
+pre {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.mono {
+  color: var(--sub);
+  font-size: 13px;
+}
+#meters {
+  padding-block: 22px 9px;
+  flex: 1;
+}
+.meter {
+  font-size: 22px;
+  font-weight: 550;
+  line-height: 1;
+}
+.line {
+  font-size: 14px;
+  color: var(--sub);
+}
+.line b {
+  color: var(--ink);
+}
+.track {
+  height: 10px;
+  border-radius: 2px;
+  background: #e5e7df;
+  overflow: hidden;
+  margin: 9px 0 16px;
+}
+.fill {
+  background: #1a6d60;
+  height: 100%;
+}
+.fill.secondary {
+  background: #8d9e95;
+}
+#meters p,
+#panel {
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.5;
+}
+#terms {
+  border-top: 1px solid var(--rule);
+  padding: 13px 0 6px;
+}
+#terms div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  padding-block: 2px;
+}
+dt {
+  color: var(--sub);
+}
+dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+#edit {
+  align-self: flex-start;
+}
+#problem:not(:empty),
+#invalid:not(:empty) {
+  color: var(--warn);
+  font-weight: 620;
+  padding-top: 14px;
+}
+.summary {
+  margin-top: 30px;
+}
+#options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+#options section {
+  padding: 18px 4px 6px;
+  border-top: 2px solid #bdb2a5;
+  display: flex;
+  flex-direction: column;
+}
+#options p {
+  font-size: 15px;
+  color: var(--sub);
+  margin: 9px 0 12px;
+}
+#options button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.records {
+  padding-block: 36px 30px;
+}
+.headrow {
+  align-items: flex-start;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.headrow p,
+.risk p {
+  font-size: 14px;
+  color: var(--sub);
+  margin-top: 5px;
+}
+.ledger {
+  gap: 32px;
+}
+.table {
+  overflow: auto;
+  max-height: 490px;
+  font-size: 14px;
+}
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  width: 100%;
+  color: #203f38;
+}
+th,
+td {
+  padding: 11px 10px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+th {
+  font-size: 13px;
+  color: var(--sub);
+  position: sticky;
+  background: var(--paper);
+  z-index: 1;
+  top: 0;
+  font-weight: 530;
+  border-bottom: 1px solid #a5b3aa;
+}
+td:first-child,
+.num {
+  font-size: 13px;
+}
+td:first-child {
+  color: var(--sub);
+  font-family: var(--mono);
+  min-width: 3em;
+}
+td:nth-child(2),
+td:nth-child(3) {
+  min-width: 73px;
+}
+td:nth-child(n + 4) {
+  white-space: nowrap;
+}
+tr.current {
+  background: #fae8bc;
+}
+tr.current td:first-child {
+  box-shadow: inset 3px 0 #cf8322;
+}
+tr.used {
+  background: #eef0e9;
+}
+tr.current td:last-child,
+tr.used td:last-child {
+  font-weight: 650;
+}
+.risk {
+  padding-left: 22px;
+  border-left: 1px solid var(--rule);
+}
+.risk p {
+  margin-bottom: 12px;
+}
+#bounds {
+  max-height: 408px;
+  overflow: auto;
+  padding: 3px;
+}
+#bounds button {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  text-align: left;
+  padding: 12px 2px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+#bounds button:hover {
+  background: #e7ebe3;
+}
+#bounds .selected {
+  color: #094f43;
+}
+#bounds button span:last-child {
+  flex: none;
+  font: 13px var(--mono);
+  max-width: 60%;
+  color: #3e554c;
+  text-align: right;
+}
+details {
+  border-top: 1px solid #c8cec3;
+  padding-block: 18px;
+}
+summary {
+  font-weight: 590;
+  cursor: pointer;
+}
+details p {
+  margin: 12px 0;
+  color: var(--sub);
+  max-width: 78ch;
+  overflow-wrap: anywhere;
+}
+#costs h3 {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+#costs .values {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  border-left: 3px solid #b7bcae;
+  padding: 0 14px;
+  margin-bottom: 14px;
+}
+#costs .values div {
+  overflow-wrap: anywhere;
+}
+#costs b {
+  display: block;
+}
+pre {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  padding: 14px;
+  background: #eceee7;
+  margin-bottom: 12px;
+}
+footer {
+  border-top: 1px solid var(--rule);
+  color: var(--sub);
+  font-size: 14px;
+  padding: 26px 0 34px;
+  flex-wrap: wrap;
+}
+dialog {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  color: inherit;
+  border-radius: 14px;
+  max-width: min(640px, 94vw);
+  width: 100%;
+  padding: 24px clamp(18px, 3vw, 32px);
+  max-height: 93vh;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #102f2cc2;
+}
+dialog p {
+  font-size: 15px;
+  color: var(--sub);
+  margin-block: 10px 18px;
+}
+dialog h3 {
+  margin-top: 18px;
+}
+.close[aria-label] {
+  font-size: 26px;
+  line-height: 0.92;
+  padding: 4px 12px;
+}
+.bottom {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 580;
+}
+textarea,
+input {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 450;
+  margin-top: 4px;
+}
+textarea {
+  font: 14px/1.65 var(--mono);
+  min-height: 128px;
+  resize: vertical;
+}
+.values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+.inputtools {
+  margin-block: 14px;
+}
+.newrow {
+  align-items: flex-end;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  margin: 10px 0 18px;
+}
+.hint {
+  font-size: 13px;
+}
+@media (max-width: 920px) {
+  .grid,
+  .ledger {
+    grid-template-columns: minmax(0, 1.4fr) minmax(285px, 1fr);
+    gap: 15px;
+  }
+  .risk {
+    padding-left: 14px;
+  }
+  .intro {
+    margin-top: 28px;
+  }
+  .effort {
+    padding: 22px 19px 12px;
+  }
+  .choice {
+    padding: 12px;
+  }
+  .focus {
+    padding: 18px 22px 24px;
+  }
+}
+@media (max-width: 800px) {
+  .grid,
+  .ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .risk {
+    border: 0;
+    padding: 12px 0 0;
+  }
+  .top {
+    min-height: 64px;
+  }
+  .effort {
+    padding: 20px 22px 10px;
+  }
+  .effort h2 {
+    font-size: 21px;
+  }
+  #meters {
+    padding-block: 14px 10px;
+  }
+  #terms {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #terms div {
+    flex-direction: column;
+  }
+  .records {
+    padding-block: 28px 22px;
+  }
+}
+@media (max-width: 560px) {
+  .wide {
+    width: 92%;
+  }
+  .intro {
+    margin: 24px auto 18px;
+  }
+  .intro p {
+    font-size: 15px;
+    margin-top: 6px;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .logo {
+    font-size: 16px;
+    letter-spacing: -0.45px;
+    gap: 7px;
+  }
+  .logo svg {
+    width: 22px;
+    height: 22px;
+  }
+  .top button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .top .plain {
+    padding-inline: 3px;
+  }
+  .top .ic {
+    display: none;
+  }
+  .setup {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pick select {
+    width: 100%;
+    min-width: auto;
+    padding-inline: 8px;
+  }
+  .focus {
+    padding: 12px 18px 20px;
+  }
+  .focus h2 {
+    margin-top: 18px;
+  }
+  #actions {
+    padding-top: 16px;
+  }
+  .choicegrid {
+    grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  }
+  .choice {
+    padding: 12px 10px;
+  }
+  .choice span,
+  .choice small {
+    font-size: 12px;
+  }
+  .options {
+    margin-top: 8px;
+    gap: 0;
+  }
+  .options button.plain {
+    font-size: 13px;
+  }
+  .headrow {
+    gap: 10px;
+  }
+  .headrow .tools {
+    margin-left: -8px;
+  }
+  .values {
+    gap: 9px;
+  }
+  .values label {
+    font-size: 13px;
+  }
+  input {
+    padding-inline: 7px;
+  }
+  #terms div {
+    font-size: 13px;
+  }
+  .table {
+    max-height: 440px;
+  }
+  table,
+  tbody {
+    display: block;
+  }
+  thead {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  tr {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: baseline;
+    border-bottom: 1px solid var(--rule);
+    padding: 8px 2px;
+  }
+  td {
+    padding: 3px;
+    border: 0;
+  }
+  td:first-child {
+    grid-row: span 2;
+    align-self: stretch;
+  }
+  td:last-child {
+    grid-area: 1/4/3/5;
+    font-size: 13px;
+    padding-right: 6px;
+  }
+  td:nth-child(2),
+  td:nth-child(3) {
+    font-weight: 580;
+    min-width: 0;
+  }
+  td:nth-child(4),
+  td:nth-child(5) {
+    font-size: 12px;
+    color: var(--sub);
+  }
+  td:nth-child(5):before {
+    content: "Effort ";
+  }
+}
+@media (max-width: 380px) {
+  .top {
+    gap: 4px;
+  }
+  .logo {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .logo svg {
+    display: none;
+  }
+  .top button {
+    font-size: 12px;
+  }
+  #tag {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .focus {
+    padding-inline: 14px;
+  }
+  .choicegrid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .versus {
+    display: none;
+  }
+  .choice {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    padding: 12px;
+  }
+  .choice b {
+    grid-row: 1/2;
+  }
+  .choice small {
+    grid-column: 1/-1;
+    padding-top: 3px;
+  }
+  .choice span {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .options button.plain {
+    padding-inline: 5px;
+  }
+  .values {
+    grid-template-columns: 1fr 1fr;
+  }
+  .values label:first-child {
+    grid-column: 1/-1;
+  }
+}
+@media print {
+  header,
+  .tools,
+  button,
+  .setup,
+  footer,
+  dialog,
+  .skip,
+  #ranges {
+    display: none !important;
+  }
+  :root {
+    background: white;
+    color: black;
+    font-size: 11pt;
+  }
+  .wide {
+    width: 100%;
+  }
+  .intro,
+  .records {
+    margin: 0;
+    padding: 14px 0;
+  }
+  .focus,
+  .effort {
+    color: black !important;
+    background: white !important;
+    border: 1px solid #888;
+    padding: 14px;
+  }
+  .focus * {
+    color: black !important;
+  }
+  #tag:before {
+    display: none;
+  }
+  .focus h2,
+  h1 {
+    font-size: 19pt;
+  }
+  .table,
+  #bounds {
+    overflow: visible;
+    max-height: none;
+  }
+  .grid,
+  .ledger {
+    display: block;
+  }
+  .risk {
+    padding: 10px 0;
+    border: 0;
+  }
+  #bounds button {
+    display: flex !important;
+  }
+  .table tr {
+    break-inside: avoid;
+  }
+  section {
+    break-inside: auto;
+  }
+  details {
+    break-inside: avoid;
+  }
+}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the decision</a>
+<header><div class="wide top">
+<a class="logo" href="https://nazeeh111.github.io/Silicon-Verdict/"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44" fill="none"><path stroke="#191c20" stroke-width="4" d="M1 9h10l22 26h10M1 35h10l8-10M25 18l8-9h10"/><path d="M0 5h8v8H0zM36 31h8v8h-8zM36 5h8v8h-8zM0 31h8v8H0z" fill="#191c20"/></svg>Silicon Verdict</a>
+<div class="tools"><button class="plain" id="help">How it works</button><button id="export"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg><span>Save kit</span></button></div>
+</div></header>
+<main id="main" class="wide">
+<noscript>This planner needs JavaScript. The command line checker works separately.</noscript>
+<section class="intro">
+<div><h1>Next comparison</h1><p>Choose a circuit within <strong id="goal"></strong> of the lowest cost.</p></div>
+<div class="tools setup">
+<label class="pick"><span class="sr">Choose an example</span><select id="example">
+<option value="menu">Four circuits</option><option value="partial">Interrupted run</option>
+<option value="repeat">Uncertain reports</option><option value="interrupted">Missing pair</option>
+<option value="cycle">Conflicting results</option><option value="edge">One ppm too far</option>
+<option value="large">Eleven circuits</option><option value="custom" disabled>My experiment</option></select></label>
+<button class="primary" id="open">Use my data</button>
+</div>
+</section>
+<section class="grid">
+<article class="focus" id="focus">
+<div class="rail"><span id="tag"></span><button id="undo" class="plain"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4-5 5 5 5M2 9h9q7 0 6 8"/></svg>Undo</button></div>
+<div id="call" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="actions"></div>
+</article>
+<aside class="effort">
+<div class="rail"><h2>Remaining effort</h2><span class="mono" id="unit"></span></div>
+<div id="meters"></div>
+<dl id="terms"></dl>
+<button class="link" id="edit">Edit tests &amp; limits <span aria-hidden="true">↗</span></button>
+</aside>
+</section>
+<div id="problem" role="alert"></div>
+<section class="summary" id="summary" hidden><h2>What would change the decision?</h2><div id="options"></div></section>
+<section class="records">
+<div class="headrow"><div><h2>Experiment log</h2><p id="context"></p></div><div class="tools">
+<button id="reset" class="plain">Start over</button><button id="csv">Save CSV</button></div></div>
+<div class="ledger">
+<div class="table" role="region" aria-label="Comparison rows" tabindex="0">
+<table><thead><tr><th scope="col">Test</th><th scope="col">Left</th><th scope="col">Right</th><th scope="col">Margin</th><th scope="col">Effort</th><th scope="col">Report</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="risk"><h3>Worst excess now</h3><p>Select a circuit to inspect a possible set of costs.</p><div id="bounds"></div></div>
+</div>
+</section>
+<details id="witness"><summary>Inspect a possible explanation</summary><div id="costs"></div></details>
+<details id="trace"><summary>Check the plan independently</summary>
+<p>The kit includes the CSV, proof, Python reader, check command and any interval notes from this visit. Compare the inputs against your records before replaying the proof. Unzip the kit and run the command in its folder.</p>
+<pre id="command"></pre>
+<div class="tools"><button id="proof">Save proof</button><button id="print">Print record</button></div><p id="panel"></p></details>
+<footer><span>Local calculation · No data uploaded or saved automatically</span><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/next_test">Method &amp; evidence ↗</a></footer>
+</main>
+<dialog id="input" aria-labelledby="inputtitle">
+<form id="entry">
+<div class="rail"><h2 id="inputtitle">Set up an experiment</h2><button type="button" class="close plain" aria-label="Close">×</button></div>
+<p>Compare interchangeable options at one fixed condition. Lower cost wins. Use hard bounds and include every option you need to protect.</p>
+<div class="inputtools"><label class="file">Open CSV or proof<input type="file" id="file" accept=".csv,.txt,.tsv,.json"></label><button type="button" class="plain" id="create">From names</button></div>
+<div id="new" hidden><label>Names separated by commas<input id="names" value="Direct, Signed, Binary, Skew"></label><div class="newrow"><label>Margin in ppm<input id="margin" value="10000" inputmode="numeric"></label><label>Repeats<input id="count" value="1" inputmode="numeric"></label><button type="button" id="fill">Fill table</button></div></div>
+<label>Tests and reports<textarea id="source" rows="8" spellcheck="false" autocapitalize="off" maxlength="40000" wrap="off"></textarea></label>
+<p class="hint">Paste a CSV or cells from a spreadsheet, including the header. End each row with left, right, lost or an empty cell. A margin of 10,000 ppm means 1%. Effort must be a positive integer.</p>
+<div class="values"><label>Limit in ppm<input id="limit" inputmode="numeric" required></label><label>Allowed mistakes<input id="errors" inputmode="numeric" required></label><label>Allowed losses<input id="losses" inputmode="numeric" required></label></div>
+<p class="hint">Both allowances cover the entire run. Changing a previous report or a limit starts a different analysis. Opening a proof restores the input and recalculates the plan.</p>
+<p id="invalid" role="alert"></p><div class="bottom"><button type="button" class="plain close">Cancel</button><button id="apply" class="primary">Calculate plan</button></div>
+</form>
+</dialog>
+<dialog id="info" aria-labelledby="abouttitle">
+<div class="rail"><h2 id="abouttitle">Reading the decision</h2><button class="plain close" aria-label="Close">×</button></div>
+<h3>One cost for each option</h3>
+<p>Use one device, workload, quantity and condition throughout. A required clock period or energy per correct output can be a cost. The effort to measure it is a separate number.</p>
+<h3>What a report promises</h3>
+<p>At a margin of 1%, naming A over B means A costs at most 1.01 times B. Either answer is allowed if both fit. Use the range calculator for simultaneous hard limits. A reported mistake may violate its bound. A lost row makes no claim.</p>
+<h3>Why the next test can change</h3>
+<p>An adaptive plan can respond to earlier answers. A fixed panel has to buy its tests up front. Both are charged for lost attempts. The planner minimizes the greatest remaining effort it could take to guarantee the target.</p>
+<h3>When to stop</h3>
+<p>Choose only with a defensible error model. If the menu can fail, inspect a possible explanation and any hypothetical repairs. If search is incomplete, the minimum is unknown. A plan never authorizes device operation.</p>
+<h3>Resume locally</h3><p>Save the kit, unzip it and open <b>proof.json</b> under Use my data. Keep your source measurements separately. The app has no automatic storage.</p>
+<div class="bottom"><button class="primary close">Got it</button></div>
+</dialog>
+<dialog id="discard" aria-labelledby="discardtitle">
+<h2 id="discardtitle">Replace this run?</h2><p>The current entries will leave this page. Save the kit if you want to resume later.</p>
+<div class="bottom"><button class="plain close">Cancel</button><button id="confirm" class="primary">Replace run</button></div>
+</dialog>
+<script>
+"use strict";
+const SAMPLES={"cycle": "left,right,margin_ppm,cost,result\nFirst,Second,10000,1,left\nSecond,Third,10000,1,left\nThird,First,10000,1,left\n", "interrupted": "left,right,margin_ppm,cost,result\nNorth,East,10000,3,left\nSouth,West,10000,2,right\n", "menu": "left,right,margin_ppm,cost,result\nDirect,Signed,10000,1,\nDirect,Binary,10000,1,\nDirect,Skew,10000,1,\nSigned,Binary,10000,1,\nSigned,Skew,10000,1,\nBinary,Skew,10000,1,\n", "pair": "left,right,margin_ppm,cost,result\nDelta,Prefix,20100,1,\n", "partial": "left,right,margin_ppm,cost,result\nDirect,Signed,6000,3,left\nDirect,Prefix,10000,8,\nDirect,Recoded,6000,2,\nSigned,Prefix,7000,1,\nSigned,Recoded,5000,3,\nPrefix,Recoded,8000,2,\nDirect,Prefix,12000,1,lost\n", "repeat": "left,right,margin_ppm,cost,result\nFeedforward,Recoded,1000,1,\nFeedforward,Recoded,1000,1,\nFeedforward,Recoded,1000,1,\nFeedforward,Recoded,1000,1,\n"};
+const CHECKER="IiIiVmVyaWZ5IGEgY29tcGFyaXNvbiBwb2xpY3ksIGl0cyBsb3dlciBib3VuZCBhbmQgaXRzIGZpeGVkLXBhbmVsIGNvbXBhcmF0b3IuCgpSdW4gd2l0aCBweXRob24zIC1JQiBiZW5jaC9uZXh0X3Rlc3QvY2hlY2sucHkgTUVOVS5jc3YgUFJPT0YuanNvbi4KTm8gcHJvZHVjdGlvbiBjb2RlLCBudW1lcmljYWwgcGFja2FnZXMsIGhhcmR3YXJlIG9yIG5ldHdvcmsgYWNjZXNzIGFyZSBuZWVkZWQuCiIiIgoKaW1wb3J0IGFyZ3BhcnNlCmltcG9ydCBqc29uCmltcG9ydCByZQppbXBvcnQgc3lzCmZyb20gZnJhY3Rpb25zIGltcG9ydCBGcmFjdGlvbiBhcyBRCmZyb20gZnVuY3Rvb2xzIGltcG9ydCBjYWNoZSwgbHJ1X2NhY2hlCmZyb20gaXRlcnRvb2xzIGltcG9ydCBjb21iaW5hdGlvbnMKZnJvbSBtYXRoIGltcG9ydCBjZWlsCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAoKTSA9IDFfMDAwXzAwMApMQUJFTCA9IHJlLmNvbXBpbGUociJbYS16QS1aMC05XVthLXpBLVowLTlfIC4oKSsvLV17MCwzOX0iKQpTVFIgPSAoIiIsICJsZWZ0IiwgInJpZ2h0IiwgImxvc3QiKQpTSUdOUyA9ICIuTFJYIgoKCmRlZiBuZWVkKG9rLCByZWFzb24pOgogICAgaWYgbm90IG9rOgogICAgICAgIHJhaXNlIFZhbHVlRXJyb3IocmVhc29uKQoKCmRlZiBpbnRlZ2VyKHgsIGxvLCBoaSk6CiAgICBuZWVkKHR5cGUoeCkgaXMgaW50IGFuZCBsbyA8PSB4IDw9IGhpLCAiaW52YWxpZCBpbnRlZ2VyIikKICAgIHJldHVybiB4CgoKZGVmIG5hdHVyYWwocywgbG8sIGhpKToKICAgIG5lZWQoaXNpbnN0YW5jZShzLCBzdHIpIGFuZCByZS5mdWxsbWF0Y2gociIwfFsxLTldWzAtOV0qIiwgcyksICJpbnZhbGlkIGRpZ2l0cyIpCiAgICByZXR1cm4gaW50ZWdlcihpbnQocyksIGxvLCBoaSkKCgpkZWYgbm9fZHVwbGljYXRlcyhpdGVtcyk6CiAgICBuZWVkKGxlbihkaWN0KGl0ZW1zKSkgPT0gbGVuKGl0ZW1zKSwgImR1cGxpY2F0ZSBwcm9vZiBrZXkiKQogICAgcmV0dXJuIGRpY3QoaXRlbXMpCgoKZGVmIGtleXMobSwgKm5hbWVzKToKICAgIG5lZWQoCiAgICAgICAgdHlwZShtKSBpcyBkaWN0IGFuZCBzZXQobSkgPT0gc2V0KG5hbWVzKSwKICAgICAgICAiaW5jb21wbGV0ZSBvciB1bmV4cGVjdGVkIHByb29mIGZpZWxkcyIsCiAgICApCgoKZGVmIGVuY29kZSh4KToKICAgIHJldHVybiBqc29uLmR1bXBzKHgsIHNvcnRfa2V5cz1UcnVlLCBhbGxvd19uYW49RmFsc2UsIHNlcGFyYXRvcnM9KCIsIiwgIjoiKSkKCgpkZWYgZGVjb2RlKHRleHQsIGxpbWl0PTIwMTAwLCBlcnJvcnM9MCwgbG9zc2VzPTApOgogICAgbmVlZChpc2luc3RhbmNlKHRleHQsIHN0cikgYW5kIGxlbih0ZXh0KSA8PSA0MDAwMCwgImlucHV0IHNpemUiKQogICAgbGluZXMgPSBbCiAgICAgICAgbGluZQogICAgICAgIGZvciBsaW5lIGluIHRleHQucmVtb3ZlcHJlZml4KCJcdWZlZmYiKQogICAgICAgIC5yZXBsYWNlKCJcclxuIiwgIlxuIikKICAgICAgICAucmVwbGFjZSgiXHIiLCAiXG4iKQogICAgICAgIC5zcGxpdCgiXG4iKQogICAgICAgIGlmIGxpbmUuc3RyaXAoKQogICAgXQoKICAgIGRlZiBzcGxpdChyb3cpOgogICAgICAgIHJldHVybiBbYy5zdHJpcCgpIGZvciBjIGluIHJvdy5zcGxpdCgiXHQiIGlmICJcdCIgaW4gcm93IGVsc2UgIiwiKV0KCiAgICBuZWVkKAogICAgICAgIDIgPD0gbGVuKGxpbmVzKSA8PSA2NQogICAgICAgIGFuZCBbay5sb3dlcigpIGZvciBrIGluIHNwbGl0KGxpbmVzWzBdKV0KICAgICAgICA9PSBbImxlZnQiLCAicmlnaHQiLCAibWFyZ2luX3BwbSIsICJjb3N0IiwgInJlc3VsdCJdLAogICAgICAgICJoZWFkZXIgb3Igc2l6ZSIsCiAgICApCiAgICBuYW1lcyA9IFtdCiAgICByb3dzID0gW10KICAgIGZvciBzIGluIGxpbmVzWzE6XToKICAgICAgICBsZWZ0LCByaWdodCwgcSwgYywgdCA9IHNwbGl0KHMpCiAgICAgICAgbmVlZChsZWZ0ICE9IHJpZ2h0IGFuZCB0Lmxvd2VyKCkgaW4gU1RSLCAiaW52YWxpZCB0ZXN0IikKICAgICAgICBmb3IgbmFtZSBpbiAobGVmdCwgcmlnaHQpOgogICAgICAgICAgICBuZWVkKExBQkVMLmZ1bGxtYXRjaChuYW1lKSwgIm9wdGlvbiBuYW1lIikKICAgICAgICAgICAgaWYgbmFtZSBub3QgaW4gbmFtZXM6CiAgICAgICAgICAgICAgICBuYW1lcy5hcHBlbmQobmFtZSkKICAgICAgICByb3dzLmFwcGVuZCgKICAgICAgICAgICAgWwogICAgICAgICAgICAgICAgbmFtZXMuaW5kZXgobGVmdCksCiAgICAgICAgICAgICAgICBuYW1lcy5pbmRleChyaWdodCksCiAgICAgICAgICAgICAgICBuYXR1cmFsKHEsIDAsIDEwMDAwMDAwKSwKICAgICAgICAgICAgICAgIG5hdHVyYWwoYywgMSwgTSksCiAgICAgICAgICAgICAgICBTSUdOU1tTVFIuaW5kZXgodC5sb3dlcigpKV0sCiAgICAgICAgICAgIF0KICAgICAgICApCiAgICBuZWVkKAogICAgICAgIDIgPD0gbGVuKG5hbWVzKSA8PSAxMiBhbmQgbGVuKHtuLmxvd2VyKCkgZm9yIG4gaW4gbmFtZXN9KSA9PSBsZW4obmFtZXMpLAogICAgICAgICJvcHRpb24gbGlzdCIsCiAgICApCiAgICBuZWVkKHN1bShyb3dbNF0gPT0gIlgiIGZvciByb3cgaW4gcm93cykgPD0gbG9zc2VzLCAibG9zcyBidWRnZXQgZXhjZWVkZWQiKQogICAgcmV0dXJuIHsKICAgICAgICAibmFtZXMiOiBuYW1lcywKICAgICAgICAicm93cyI6IHJvd3MsCiAgICAgICAgImxpbWl0IjogaW50ZWdlcihsaW1pdCwgMCwgMTAwMDAwMDApLAogICAgICAgICJlcnJvcnMiOiBpbnRlZ2VyKGVycm9ycywgMCwgMiksCiAgICAgICAgImxvc3NlcyI6IGludGVnZXIobG9zc2VzLCAwLCA2NCksCiAgICB9CgoKZGVmIGxhcmdlcih4LCB5KToKICAgIHJldHVybiB5IGlzIG5vdCBOb25lIGFuZCAoeCBpcyBOb25lIG9yIHggPiB5KQoKCmRlZiBvcmllbnRhdGlvbnMocCwgcyk6CiAgICBvdXQgPSBbXQogICAgZm9yIGksIChhLCBiLCBlcHMsIF8sIF8pIGluIGVudW1lcmF0ZShwWyJyb3dzIl0pOgogICAgICAgIGlmIHNbaV0gaW4gIkxSIjoKICAgICAgICAgICAgaWYgc1tpXSA9PSAiUiI6CiAgICAgICAgICAgICAgICBhLCBiID0gYiwgYQogICAgICAgICAgICBvdXQuYXBwZW5kKChpLCBhLCBiLCBRKE0gKyBlcHMsIE0pKSkKICAgIHJldHVybiBvdXQKCgpkZWYgdGlnaHQocCwgcyk6CiAgICAjIEluZGVwZW5kZW50IG11bHRpcGxpY2F0aXZlIEZsb3lkLVdhcnNoYWxsIG92ZXIgYWxsIGFsbG93ZWQgZGVsZXRpb25zLgogICAgbiA9IGxlbihwWyJuYW1lcyJdKQogICAgd29yc3QgPSBbUSgxKV0gKiBuCiAgICByZXBvcnRzID0gb3JpZW50YXRpb25zKHAsIHMpCiAgICBmb3Igb21pdCBpbiBjb21iaW5hdGlvbnMocmVwb3J0cywgbWluKGxlbihyZXBvcnRzKSwgcFsiZXJyb3JzIl0pKToKICAgICAgICBncmFwaCA9IFtbTm9uZV0gKiBuIGZvciBfIGluIHJhbmdlKG4pXQogICAgICAgIGZvciBpIGluIHJhbmdlKG4pOgogICAgICAgICAgICBncmFwaFtpXVtpXSA9IFEoMSkKICAgICAgICBmb3IgZWRnZSBpbiByZXBvcnRzOgogICAgICAgICAgICBpZiBlZGdlIGluIG9taXQ6CiAgICAgICAgICAgICAgICBjb250aW51ZQogICAgICAgICAgICBfLCBhLCBiLCBxID0gZWRnZQogICAgICAgICAgICBpZiBsYXJnZXIoZ3JhcGhbYV1bYl0sIHEpOgogICAgICAgICAgICAgICAgZ3JhcGhbYV1bYl0gPSBxCiAgICAgICAgZm9yIHZpYSBpbiByYW5nZShuKToKICAgICAgICAgICAgZm9yIGEgaW4gcmFuZ2Uobik6CiAgICAgICAgICAgICAgICBpZiBncmFwaFthXVt2aWFdIGlzIE5vbmU6CiAgICAgICAgICAgICAgICAgICAgY29udGludWUKICAgICAgICAgICAgICAgIGZvciBiIGluIHJhbmdlKG4pOgogICAgICAgICAgICAgICAgICAgIGlmIGdyYXBoW3ZpYV1bYl0gaXMgbm90IE5vbmU6CiAgICAgICAgICAgICAgICAgICAgICAgIHZhbCA9IGdyYXBoW2FdW3ZpYV0gKiBncmFwaFt2aWFdW2JdCiAgICAgICAgICAgICAgICAgICAgICAgIGlmIGxhcmdlcihncmFwaFthXVtiXSwgdmFsKToKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGdyYXBoW2FdW2JdID0gdmFsCiAgICAgICAgZm9yIGksIHJvdyBpbiBlbnVtZXJhdGUoZ3JhcGgpOgogICAgICAgICAgICBoaWdoID0gTm9uZSBpZiBOb25lIGluIHJvdyBlbHNlIG1heChyb3cpCiAgICAgICAgICAgIGlmIGxhcmdlcihoaWdoLCB3b3JzdFtpXSk6CiAgICAgICAgICAgICAgICB3b3JzdFtpXSA9IGhpZ2gKICAgIHJldHVybiB3b3JzdAoKCmRlZiB2ZXJpZnlfYXVkaXQocCwgcywgcmlzaywgZW50cnkpOgogICAga2V5cyhlbnRyeSwgImJlc3QiLCAicmlzayIsICJzYWZlIiwgIndpdG5lc3MiKQogICAgbiA9IGxlbihyaXNrKQogICAgbnVtYmVycyA9IFtOb25lIGlmIHogaXMgTm9uZSBlbHNlIHN0cihjZWlsKE0gKiAoeiAtIDEpKSkgZm9yIHogaW4gcmlza10KICAgIHJlcXVpcmVfYmVzdCA9IG1pbihyYW5nZShuKSwga2V5PWxhbWJkYSBrOiAocmlza1trXSBpcyBOb25lLCByaXNrW2tdIG9yIDAsIGspKQogICAgbmVlZCgKICAgICAgICBpbnRlZ2VyKGVudHJ5WyJiZXN0Il0sIDAsIG4gLSAxKSA9PSByZXF1aXJlX2Jlc3QgYW5kIGVudHJ5WyJyaXNrIl0gPT0gbnVtYmVycywKICAgICAgICAic2hhcnAgYm91bmQgb3Igd2lubmVyIiwKICAgICkKICAgIGJlc3QgPSByaXNrW3JlcXVpcmVfYmVzdF0KICAgIGxpbWl0ID0gUShNICsgcFsibGltaXQiXSwgTSkKICAgIG5lZWQoZW50cnlbInNhZmUiXSBpcyAoYmVzdCBpcyBub3QgTm9uZSBhbmQgYmVzdCA8PSBsaW1pdCksICJkZWNpc2lvbiIpCiAgICBuZWVkKHR5cGUoZW50cnlbIndpdG5lc3MiXSkgaXMgbGlzdCBhbmQgbGVuKGVudHJ5WyJ3aXRuZXNzIl0pID09IG4sICJ3aXRuZXNzIGNvdW50IikKICAgIGFyY3MgPSBvcmllbnRhdGlvbnMocCwgcykKICAgIGZvciBpLCBjZXJ0IGluIGVudW1lcmF0ZShlbnRyeVsid2l0bmVzcyJdKToKICAgICAgICBpZiByaXNrW2ldID09IDE6CiAgICAgICAgICAgIG5lZWQoY2VydCBpcyBOb25lLCAiZXhhY3Qgd2lubmVyIikKICAgICAgICAgICAgY29udGludWUKICAgICAgICBrZXlzKGNlcnQsICJhZ2FpbnN0IiwgImlnbm9yZWQiLCAidmFsdWVzIiwgInNjYWxlIikKICAgICAgICBhZ2FpbnN0ID0gaW50ZWdlcihjZXJ0WyJhZ2FpbnN0Il0sIDAsIG4gLSAxKQogICAgICAgIGV4Y2x1ZGVkID0gY2VydFsiaWdub3JlZCJdCiAgICAgICAgbmVlZCgKICAgICAgICAgICAgaXNpbnN0YW5jZShleGNsdWRlZCwgbGlzdCkKICAgICAgICAgICAgYW5kIGFsbCh0eXBlKGspIGlzIGludCBmb3IgayBpbiBleGNsdWRlZCkKICAgICAgICAgICAgYW5kIGxlbihzZXQoZXhjbHVkZWQpKSA9PSBsZW4oZXhjbHVkZWQpIDw9IHBbImVycm9ycyJdCiAgICAgICAgICAgIGFuZCBzZXQoZXhjbHVkZWQpIDw9IHtyWzBdIGZvciByIGluIGFyY3N9LAogICAgICAgICAgICAiZXhjbHVzaW9ucyIsCiAgICAgICAgKQogICAgICAgIG5lZWQodHlwZShjZXJ0WyJ2YWx1ZXMiXSkgaXMgbGlzdCBhbmQgbGVuKGNlcnRbInZhbHVlcyJdKSA9PSBuLCAid2l0bmVzcyBzaXplIikKICAgICAgICB3ZWlnaHRzID0gW25hdHVyYWwodiwgMSwgMTAqKjExMCkgZm9yIHYgaW4gY2VydFsidmFsdWVzIl1dCiAgICAgICAgZGVuID0gbmF0dXJhbChjZXJ0WyJzY2FsZSJdLCAxLCAxMCoqMTEwKQogICAgICAgIG5lZWQod2VpZ2h0c1thZ2FpbnN0XSA9PSBtaW4od2VpZ2h0cykgPT0gZGVuLCAid2l0bmVzcyBub3JtYWxpemF0aW9uIikKICAgICAgICBuZWVkKAogICAgICAgICAgICBhbGwoayBpbiBleGNsdWRlZCBvciB3ZWlnaHRzW2FdIDw9IHEgKiB3ZWlnaHRzW2JdIGZvciBrLCBhLCBiLCBxIGluIGFyY3MpLAogICAgICAgICAgICAiaW5jb21wYXRpYmxlIGFsdGVybmF0aXZlIiwKICAgICAgICApCiAgICAgICAgcmVhbGl6ZWQgPSBRKHdlaWdodHNbaV0sIGRlbikKICAgICAgICBuZWVkKAogICAgICAgICAgICAocmVhbGl6ZWQgPiBsaW1pdCBpZiByaXNrW2ldIGlzIE5vbmUgZWxzZSByZWFsaXplZCA9PSByaXNrW2ldKSwKICAgICAgICAgICAgIndoZXJlIGlzIHRoZSBsb3NzIGF0dGFpbmVkPyIsCiAgICAgICAgKQoKCmRlZiBjaGVjayhwLCBwcm9vZik6CiAgICBuZWVkKAogICAgICAgIGVuY29kZShwKSA9PSBlbmNvZGUocHJvb2ZbInByb2JsZW0iXSkgYW5kIHByb29mWyJmb3JtYXQiXSA9PSAic3YtbmV4dC0xIiwKICAgICAgICAibWVudSBvciB0aHJlc2hvbGRzIGNoYW5nZWQiLAogICAgKQogICAgcm93cyA9IHBbInJvd3MiXQogICAgbWluaW11bSA9IHR1cGxlKHJbNF0gZm9yIHIgaW4gcm93cykKICAgIG4gPSBsZW4ocFsibmFtZXMiXSkKICAgIHJvb3QgPSBwcm9vZlsiaGlzdG9yeSJdCgogICAgZGVmIGV4dGVuZHModCwgcHJldmlvdXMpOgogICAgICAgIG5lZWQoCiAgICAgICAgICAgIHR5cGUodCkgaXMgc3RyCiAgICAgICAgICAgIGFuZCBsZW4odCkgPT0gbGVuKHJvd3MpCiAgICAgICAgICAgIGFuZCBhbGwoCiAgICAgICAgICAgICAgICB2IGluIFNJR05TIGFuZCB1IGluICgiLiIsIHYpIGZvciB1LCB2IGluIHppcChwcmV2aW91cywgdCwgc3RyaWN0PVRydWUpCiAgICAgICAgICAgICkKICAgICAgICAgICAgYW5kIHQuY291bnQoIlgiKSA8PSBwWyJsb3NzZXMiXSwKICAgICAgICAgICAgIm91dGNvbWUgaGlzdG9yeSIsCiAgICAgICAgKQoKICAgIGV4dGVuZHMocm9vdCwgbWluaW11bSkKICAgICMgVGhlIHN1cHBsaWVkIENTViBpcyB0aGUgaW5kZXBlbmRlbnRseSBjaG9zZW4gc3RhdGVtZW50IHRvIGJlIHByb3ZlZC4KICAgIG5lZWQoCiAgICAgICAgcm9vdCA9PSAiIi5qb2luKG1pbmltdW0pLAogICAgICAgICJzdXBwbHkgdGhlIENTViBjb250YWluaW5nIHRoZSBleGFjdCBzdGFydGluZyBvdXRjb21lcyIsCiAgICApCgogICAgQGxydV9jYWNoZShtYXhzaXplPTY1NTM2KQogICAgZGVmIHJpc2tzKHMpOgogICAgICAgIHJldHVybiB0aWdodChwLCBzKQoKICAgIGxpbWl0ID0gUShNICsgcFsibGltaXQiXSwgTSkKCiAgICBkZWYgdGVybWluYWwocyk6CiAgICAgICAgcmV0dXJuIGFueSh2YWx1ZSBpcyBub3QgTm9uZSBhbmQgdmFsdWUgPD0gbGltaXQgZm9yIHZhbHVlIGluIHJpc2tzKHMpKQoKICAgIGRlZiBsYWJlbHMocyk6CiAgICAgICAgcmV0dXJuICJMUlgiIGlmIHMuY291bnQoIlgiKSA8IHBbImxvc3NlcyJdIGVsc2UgIkxSIgoKICAgIGRlZiBzdGVwKHMsIGssIGEpOgogICAgICAgIG5lZWQoc1trXSA9PSAiLiIgYW5kIGEgaW4gbGFiZWxzKHMpLCAiaW52YWxpZCBjb250aW51YXRpb24iKQogICAgICAgIHJldHVybiBzWzprXSArIGEgKyBzW2sgKyAxIDpdCgogICAgZGVmIHdlaWdodChzdWJzZXQpOgogICAgICAgIHJldHVybiBzdW0ocm93c1trXVszXSBmb3IgayBpbiBzdWJzZXQpCgogICAgdmVyaWZ5X2F1ZGl0KHAsIHJvb3QsIHJpc2tzKHJvb3QpLCBwcm9vZlsiYXVkaXQiXSkKICAgIGNhdGVnb3J5ID0gcHJvb2ZbInN0YXR1cyJdCiAgICBtaW5pbWFsID0gKCJmb3JtYXQiLCAicHJvYmxlbSIsICJoaXN0b3J5IiwgImF1ZGl0IiwgInN0YXR1cyIpCiAgICBpZiBjYXRlZ29yeSA9PSAibGltaXRlZCI6CiAgICAgICAga2V5cyhwcm9vZiwgKm1pbmltYWwsICJyZWFzb24iKQogICAgICAgIG5lZWQoCiAgICAgICAgICAgIG5vdCB0ZXJtaW5hbChyb290KSBhbmQgdHlwZShwcm9vZlsicmVhc29uIl0pIGlzIHN0ciwKICAgICAgICAgICAgImludmFsaWQgaW5jb21wbGV0ZSBzZWFyY2giLAogICAgICAgICkKICAgICAgICByZXR1cm4gIklOQ09NUExFVEUuIE9ubHkgdGhlIGN1cnJlbnQgY29tcGFyaXNvbiBib3VuZHMgd2VyZSB2ZXJpZmllZC4iCiAgICBpZiBjYXRlZ29yeSA9PSAiaW1wb3NzaWJsZSI6CiAgICAgICAga2V5cyhwcm9vZiwgKm1pbmltYWwsICJjb21wbGV0aW9uIiwgImZpbmFsIikKICAgICAgICBmaW5pc2ggPSBwcm9vZlsiY29tcGxldGlvbiJdCiAgICAgICAgZXh0ZW5kcyhmaW5pc2gsIHJvb3QpCiAgICAgICAgbmVlZCgiLiIgbm90IGluIGZpbmlzaCBhbmQgbm90IHRlcm1pbmFsKGZpbmlzaCksICJub3QgYSBibG9ja2luZyBjb21wbGV0aW9uIikKICAgICAgICB2ZXJpZnlfYXVkaXQocCwgZmluaXNoLCByaXNrcyhmaW5pc2gpLCBwcm9vZlsiZmluYWwiXSkKICAgICAgICByZXR1cm4gIklNUE9TU0lCTEUuIEEgY29tcGxldGUgbGVnYWwgdHJhbnNjcmlwdCBzdGlsbCBoYXMgbm8gZ3VhcmFudGVlZCBvcHRpb24uIgogICAga2V5cyhwcm9vZiwgKm1pbmltYWwsICJjb3N0IiwgInRyZWUiLCAicmVmdXNhbCIsICJmaXhlZCIpCiAgICBuZWVkKGNhdGVnb3J5ID09ICgiY2hvb3NlIiBpZiB0ZXJtaW5hbChyb290KSBlbHNlICJ0ZXN0IiksICJwb2xpY3kgc3RhdHVzIikKICAgIG9mZmVyZWQgPSBbaSBmb3IgaSwgayBpbiBlbnVtZXJhdGUocm9vdCkgaWYgayA9PSAiLiJdCiAgICBsb25nID0gbGVuKG9mZmVyZWQpID4gMTIgYW5kIGNhdGVnb3J5ID09ICJ0ZXN0IgogICAgaWYgbG9uZzoKICAgICAgICBuZWVkKAogICAgICAgICAgICBub3QgcFsiZXJyb3JzIl0KICAgICAgICAgICAgYW5kIHBbImxvc3NlcyJdID09IHJvb3QuY291bnQoIlgiKQogICAgICAgICAgICBhbmQgbGVuKHByb29mWyJ0cmVlIl0pIDw9IDQwOTUKICAgICAgICAgICAgYW5kIHByb29mWyJyZWZ1c2FsIl0gPT0ge3Jvb3Q6ICJjdXQifSwKICAgICAgICAgICAgImxhcmdlIHBvbGljaWVzIHJlcXVpcmUgYSBjb3VudGluZyBwcm9vZiwgd2l0aCBubyBvdXRzdGFuZGluZyBmYWlsdXJlcyIsCiAgICAgICAgKQogICAgdG90YWwgPSBpbnRlZ2VyKHByb29mWyJjb3N0Il0sIDAsIHdlaWdodChvZmZlcmVkKSkKICAgIHRyZWUgPSBwcm9vZlsidHJlZSJdCiAgICBuZWVkKHR5cGUodHJlZSkgaXMgZGljdCwgInBvbGljeSIpCiAgICB2aXNpdGVkID0gc2V0KCkKCiAgICBkZWYgdXBwZXIocyk6CiAgICAgICAgdmlzaXRlZC5hZGQocykKICAgICAgICBub2RlID0gdHJlZVtzXQogICAgICAgIGlmIHRlcm1pbmFsKHMpOgogICAgICAgICAgICBrZXlzKG5vZGUsICJjaG9vc2UiKQogICAgICAgICAgICBqID0gaW50ZWdlcihub2RlWyJjaG9vc2UiXSwgMCwgbiAtIDEpCiAgICAgICAgICAgIG5lZWQocmlza3Mocylbal0gaXMgbm90IE5vbmUgYW5kIHJpc2tzKHMpW2pdIDw9IGxpbWl0LCAibGVhZiBkZWNpc2lvbiIpCiAgICAgICAgICAgIHJldHVybiAwCiAgICAgICAga2V5cyhub2RlLCAidGVzdCIpCiAgICAgICAgayA9IGludGVnZXIobm9kZVsidGVzdCJdLCAwLCBsZW4ocm93cykgLSAxKQogICAgICAgIHJldHVybiByb3dzW2tdWzNdICsgbWF4KHVwcGVyKHN0ZXAocywgaywgYSkpIGZvciBhIGluIGxhYmVscyhzKSkKCiAgICBuZWVkKAogICAgICAgIHVwcGVyKHJvb3QpID09IHRvdGFsIGFuZCB2aXNpdGVkID09IHNldCh0cmVlKSwKICAgICAgICAid3JvbmcgdXBwZXIgYm91bmQgb3IgdW5yZWFjaGFibGUgcG9saWN5IGVudHJ5IiwKICAgICkKICAgIGNvdW50ZXIgPSBwcm9vZlsicmVmdXNhbCJdCiAgICBuZWVkKHR5cGUoY291bnRlcikgaXMgZGljdCwgImxvd2VyIHByb29mIikKCiAgICBAY2FjaGUKICAgIGRlZiBsb3dlcihzLCByZW1haW5pbmcpOgogICAgICAgIG5lZWQobm90IHRlcm1pbmFsKHMpIGFuZCByZW1haW5pbmcgPj0gMCwgImZhbHNlIGxvd2VyIGJvdW5kIikKICAgICAgICBjaG9pY2VzID0gW2sgZm9yIGssIHYgaW4gZW51bWVyYXRlKHMpIGlmIHYgPT0gIi4iXQogICAgICAgIGxpbmUgPSBjb3VudGVyW3NdCiAgICAgICAgaWYgbGluZSA9PSAiY3V0IjoKICAgICAgICAgICAgIyBFdmVuIGlnbm9yaW5nIGFsbCBzaWxlbnQgZXJyb3JzLCBhIGd1YXJhbnRlZWQgY2hvaWNlIG11c3QKICAgICAgICAgICAgIyBoYXZlIGRpcmVjdGVkIHBhdGhzIHRvIGFsbCBvdGhlciBjYW5kaWRhdGVzLiBFdmVyeSBtaXNzaW5nCiAgICAgICAgICAgICMgaW5jb21pbmcgZWRnZSBleGNlcHQgb25lIG5lZWRzIGl0cyBvd24gYWRkaXRpb25hbCB0ZXN0LgogICAgICAgICAgICB0YXJnZXRzID0ge3RvIGZvciBfLCBfLCB0bywgXyBpbiBvcmllbnRhdGlvbnMocCwgcyl9CiAgICAgICAgICAgIGxlYXN0ID0gbWF4KG4gLSAxIC0gbGVuKHRhcmdldHMpLCAxKSArIHBbImxvc3NlcyJdIC0gcy5jb3VudCgiWCIpCiAgICAgICAgICAgIGNvc3RzID0gc29ydGVkKHJvd3Nbal1bM10gZm9yIGogaW4gY2hvaWNlcykKICAgICAgICAgICAgbmVlZCgKICAgICAgICAgICAgICAgIGxlbihjb3N0cykgPCBsZWFzdCBvciBzdW0oY29zdHNbOmxlYXN0XSkgPiByZW1haW5pbmcsCiAgICAgICAgICAgICAgICAiaW52YWxpZCBjb3VudGluZyBsb3dlciBib3VuZCIsCiAgICAgICAgICAgICkKICAgICAgICAgICAgcmV0dXJuCiAgICAgICAgbmVlZCh0eXBlKGxpbmUpIGlzIHN0ciBhbmQgbGVuKGxpbmUpID09IGxlbihyb3dzKSwgImNvdW50ZXItc3RyYXRlZ3kgd2lkdGgiKQogICAgICAgIGZvciBrLCByZXNwb25zZSBpbiBlbnVtZXJhdGUobGluZSk6CiAgICAgICAgICAgIGMgPSByb3dzW2tdWzNdCiAgICAgICAgICAgIGlmIGsgaW4gY2hvaWNlcyBhbmQgYyA8PSByZW1haW5pbmc6CiAgICAgICAgICAgICAgICBsb3dlcihzdGVwKHMsIGssIHJlc3BvbnNlKSwgcmVtYWluaW5nIC0gYykKICAgICAgICAgICAgZWxzZToKICAgICAgICAgICAgICAgIG5lZWQocmVzcG9uc2UgPT0gIi4iLCAiZXh0cmFuZW91cyBjb3VudGVyLXJlc3BvbnNlIikKCiAgICBpZiB0b3RhbDoKICAgICAgICBsb3dlcihyb290LCB0b3RhbCAtIDEpCiAgICBuZWVkKGxlbihjb3VudGVyKSA9PSBsb3dlci5jYWNoZV9pbmZvKCkuY3VycnNpemUsICJ1bnZpc2l0ZWQgbG93ZXIgcHJvb2YiKQogICAgZml4ZWQgPSBwcm9vZlsiZml4ZWQiXQogICAga2V5cyhmaXhlZCwgImNvc3QiLCAidGVzdHMiLCAib2JzdHJ1Y3Rpb25zIikKICAgIGdpdmVuID0gZml4ZWRbInRlc3RzIl0KICAgIG5lZWQoCiAgICAgICAgdHlwZShnaXZlbikgaXMgbGlzdAogICAgICAgIGFuZCBhbGwodHlwZShnKSBpcyBpbnQgZm9yIGcgaW4gZ2l2ZW4pCiAgICAgICAgYW5kIGxlbihzZXQoZ2l2ZW4pKSA9PSBsZW4oZ2l2ZW4pCiAgICAgICAgYW5kIHNldChnaXZlbikgPD0gc2V0KG9mZmVyZWQpLAogICAgICAgICJmaXhlZCBtZW51IiwKICAgICkKICAgIGNvc3QgPSBpbnRlZ2VyKGZpeGVkWyJjb3N0Il0sIHRvdGFsLCB3ZWlnaHQob2ZmZXJlZCkpCiAgICBuZWVkKGNvc3QgPT0gd2VpZ2h0KGdpdmVuKSwgImZpeGVkIGVmZm9ydCIpCgogICAgZGVmIGZ1bGwocywgaSk6CiAgICAgICAgaWYgdGVybWluYWwocyk6CiAgICAgICAgICAgIHJldHVybiBUcnVlCiAgICAgICAgaWYgaSA9PSBsZW4oZ2l2ZW4pOgogICAgICAgICAgICByZXR1cm4gRmFsc2UKICAgICAgICByZXR1cm4gYWxsKGZ1bGwoc3RlcChzLCBnaXZlbltpXSwgeCksIGkgKyAxKSBmb3IgeCBpbiBsYWJlbHMocykpCgogICAgIyBBIGZ1bGwgdHJhbnNjcmlwdCBwcm9qZWN0ZWQgb250byBhbnkgYWRhcHRpdmUgYnJhbmNoIHJldGFpbnMgaXRzCiAgICAjIHJlcG9ydCBpbmVxdWFsaXRpZXMgYW5kIGhhcyBhdCBtb3N0IHRoZSBzYW1lIHRvdGFsIG51bWJlciBvZiBlcnJvcnMKICAgICMgYW5kIGxvc3Nlcy4gU28gdGhlIHVuaW9uIG9mIHRoZSBwb2xpY3kncyB0ZXN0cyBpcyBzdWZmaWNpZW50LgogICAgY29udGFpbnMgPSB7dlsidGVzdCJdIGZvciB2IGluIHRyZWUudmFsdWVzKCkgaWYgInRlc3QiIGluIHZ9IDw9IHNldChnaXZlbikKICAgIG5lZWQoY29udGFpbnMgb3IgKG5vdCBsb25nIGFuZCBmdWxsKHJvb3QsIDApKSwgImluc3VmZmljaWVudCBmaXhlZCBzZXQiKQogICAgd2l0bmVzc2VzID0gW10KICAgIG5lZWQodHlwZShmaXhlZFsib2JzdHJ1Y3Rpb25zIl0pIGlzIGxpc3QsICJmaXhlZCBsb3dlciBwcm9vZiIpCiAgICBmb3IgcyBpbiBmaXhlZFsib2JzdHJ1Y3Rpb25zIl06CiAgICAgICAgZXh0ZW5kcyhzLCByb290KQogICAgICAgIG5lZWQobm90IHRlcm1pbmFsKHMpLCAiY2VydGlmaWVkIG9ic3RydWN0aW9uIikKICAgICAgICB3aXRuZXNzZXMuYXBwZW5kKHtqIGZvciBqIGluIG9mZmVyZWQgaWYgc1tqXSAhPSAiLiJ9KQogICAgIyBBIGZpeGVkIHBhbmVsIG11c3QgZGlzdGluZ3Vpc2ggdHdvIHBvc3NpYmxlIHVuaXF1ZSBvcHRpbWEgd2l0aAogICAgIyBhcmJpdHJhcnkgc2VwYXJhdGlvbiBhYm92ZSB0aGUgcmVxdWVzdGVkIGZpbml0ZSB0b2xlcmFuY2UuIEEgd2VhawogICAgIyBjb21wYXJpc29uIGNhbm5vdCBkaXN0aW5ndWlzaCBhIHJhdGlvIGp1c3QgYWJvdmUgdGhhdCB0b2xlcmFuY2UuCiAgICBpZiBub3QgYW55KGMgaW4gIkxSIiBmb3IgYyBpbiByb290KToKICAgICAgICBkaXJlY3RfY291bnQgPSAxICsgcFsibG9zc2VzIl0gLSByb290LmNvdW50KCJYIikgKyAyICogcFsiZXJyb3JzIl0KICAgIGVsc2U6CiAgICAgICAgZGlyZWN0X2NvdW50ID0gMAoKICAgIGRlZiBkb21pbmF0ZWQoZ3JvdXApOgogICAgICAgIGlmIHdlaWdodChncm91cCkgPCB0b3RhbCBvciBhbnkoc2V0KGdyb3VwKSA8PSB3IGZvciB3IGluIHdpdG5lc3Nlcyk6CiAgICAgICAgICAgIHJldHVybiBUcnVlCiAgICAgICAgaWYgbm90IGRpcmVjdF9jb3VudDoKICAgICAgICAgICAgcmV0dXJuIEZhbHNlCiAgICAgICAgcmV0dXJuIGFueSgKICAgICAgICAgICAgc3VtKAogICAgICAgICAgICAgICAgc2V0KHJvd3Nbal1bOjJdKSA9PSBzZXQocGFpcikgYW5kIHJvd3Nbal1bMl0gPD0gcFsibGltaXQiXQogICAgICAgICAgICAgICAgZm9yIGogaW4gZ3JvdXAKICAgICAgICAgICAgKQogICAgICAgICAgICA8IGRpcmVjdF9jb3VudAogICAgICAgICAgICBmb3IgcGFpciBpbiBjb21iaW5hdGlvbnMocmFuZ2UobiksIDIpCiAgICAgICAgKQoKICAgICMgRXZlcnkgcGFpciB3aXRoIG5vIHJlY29yZGVkIGluY29taW5nIGFyYyBhZG1pdHMgdHdvIGluZGlzdGluZ3Vpc2hhYmxlCiAgICAjIGNvc3QgdmVjdG9ycyBpZiBmZXdlciB0aGFuIDEgKyAyYiArIGUgY29tcGFyaXNvbnMgYXJlIG9mZmVyZWQgZm9yIGl0LgogICAgIyBNYWtlIG91dHNpZGVycyBlcXVhbGx5IGV4cGVuc2l2ZS4gR2l2ZSB0aGUgc2Vjb25kIG9wdGlvbiBhIGNvc3QganVzdAogICAgIyBhYm92ZSB0aGUgdG9sZXJhbmNlIGFuZCBiZWxvdyBldmVyeSBsb29zZXIgYm91bmQuIEVyYXNlIGUgcmVwb3J0cywKICAgICMgc3BsaXQgdGhlIHJlbWFpbmluZyB0aWdodCB2b3RlcywgdGhlbiBzd2FwIHRoZSB0d28gdHJ1ZSBjb3N0cy4KICAgIGZyZWUgPSBzZXQocmFuZ2UobikpIC0ge2IgZm9yIF8sIF8sIGIsIF8gaW4gb3JpZW50YXRpb25zKHAsIHJvb3QpfQogICAgZmxvb3IgPSAwCiAgICByZXF1aXJlZCA9IDEgKyBwWyJsb3NzZXMiXSAtIHJvb3QuY291bnQoIlgiKSArIDIgKiBwWyJlcnJvcnMiXQogICAgZm9yIHBhaXIgaW4gY29tYmluYXRpb25zKHNvcnRlZChmcmVlKSwgMik6CiAgICAgICAgZmVlcyA9IHNvcnRlZCgKICAgICAgICAgICAgcm93c1tqXVszXQogICAgICAgICAgICBmb3IgaiBpbiBvZmZlcmVkCiAgICAgICAgICAgIGlmIHR1cGxlKHNvcnRlZChyb3dzW2pdWzoyXSkpID09IHBhaXIgYW5kIHJvd3Nbal1bMl0gPD0gcFsibGltaXQiXQogICAgICAgICkKICAgICAgICBuZWVkKGxlbihmZWVzKSA+PSByZXF1aXJlZCwgInVuZGlzdGluZ3Vpc2hlZCBwYWlyIikKICAgICAgICBmbG9vciArPSBzdW0oZmVlc1s6cmVxdWlyZWRdKQogICAgbmVlZChjb3N0ID49IGZsb29yLCAicGFpciBsb3dlciBib3VuZCIpCiAgICBpZiBjb3N0ID4gbWF4KHRvdGFsLCBmbG9vcik6CiAgICAgICAgbmVlZChub3QgbG9uZywgIm1pc3NpbmcgY29tcGFjdCBsb3dlciBwcm9vZiBmb3IgbGFyZ2UgZml4ZWQgbWVudSIpCiAgICAgICAgZm9yIG0gaW4gcmFuZ2UobGVuKG9mZmVyZWQpICsgMSk6CiAgICAgICAgICAgIGZvciBncm91cCBpbiBjb21iaW5hdGlvbnMob2ZmZXJlZCwgbSk6CiAgICAgICAgICAgICAgICBpZiB3ZWlnaHQoZ3JvdXApIDwgY29zdDoKICAgICAgICAgICAgICAgICAgICBuZWVkKGRvbWluYXRlZChncm91cCksICJtaXNzaW5nIGxvd2VyIHByb29mIGZvciBjaGVhcGVyIGZpeGVkIHNldCIpCiAgICByZXR1cm4gZiJWRVJJRklFRC4gTWluaW11bSB3b3JzdCByZW1haW5pbmcgY29zdCB7dG90YWx9LiBNaW5pbXVtIGZpeGVkIGNvc3Qge2Nvc3R9LiBQb2xpY3kgbm9kZXMge2xlbih0cmVlKX0uIgoKCmRlZiByZW1lZGllcyhwLCBwYWNrYWdlKToKICAgICIiIkluZGVwZW5kZW50bHkgcmVjb25zdHJ1Y3QgZXZlcnkgcHJvcG9zZWQgY2hhbmdlIGFuZCBpdHMgYm91bmRhcnkuIiIiCiAgICBrZXlzKHBhY2thZ2UsICJmb3JtYXQiLCAib3JpZ2luYWwiLCAidGFyZ2V0IiwgImNhcCIsICJleHRyYSIpCiAgICBuZWVkKHBhY2thZ2VbImZvcm1hdCJdID09ICJzdi1yZW1lZGllcy0xIiwgInJlcGFpciBmb3JtYXQiKQogICAgb3JpZ2luYWwgPSBwYWNrYWdlWyJvcmlnaW5hbCJdCiAgICBuZWVkKG9yaWdpbmFsWyJzdGF0dXMiXSA9PSAiaW1wb3NzaWJsZSIsICJvcmlnaW5hbCBkZWNpc2lvbiIpCiAgICBjaGVjayhwLCBvcmlnaW5hbCkKICAgIG1lc3NhZ2VzID0gWyJWRVJJRklFRC4gT3JpZ2luYWwgbWVudSBjYW5ub3QgZ3VhcmFudGVlIGEgZGVjaXNpb24uIl0KICAgIGhpZ2ggPSBtYXgoKHpbMl0gZm9yIHogaW4gcFsicm93cyJdIGlmIHpbNF0gPT0gIi4iKSwgZGVmYXVsdD0wKQogICAgbWF4aW11bSA9IDEwXzAwMF8wMDAKCiAgICBkZWYgcmVxdWlyZShwcm9ibGVtLCBldmlkZW5jZSwgc3VjY2Vzcyk6CiAgICAgICAgbmVlZCgKICAgICAgICAgICAgZXZpZGVuY2VbInN0YXR1cyJdIGluICgoImNob29zZSIsICJ0ZXN0IikgaWYgc3VjY2VzcyBlbHNlICgiaW1wb3NzaWJsZSIsKSksCiAgICAgICAgICAgICJib3VuZGFyeSBzdGF0dXMiLAogICAgICAgICkKICAgICAgICBjaGVjayhwcm9ibGVtLCBldmlkZW5jZSkKCiAgICBkZWYgY2xpcChrKToKICAgICAgICByZXR1cm4gewogICAgICAgICAgICAqKnAsCiAgICAgICAgICAgICJyb3dzIjogWwogICAgICAgICAgICAgICAgW2EsIGIsIG1pbihyLCBrKSBpZiB2ID09ICIuIiBlbHNlIHIsIGMsIHZdCiAgICAgICAgICAgICAgICBmb3IgYSwgYiwgciwgYywgdiBpbiBwWyJyb3dzIl0KICAgICAgICAgICAgXSwKICAgICAgICB9CgogICAgY2FwID0gcGFja2FnZVsiY2FwIl0KICAgIGlmIGNhcCBpcyBub3QgTm9uZToKICAgICAgICBrZXlzKGNhcCwgInBhc3MiLCAiZmFpbCIpCiAgICAgICAgayA9IC0xCiAgICAgICAgaWYgY2FwWyJwYXNzIl0gaXMgbm90IE5vbmU6CiAgICAgICAgICAgIGsgPSBtYXgoclsyXSBmb3IgciBpbiBjYXBbInBhc3MiXVsicHJvYmxlbSJdWyJyb3dzIl0gaWYgcls0XSA9PSAiLiIpCiAgICAgICAgICAgIGludGVnZXIoaywgMCwgaGlnaCAtIDEpCiAgICAgICAgICAgIHJlcXVpcmUoY2xpcChrKSwgY2FwWyJwYXNzIl0sIFRydWUpCiAgICAgICAgcmVxdWlyZShjbGlwKGsgKyAxKSwgY2FwWyJmYWlsIl0sIEZhbHNlKQogICAgICAgIG1lc3NhZ2VzLmFwcGVuZCgKICAgICAgICAgICAgZiJNYXhpbXVtIGZ1dHVyZSBjYXAge2t9IHBwbS4iCiAgICAgICAgICAgIGlmIGsgPj0gMAogICAgICAgICAgICBlbHNlICJFdmVuIGV4YWN0IHJlbWFpbmluZyB0ZXN0cyBjYW4gZmFpbC4iCiAgICAgICAgKQogICAgZWxzZToKICAgICAgICBtZXNzYWdlcy5hcHBlbmQoIkNhcCB1bnJlc29sdmVkLiIpCgogICAgZXh0cmEgPSBwYWNrYWdlWyJleHRyYSJdCiAgICBpZiBleHRyYSBpcyBub3QgTm9uZToKICAgICAgICBuZWVkKGxlbihwWyJyb3dzIl0pIDwgNjQsICJmdWxsIG1lbnUiKQogICAgICAgIHBhaXJzID0gbGlzdChjb21iaW5hdGlvbnMocmFuZ2UobGVuKHBbIm5hbWVzIl0pKSwgMikpCgogICAgICAgIGRlZiBhZGQocGFpciwgayk6CiAgICAgICAgICAgIHJldHVybiB7KipwLCAicm93cyI6IHBbInJvd3MiXSArIFtbKnBhaXIsIGssIDEsICIuIl1dfQoKICAgICAgICBpZiAiZmFpbHVyZXMiIGluIGV4dHJhOgogICAgICAgICAgICBrZXlzKGV4dHJhLCAiZmFpbHVyZXMiKQogICAgICAgICAgICBuZWVkKAogICAgICAgICAgICAgICAgdHlwZShleHRyYVsiZmFpbHVyZXMiXSkgaXMgbGlzdAogICAgICAgICAgICAgICAgYW5kIGxlbihwYWlycykgPT0gbGVuKGV4dHJhWyJmYWlsdXJlcyJdKSwKICAgICAgICAgICAgICAgICJtaXNzaW5nIHBhaXIiLAogICAgICAgICAgICApCiAgICAgICAgICAgIGZvciBwYWlyLCBwcm9vZiBpbiB6aXAocGFpcnMsIGV4dHJhWyJmYWlsdXJlcyJdLCBzdHJpY3Q9VHJ1ZSk6CiAgICAgICAgICAgICAgICByZXF1aXJlKGFkZChwYWlyLCAwKSwgcHJvb2YsIEZhbHNlKQogICAgICAgICAgICBtZXNzYWdlcy5hcHBlbmQoIk5vIG9uZS10ZXN0IHJlcGFpci4iKQogICAgICAgIGVsc2U6CiAgICAgICAgICAgIGtleXMoZXh0cmEsICJwYWlyIiwgInBhc3MiLCAiZmFpbCIpCiAgICAgICAgICAgIHBhaXIgPSBleHRyYVsicGFpciJdCiAgICAgICAgICAgIG5lZWQoCiAgICAgICAgICAgICAgICB0eXBlKHBhaXIpIGlzIGxpc3QKICAgICAgICAgICAgICAgIGFuZCBhbGwodHlwZSh2KSBpcyBpbnQgZm9yIHYgaW4gcGFpcikKICAgICAgICAgICAgICAgIGFuZCB0dXBsZShwYWlyKSBpbiBwYWlycywKICAgICAgICAgICAgICAgICJwYWlyIiwKICAgICAgICAgICAgKQogICAgICAgICAgICBrID0gaW50ZWdlcihleHRyYVsicGFzcyJdWyJwcm9ibGVtIl1bInJvd3MiXVstMV1bMl0sIDAsIHBbImxpbWl0Il0pCiAgICAgICAgICAgIHJlcXVpcmUoYWRkKHBhaXIsIGspLCBleHRyYVsicGFzcyJdLCBUcnVlKQogICAgICAgICAgICBpZiBrIDwgcFsibGltaXQiXToKICAgICAgICAgICAgICAgIHJlcXVpcmUoYWRkKHBhaXIsIGsgKyAxKSwgZXh0cmFbImZhaWwiXSwgRmFsc2UpCiAgICAgICAgICAgIGVsc2U6CiAgICAgICAgICAgICAgICBuZWVkKGV4dHJhWyJmYWlsIl0gaXMgTm9uZSwgImVuZCBvZiBwZXJtaXR0ZWQgcmFuZ2UiKQogICAgICAgICAgICBtZXNzYWdlcy5hcHBlbmQoCiAgICAgICAgICAgICAgICBmIk9uZS10ZXN0IHJlcGFpciB0aHJvdWdoIHtrfSBwcG0gZm9yIHRoaXMgcGFpciBpbiB0aGUgYWxsb3dlZCByYW5nZS4iCiAgICAgICAgICAgICkKICAgIGVsc2U6CiAgICAgICAgbWVzc2FnZXMuYXBwZW5kKCJFeHRyYSB0ZXN0IHVucmVzb2x2ZWQgb3IgZnVsbC4iKQoKICAgIHRhcmdldCA9IHBhY2thZ2VbInRhcmdldCJdCiAgICBpZiB0YXJnZXQgaXMgbm90IE5vbmU6CiAgICAgICAga2V5cyh0YXJnZXQsICJwYXNzIiwgImZhaWwiKQogICAgICAgIGlmIHRhcmdldFsicGFzcyJdIGlzIE5vbmU6CiAgICAgICAgICAgIGsgPSBpbnRlZ2VyKHRhcmdldFsiZmFpbCJdWyJwcm9ibGVtIl1bImxpbWl0Il0sIHBbImxpbWl0Il0sIG1heGltdW0pCiAgICAgICAgICAgIHJlcXVpcmUoeyoqcCwgImxpbWl0Ijoga30sIHRhcmdldFsiZmFpbCJdLCBGYWxzZSkKICAgICAgICAgICAgdW5ib3VuZGVkID0gYWxsKHggaXMgTm9uZSBmb3IgeCBpbiB0YXJnZXRbImZhaWwiXVsiZmluYWwiXVsicmlzayJdKQogICAgICAgICAgICBuZWVkKGsgPT0gbWF4aW11bSBvciB1bmJvdW5kZWQsICJ1bnN1cHBvcnRlZCB0aHJlc2hvbGQiKQogICAgICAgICAgICBtZXNzYWdlcy5hcHBlbmQoCiAgICAgICAgICAgICAgICAiVW5ib3VuZGVkLiIgaWYgdW5ib3VuZGVkIGVsc2UgIk5vIHRhcmdldCB0aHJvdWdoIDEwMDAwMDAwIHBwbS4iCiAgICAgICAgICAgICkKICAgICAgICBlbHNlOgogICAgICAgICAgICBrID0gaW50ZWdlcih0YXJnZXRbInBhc3MiXVsicHJvYmxlbSJdWyJsaW1pdCJdLCBwWyJsaW1pdCJdICsgMSwgbWF4aW11bSkKICAgICAgICAgICAgcmVxdWlyZSh7KipwLCAibGltaXQiOiBrfSwgdGFyZ2V0WyJwYXNzIl0sIFRydWUpCiAgICAgICAgICAgIHJlcXVpcmUoeyoqcCwgImxpbWl0IjogayAtIDF9LCB0YXJnZXRbImZhaWwiXSwgRmFsc2UpCiAgICAgICAgICAgIG1lc3NhZ2VzLmFwcGVuZChmIk1pbmltdW0gY2hhbmdlZCB0YXJnZXQge2t9IHBwbS4iKQogICAgZWxzZToKICAgICAgICBtZXNzYWdlcy5hcHBlbmQoIlRhcmdldCB1bnJlc29sdmVkLiIpCiAgICByZXR1cm4gIiAiLmpvaW4obWVzc2FnZXMpCgoKZGVmIHZlcmlmeShwLCBwcm9vZik6CiAgICBpZiBwcm9vZlsiZm9ybWF0Il0gPT0gInN2LXJlbWVkaWVzLTEiOgogICAgICAgIHJldHVybiByZW1lZGllcyhwLCBwcm9vZikKICAgIHJldHVybiBjaGVjayhwLCBwcm9vZikKCgpkZWYgdmVyaWZ5X25vdGVzKHAsIHRleHQpOgogICAgIiIiQ2hlY2sgdGhlIHNpZGUgaW1wbGllZCBieSBlYWNoIGF1eGlsaWFyeSBwYWlyIG9mIHNpbXVsdGFuZW91cyBoYXJkIGJvdW5kcy4iIiIKICAgIGxpbmVzID0gdGV4dC5zcGxpdGxpbmVzKCkKICAgIG5lZWQoCiAgICAgICAgMSA8PSBsZW4obGluZXMpIDw9IDY1CiAgICAgICAgYW5kIGxpbmVzWzBdID09ICJyb3csbGVmdF9sb3csbGVmdF9oaWdoLHJpZ2h0X2xvdyxyaWdodF9oaWdoLHNpZGUiLAogICAgICAgICJub3RlcyBoZWFkZXIiLAogICAgKQogICAgc2VlbiA9IHNldCgpCiAgICBmb3IgbGluZSBpbiBsaW5lc1sxOl06CiAgICAgICAgaW5kZXgsICpkYXRhLCBzaWRlID0gbGluZS5zcGxpdCgiLCIpCiAgICAgICAgayA9IG5hdHVyYWwoaW5kZXgsIDEsIGxlbihwWyJyb3dzIl0pKSAtIDEKICAgICAgICBuZWVkKGsgbm90IGluIHNlZW4gYW5kIGxlbihkYXRhKSA9PSA0LCAiZHVwbGljYXRlIG9yIG1hbGZvcm1lZCBub3RlIikKICAgICAgICBzZWVuLmFkZChrKQogICAgICAgIG5lZWQoCiAgICAgICAgICAgIGFsbChyZS5mdWxsbWF0Y2gociJbMC05XXsxLDI0fSg/OlwuWzAtOV17MSwxMn0pPyIsIHgpIGZvciB4IGluIGRhdGEpLAogICAgICAgICAgICAibm90ZSBkZWNpbWFscyIsCiAgICAgICAgKQogICAgICAgIGEsIGIsIGMsIGQgPSBtYXAoUSwgZGF0YSkKICAgICAgICBuZWVkKDAgPCBhIDw9IGIgYW5kIDAgPCBjIDw9IGQsICJjb3N0IGludGVydmFscyIpCiAgICAgICAgXywgXywgciwgXywgYWN0dWFsID0gcFsicm93cyJdW2tdCiAgICAgICAgbGVmdCA9IGIgLyBjCiAgICAgICAgcmlnaHQgPSBkIC8gYQogICAgICAgIGV4cGVjdGVkID0gKAogICAgICAgICAgICAiWCIgaWYgbWluKGxlZnQsIHJpZ2h0KSA+IFEoTSArIHIsIE0pIGVsc2UgKCJMIiBpZiBsZWZ0IDw9IHJpZ2h0IGVsc2UgIlIiKQogICAgICAgICkKICAgICAgICBuZWVkKGV4cGVjdGVkID09IHNpZGUgPT0gYWN0dWFsLCAibm90ZSBkaXNhZ3JlZXMgd2l0aCByZXBvcnQiKQogICAgcmV0dXJuIGxlbihzZWVuKQoKCmNsYXNzIENvbW1hbmQoYXJncGFyc2UuQXJndW1lbnRQYXJzZXIpOgogICAgZGVmIGVycm9yKHNlbGYsIG1lc3NhZ2UpOgogICAgICAgIHNlbGYucHJpbnRfdXNhZ2Uoc3lzLnN0ZGVycikKICAgICAgICBzZWxmLmV4aXQoMSwgIlJFSkVDVEVELiAiICsgbWVzc2FnZSArICJcbiIpCgoKZGVmIG1haW4oKToKICAgIGNsaSA9IENvbW1hbmQoZGVzY3JpcHRpb249X19kb2NfXywgYWxsb3dfYWJicmV2PUZhbHNlKQogICAgY2xpLmFkZF9hcmd1bWVudCgibWVudSIsIHR5cGU9UGF0aCkKICAgIGNsaS5hZGRfYXJndW1lbnQoInByb29mIiwgdHlwZT1QYXRoKQogICAgY2xpLmFkZF9hcmd1bWVudCgiLS1ub3RlcyIsIGFjdGlvbj0iYXBwZW5kIiwgdHlwZT1QYXRoKQogICAgZm9yIG5hbWUgaW4gKCJsaW1pdCIsICJlcnJvcnMiLCAibG9zc2VzIik6CiAgICAgICAgY2xpLmFkZF9hcmd1bWVudCgiLS0iICsgbmFtZSwgYWN0aW9uPSJhcHBlbmQiKQogICAgYXJncyA9IGNsaS5wYXJzZV9hcmdzKCkKCiAgICBkZWYgYnVkZ2V0KHZhbHVlcywgZGVmYXVsdCwgaGkpOgogICAgICAgIGlmIHZhbHVlcyBpcyBOb25lOgogICAgICAgICAgICByZXR1cm4gZGVmYXVsdAogICAgICAgIG5lZWQobGVuKHZhbHVlcykgPT0gMSwgImR1cGxpY2F0ZSBidWRnZXQiKQogICAgICAgIHJldHVybiBuYXR1cmFsKHZhbHVlc1swXSwgMCwgaGkpCgogICAgdHJ5OgogICAgICAgIG5lZWQoCiAgICAgICAgICAgIGFyZ3MubWVudS5zdGF0KCkuc3Rfc2l6ZSA8PSA1MDAwMCBhbmQgYXJncy5wcm9vZi5zdGF0KCkuc3Rfc2l6ZSA8PSAzMjAwMDAwMCwKICAgICAgICAgICAgImlucHV0IHNpemUiLAogICAgICAgICkKICAgICAgICBwID0gZGVjb2RlKAogICAgICAgICAgICBhcmdzLm1lbnUucmVhZF90ZXh0KGVuY29kaW5nPSJ1dGY4IiksCiAgICAgICAgICAgIGJ1ZGdldChhcmdzLmxpbWl0LCAyMDEwMCwgMTAwMDAwMDApLAogICAgICAgICAgICBidWRnZXQoYXJncy5lcnJvcnMsIDAsIDIpLAogICAgICAgICAgICBidWRnZXQoYXJncy5sb3NzZXMsIDAsIDY0KSwKICAgICAgICApCiAgICAgICAgcHJvb2YgPSBqc29uLmxvYWRzKGFyZ3MucHJvb2YucmVhZF9ieXRlcygpLCBvYmplY3RfcGFpcnNfaG9vaz1ub19kdXBsaWNhdGVzKQogICAgICAgIHN0YXRlbWVudCA9IHZlcmlmeShwLCBwcm9vZikKICAgICAgICBpZiBhcmdzLm5vdGVzOgogICAgICAgICAgICBuZWVkKAogICAgICAgICAgICAgICAgbGVuKGFyZ3Mubm90ZXMpID09IDEgYW5kIGFyZ3Mubm90ZXNbMF0uc3RhdCgpLnN0X3NpemUgPD0gMTgwMDAsCiAgICAgICAgICAgICAgICAibm90ZSBzaXplIG9yIGNvdW50IiwKICAgICAgICAgICAgKQogICAgICAgICAgICBjb3VudCA9IHZlcmlmeV9ub3RlcyhwLCBhcmdzLm5vdGVzWzBdLnJlYWRfdGV4dChlbmNvZGluZz0iYXNjaWkiKSkKICAgICAgICAgICAgcHJpbnQoCiAgICAgICAgICAgICAgICAiQ29uc2lzdGVudCBpbnRlcnZhbCBlbnRyaWVzIiwKICAgICAgICAgICAgICAgIGNvdW50LAogICAgICAgICAgICAgICAgIm9mIiwKICAgICAgICAgICAgICAgIHN1bShyWzRdICE9ICIuIiBmb3IgciBpbiBwWyJyb3dzIl0pLAogICAgICAgICAgICAgICAgImF0dGVtcHRzLiIsCiAgICAgICAgICAgICkKICAgICAgICBwcmludChzdGF0ZW1lbnQpCiAgICBleGNlcHQgKAogICAgICAgIEluZGV4RXJyb3IsCiAgICAgICAgS2V5RXJyb3IsCiAgICAgICAgVmFsdWVFcnJvciwKICAgICAgICBUeXBlRXJyb3IsCiAgICAgICAgQXJpdGhtZXRpY0Vycm9yLAogICAgICAgIE9TRXJyb3IsCiAgICAgICAgUmVjdXJzaW9uRXJyb3IsCiAgICApIGFzIGV4YzoKICAgICAgICBwcmludCgKICAgICAgICAgICAgIlJFSkVDVEVELiBSZWNoZWNrIHRoZSBleGFjdCBtZW51LCByZXN1bHRzLCB0b2xlcmFuY2VzIGFuZCBwcm9vZi4iLAogICAgICAgICAgICB0eXBlKGV4YykuX19uYW1lX18sCiAgICAgICAgICAgIGZpbGU9c3lzLnN0ZGVyciwKICAgICAgICApCiAgICAgICAgcmV0dXJuIDEKICAgIHJldHVybiAyIGlmIHByb29mLmdldCgic3RhdHVzIikgPT0gImxpbWl0ZWQiIGVsc2UgMAoKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICByYWlzZSBTeXN0ZW1FeGl0KG1haW4oKSkK";
+"use strict";
+/* One common positive cost vector. Exact worst-case choice from noisy comparisons.
+ * Portable core for Node and the standalone page. No hardware or network calls. */
+const NextTest = (() => {
+  const M = 1000000n;
+  const MAXOPEN = 12,
+    MAXROWS = 64,
+    MAXN = 12;
+  const need = (ok, message) => {
+    if (!ok) throw new Error(message);
+  };
+  function nat(x, lo, hi, label) {
+    const s = String(x);
+    need(
+      (typeof x === "number" || typeof x === "string") &&
+        /^(0|[1-9][0-9]*)$/.test(s) &&
+        +s >= lo &&
+        +s <= hi,
+      label + " needs an integer from " + lo + " to " + hi + ".",
+    );
+    return Number(s);
+  }
+  const validName = (x) =>
+    typeof x === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9_ .()+/-]{0,39}$/.test(x) &&
+    x === x.trim();
+  const namesOf = (args) => {
+    need(
+      Array.isArray(args) &&
+        args.length >= 2 &&
+        args.length <= MAXN &&
+        args.every(validName) &&
+        new Set(args.map((x) => x.toLowerCase())).size === args.length,
+      "Use 2–12 distinct names of at most 40 letters, digits, spaces, _ . ( ) + / or -. Start each with a letter or digit.",
+    );
+    return args;
+  };
+  function fields(text) {
+    need(
+      typeof text === "string" && text.length <= 40000,
+      "Expected plain text shorter than 40,001 characters.",
+    );
+    const lines = text
+      .replace(/^\uFEFF/, "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .filter((line) => line.trim());
+    need(lines.length > 0, "Paste the menu, including unused comparisons.");
+    return lines.map((line) =>
+      line.split(line.includes("\t") ? "\t" : ",").map((x) => x.trim()),
+    );
+  }
+  const header = "left,right,margin_ppm,cost,result";
+  const keys = [".", "L", "R", "X"];
+  const reports = ["", "left", "right", "lost"];
+  function parse(text, options = {}) {
+    const lines = fields(text);
+    need(
+      lines[0].length === 5 && lines.shift().join(",").toLowerCase() === header,
+      "Use this header — " + header + ".",
+    );
+    need(lines.length > 0 && lines.length <= MAXROWS, "Use 1–64 test rows.");
+    const names = [];
+    function label(x) {
+      if (!names.includes(x)) names.push(x);
+      return names.indexOf(x);
+    }
+    const rows = lines.map((vals, i) => {
+      const at = "Test " + (i + 1);
+      need(
+        vals.length === 5,
+        at + " needs five cells. Leave the last cell empty for an unused test.",
+      );
+      const [a, b, r, c, s] = vals;
+      need(a !== b, at + " must compare distinct options.");
+      const flag = reports.indexOf(s.toLowerCase());
+      need(flag >= 0, at + " result must be blank, left, right or lost.");
+      return [
+        label(a),
+        label(b),
+        nat(r, 0, 10000000, at + " margin"),
+        nat(c, 1, 1000000, at + " effort"),
+        keys[flag],
+      ];
+    });
+    namesOf(names);
+    const problem = {
+      names,
+      rows,
+      limit: nat(options.limit ?? 20100, 0, 10000000, "Limit"),
+      errors: nat(options.errors ?? 0, 0, 2, "Unflagged mistakes"),
+      losses: nat(options.losses ?? 0, 0, MAXROWS, "Lost tests"),
+    };
+    need(
+      rows.filter((t) => t[4] === "X").length <= problem.losses,
+      "More lost rows than allowed. Reassess the loss budget before proceeding.",
+    );
+    return problem;
+  }
+  const initial = (p) => p.rows.map((row) => row[4]).join("");
+  function validateState(p, s) {
+    need(
+      typeof s === "string" &&
+        s.length === p.rows.length &&
+        [...s].every(
+          (z, k) =>
+            keys.includes(z) && (p.rows[k][4] === "." || p.rows[k][4] === z),
+        ),
+      "A committed outcome is missing or changed.",
+    );
+    need(s.split("X").length - 1 <= p.losses, "Lost-test allowance exceeded.");
+  }
+  function csv(p, s = initial(p)) {
+    validateState(p, s);
+    return (
+      [
+        header,
+        ...p.rows.map(([a, b, r, c], i) =>
+          [p.names[a], p.names[b], r, c, reports[keys.indexOf(s[i])]]
+            .map((x) => String(x))
+            .join(","),
+        ),
+      ].join("\n") + "\n"
+    );
+  }
+  function generate(names, margin = 10000, repeats = 1) {
+    namesOf(names);
+    const rows = [header];
+    for (let i = 0; i < names.length; i++)
+      for (let j = i + 1; j < names.length; j++) {
+        for (let k = 0; k < nat(repeats, 1, 8, "Repetitions"); k++)
+          rows.push(
+            [
+              names[i],
+              names[j],
+              nat(margin, 0, 10000000, "Margin"),
+              1,
+              "",
+            ].join(","),
+          );
+      }
+    need(
+      rows.length <= MAXROWS + 1,
+      "The complete panel exceeds 64 rows. Supply a smaller explicit menu.",
+    );
+    return rows.join("\n") + "\n";
+  }
+  const replace = (s, k, a) => s.slice(0, k) + a + s.slice(k + 1);
+  const ppm = (x, base) =>
+    x === null ? null : String(((x - base) * M + base - 1n) / base);
+  const lexNum = (a, b) =>
+    a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1;
+  class Limit extends Error {}
+  function engine(problem, workLimit = 240000) {
+    const p = problem,
+      n = p.names.length,
+      rows = p.rows;
+    const base = M ** BigInt(n - 1),
+      bound = base + BigInt(p.limit) * (base / M);
+    const edge = rows.map(([a, b, r]) => [a, b, M + BigInt(r)]);
+    const start = initial(p);
+    const id = rows.map((_, i) => i);
+    const lossLeft = (s) => p.losses - (s.split("X").length - 1);
+    const open = (s) => id.filter((k) => s[k] === ".");
+    const answers = (s) => (lossLeft(s) > 0 ? "LRX" : "LR");
+    let effort = 0,
+      auditing = false;
+    const charge = (q = 1) => {
+      effort += q;
+      if (!auditing && effort > workLimit)
+        throw new Limit("Proof search reached its work limit.");
+    };
+    const sizes = new Map(),
+      memo = new Map(),
+      badFixed = new Map();
+    function distances(edges, source, transpose = false) {
+      // A shortest simple path has at most n-1 factors. All distances use
+      // the fixed denominator M^(n-1), so relaxation never needs rounding.
+      const d = Array(n).fill(null),
+        used = Array(n).fill(false);
+      d[source] = base;
+      for (let count = 0; count < n - 1; count++) {
+        let u = -1;
+        for (let v = 0; v < n; v++)
+          if (!used[v] && d[v] !== null && (u < 0 || d[v] < d[u])) u = v;
+        if (u < 0) break;
+        used[u] = true;
+        for (const [a, b, f] of edges) {
+          const x = transpose ? b : a,
+            y = transpose ? a : b;
+          if (x === u && !used[y]) {
+            const z = (d[x] * f) / M;
+            if (d[y] === null || z < d[y]) d[y] = z;
+          }
+        }
+      }
+      return d;
+    }
+    function assess(s, details = false) {
+      validateState(p, s);
+      if (!details && sizes.has(s)) return sizes.get(s);
+      const known = id.filter((k) => s[k] === "L" || s[k] === "R");
+      const risk = Array(n).fill(base);
+      const why = Array(n).fill(null);
+      const ignored = new Set();
+      function evaluate() {
+        charge();
+        const arcs = [];
+        for (const k of known) {
+          if (ignored.has(k)) continue;
+          const [a, b, f] = edge[k];
+          arcs.push(s[k] === "L" ? [a, b, f] : [b, a, f]);
+        }
+        for (let i = 0; i < n; i++) {
+          if (risk[i] === null) continue;
+          const d = distances(arcs, i);
+          for (let j = 0; j < n; j++) {
+            if (lexNum(d[j], risk[i]) > 0) {
+              risk[i] = d[j];
+              if (details) {
+                // d(v,j) satisfies every remaining edge. Cap infinities
+                // above the target and every finite simple path.
+                const rev = distances(arcs, j, true);
+                const cap =
+                  rev.reduce((a, x) => (x !== null && x > a ? x : a), bound) +
+                  base;
+                const values = rev.map((x) => (x === null ? cap : x));
+                why[i] = {
+                  against: j,
+                  ignored: [...ignored].sort((a, b) => a - b),
+                  values: values.map(String),
+                  scale: String(base),
+                };
+              }
+              if (risk[i] === null) break;
+            }
+          }
+        }
+      }
+      // Deleting more inequalities can only enlarge the feasible region.
+      const removals = Math.min(known.length, p.errors);
+      function omit(left, k) {
+        if (!left) {
+          evaluate();
+          return;
+        }
+        for (let j = k; j <= known.length - left; j++) {
+          ignored.add(known[j]);
+          omit(left - 1, j + 1);
+          ignored.delete(known[j]);
+        }
+      }
+      omit(removals, 0);
+      const best = risk.reduce(
+        (a, _, i) => (lexNum(risk[i], risk[a]) < 0 ? i : a),
+        0,
+      );
+      const item = {
+        best,
+        risk: risk.map((v) => ppm(v, base)),
+        safe: risk[best] !== null && risk[best] <= bound,
+      };
+      sizes.set(s, item);
+      if (details) return { ...item, witness: why };
+      return item;
+    }
+    function price(keys) {
+      return keys.reduce((sum, i) => sum + rows[i][3], 0);
+    }
+    function cheap(s) {
+      // Every option except the chosen one must have an incoming arc.
+      // Any new comparison accounts for at most one such option.
+      const ruled = new Set();
+      for (const k of id) {
+        if (s[k] === "L") ruled.add(rows[k][1]);
+        if (s[k] === "R") ruled.add(rows[k][0]);
+      }
+      const order = open(s)
+        .map((i) => rows[i][3])
+        .sort((a, b) => a - b);
+      const needAtLeast = Math.max(1, n - 1 - ruled.size) + lossLeft(s);
+      if (order.length < needAtLeast) return Infinity;
+      return order.slice(0, needAtLeast).reduce((a, b) => a + b, 0);
+    }
+    function plan(s) {
+      if (memo.has(s)) return memo.get(s);
+      const now = assess(s);
+      if (now.safe) return { k: -1, value: 0 };
+      const lower = cheap(s);
+      let best = -1,
+        bill = Infinity;
+      const options = open(s).sort((a, b) => rows[a][3] - rows[b][3] || a - b);
+      if (lower !== Infinity)
+        for (const k of options) {
+          const add = rows[k][3];
+          if (add >= bill) continue;
+          let cost = 0;
+          for (const a of answers(s)) {
+            cost = Math.max(cost, plan(replace(s, k, a)).value);
+            if (cost + add >= bill) break;
+          }
+          if (cost + add < bill) {
+            best = k;
+            bill = cost + add;
+          }
+          if (bill === lower) break;
+        }
+      const result = { k: best, value: bill };
+      memo.set(s, result);
+      return result;
+    }
+    function winning(s, tree) {
+      if (Object.hasOwn(tree, s)) return;
+      const q = plan(s);
+      need(Number.isFinite(q.value), "Missing continuation.");
+      if (!q.value) {
+        tree[s] = { choose: assess(s).best };
+        return;
+      }
+      tree[s] = { test: q.k };
+      for (const response of answers(s))
+        winning(replace(s, q.k, response), tree);
+    }
+    function lower(s, budget, proof) {
+      if (Object.hasOwn(proof, s)) return;
+      need(!assess(s).safe, "Lower proof reached a certified case.");
+      if (cheap(s) > budget) {
+        proof[s] = "cut";
+        return;
+      }
+      const pattern = Array(rows.length).fill(".");
+      for (const k of open(s)) {
+        const left = budget - rows[k][3];
+        if (left < 0) continue;
+        let found = false;
+        for (const a of answers(s)) {
+          const next = replace(s, k, a);
+          if (plan(next).value > left) {
+            pattern[k] = a;
+            lower(next, left, proof);
+            found = true;
+            break;
+          }
+        }
+        need(found, "Invalid cost obstruction.");
+      }
+      proof[s] = pattern.join("");
+    }
+    function failing(s, probes) {
+      const key = s + "|" + probes.join(",");
+      if (badFixed.has(key)) return badFixed.get(key);
+      charge();
+      if (assess(s).safe) return null;
+      if (!probes.length) return s;
+      const [k, ...tail] = probes;
+      for (const a of answers(s)) {
+        const bad = failing(replace(s, k, a), tail);
+        if (bad !== null) {
+          badFixed.set(key, bad);
+          return bad;
+        }
+      }
+      badFixed.set(key, null);
+      return null;
+    }
+    function pairMinimum(s) {
+      // With no previous winner, each pair could be the unique two best.
+      // Under a fixed panel they must be directly distinguishable.
+      if (/[LR]/.test(s)) return 0;
+      const counts = [];
+      for (let a = 0; a < n; a++)
+        for (let b = a + 1; b < n; b++) {
+          const fees = open(s)
+            .filter(
+              (i) =>
+                Math.min(rows[i][0], rows[i][1]) === a &&
+                Math.max(rows[i][0], rows[i][1]) === b &&
+                rows[i][2] <= p.limit,
+            )
+            .map((k) => rows[k][3])
+            .sort((i, j) => i - j);
+          const count = 2 * p.errors + lossLeft(s) + 1;
+          if (fees.length < count) return Infinity;
+          counts.push(...fees.slice(0, count));
+        }
+      return counts.reduce((x, y) => x + y, 0);
+    }
+    function panel(s, adaptive) {
+      const remaining = open(s),
+        floor = Math.max(adaptive, pairMinimum(s));
+      const blocked = [];
+      let best = null;
+      const panels = [];
+      function groups(j, picked, total) {
+        if (j === remaining.length) {
+          if (total >= floor) panels.push([total, picked]);
+          return;
+        }
+        const k = remaining[j];
+        groups(j + 1, picked, total);
+        groups(j + 1, [...picked, k], total + rows[k][3]);
+      }
+      groups(0, [], 0);
+      panels.sort((a, b) => a[0] - b[0] || a[1].length - b[1].length);
+      for (const [total, probes] of panels) {
+        if (blocked.some((pattern) => probes.every((k) => pattern[k] !== ".")))
+          continue;
+        const bad = failing(s, probes);
+        if (bad === null) {
+          best = { cost: total, tests: probes, obstructions: blocked };
+          break;
+        }
+        blocked.push(bad);
+      }
+      need(best !== null, "Missing fixed plan.");
+      return best;
+    }
+
+    // Two options can be the unique top two. Put every outsider at the
+    // same high cost. Make one option barely worse than the tolerance and
+    // swap the pair for a second explanation of the very same reports.
+    function splitPair(s) {
+      for (let a = 0; a < n; a++)
+        for (let b = a + 1; b < n; b++) {
+          const pair = (v) => v === a || v === b;
+          let out = s,
+            room = [p.errors, p.errors],
+            missing = lossLeft(s);
+          const sharp = [];
+          for (const [k, [x, y, r]] of rows.entries()) {
+            if (s[k] === "X") continue;
+            const internal = pair(x) && pair(y);
+            if (s[k] === ".") {
+              if (internal && r <= p.limit) sharp.push(k);
+              else out = replace(out, k, pair(y) ? "R" : "L");
+            } else {
+              const reported = s[k] === "L" ? x : y,
+                other = s[k] === "L" ? y : x;
+              if (!pair(reported) && pair(other)) {
+                room[0]--;
+                room[1]--;
+              }
+              if (internal && r <= p.limit) room[reported === a ? 0 : 1]--;
+            }
+          }
+          if (
+            Math.min(...room) < 0 ||
+            sharp.length > missing + room[0] + room[1]
+          )
+            continue;
+          for (const k of sharp) {
+            if (missing) {
+              missing--;
+              out = replace(out, k, "X");
+            } else {
+              const win = room[0] > 0 ? a : b;
+              room[win === a ? 0 : 1]--;
+              out = replace(out, k, rows[k][0] === win ? "L" : "R");
+            }
+          }
+          if (!assess(out).safe) return out;
+        }
+      return null;
+    }
+
+    // Try to meet two independent lower bounds without enumerating the
+    // action powerset. Pair the two smallest multiplicative radii among
+    // current undefeated options. Test every resulting leaf, even when
+    // the old reports do not form a tournament or include cycles.
+    function bracket(s, core) {
+      if (p.errors || lossLeft(s)) return null;
+      function unbeaten(t) {
+        const arcs = [];
+        for (const [k, [a, b, q]] of edge.entries()) {
+          if (t[k] === "L") arcs.push([a, b, q]);
+          if (t[k] === "R") arcs.push([b, a, q]);
+        }
+        const lost = new Set(arcs.map((r) => r[1]));
+        return p.names
+          .map((_, i) => i)
+          .filter((i) => !lost.has(i))
+          .map((i) => ({
+            i,
+            radius: distances(arcs, i).reduce(
+              (a, z) => (z !== null && z > a ? z : a),
+              base,
+            ),
+          }))
+          .sort((a, b) => lexNum(a.radius, b.radius) || a.i - b.i);
+      }
+      const free = unbeaten(s)
+        .map((x) => x.i)
+        .sort((a, b) => a - b);
+      if (free.length < 2) return null;
+      const lookup = Array.from({ length: n }, () => []),
+        tests = [];
+      for (const a of free)
+        for (const b of free)
+          if (a < b) {
+            const k = open(s)
+              .filter((k) => {
+                const [x, y, r] = rows[k];
+                return (
+                  Math.min(x, y) === a && Math.max(x, y) === b && r <= p.limit
+                );
+              })
+              .sort(
+                (i, j) =>
+                  rows[i][3] - rows[j][3] || rows[i][2] - rows[j][2] || i - j,
+              )[0];
+            if (k === undefined) return null;
+            lookup[a][b] = lookup[b][a] = k;
+            tests.push(k);
+          }
+      const tree = {};
+      function visit(t) {
+        const now = assess(t);
+        if (now.safe) {
+          tree[t] = { choose: now.best };
+          return 0;
+        }
+        const order = unbeaten(t);
+        if (order.length < 2) return Infinity;
+        const k = lookup[order[0].i][order[1].i];
+        if (k === undefined || t[k] !== ".") return Infinity;
+        tree[t] = { test: k };
+        const l = visit(replace(t, k, "L"));
+        if (!Number.isFinite(l)) return Infinity;
+        return rows[k][3] + Math.max(l, visit(replace(t, k, "R")));
+      }
+      const cost = visit(s);
+      if (!Number.isFinite(cost) || cost !== cheap(s)) return null;
+      return {
+        ...core,
+        status: "test",
+        cost,
+        tree,
+        refusal: { [s]: "cut" },
+        fixed: {
+          cost: price(tests),
+          tests: tests.sort((a, b) => a - b),
+          obstructions: [],
+        },
+      };
+    }
+    function solve(s = start) {
+      validateState(p, s);
+      if (s !== start) return engine(parse(csv(p, s), p), workLimit).solve();
+      // The current bounds are always available even if proof search stops.
+      auditing = true;
+      const audit = assess(s, true);
+      auditing = false;
+      const available = open(s);
+      const core = { format: "sv-next-1", problem: p, history: s, audit };
+      try {
+        if (!audit.safe && available.length > 7) {
+          const failure = splitPair(s);
+          if (failure !== null)
+            return {
+              ...core,
+              status: "impossible",
+              completion: failure,
+              final: assess(failure, true),
+            };
+          const compact = bracket(s, core);
+          if (compact) return compact;
+        }
+        if (!audit.safe && available.length > MAXOPEN)
+          return {
+            ...core,
+            status: "limited",
+            reason:
+              "No short proof and more than 12 open tests. No optimum certified.",
+          };
+        const value = plan(s).value;
+        if (!Number.isFinite(value)) {
+          const impossible = failing(s, available);
+          need(impossible !== null, "Failure witness missing.");
+          return {
+            ...core,
+            status: "impossible",
+            completion: impossible,
+            final: assess(impossible, true),
+          };
+        }
+        const tree = {},
+          refusal = {};
+        winning(s, tree);
+        if (value > 0) lower(s, value - 1, refusal);
+        const fixed =
+          value === 0
+            ? { cost: 0, tests: [], obstructions: [] }
+            : panel(s, value);
+        return {
+          ...core,
+          status: value > 0 ? "test" : "choose",
+          cost: value,
+          tree,
+          refusal,
+          fixed,
+        };
+      } catch (e) {
+        if (e instanceof Limit)
+          return { ...core, status: "limited", reason: e.message };
+        throw e;
+      }
+    }
+    return { solve, assess, plan, open, answers, price, effort: () => effort };
+  }
+  return { parse, csv, generate, initial, replace, engine, header };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = NextTest;
+"use strict";
+// All variants are counterfactual. Old outcomes and their bounds never move.
+// Every boundary that is reported includes the neighboring contrary proof.
+const Remedies = (() => {
+  const nt =
+    typeof module !== "undefined" && module.exports
+      ? require("./next.cjs")
+      : NextTest;
+  const MAX = 10000000;
+  function explore(original, ceiling = 720000) {
+    if (original.status !== "impossible")
+      throw Error("A blocking completion is required first.");
+    const p = original.problem;
+    function solve(problem) {
+      if (ceiling < 2400) return null;
+      const api = nt.engine(problem, Math.min(240000, ceiling));
+      const doc = api.solve();
+      ceiling -= api.effort();
+      return doc.status === "limited" ? null : doc;
+    }
+    const ok = (x) => x.status === "choose" || x.status === "test";
+    // True at zero, then false, or false everywhere. Cap or new row.
+    function boundary(change, high, end) {
+      let lo = 0,
+        hi = high;
+      let pass = solve(change(0));
+      if (!pass) return null;
+      if (!ok(pass)) return { pass: null, fail: pass };
+      if (!hi) return { pass, fail: null };
+      let fail = end || solve(change(hi));
+      if (!fail) return null;
+      if (ok(fail)) return { pass: fail, fail: null };
+      while (hi - lo > 1) {
+        const mid = Math.floor((lo + hi) / 2);
+        const q = solve(change(mid));
+        if (!q) return null;
+        if (ok(q)) {
+          lo = mid;
+          pass = q;
+        } else {
+          hi = mid;
+          fail = q;
+        }
+      }
+      return { pass, fail };
+    }
+    function tolerance() {
+      let fail = original;
+      if (p.limit === MAX || fail.final.risk[fail.final.best] === null)
+        return { pass: null, fail };
+      let lo = p.limit,
+        hi = MAX;
+      let pass = solve({ ...p, limit: hi });
+      if (!pass) return null;
+      if (!ok(pass)) return { pass: null, fail: pass };
+      while (hi - lo > 1) {
+        const mid = Math.min(
+          hi - 1,
+          Math.max(
+            Math.floor((lo + hi) / 2),
+            Number(fail.final.risk[fail.final.best]) - 1,
+          ),
+        );
+        const q = solve({ ...p, limit: mid });
+        if (!q) return null;
+        if (ok(q)) {
+          hi = mid;
+          pass = q;
+        } else {
+          lo = mid;
+          fail = q;
+        }
+      }
+      return { pass, fail };
+    }
+    function tighten() {
+      const hi = Math.max(
+        0,
+        ...p.rows.filter((r) => r[4] === ".").map((r) => r[2]),
+      );
+      if (!hi) return { pass: null, fail: original };
+      return boundary(
+        (cap) => ({
+          ...p,
+          rows: p.rows.map(([a, b, r, c, v]) => [
+            a,
+            b,
+            v === "." ? Math.min(r, cap) : r,
+            c,
+            v,
+          ]),
+        }),
+        hi,
+        original,
+      );
+    }
+    function oneMore() {
+      if (p.rows.length === 64) return null;
+      const failures = [];
+      for (let a = 0; a < p.names.length; a++)
+        for (let b = a + 1; b < p.names.length; b++) {
+          const plus = (ppm) => ({
+            ...p,
+            rows: [...p.rows, [a, b, ppm, 1, "."]],
+          });
+          const d = boundary(plus, p.limit);
+          if (!d) continue;
+          if (d.pass) return { pair: [a, b], ...d };
+          failures.push(d.fail);
+        }
+      return failures.length === (p.names.length * (p.names.length - 1)) / 2
+        ? { failures }
+        : null;
+    }
+    const cap = tighten(),
+      extra = oneMore(),
+      target = tolerance();
+    return { format: "sv-remedies-1", original, cap, extra, target };
+  }
+  const largest = (proof) =>
+    Math.max(
+      0,
+      ...proof.problem.rows.filter((r) => r[4] === ".").map((r) => r[2]),
+    );
+  function lines(report) {
+    const { original, cap, extra, target } = report,
+      p = original.problem;
+    const high = largest(original);
+    const words = [];
+    if (high)
+      words.push([
+        "Tighter measurements",
+        !cap
+          ? "Precision threshold unresolved."
+          : cap.pass
+            ? "Cap each unused test at " +
+              largest(cap.pass) +
+              " ppm. One ppm looser can fail."
+            : "Even exact future comparisons can leave the decision open.",
+      ]);
+    if (p.rows.length < 64)
+      words.push([
+        "One extra comparison",
+        !extra
+          ? "Single-test repair unresolved."
+          : extra.pass
+            ? "Add " +
+              p.names[extra.pair[0]] +
+              " vs " +
+              p.names[extra.pair[1]] +
+              " at up to " +
+              extra.pass.problem.rows.at(-1)[2] +
+              " ppm. This example prices the new test at one unit."
+            : "No single new comparison suffices, even at zero margin.",
+      ]);
+    words.push([
+      "Different target",
+      !target
+        ? "Decision threshold unresolved."
+        : target.pass
+          ? "The smallest attainable limit is " +
+            target.pass.problem.limit +
+            " ppm. That changes the question."
+          : target.fail.final.risk[target.fail.final.best] === null
+            ? "No finite tolerance guarantees a choice with this menu."
+            : "No limit through 10000000 ppm suffices.",
+    ]);
+    return words;
+  }
+  return { explore, lines };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = Remedies;
+"use strict";
+// Helpers for the offline desk. Decimal intervals are compared as exact integers.
+const Desk = (() => {
+  const nt =
+    typeof module !== "undefined" && module.exports
+      ? require("./next.cjs")
+      : NextTest;
+  function intervals(values, margin) {
+    const unit = 10n ** 12n;
+    function asInteger(s) {
+      if (typeof s !== "string" || !/^\d{1,24}(\.\d{1,12})?$/.test(s.trim()))
+        throw Error(
+          "Use positive decimals, up to 24 whole and 12 fractional digits. Keep the same units.",
+        );
+      const [a, b = ""] = s.trim().split(".");
+      const n = BigInt(a) * unit + BigInt(b.padEnd(12, "0"));
+      if (n <= 0n) throw Error("All four limits must be positive.");
+      return n;
+    }
+    if (
+      !Array.isArray(values) ||
+      values.length !== 4 ||
+      !Number.isInteger(margin) ||
+      margin < 0 ||
+      margin > 10000000
+    )
+      throw Error("Supply four limits and an integer test margin.");
+    const [a, b, c, d] = values.map(asInteger);
+    if (b < a || d < c)
+      throw Error("The lower limit cannot exceed the upper one.");
+    const ratio = 1000000n + BigInt(margin);
+    const left = b * 1000000n <= c * ratio,
+      right = d * 1000000n <= a * ratio;
+    const side =
+      left && right
+        ? b * a <= d * c
+          ? "L"
+          : "R"
+        : left
+          ? "L"
+          : right
+            ? "R"
+            : "X";
+    return { side, both: left && right };
+  }
+  function readProblem(doc) {
+    const p =
+      doc?.format === "sv-remedies-1"
+        ? doc.original?.problem
+        : doc?.format === "sv-next-1"
+          ? doc.problem
+          : null;
+    if (
+      !p ||
+      !Array.isArray(p.names) ||
+      !Array.isArray(p.rows) ||
+      p.rows.length > 64 ||
+      p.names.length > 12
+    )
+      throw Error("Choose a menu CSV or an exported proof.json.");
+    if (
+      p.rows.some(
+        (r) =>
+          !Array.isArray(r) ||
+          r.length !== 5 ||
+          r.slice(0, 4).some((x) => !Number.isSafeInteger(x)) ||
+          ![".", "L", "R", "X"].includes(r[4]),
+      ) ||
+      p.names.some((s) => typeof s !== "string" || s.length > 40)
+    )
+      throw Error("The exported menu has invalid fields.");
+    const q = nt.parse(nt.csv(p), p);
+    if (
+      ["names", "rows", "limit", "errors", "losses"].some(
+        (k) => JSON.stringify(p[k]) !== JSON.stringify(q[k]),
+      )
+    )
+      throw Error("The recorded menu or settings could not be reconstructed.");
+    return q;
+  }
+  const enc = new TextEncoder();
+  function zip(files) {
+    // STORE-only ZIP32, fixed DOS timestamp. No shell files, paths or user-controlled filenames.
+    const locals = [],
+      central = [];
+    let offset = 0,
+      size = 0;
+    function little(fields) {
+      const data = new Uint8Array(fields.reduce((n, r) => n + r[0], 0));
+      const view = new DataView(data.buffer);
+      let i = 0;
+      for (const [n, value] of fields) {
+        if (n === 2) view.setUint16(i, value, true);
+        else view.setUint32(i, value, true);
+        i += n;
+      }
+      return data;
+    }
+    const table = Array.from({ length: 256 }, (_, v) => {
+      for (let k = 0; k < 8; k++) v = v & 1 ? (v >>> 1) ^ 0xedb88320 : v >>> 1;
+      return v;
+    });
+    for (const [key, content] of Object.entries(files)) {
+      if (!/^[a-z0-9-]+\.[a-z]+$/.test(key))
+        throw Error("Invalid export filename.");
+      const data =
+        content instanceof Uint8Array ? content : enc.encode(content);
+      const name = enc.encode(key);
+      let c = 0xffffffff;
+      for (const b of data) c = table[(c ^ b) & 255] ^ (c >>> 8);
+      const common = [
+        [2, 20],
+        [2, 0],
+        [2, 0],
+        [2, 0],
+        [2, 33],
+        [4, c ^ 0xffffffff],
+        [4, data.length],
+        [4, data.length],
+        [2, name.length],
+        [2, 0],
+      ];
+      const entry = little([[4, 0x04034b50], ...common]);
+      locals.push(entry, name, data);
+      const record = little([
+        [4, 0x02014b50],
+        [2, 20],
+        ...common,
+        [2, 0],
+        [2, 0],
+        [2, 0],
+        [4, 0],
+        [4, offset],
+      ]);
+      central.push(record, name);
+      offset += entry.length + name.length + data.length;
+      size += record.length + name.length;
+    }
+    const n = Object.keys(files).length;
+    return [
+      ...locals,
+      ...central,
+      little([
+        [4, 0x06054b50],
+        [2, 0],
+        [2, 0],
+        [2, n],
+        [2, n],
+        [4, size],
+        [4, offset],
+        [2, 0],
+      ]),
+    ];
+  }
+  function kit(doc, reader, entries = []) {
+    const p = readProblem(doc);
+    const cmd =
+      "python3 -IB check.py --limit " +
+      p.limit +
+      " --errors " +
+      p.errors +
+      " --losses " +
+      p.losses +
+      " --notes notes.csv menu.csv proof.json";
+    const details = [
+      "Silicon Verdict  /  Comparison plan",
+      "",
+      "Keep the extracted files together. With Python 3.12+ run",
+      "",
+      cmd,
+      "",
+      "Compare menu.csv and the three budgets with your own records first.",
+      "A passing proof can certify that a decision is impossible. Read its status.",
+      "The checker validates the mathematical claim given those inputs.",
+      "It cannot establish calibration, common conditions, provenance or safety.",
+      "This file grants no permission to operate hardware.",
+      "To resume, open proof.json in the comparison desk. It will recalculate.",
+      "notes.csv contains only the intervals entered since the menu was loaded.",
+      "Only their consistency with the named rows is checked. Keep the original measurements.",
+      "New data, new conditions or changed bounds require a fresh assessment.",
+      "",
+    ].join("\n");
+    const evidence = ["row,left_low,left_high,right_low,right_high,side"];
+    for (const r of entries) {
+      if (
+        !Number.isInteger(r.k) ||
+        !p.rows[r.k] ||
+        r.z !== p.rows[r.k][4] ||
+        intervals(r.values, p.rows[r.k][2]).side !== r.z
+      )
+        throw Error("Interval entry does not match the recorded comparison.");
+      evidence.push([r.k + 1, ...r.values.map((x) => x.trim()), r.z].join(","));
+    }
+    return zip({
+      "menu.csv": nt.csv(p),
+      "proof.json": JSON.stringify(doc) + "\n",
+      "check.py": reader,
+      "readme.txt": details,
+      "notes.csv": evidence.join("\n") + "\n",
+    });
+  }
+  return { intervals, readProblem, kit };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = Desk;
+"use strict";
+(() => {
+  const nt = NextTest;
+  function compute(p, withRepair) {
+    const doc = nt.engine(p).solve();
+    return withRepair && doc.status === "impossible"
+      ? Remedies.explore(doc)
+      : doc;
+  }
+  if (typeof document === "undefined") {
+    self.onmessage = ({ data }) => {
+      try {
+        self.postMessage({ doc: compute(data.p, data.repair) });
+      } catch (e) {
+        self.postMessage({ failure: e.message });
+      }
+    };
+    return;
+  }
+  const sourceCode = document.currentScript.textContent;
+  const el = (id) => document.getElementById(id);
+  const put = (id, value) => {
+    el(id).textContent = value;
+  };
+  function write(parent, name, txt, css) {
+    const item = document.createElement(name);
+    if (txt !== undefined) item.textContent = txt;
+    if (css) item.className = css;
+    parent.append(item);
+    return item;
+  }
+  function button(parent, caption, css, id, fn) {
+    const b = write(parent, "button", caption, css);
+    if (id) b.id = id;
+    b.type = "button";
+    b.onclick = fn;
+    return b;
+  }
+  const number = (x) => Number(x).toLocaleString("en-US");
+  function pct(x) {
+    const v = String(x).padStart(5, "0"),
+      f = v.slice(-4).replace(/0+$/, "");
+    return v.slice(0, -4) + (f ? "." + f : "") + "%";
+  }
+  const bound = (x) => (x === null ? "Unbounded" : pct(x));
+  function ratio(v, base) {
+    const x = String((BigInt(v) * 1000000000000n) / BigInt(base)).padStart(
+      13,
+      "0",
+    );
+    const f = x.slice(-12).replace(/0+$/, "");
+    return x.slice(0, -12) + (f ? "." + f : "");
+  }
+  const label = (p, k) =>
+    p.rows[k]
+      .slice(0, 2)
+      .map((i) => p.names[i])
+      .join(" vs ");
+  const readDoc = (doc) =>
+    doc.format === "sv-remedies-1" ? doc.original : doc;
+  let current,
+    history = [],
+    initial,
+    which = "menu",
+    worker,
+    pending = false,
+    serial = 0,
+    waiting,
+    selected = 0,
+    loading = 0;
+  const lost = (p) => p.rows.filter((r) => r[4] === "X").length;
+  const options = ["limit", "errors", "losses"];
+  function fromExample(key) {
+    if (key === "large")
+      return nt.parse(
+        nt.generate("ABCDEFGHIJK".split("").map((a) => "Core " + a)),
+        { limit: 40605 },
+      );
+    return nt.parse(SAMPLES[key === "edge" ? "menu" : key], {
+      losses: ["partial", "repeat"].includes(key) ? 1 : 0,
+      errors: key === "repeat" ? 1 : 0,
+      limit: ["cycle", "edge"].includes(key) ? 20099 : 20100,
+    });
+  }
+  function replaceRun(fn) {
+    if (!current || (!history.length && which !== "custom")) return fn();
+    waiting = fn;
+    el("discard").showModal();
+  }
+  function stopWorker() {
+    if (worker) worker.terminate();
+    worker = null;
+    serial++;
+  }
+  function execute(
+    p,
+    mode = "replace",
+    key = which,
+    notes = [],
+    repair = false,
+  ) {
+    stopWorker();
+    const seq = serial,
+      last = current;
+    function finish(msg) {
+      if (seq !== serial) return;
+      stopWorker();
+      el("focus").removeAttribute("aria-busy");
+      pending = false;
+      if (msg.failure) {
+        if (last) render();
+        put("problem", "Calculation stopped. " + msg.failure);
+        return;
+      }
+      if (mode === "replace") {
+        history = [];
+        initial = p;
+        which = key;
+      } else if (mode === "step") history.push(current);
+      current = { p, doc: msg.doc, notes };
+      selected = readDoc(msg.doc).audit.best;
+      render();
+      if (mode === "step" || (mode === "replace" && last)) focusCall();
+      if (repair) el("summary").scrollIntoView({ block: "nearest" });
+    }
+    pending = true;
+    el("focus").setAttribute("aria-busy", "true");
+    put("problem", "");
+    for (const b of document.querySelectorAll(
+      "main button,header button,main select,main input",
+    ))
+      b.disabled = true;
+    put("tag", repair ? "Checking alternatives…" : "Evaluating the menu…");
+    if (last)
+      button(el("actions"), "Cancel calculation", "secondary", "cancel", () => {
+        stopWorker();
+        pending = false;
+        el("focus").removeAttribute("aria-busy");
+        render();
+      });
+    let url;
+    try {
+      url = URL.createObjectURL(
+        new Blob([sourceCode], { type: "text/javascript" }),
+      );
+      worker = new Worker(url);
+      worker.onmessage = (e) => finish(e.data);
+      worker.onerror = (e) => {
+        e.preventDefault();
+        fallback();
+      };
+      worker.postMessage({ p, repair });
+    } catch {
+      fallback();
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+    }
+    function fallback() {
+      if (seq !== serial) return;
+      if (worker) worker.terminate();
+      setTimeout(() => {
+        if (seq !== serial) return;
+        try {
+          finish({ doc: compute(p, repair) });
+        } catch (e) {
+          finish({ failure: e.message });
+        }
+      }, 10);
+    }
+  }
+  function focusCall() {
+    el("call").tabIndex = -1;
+    el("call").focus({ preventScroll: true });
+    if (el("focus").getBoundingClientRect().top < 0)
+      el("focus").scrollIntoView({ block: "start" });
+  }
+  function commit(k, z, values) {
+    if (pending) return;
+    const { p, notes } = current;
+    const s = nt.replace(nt.initial(p), k, z);
+    if (z === "X" && lost(p) >= p.losses) {
+      history.push(current);
+      const q = nt.parse(nt.csv({ ...p, losses: p.losses + 1 }, s), {
+        ...p,
+        losses: p.losses + 1,
+      });
+      // Keep the original allowance and original loss. No new proof is valid.
+      current = { p: { ...q, losses: p.losses }, notes, blocked: true };
+      render();
+      focusCall();
+      return;
+    }
+    const q = nt.parse(nt.csv(p, s), p);
+    execute(q, "step", which, values ? [...notes, { k, z, values }] : notes);
+  }
+  function serialize(p) {
+    return nt.csv({ ...p, losses: Math.max(p.losses, lost(p)) });
+  }
+  function ranges(holder, k) {
+    const { p } = current,
+      [a, b, r] = p.rows[k];
+    const f = write(holder, "form");
+    f.id = "ranges";
+    f.hidden = true;
+    const limits = [];
+    for (const i of [a, b]) {
+      const pair = write(f, "div", undefined, "pairinputs");
+      write(pair, "span", p.names[i]);
+      for (const what of ["Lower", "Upper"]) {
+        const label = write(pair, "label", what);
+        const box = write(label, "input");
+        box.id = "value" + limits.length;
+        box.setAttribute("aria-label", p.names[i] + " " + what.toLowerCase());
+        box.inputMode = "decimal";
+        box.maxLength = 40;
+        box.autocomplete = "off";
+        box.required = true;
+        limits.push(box);
+      }
+    }
+    write(
+      f,
+      "p",
+      "Use simultaneous hard bounds in the same units. Omit units and thousands separators.",
+    );
+    const output = write(f, "p");
+    output.id = "rangeanswer";
+    output.setAttribute("role", "status");
+    const apply = write(f, "button", "Record result", "secondary");
+    apply.id = "record";
+    apply.type = "submit";
+    function interpret() {
+      apply.disabled = true;
+      const values = limits.map((x) => x.value);
+      if (!values.every(Boolean)) {
+        output.textContent = "Enter all four limits.";
+        return;
+      }
+      try {
+        const { side, both } = Desk.intervals(values, r);
+        if (side === "X") {
+          output.textContent =
+            "Neither direction is supported. " +
+            (lost(p) < p.losses
+              ? "Record a loss for this attempt."
+              : "A loss would exceed your allowance and stop this plan.");
+          apply.textContent = "Record lost test";
+        } else {
+          const winner = p.names[side === "L" ? a : b];
+          output.textContent = both
+            ? "Either side fits. The tighter ratio wins. Exact ties go left."
+            : "Only " + winner + " is supported.";
+          apply.textContent = "Record " + winner;
+        }
+        apply.disabled = false;
+        return { values, side };
+      } catch (e) {
+        output.textContent = e.message;
+      }
+    }
+    f.oninput = interpret;
+    interpret();
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const reply = interpret();
+      if (reply) commit(k, reply.side, reply.values);
+    };
+    return f;
+  }
+  function actionCard(d) {
+    const { p, blocked } = current,
+      t = el("call"),
+      holder = el("actions");
+    t.replaceChildren();
+    holder.replaceChildren();
+    const state = blocked ? "blocked" : d.status;
+    el("focus").dataset.state = state;
+    function ask(title, details) {
+      write(t, "h2", title);
+      write(t, "p", details);
+    }
+    if (state === "test") {
+      const k = d.tree[d.history].test,
+        [a, b, margin, fee] = p.rows[k];
+      put(
+        "tag",
+        "Test " +
+          (k + 1) +
+          " · " +
+          number(fee) +
+          (fee === 1 ? " unit" : " units"),
+      );
+      ask(
+        "Which side was reported?",
+        "The reported circuit may cost up to " +
+          pct(margin) +
+          " more than the other. Select it to continue.",
+      );
+      const choices = write(holder, "div", undefined, "choicegrid");
+      for (const [side, i] of [
+        ["L", a],
+        ["R", b],
+      ]) {
+        if (side === "R") write(choices, "span", "vs", "versus");
+        const item = button(
+          choices,
+          "",
+          "choice",
+          side === "L" ? "left" : "right",
+          () => commit(k, side),
+        );
+        const step = d.tree[nt.replace(d.history, k, side)];
+        write(item, "span", side === "L" ? "Report left" : "Report right");
+        write(item, "b", p.names[i]);
+        write(
+          item,
+          "small",
+          Object.hasOwn(step, "choose")
+            ? "Then stop with " + p.names[step.choose]
+            : "Next · " + label(p, step.test),
+        );
+      }
+      const bar = write(holder, "div", undefined, "options");
+      const toggle = button(
+        bar,
+        "Use measured ranges",
+        "plain",
+        "manual",
+        () => {
+          form.hidden = !form.hidden;
+          toggle.setAttribute("aria-expanded", String(!form.hidden));
+          toggle.textContent = form.hidden
+            ? "Use measured ranges"
+            : "Hide ranges";
+          if (!form.hidden) el("value0").focus();
+        },
+      );
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-controls", "ranges");
+      button(bar, "Mark lost", "plain", "lost", () => commit(k, "X"));
+      const form = ranges(holder, k);
+    } else if (state === "choose") {
+      put("tag", "Target met");
+      const j = d.audit.best;
+      ask(
+        "Choose " + p.names[j],
+        "Worst excess is at most " +
+          bound(d.audit.risk[j]) +
+          " for a target of " +
+          pct(p.limit) +
+          ". No more tests are required under the stated assumptions.",
+      );
+      button(holder, "Inspect the bound", "secondary", "show", () =>
+        showEvidence(j),
+      );
+    } else if (state === "impossible") {
+      put("tag", "Abstain");
+      ask(
+        "No guaranteed choice",
+        "Even completing every remaining test can leave all options outside the guarantee. One possible outcome is shown below.",
+      );
+      if (current.doc.format === "sv-remedies-1")
+        button(holder, "Inspect what could change", "secondary", "show", () =>
+          el("summary").scrollIntoView({ block: "start" }),
+        );
+      else
+        button(holder, "Find a repair", "secondary", "repair", () =>
+          execute(p, "repair", which, current.notes, true),
+        );
+    } else if (state === "blocked") {
+      put("tag", "Abstain");
+      ask(
+        "Loss allowance exceeded",
+        "The lost row is preserved. This plan has no valid guarantee. Save the CSV. Review the assumptions separately before changing any budget.",
+      );
+      button(holder, "Save interrupted CSV", "secondary", "capture", saveCSV);
+    } else {
+      put("tag", "Abstain");
+      ask(
+        "Search incomplete",
+        d.reason +
+          " The bound for each option still reflects the recorded reports.",
+      );
+      button(holder, "Inspect current bounds", "secondary", "show", () =>
+        showEvidence(d.audit.best),
+      );
+    }
+  }
+  function effort(d) {
+    const { p } = current,
+      box = el("meters");
+    box.replaceChildren();
+    put("unit", d?.cost !== undefined ? "units" : "");
+    if (d?.status === "test") {
+      for (const [i, title, value] of [
+        [0, "Adaptive plan", d.cost],
+        [1, "Fixed panel", d.fixed.cost],
+      ]) {
+        const row = write(box, "div", undefined, "line");
+        write(row, "span", title);
+        write(row, "b", number(value), "meter");
+        const track = write(box, "div", undefined, "track");
+        write(
+          track,
+          "div",
+          undefined,
+          i ? "fill secondary" : "fill",
+        ).style.width = (value * 100) / d.fixed.cost + "%";
+      }
+      write(
+        box,
+        "p",
+        "Both values are worst-case minima. Earlier attempts are already paid for.",
+      );
+    } else
+      write(
+        box,
+        "p",
+        {
+          choose: "Zero for either plan. Your recorded results are sufficient.",
+          impossible:
+            "No amount of effort on these rows guarantees the target.",
+          blocked: "No valid budget remains under the original assumptions.",
+          limited: "The least effort has not been proved.",
+        }[d?.status || "blocked"],
+      );
+    const terms = el("terms");
+    terms.replaceChildren();
+    for (const [name, v] of [
+      ["Target", pct(p.limit)],
+      ["Possible mistakes", p.errors],
+      ["Losses used", lost(p) + " of " + p.losses],
+    ]) {
+      const line = write(terms, "div");
+      write(line, "dt", name);
+      write(line, "dd", v);
+    }
+  }
+  function ledger(d) {
+    const { p } = current,
+      rows = el("rows");
+    const k = d?.status === "test" ? d.tree[d.history].test : -1;
+    const paid = p.rows.filter((r) => r[4] !== ".");
+    put(
+      "context",
+      (which === "custom" ? "Local input" : "Example") +
+        " · " +
+        paid.length +
+        " of " +
+        p.rows.length +
+        " attempted · " +
+        number(paid.reduce((t, r) => t + r[3], 0)) +
+        " effort spent",
+    );
+    rows.replaceChildren();
+    for (const [i, [a, b, r, c, z]] of p.rows.entries()) {
+      const row = write(
+        rows,
+        "tr",
+        undefined,
+        i === k ? "current" : z === "." ? "" : "used",
+      );
+      const last =
+        i === k ? "Next" : { ".": "Open", L: "Left", R: "Right", X: "Lost" }[z];
+      for (const [j, cell] of [
+        String(i + 1).padStart(2, "0"),
+        p.names[a],
+        p.names[b],
+        pct(r),
+        number(c),
+        last,
+      ].entries())
+        write(row, "td", cell, j === 3 || j === 4 ? "num" : "");
+    }
+    if (k >= 0) {
+      const table = rows.closest(".table");
+      const distance =
+        rows.children[k].getBoundingClientRect().top -
+        table.getBoundingClientRect().top;
+      if (distance < 30 || distance > table.clientHeight - 56)
+        table.scrollTop += distance - 56;
+    }
+    const bounds = el("bounds");
+    bounds.replaceChildren();
+    if (!d) {
+      write(bounds, "p", "Reassess the loss allowance first.");
+      return;
+    }
+    d.audit.risk.forEach((v, i) => {
+      const b = button(bounds, "", "", "inspect" + i, () => showEvidence(i));
+      write(b, "span", p.names[i]);
+      write(b, "span", bound(v) + "  ↘");
+    });
+  }
+  function showEvidence(i) {
+    selected = i;
+    displayEvidence();
+    el("witness").open = true;
+    el("witness").scrollIntoView({ block: "nearest" });
+  }
+  function displayEvidence() {
+    const { p, doc } = current,
+      d = readDoc(doc),
+      place = el("costs");
+    place.replaceChildren();
+    const pick = p.names[selected];
+    function describe(a) {
+      const w = a.witness[selected],
+        v = a.risk[selected];
+      if (!w) {
+        write(
+          place,
+          "p",
+          pick + " is guaranteed to tie or beat every other option.",
+        );
+        return;
+      }
+      write(
+        place,
+        "p",
+        (v === null
+          ? "There is no finite upper bound. This example gives one possible loss."
+          : "The bound is " +
+            bound(v) +
+            ", rounded upward. The following costs attain the exact worst ratio.") +
+          " Here " +
+          p.names[w.against] +
+          " costs one." +
+          (w.ignored.length
+            ? " Allow mistakes on rows " +
+              w.ignored.map((k) => k + 1).join(", ") +
+              "."
+            : ""),
+      );
+      const row = write(place, "div", undefined, "values");
+      w.values.forEach((x, i) => {
+        const part = write(row, "div");
+        write(part, "b", p.names[i]);
+        write(part, "span", ratio(x, w.scale), "num");
+      });
+    }
+    write(place, "h3", "If you chose " + pick + " now");
+    describe(d.audit);
+    if (d.status === "impossible") {
+      write(place, "h3", "One blocking completion");
+      const extra = [...d.completion]
+        .map((z, k) =>
+          d.history[k] === "."
+            ? k + 1 + " " + { L: "left", R: "right", X: "lost" }[z]
+            : null,
+        )
+        .filter(Boolean);
+      write(
+        place,
+        "p",
+        extra.length
+          ? "Keep the old reports and suppose the open tests return " +
+              extra.join(", ") +
+              "."
+          : "All results are already in.",
+      );
+      describe(d.final);
+    }
+    write(
+      place,
+      "p",
+      "Each selection may have its own explanation. These are illustrative ratios, shown to at most 12 decimal places. Exact integers are in the proof.",
+    );
+    for (let i = 0; i < p.names.length; i++)
+      el("inspect" + i).classList.toggle("selected", i === selected);
+  }
+  function repairs() {
+    const { doc } = current;
+    el("summary").hidden = doc?.format !== "sv-remedies-1";
+    if (el("summary").hidden) return;
+    const out = el("options");
+    out.replaceChildren();
+    for (const [name, description] of Remedies.lines(doc)) {
+      const block = write(out, "section");
+      write(block, "h3", name);
+      write(block, "p", description);
+      const key = {
+        "Tighter measurements": "cap",
+        "One extra comparison": "extra",
+        "Different target": "target",
+      }[name];
+      const alt = doc[key]?.pass;
+      if (alt)
+        button(block, "Preview changed inputs", "link", "preview" + key, () =>
+          editor(alt.problem, true),
+        );
+    }
+  }
+  function render() {
+    const { p, doc, blocked } = current,
+      d = doc ? readDoc(doc) : null;
+    for (const b of document.querySelectorAll(
+      "main button,header button,main select",
+    ))
+      b.disabled = false;
+    put("problem", "");
+    put("goal", pct(p.limit));
+    el("example").value = which;
+    el("undo").disabled = history.length === 0;
+    el("reset").disabled = !history.length;
+    el("export").disabled = !!blocked;
+    el("witness").hidden = el("trace").hidden = !!blocked;
+    actionCard(d);
+    effort(d);
+    ledger(d);
+    repairs();
+    el("witness").open = d?.status === "impossible";
+    if (!d) return;
+    displayEvidence();
+    put(
+      "command",
+      "python3 -IB check.py --limit " +
+        p.limit +
+        " --errors " +
+        p.errors +
+        " --losses " +
+        p.losses +
+        " menu.csv proof.json",
+    );
+    put(
+      "panel",
+      d.fixed?.tests.length
+        ? "The optimal fixed panel uses rows " +
+            d.fixed.tests.map((k) => k + 1).join(", ") +
+            ". All branch indices inside the JSON start at zero."
+        : "Compare the three budgets with your original experiment. Only independently supported bounds justify a decision.",
+    );
+  }
+  function preset(p) {
+    el("source").value = serialize(p);
+    for (const key of options) el(key).value = p[key];
+  }
+  function editor(p = current.p, alternate = false) {
+    loading++;
+    preset(p);
+    el("new").hidden = true;
+    el("file").value = "";
+    put("invalid", "");
+    put(
+      "inputtitle",
+      alternate ? "Preview a new plan" : "Set up an experiment",
+    );
+    put("apply", alternate ? "Start changed plan" : "Calculate plan");
+    el("input").showModal();
+  }
+  function save(name, data, type) {
+    const url = URL.createObjectURL(
+      new Blob(Array.isArray(data) ? data : [data], { type }),
+    );
+    const a = write(document.body, "a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  function saveCSV() {
+    save("menu.csv", serialize(current.p), "text/csv");
+  }
+  el("csv").onclick = saveCSV;
+  el("proof").onclick = () =>
+    save("proof.json", JSON.stringify(current.doc) + "\n", "application/json");
+  el("print").onclick = () => window.print();
+  el("export").onclick = () => {
+    try {
+      const reader = Uint8Array.from(atob(CHECKER), (b) => b.charCodeAt(0));
+      save(
+        "comparison-kit.zip",
+        Desk.kit(current.doc, reader, current.notes),
+        "application/zip",
+      );
+    } catch (e) {
+      put("problem", e.message);
+    }
+  };
+  el("undo").onclick = () => {
+    if (!history.length || pending) return;
+    current = history.pop();
+    selected = readDoc(current.doc).audit.best;
+    render();
+    focusCall();
+  };
+  el("example").onchange = (e) => {
+    const key = e.target.value;
+    e.target.value = which;
+    replaceRun(() => execute(fromExample(key), "replace", key));
+  };
+  el("reset").onclick = () => replaceRun(() => execute(initial));
+  el("help").onclick = () => el("info").showModal();
+  el("open").onclick = el("edit").onclick = () => editor();
+  document
+    .querySelectorAll(".close")
+    .forEach((b) => (b.onclick = () => b.closest("dialog").close()));
+  el("confirm").onclick = () => {
+    el("discard").close();
+    waiting();
+  };
+  el("create").onclick = () => {
+    el("new").hidden = !el("new").hidden;
+    if (!el("new").hidden) el("names").focus();
+  };
+  el("fill").onclick = () => {
+    try {
+      el("source").value = nt.generate(
+        el("names")
+          .value.split(/[,\n]/)
+          .map((s) => s.trim()),
+        el("margin").value,
+        el("count").value,
+      );
+      put("invalid", "");
+    } catch (e) {
+      put("invalid", e.message);
+    }
+  };
+  el("file").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const seq = ++loading;
+    try {
+      if (file.size > 32000000) throw Error("Use a file below 32 MB.");
+      const raw = await file.text();
+      if (seq !== loading) return;
+      if (raw.trimStart().startsWith("{"))
+        preset(Desk.readProblem(JSON.parse(raw)));
+      else {
+        if (raw.length > 40000)
+          throw Error("Use a menu below 40,001 characters.");
+        el("source").value = raw;
+      }
+      put("invalid", "");
+    } catch (e) {
+      put("invalid", "Could not read this file. " + e.message);
+    } finally {
+      el("file").value = "";
+    }
+  };
+  el("entry").onsubmit = (e) => {
+    e.preventDefault();
+    try {
+      const p = nt.parse(
+        el("source").value,
+        Object.fromEntries(options.map((k) => [k, el(k).value])),
+      );
+      el("input").close();
+      replaceRun(() => execute(p, "replace", "custom"));
+    } catch (e) {
+      put("invalid", e.message);
+    }
+  };
+  execute(fromExample("menu"));
+})();
+</script>
+</body>
+</html>

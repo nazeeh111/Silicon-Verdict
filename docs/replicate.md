@@ -2,6 +2,28 @@
 
 A second operator can contribute now without purchasing anything. Report through a public [replication issue](https://github.com/nazeeh111/Silicon-Verdict/issues/new?template=replication.yml). Report the exact revision, tool versions, platform, command, hash of results and any divergence. Do not add private lab or student information. A successful maintainer rerun never counts as independent adoption.
 
+## Choose the next comparison
+
+[Open the comparison planner](https://nazeeh111.github.io/Silicon-Verdict/next-test/) or open [the standalone HTML](next-test/index.html) locally. The page needs no server, network, hardware or login. It computes a strategy from a declared test menu and a common positive cost per option. Earlier results and failed attempts stay in the calculation.
+
+1. Select **Interrupted run**. The remaining effort is ten units for a strategy that adapts to the reports and twelve for a fixed panel. Try both directions on test 3 with Undo between them.
+2. Use **Use my data** to paste tabular rows or generate pairs from names. Set the two failure allowances, per-test margins and decision tolerance before measuring. Keep one device, condition and quantity throughout. For simultaneous hard limits, **Use measured ranges** compares the two possible inequalities exactly. If neither holds, a lost attempt is the appropriate record. A loss beyond the stated budget blocks further decisions and leaves a CSV for review.
+3. Select **One ppm too far** and **Find a repair**. Inspect the failure, check the tightest sufficient change and preview a changed menu. Earlier observations keep their bounds. Treat every change as a separate question.
+4. **Save kit** writes a local ZIP. Extract it, compare the menu and budgets with your records, and run the Python command in `readme.txt`. Use a trusted copy of [check.py](../bench/next_test/check.py) to audit files from another person. The checker verifies the proof against the CSV and the consistency of supplied interval notes. The notes cover ranges entered since loading this menu. They do not establish calibration or provenance. Keep each original kit and raw trace.
+5. Open `proof.json` under **Use my data** to reload the menu and settings. The page solves it again. There is no automatic storage. Keep identifying and laboratory data out of public submissions.
+
+The [method, examples and replay](../bench/next_test/) include a command-line solver and the exact model. From the repository root, reproduce the page, the worker, the ZIP contents, 96 generated cases and 67,128 retrospective rows using Node 22+ and Python 3.12+.
+
+```sh
+python3 -IB bench/next_test/bundle.py
+node bench/next_test/desk.test.cjs
+python3 -B bench/next_test/test_next.py -v
+python3 -B bench/next_test/unfamiliar.py
+python3 -B bench/next_test/replay.py
+```
+
+To regenerate a changed page use `python3 -IB bench/next_test/bundle.py --build`. Browser tests use the repository's existing Playwright environment and `node bench/next_test/browser.cjs`. The manually selected `interface-directory` and `interface-directory-live` checks also exercise the planner.
+
 **Try the [3.68 MiB kit](downloads.md#replay-the-one-tile-experiment) without cloning the repository.** Report whether trials 253 and 261 return the same output words under all five histories. Include the archive SHA-256 and Python version. A separate FPGA synthesis attempt can compare the rebuilt image hash and decoded serial replies. Keep a different hash even when the replies agree.
 
 | Level | Work | What the result establishes |

@@ -2412,6 +2412,15 @@ jobs:
             if [[ '${{ inputs.stage }}' =~ ^interface(-filters-live|-live)$ ]]; then node test/polarity.browser.cjs --live; fi
           fi
           if [[ '${{ inputs.stage }}' =~ ^interface-filters(-live)?$ ]]; then exit 0; fi
+          if [[ '${{ inputs.stage }}' =~ ^interface(-directory|-directory-live|-live)?$ ]]; then
+            python3 -IB bench/next_test/bundle.py
+            python3 -B bench/next_test/test_next.py -v
+            python3 -B bench/next_test/unfamiliar.py
+            python3 -B bench/next_test/replay.py
+            node bench/next_test/desk.test.cjs
+            node bench/next_test/browser.cjs
+            if [[ '${{ inputs.stage }}' =~ ^interface(-directory)?-live$ ]]; then node bench/next_test/browser.cjs --live; fi
+          fi
           if [[ '${{ inputs.stage }}' =~ ^interface-directory(-live)?$ ]]; then
             node test/explorer.cjs --directory
             if [[ '${{ inputs.stage }}' == 'interface-directory-live' ]]; then node test/explorer.cjs --directory --live; fi

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Choose the next paired measurement, compare fixed and adaptive plans, or prove why the current experiment must stop. Runs locally.">
+<title>Next comparison · Silicon Verdict</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath stroke='%23152424' stroke-width='3' d='M1 3h4l10 14h4M1 17h4L15 3h4'/%3E%3C/svg%3E">
+<style>{{style}}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the decision</a>
+<header><div class="wide top">
+<a class="logo" href="https://nazeeh111.github.io/Silicon-Verdict/">{{mark}}Silicon Verdict</a>
+<div class="tools"><button class="plain" id="help">How it works</button><button id="export"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg><span>Save kit</span></button></div>
+</div></header>
+<main id="main" class="wide">
+<noscript>This planner needs JavaScript. The command line checker works separately.</noscript>
+<section class="intro">
+<div><h1>Next comparison</h1><p>Choose a circuit within <strong id="goal"></strong> of the lowest cost.</p></div>
+<div class="tools setup">
+<label class="pick"><span class="sr">Choose an example</span><select id="example">
+<option value="menu">Four circuits</option><option value="partial">Interrupted run</option>
+<option value="repeat">Uncertain reports</option><option value="interrupted">Missing pair</option>
+<option value="cycle">Conflicting results</option><option value="edge">One ppm too far</option>
+<option value="large">Eleven circuits</option><option value="custom" disabled>My experiment</option></select></label>
+<button class="primary" id="open">Use my data</button>
+</div>
+</section>
+<section class="grid">
+<article class="focus" id="focus">
+<div class="rail"><span id="tag"></span><button id="undo" class="plain"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4-5 5 5 5M2 9h9q7 0 6 8"/></svg>Undo</button></div>
+<div id="call" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="actions"></div>
+</article>
+<aside class="effort">
+<div class="rail"><h2>Remaining effort</h2><span class="mono" id="unit"></span></div>
+<div id="meters"></div>
+<dl id="terms"></dl>
+<button class="link" id="edit">Edit tests &amp; limits <span aria-hidden="true">↗</span></button>
+</aside>
+</section>
+<div id="problem" role="alert"></div>
+<section class="summary" id="summary" hidden><h2>What would change the decision?</h2><div id="options"></div></section>
+<section class="records">
+<div class="headrow"><div><h2>Experiment log</h2><p id="context"></p></div><div class="tools">
+<button id="reset" class="plain">Start over</button><button id="csv">Save CSV</button></div></div>
+<div class="ledger">
+<div class="table" role="region" aria-label="Comparison rows" tabindex="0">
+<table><thead><tr><th scope="col">Test</th><th scope="col">Left</th><th scope="col">Right</th><th scope="col">Margin</th><th scope="col">Effort</th><th scope="col">Report</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="risk"><h3>Worst excess now</h3><p>Select a circuit to inspect a possible set of costs.</p><div id="bounds"></div></div>
+</div>
+</section>
+<details id="witness"><summary>Inspect a possible explanation</summary><div id="costs"></div></details>
+<details id="trace"><summary>Check the plan independently</summary>
+<p>The kit includes the CSV, proof, Python reader, check command and any interval notes from this visit. Compare the inputs against your records before replaying the proof. Unzip the kit and run the command in its folder.</p>
+<pre id="command"></pre>
+<div class="tools"><button id="proof">Save proof</button><button id="print">Print record</button></div><p id="panel"></p></details>
+<footer><span>Local calculation · No data uploaded or saved automatically</span><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/next_test">Method &amp; evidence ↗</a></footer>
+</main>
+<dialog id="input" aria-labelledby="inputtitle">
+<form id="entry">
+<div class="rail"><h2 id="inputtitle">Set up an experiment</h2><button type="button" class="close plain" aria-label="Close">×</button></div>
+<p>Compare interchangeable options at one fixed condition. Lower cost wins. Use hard bounds and include every option you need to protect.</p>
+<div class="inputtools"><label class="file">Open CSV or proof<input type="file" id="file" accept=".csv,.txt,.tsv,.json"></label><button type="button" class="plain" id="create">From names</button></div>
+<div id="new" hidden><label>Names separated by commas<input id="names" value="Direct, Signed, Binary, Skew"></label><div class="newrow"><label>Margin in ppm<input id="margin" value="10000" inputmode="numeric"></label><label>Repeats<input id="count" value="1" inputmode="numeric"></label><button type="button" id="fill">Fill table</button></div></div>
+<label>Tests and reports<textarea id="source" rows="8" spellcheck="false" autocapitalize="off" maxlength="40000" wrap="off"></textarea></label>
+<p class="hint">Paste a CSV or cells from a spreadsheet, including the header. End each row with left, right, lost or an empty cell. A margin of 10,000 ppm means 1%. Effort must be a positive integer.</p>
+<div class="values"><label>Limit in ppm<input id="limit" inputmode="numeric" required></label><label>Allowed mistakes<input id="errors" inputmode="numeric" required></label><label>Allowed losses<input id="losses" inputmode="numeric" required></label></div>
+<p class="hint">Both allowances cover the entire run. Changing a previous report or a limit starts a different analysis. Opening a proof restores the input and recalculates the plan.</p>
+<p id="invalid" role="alert"></p><div class="bottom"><button type="button" class="plain close">Cancel</button><button id="apply" class="primary">Calculate plan</button></div>
+</form>
+</dialog>
+<dialog id="info" aria-labelledby="abouttitle">
+<div class="rail"><h2 id="abouttitle">Reading the decision</h2><button class="plain close" aria-label="Close">×</button></div>
+<h3>One cost for each option</h3>
+<p>Use one device, workload, quantity and condition throughout. A required clock period or energy per correct output can be a cost. The effort to measure it is a separate number.</p>
+<h3>What a report promises</h3>
+<p>At a margin of 1%, naming A over B means A costs at most 1.01 times B. Either answer is allowed if both fit. Use the range calculator for simultaneous hard limits. A reported mistake may violate its bound. A lost row makes no claim.</p>
+<h3>Why the next test can change</h3>
+<p>An adaptive plan can respond to earlier answers. A fixed panel has to buy its tests up front. Both are charged for lost attempts. The planner minimizes the greatest remaining effort it could take to guarantee the target.</p>
+<h3>When to stop</h3>
+<p>Choose only with a defensible error model. If the menu can fail, inspect a possible explanation and any hypothetical repairs. If search is incomplete, the minimum is unknown. A plan never authorizes device operation.</p>
+<h3>Resume locally</h3><p>Save the kit, unzip it and open <b>proof.json</b> under Use my data. Keep your source measurements separately. The app has no automatic storage.</p>
+<div class="bottom"><button class="primary close">Got it</button></div>
+</dialog>
+<dialog id="discard" aria-labelledby="discardtitle">
+<h2 id="discardtitle">Replace this run?</h2><p>The current entries will leave this page. Save the kit if you want to resume later.</p>
+<div class="bottom"><button class="plain close">Cancel</button><button id="confirm" class="primary">Replace run</button></div>
+</dialog>
+<script>
+"use strict";
+const SAMPLES={{examples}};
+const CHECKER="{{reader}}";
+{{scripts}}
+</script>
+</body>
+</html>
