@@ -1,6 +1,6 @@
 # Which clock settings would actually distinguish two circuits?
 
-[Open a worked report](https://nazeeh111.github.io/Silicon-Verdict/clockplan.html) · [Download the offline Python app](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-clockplan.pyz) · [Example CSV](starter.csv) · [Model results and proof](results.md)
+[Open a worked report](https://nazeeh111.github.io/Silicon-Verdict/clockplan.html) · [Download the offline Python app](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-clockplan.pyz) · [Example CSV](starter.csv) · [Import OpenSTA paths](reports.md) · [Model results and proof](results.md)
 
 You have time to calibrate two clock periods. Do you keep the one that worked best in simulation and add a second? On one pair of routed adders, **every best first setting rules out the best two-setting experiment**. The same tool also handles a feedback circuit with multiple copies and three timing corners.
 
@@ -30,6 +30,8 @@ python3 silicon-verdict-clockplan.pyz --demo binary --budget 3 --setup-only
 The app prints a summary unless you use `--out`. Output goes only to a new directory. The last example uses published setup estimates for the Binary and Skew feedback circuits. Hold evidence is missing from these particular rows. The explicit option permits that gap and labels it. A known negative hold slack always vetoes the case.
 
 ## Bring your own circuit
+
+If you already have maximum and minimum path reports, [start from an OpenSTA map](reports.md). The command `python3 silicon-verdict-clockplan.pyz --example-map example` creates a small synthetic example, including the second report used to verify data directions.
 
 ~~~sh
 python3 silicon-verdict-clockplan.pyz --demo starter --export pair.csv
@@ -87,4 +89,4 @@ python3 -B -m clockplan.package --exercise
 python3 -B -m unittest discover -s clockplan -t . -v
 ~~~
 
-The app SHA-256 is `833a71571ef9c612dec100a432512b7dbdd2240de12949dcf974ede72294b042`. Verify with `shasum -a 256 silicon-verdict-clockplan.pyz`. The package check compares all 14 members byte for byte and runs the rebuilt tool from an empty directory. Add `--exact` to require the same compressed stream. Different compression libraries may encode the same payload differently.
+The app SHA-256 is `149b866858897220c143a0cbfe28e881ba7c6950a7ac73023c8a1218185ba90d`. Verify with `shasum -a 256 silicon-verdict-clockplan.pyz`. The package check compares all 16 members byte for byte and runs the rebuilt tool from an empty directory. Add `--exact` to require the same compressed stream. Different compression libraries may encode the same payload differently.

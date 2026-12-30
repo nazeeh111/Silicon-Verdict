@@ -42,6 +42,14 @@ def parser():
         choices=("adder", "signed", "binary", "starter"),
         help="archived examples or a small synthetic CSV",
     )
+    src.add_argument(
+        "--sta-map", type=Path, help="local map of OpenSTA JSON and direction files"
+    )
+    src.add_argument(
+        "--example-map",
+        type=Path,
+        help="write a synthetic timing example to a new folder and stop",
+    )
     action = cli.add_mutually_exclusive_group()
     action.add_argument(
         "--out", type=Path, help="write a new directory with HTML, tables and proof"
@@ -137,8 +145,40 @@ def run(a):
         not (options and (a.verify or a.export)),
         "export and verification take no new experiment options",
     )
+    reports = None
+    if a.example_map:
+        from .fixture import make_example
+        from .opensta import convert, local
+
+        require(
+            not (options or a.export or a.out or a.verify), "use --example-map alone"
+        )
+        table, inputs = make_example()
+        ref = convert(table, inputs.__getitem__)
+        a.example_map.mkdir(mode=0o700)
+        for name, data in {"map.csv": table, **inputs}.items():
+            save_file(a.example_map / name, data)
+        require(
+            ref
+            == convert((a.example_map / "map.csv").read_bytes(), local(a.example_map)),
+            "different saved fixture",
+        )
+        print("Synthetic 17-bit example. Use --sta-map", a.example_map / "map.csv")
+        return
     if a.demo:
         raw = demo(a.demo)
+    elif a.sta_map:
+        from .opensta import convert, local
+
+        reports_dir = a.sta_map.parent
+        raw, reports = convert(a.sta_map.read_bytes(), local(reports_dir))
+        print(
+            "Checked",
+            len(reports["reports"]),
+            "local reports and",
+            reports["rows"],
+            "map rows",
+        )
     else:
         raw = sys.stdin.buffer.read() if str(a.source) == "-" else a.source.read_bytes()
     if a.export:
@@ -148,7 +188,7 @@ def run(a):
         print("Saved", a.export)
         return
     if a.verify:
-        summary = sheets.readback(a.verify, raw)
+        summary = sheets.readback(a.verify, raw, reports=reports)
         print(
             "Replayed all decisions, checked optimality and verified every output byte."
         )
@@ -159,11 +199,11 @@ def run(a):
                 not a.out.exists() and not a.out.is_symlink(),
                 "use a new output directory",
             )
-            result = sheets.files(raw, protocol, a.budget)
+            result = sheets.files(raw, protocol, a.budget, reports=reports)
             a.out.mkdir(mode=0o700)
             for k, data in result.items():
                 save_file(a.out / k, data)
-            summary = sheets.readback(a.out, raw, result)
+            summary = sheets.readback(a.out, raw, result, reports=reports)
             print("Open", a.out / "index.html")
         else:
             summary, _, _ = sheets.generate(raw, protocol, a.budget)

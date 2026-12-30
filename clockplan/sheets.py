@@ -247,8 +247,15 @@ def generate(source, protocol, budget=None):
     return summary, rows, pins
 
 
-def files(source, protocol, budget):
+def files(source, protocol, budget, *, reports=None):
     summary, rows, pins = generate(source, protocol, budget)
+    if reports is not None:
+        require(
+            reports["csv_sha256"] == summary["input_sha256"]
+            and reports["cases"] == summary["cases"],
+            "different report source",
+        )
+        summary["timing_import"] = reports
     from .view import report
 
     tables = {
@@ -321,14 +328,22 @@ def recover(receipt):
     return Protocol(grid, **p), doc["budget"]
 
 
-def readback(path, source, expected=None):
+def readback(path, source, expected=None, *, reports=None):
     receipt = (path / "plan.json").read_bytes()
     protocol, budget = recover(receipt)
     require(
         json.loads(receipt)["input_sha256"] == sha256(source).hexdigest(),
         "different CSV from run",
     )
-    generated = files(source, protocol, budget) if expected is None else expected
+    require(
+        json.loads(receipt).get("timing_import") == reports,
+        "changed report set or input mode",
+    )
+    generated = (
+        files(source, protocol, budget, reports=reports)
+        if expected is None
+        else expected
+    )
     require(
         {p.name for p in path.iterdir()} == set(generated),
         "unexpected output inventory",

@@ -25,6 +25,8 @@ MODULES = (
     "view.py",
     "report.html.in",
     "starter.csv",
+    "opensta.py",
+    "fixture.py",
 )
 ENTRY = b"from clockplan.__main__ import main\nmain()\n"
 
@@ -90,6 +92,13 @@ def exercise(path):
                 check=True,
             ).stdout
 
+        call("--example-map", "example")
+        source = str(Path("example") / "map.csv")
+        call("--sta-map", source, "--budget", "1", "--out", "from-sta")
+        require(
+            "770 ps" in call("--sta-map", source, "--verify", "from-sta"),
+            "portable map",
+        )
         call("--demo", "starter", "--export", "input.csv")
         require(
             (Path(d) / "input.csv").read_bytes() == (HERE / "starter.csv").read_bytes(),
@@ -119,7 +128,7 @@ def exercise(path):
                 "portable " + demo,
             )
         print(
-            "Isolated replay passed for the starter CSV and three archived model examples."
+            "Isolated replay passed for the CSV, synthetic STA reports and three archived models."
         )
 
 

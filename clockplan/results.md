@@ -61,6 +61,8 @@ The [replay](study.py) tries two additional policies at every budget. The first 
 
 The two comparison rules match the exact complete-case score on **all the tested budgets for the other three panels**. This is an adverse case for incremental selection. It cannot establish a population-wide advantage for this algorithm or any design method.
 
+[Follow one input back to the raw reports](reports.md). The additional digital test checks every one of the 29 individually possible stage 108 cases and 49 timing-qualified cases with hidden writes.
+
 ## How the planner proves its claims
 
 Use integer femtoseconds throughout. Let F be the maximum requirement of the faster copies and required controls, and S the minimum requirement of the slower copies. Each threshold can move by up to A and each delivered request by up to J. To meet every early threshold and miss every late threshold, a request t has to satisfy
