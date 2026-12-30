@@ -2,6 +2,8 @@
 
 [Open a worked report](https://nazeeh111.github.io/Silicon-Verdict/clockplan.html) · [Download the offline Python app](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-clockplan.pyz) · [Example CSV](starter.csv) · [Import OpenSTA paths](reports.md) · [Instrument and coverage limits](sampling.md) · [Model results and proof](results.md) · [Paper and sources](../paper/capture/)
 
+**After calibration** · [Try rejecting a range of settings](https://nazeeh111.github.io/Silicon-Verdict/reserve/) or [protect specific comparisons against shared losses](reserve/).
+
 You have time to calibrate two clock periods. Do you keep the one that worked best in simulation and add a second? On one pair of routed adders, **every best first setting rules out the best two-setting experiment**. The same tool also handles a feedback circuit with multiple copies and three timing corners.
 
 Give the planner a CSV of setup requirements, output transitions and control paths. It returns periods to request, the model predictions at those periods, the inputs that cannot be distinguished, and the cost of keeping an old setting. It checks its answer with a second algorithm before writing anything.

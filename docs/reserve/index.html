@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' fill='%23153434'/%3E%3Cpath fill='none' stroke='%23c9eead' stroke-width='3' d='M2 21h8V9h12v12h8'/%3E%3C/svg%3E">
+<title>What survives a lost calibration? · Silicon Verdict</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#193632;background:#f7f7f1;line-height:1.5;font-variant-numeric:tabular-nums;--ink:#153431;--green:#0e684e;--soft:#dcefe2;--line:#cbd5ce;--muted:#50645e;--red:#943b20;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body,h1,h2,h3,p,fieldset{margin:0}body{overflow-wrap:anywhere}
+main,header,footer{width:min(1160px,calc(100% - 48px));margin:auto}
+header,footer,.line,.labelrow,.intro,#losses,.pickers,.result,.grid-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+header span{display:flex;align-items:center;gap:12px;font-weight:600;font-size:18px}
+small,.small,footer,label,.muted{color:var(--muted);font-size:14px}
+h1,h2,h3,strong,b,th{font-weight:600}
+h1{letter-spacing:-.04em;line-height:1.08;font-size:clamp(32px,4vw,48px);max-width:24ch}
+h2{line-height:1.2;font-size:24px;letter-spacing:-.02em}
+a{color:var(--green);text-underline-offset:3px}
+.intro{padding:32px 0 24px;align-items:flex-end}
+.intro p{max-width:44ch;color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+select,button,.file{border:1px solid #a2b2aa;border-radius:8px;min-height:44px;padding:8px 12px;background:#fff;cursor:pointer;font-weight:500;color:var(--ink);transition:background-color .12s ease-out,border-color .12s ease-out}
+label{display:grid;gap:4px;min-width:0;font-weight:500}
+select{width:100%;font-size:16px;text-overflow:ellipsis}
+button:hover,select:hover,.file:hover{background:#edf3ed;border-color:var(--green)}
+button:disabled{opacity:.54;cursor:default}
+button:focus-visible,select:focus-visible,.file:focus-within,summary:focus-visible,a:focus-visible,div[tabindex]:focus-visible{outline:3px solid #bd551f;outline-offset:3px}
+#problem:not(:empty){margin:16px 0;color:var(--red);font-weight:600}
+.file{display:flex;align-items:center;font-size:15px;gap:8px;position:relative}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pickers{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(160px,.7fr) minmax(0,1fr) max-content;align-items:end;gap:16px}
+#assumptions{margin:12px 0 20px}
+.work{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.compare{padding:24px;min-width:0}
+.compare .small{margin-top:8px;max-width:68ch}
+.scroll{max-width:100%;overflow:auto;scrollbar-width:thin}
+table{border-spacing:0;width:100%;font-size:15px}
+th,td{text-align:right;white-space:nowrap;padding:8px 12px;border-bottom:1px solid #dce4dc}
+th:first-child{text-align:left}
+thead th{font-size:13px;line-height:1.25;color:var(--muted);font-weight:500;background:#f7f8f5;padding:12px}
+.compare table{margin-top:16px}
+.compare td{font-family:var(--mono);font-size:14px}
+.compare tr.selected{background:var(--soft)}
+.compare tbody th{padding:0}
+.compare tbody th button{border:0;background:transparent;text-align:left;width:100%;font-size:15px;border-left:4px solid transparent;border-radius:0}
+.compare tbody th button[aria-pressed=true]{border-left-color:var(--green);font-weight:600}
+.compare tbody th button:focus-visible{outline-offset:-4px}
+.compare tbody th button:hover{text-decoration:underline;text-underline-offset:4px}
+#priority{margin-top:16px;max-width:62ch}
+#ties:empty{display:none}
+aside{background:var(--ink);color:#fbfdf8;display:flex;flex-direction:column;padding:24px 28px;justify-content:space-between;gap:24px;min-width:0}
+aside small{color:#c7dad1}
+aside h2{font-weight:500;font-size:18px}
+.result{justify-content:flex-start;gap:12px;align-items:baseline;margin:8px 0 4px}
+#score{font-size:clamp(36px,4vw,56px);line-height:1.08;font-weight:500;color:#d7f8ae;letter-spacing:-.03em}
+#of{color:#dbe8de;font-size:15px}
+aside .reading{border-top:1px solid #53726a;padding-top:16px;display:grid;gap:4px}
+#removed{color:#d7f8ae;font-size:15px;font-weight:500}
+#people{font-size:18px}
+.try{margin:28px 0 24px}
+.try p{margin-top:8px}
+#losses{justify-content:flex-start;gap:8px}
+#losses button{font-size:15px}
+#losses button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.presets{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+#worst{color:var(--green);border-color:#b0c7b8;background:transparent}
+#worst:hover{background:var(--soft)}
+.grid-title{padding-top:24px;border-top:1px solid var(--line)}
+#matrix{border:1px solid var(--line);background:#fff;border-radius:12px;margin-top:12px;max-height:576px}
+#matrix table{font-size:14px}
+#matrix table thead th{position:sticky;top:0;background:#e6ede6;color:var(--ink);z-index:1;box-shadow:0 1px 0 var(--line)}
+#matrix th:first-child{width:30%;min-width:172px;white-space:normal;max-width:340px}
+#matrix th:not(:first-child),#matrix td:not(:last-child){text-align:center;font-family:var(--mono)}
+#matrix tr:not(.case) th{font-weight:400;color:var(--muted);padding-left:28px}
+#matrix .case{background:#f3f5ef}
+#matrix .case th{font-family:var(--mono)}
+#matrix .case td.mass{color:var(--muted);font-size:13px}
+#matrix .case td:last-child{font-weight:600}
+#matrix .gone{background:#fae9e1;color:var(--red)}
+#matrix tbody:last-child tr:last-child>*{border-bottom:none}
+#matrix td:last-child{width:120px}
+.bad{color:var(--red)}.ok{color:var(--green)}.unused{color:#82968f}
+.pulse{display:inline-block;width:28px;height:12px;border:2px solid var(--green);border-bottom:0;position:relative;vertical-align:middle;margin:0 4px}
+.pulse:not(.crossed)::before,.pulse:not(.crossed)::after{content:"";position:absolute;bottom:0;width:6px;height:2px;background:var(--green)}
+.pulse::before{right:100%}.pulse::after{left:100%}
+.pulse.crossed{border:none;font-size:20px;line-height:12px;color:var(--red);font-weight:600;text-align:center}
+.key{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px;color:var(--muted)}
+.key span+span{margin-left:12px}
+.empty{padding:24px}
+details{border-top:1px solid var(--line);margin:28px 0 0;padding:20px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:12px;max-width:86ch}
+code{font:14px/1.5 var(--mono)}
+footer{border-top:1px solid var(--line);padding:24px 0 36px;margin-top:4px}
+footer p{max-width:62ch}
+nav{display:flex;gap:16px;flex-wrap:wrap}
+@media(max-width:1024px){.work{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;align-items:center}aside .reading{border:none;padding:0}.intro p{max-width:72ch}.compare{padding:20px}.pickers{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.file{justify-self:start}}
+@media(max-width:620px){main,header,footer{width:calc(100% - 32px)}header{gap:4px;padding:16px 0}header small{font-size:13px}.intro{padding:20px 0}.pickers{grid-template-columns:1fr;gap:12px}#assumptions{margin-bottom:16px}.work{border-radius:12px}.compare{padding:16px}.compare table{margin-top:8px}.compare th,.compare td,.compare tbody th button{font-size:13px;padding:8px}.compare tbody th button{white-space:normal;min-width:92px}.compare tbody th{padding:0}.compare th:last-child,.compare td:last-child{display:none}.compare th,.compare td{padding-inline:4px}.compare .scroll{padding-bottom:4px}.compare .small{font-size:13px}aside{display:flex;gap:16px;align-items:stretch;padding:20px}aside .reading{border-top:1px solid #53726a;padding-top:12px}.try{margin:24px 0}.presets{gap:8px}#losses{display:contents}#losses button,#worst{flex:1 1 112px}#matrix th,#matrix td{padding-inline:8px}#matrix th:first-child{min-width:140px}#matrix tr:not(.case) th{padding-left:12px}.grid-title{gap:4px}h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><span><svg aria-hidden="true" width="33" height="22" viewBox="0 0 33 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M0 16h8V5h13v11h12"/><path d="M15 0v22" stroke="#5a9778" stroke-dasharray="2,2"/></svg>Silicon Verdict</span><small>Timing model · No measurements</small></header>
+<main>
+<div class="intro">
+<h1>What survives a lost calibration?</h1>
+<p>Choose which comparisons to protect. Then reject a clock setting and see which input cases still have a valid test in every required layout.</p>
+</div>
+<div class="pickers">
+<label>Experiment and loss width<select id="scenario">
+<option value="adder-50000" selected>Adder · 50 ps band</option>
+<option value="adder-0">Adder · One setting</option>
+<option value="adder-2999">Adder · 2.999 ps band</option>
+<option value="adder-3000">Adder · 3 ps band</option>
+<option value="retained-50000">Keep 47,901 ps · 50 ps band</option>
+<option value="sampled-50000">Sample at 16 GSa/s · 50 ps band</option>
+<option value="starter-50000">Synthetic example · 50 ps band</option>
+</select></label>
+<label>Budget<select id="budget"></select></label>
+<label>Plan priority<select id="policy">
+<option value="ordinary">Start with the most</option>
+<option value="survivors" selected>Keep the most</option>
+<option value="fixed">Keep the same cases</option>
+</select></label>
+<label class="file">Open local result<input class="sr" type="file" id="local" accept=".json,application/json"></label>
+</div>
+<p role="alert" id="problem"></p>
+<p class="small" id="assumptions"></p>
+<noscript>Enable JavaScript to check a report or read the linked results table.</noscript>
+<section class="work" aria-label="Compare schedules">
+<div class="compare">
+<h2>What each plan guarantees</h2>
+<p id="scale" class="small"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Policy comparison">
+<table>
+<thead><tr><th scope="col">Priority</th><th scope="col">Before<br>loss</th><th scope="col">Worst<br>left</th><th scope="col">Same<br>cases</th><th scope="col">Group<br>hits</th></tr></thead>
+<tbody id="scores"></tbody>
+</table>
+</div>
+<p id="priority"></p>
+<p id="ties" class="small"></p>
+</div>
+<aside aria-live="polite" aria-atomic="true">
+<div>
+<h2>After this rejection</h2>
+<div class="result"><span id="score"></span><span id="of"></span></div>
+<small id="relative"></small>
+</div>
+<div class="reading">
+<p id="removed"></p>
+<p id="people"></p>
+<small id="fixed"></small>
+</div>
+</aside>
+</section>
+<section class="try">
+<h2>Reject a clock setting</h2>
+<p><span id="rule"></span> Choose the first rejected period. Each button removes that period and any other settings within the band to its right.</p>
+<div class="presets"><div id="losses" role="group" aria-label="First rejected period"></div><button type="button" id="worst">Worst loss</button></div>
+</section>
+<section>
+<div class="grid-title"><h2>Which observation is missing?</h2><span class="small" id="grid"></span></div>
+<div class="key"><span class="pulse" aria-hidden="true"></span>Available hit <span class="pulse crossed" aria-hidden="true">×</span>Rejected hit <span aria-hidden="true">—</span>Outside window</div>
+<div class="scroll" id="matrix" role="region" tabindex="0" aria-label="Case and clock matrix"></div>
+</section>
+<details><summary>How to read the results and check your own plan</summary>
+<p>A case counts only if every required clock group keeps a usable observation. A pulse marks an available request, in picoseconds. A case marked “Complete” made it through this particular loss. A “Protected” case stays complete through every possible loss of the specified width.</p>
+<p>“Worst left” is the least weight remaining across all possible positions of the rejected band. “Same cases” counts just the cases that always survive. Each group hit is one combination of case, clock group and setting. All linked runs must be collected. These counts exclude setup time, repeats and equipment charges.</p>
+<p>Each displayed request is a programmed period. The rejected interval includes both endpoints. A 3 ps band can remove two requests exactly 3 ps apart. This loss is separate from model error and delivery error.</p>
+<p>Use <code>reserve.py</code> to create and verify a JSON result. Open it here to inspect the cases. Local data stays in this tab. The viewer checks loss arithmetic but cannot verify the upstream timing inputs or the global optimum. It uses no external scripts or network requests.</p>
+<p id="evidence"></p>
+<p>Source plan SHA-256<br><code id="source"></code></p>
+</details>
+</main>
+<footer><p>Retrospective setup models and one synthetic example. No FPGA, chip or instrument results. Hardware remains on hold.</p>
+<nav><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/clockplan/reserve">Tool and proof</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/clockplan/reserve/results.csv">All 240 rows</a><a href="https://nazeeh111.github.io/Silicon-Verdict/clockplan.html">Clock planner</a></nav></footer>
+<script id="records" type="application/json">{"adder-0":{"approved":false,"band_fs":"0","budget":4,"choices":{"0":{"fixed":"s1","ordinary":"s1","survivors":"s1"},"1":{"fixed":"s2","ordinary":"s2","survivors":"s2"},"2":{"fixed":"s4","ordinary":"s3","survivors":"s4"},"3":{"fixed":"s6","ordinary":"s5","survivors":"s5"},"4":{"fixed":"s8","ordinary":"s7","survivors":"s8"}},"decision":"HOLD","evidence":"conditional_setup_model","measurements":0,"original":"s0","physical":false,"release":false,"schedules":{"s0":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44815000"],"neural-first":["45202000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44815000"],"neural-first":["45202000"]},"weight":"144115188075855872"}},"losses":[{"from_fs":"44815000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44815000"],"weight":"0"},{"from_fs":"45202000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["45202000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["44815000","45202000"],"weight":"288230376151711744"},"s1":{"fixed_cases":[],"fixed_weight":"0","group_hits":0,"hits":{},"losses":[],"minimum_weight":"0","requests_fs":[],"weight":"0"},"s2":{"fixed_cases":[],"fixed_weight":"0","group_hits":2,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000"],"neural-first":["47869000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47869000","lost":["c0-k20-q00000000"],"removed_fs":["47869000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["47869000"],"weight":"4398046511104"},"s3":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"0"},{"from_fs":"45040000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["45040000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["44814000","45040000"],"weight":"288230376151711744"},"s4":{"fixed_cases":["c0-k20-q00000000"],"fixed_weight":"4398046511104","group_hits":4,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000","47870000"],"neural-first":["47869000","47870000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47869000","lost":[],"removed_fs":["47869000"],"weight":"4398046511104"},{"from_fs":"47870000","lost":[],"removed_fs":["47870000"],"weight":"4398046511104"}],"minimum_weight":"4398046511104","requests_fs":["47869000","47870000"],"weight":"4398046511104"},"s5":{"fixed_cases":[],"fixed_weight":"0","group_hits":14,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"144115188075855872"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288230376151711744"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288230376151711744"}],"minimum_weight":"144115188075855872","requests_fs":["44814000","45040000","45103000"],"weight":"432345564227567616"},"s6":{"fixed_cases":["c0-k20-q00000000"],"fixed_weight":"4398046511104","group_hits":8,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000","47870000"],"neural-first":["47869000","47870000","48047000"]},"weight":"4398046511104"},"c1-k12-q00001000":{"clocks":{"direct-first":["47869000","47870000"],"neural-first":["48047000"]},"weight":"562949953421312"}},"losses":[{"from_fs":"47869000","lost":[],"removed_fs":["47869000"],"weight":"567347999932416"},{"from_fs":"47870000","lost":[],"removed_fs":["47870000"],"weight":"567347999932416"},{"from_fs":"48047000","lost":["c1-k12-q00001000"],"removed_fs":["48047000"],"weight":"4398046511104"}],"minimum_weight":"4398046511104","requests_fs":["47869000","47870000","48047000"],"weight":"567347999932416"},"s7":{"fixed_cases":[],"fixed_weight":"0","group_hits":16,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k20-q00000000":{"clocks":{"direct-first":["47869000"],"neural-first":["47869000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"144119586122366976"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288234774198222848"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288234774198222848"},{"from_fs":"47869000","lost":["c0-k20-q00000000"],"removed_fs":["47869000"],"weight":"432345564227567616"}],"minimum_weight":"144119586122366976","requests_fs":["44814000","45040000","45103000","47869000"],"weight":"432349962274078720"},"s8":{"fixed_cases":["c0-k05-q00000000","c0-k05-q00000020"],"fixed_weight":"288230376151711744","group_hits":16,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000","44815000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000","44815000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"}},"losses":[{"from_fs":"44814000","lost":[],"removed_fs":["44814000"],"weight":"432345564227567616"},{"from_fs":"44815000","lost":[],"removed_fs":["44815000"],"weight":"432345564227567616"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288230376151711744"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288230376151711744"}],"minimum_weight":"288230376151711744","requests_fs":["44814000","44815000","45040000","45103000"],"weight":"432345564227567616"}},"schema":"sv-reserve-1","search":{"cells":67,"forward":955164,"reverse":119319},"source":{"all_cases":268,"blocked_cases":239,"common":false,"delivery_fs":"25000","eligible_weight":"649263995613609984","input_sha256":"c1eded240d5d43cae3eee14e114e29666665a014a39f7470db16e1c2761abdfa","kept_fs":[],"model_fs":"25000","rate_gsps":null,"reader_fs":"0","report_sha256":"70a524fe01c57e780cc42699c385638373e9bd8573791a175e39a05e1d1b788a","reversal":true,"setup_only":false,"total_weight":"36893488147419103232","unknown_hold_rows":0}},"adder-2999":{"approved":false,"band_fs":"2999","budget":4,"choices":{"0":{"fixed":"s1","ordinary":"s1","survivors":"s1"},"1":{"fixed":"s2","ordinary":"s2","survivors":"s2"},"2":{"fixed":"s4","ordinary":"s3","survivors":"s4"},"3":{"fixed":"s6","ordinary":"s5","survivors":"s5"},"4":{"fixed":"s8","ordinary":"s7","survivors":"s8"}},"decision":"HOLD","evidence":"conditional_setup_model","measurements":0,"original":"s0","physical":false,"release":false,"schedules":{"s0":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44815000"],"neural-first":["45202000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44815000"],"neural-first":["45202000"]},"weight":"144115188075855872"}},"losses":[{"from_fs":"44815000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44815000"],"weight":"0"},{"from_fs":"45202000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["45202000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["44815000","45202000"],"weight":"288230376151711744"},"s1":{"fixed_cases":[],"fixed_weight":"0","group_hits":0,"hits":{},"losses":[],"minimum_weight":"0","requests_fs":[],"weight":"0"},"s2":{"fixed_cases":[],"fixed_weight":"0","group_hits":2,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000"],"neural-first":["47869000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47869000","lost":["c0-k20-q00000000"],"removed_fs":["47869000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["47869000"],"weight":"4398046511104"},"s3":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"0"},{"from_fs":"45040000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["45040000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["44814000","45040000"],"weight":"288230376151711744"},"s4":{"fixed_cases":["c0-k20-q00000000"],"fixed_weight":"4398046511104","group_hits":4,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000","47872000"],"neural-first":["47869000","47872000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47869000","lost":[],"removed_fs":["47869000"],"weight":"4398046511104"},{"from_fs":"47872000","lost":[],"removed_fs":["47872000"],"weight":"4398046511104"}],"minimum_weight":"4398046511104","requests_fs":["47869000","47872000"],"weight":"4398046511104"},"s5":{"fixed_cases":[],"fixed_weight":"0","group_hits":14,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"144115188075855872"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288230376151711744"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288230376151711744"}],"minimum_weight":"144115188075855872","requests_fs":["44814000","45040000","45103000"],"weight":"432345564227567616"},"s6":{"fixed_cases":["c0-k20-q00000000"],"fixed_weight":"4398046511104","group_hits":8,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000","47872000"],"neural-first":["47869000","47872000","48047000"]},"weight":"4398046511104"},"c1-k12-q00001000":{"clocks":{"direct-first":["47869000","47872000"],"neural-first":["48047000"]},"weight":"562949953421312"}},"losses":[{"from_fs":"47869000","lost":[],"removed_fs":["47869000"],"weight":"567347999932416"},{"from_fs":"47872000","lost":[],"removed_fs":["47872000"],"weight":"567347999932416"},{"from_fs":"48047000","lost":["c1-k12-q00001000"],"removed_fs":["48047000"],"weight":"4398046511104"}],"minimum_weight":"4398046511104","requests_fs":["47869000","47872000","48047000"],"weight":"567347999932416"},"s7":{"fixed_cases":[],"fixed_weight":"0","group_hits":16,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k20-q00000000":{"clocks":{"direct-first":["47869000"],"neural-first":["47869000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"144119586122366976"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288234774198222848"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288234774198222848"},{"from_fs":"47869000","lost":["c0-k20-q00000000"],"removed_fs":["47869000"],"weight":"432345564227567616"}],"minimum_weight":"144119586122366976","requests_fs":["44814000","45040000","45103000","47869000"],"weight":"432349962274078720"},"s8":{"fixed_cases":["c0-k05-q00000000","c0-k05-q00000020"],"fixed_weight":"288230376151711744","group_hits":16,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000","44817000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000","44817000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"}},"losses":[{"from_fs":"44814000","lost":[],"removed_fs":["44814000"],"weight":"432345564227567616"},{"from_fs":"44817000","lost":[],"removed_fs":["44817000"],"weight":"432345564227567616"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288230376151711744"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288230376151711744"}],"minimum_weight":"288230376151711744","requests_fs":["44814000","44817000","45040000","45103000"],"weight":"432345564227567616"}},"schema":"sv-reserve-1","search":{"cells":67,"forward":1119104,"reverse":155265},"source":{"all_cases":268,"blocked_cases":239,"common":false,"delivery_fs":"25000","eligible_weight":"649263995613609984","input_sha256":"c1eded240d5d43cae3eee14e114e29666665a014a39f7470db16e1c2761abdfa","kept_fs":[],"model_fs":"25000","rate_gsps":null,"reader_fs":"0","report_sha256":"70a524fe01c57e780cc42699c385638373e9bd8573791a175e39a05e1d1b788a","reversal":true,"setup_only":false,"total_weight":"36893488147419103232","unknown_hold_rows":0}},"adder-3000":{"approved":false,"band_fs":"3000","budget":4,"choices":{"0":{"fixed":"s1","ordinary":"s1","survivors":"s1"},"1":{"fixed":"s2","ordinary":"s2","survivors":"s2"},"2":{"fixed":"s4","ordinary":"s3","survivors":"s4"},"3":{"fixed":"s6","ordinary":"s5","survivors":"s5"},"4":{"fixed":"s8","ordinary":"s7","survivors":"s7"}},"decision":"HOLD","evidence":"conditional_setup_model","measurements":0,"original":"s0","physical":false,"release":false,"schedules":{"s0":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44815000"],"neural-first":["45202000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44815000"],"neural-first":["45202000"]},"weight":"144115188075855872"}},"losses":[{"from_fs":"44815000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44815000"],"weight":"0"},{"from_fs":"45202000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["45202000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["44815000","45202000"],"weight":"288230376151711744"},"s1":{"fixed_cases":[],"fixed_weight":"0","group_hits":0,"hits":{},"losses":[],"minimum_weight":"0","requests_fs":[],"weight":"0"},"s2":{"fixed_cases":[],"fixed_weight":"0","group_hits":2,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000"],"neural-first":["47869000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47869000","lost":["c0-k20-q00000000"],"removed_fs":["47869000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["47869000"],"weight":"4398046511104"},"s3":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"0"},{"from_fs":"45040000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["45040000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["44814000","45040000"],"weight":"288230376151711744"},"s4":{"fixed_cases":["c0-k20-q00000000"],"fixed_weight":"4398046511104","group_hits":4,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000","47873000"],"neural-first":["47869000","47873000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47869000","lost":[],"removed_fs":["47869000"],"weight":"4398046511104"},{"from_fs":"47873000","lost":[],"removed_fs":["47873000"],"weight":"4398046511104"}],"minimum_weight":"4398046511104","requests_fs":["47869000","47873000"],"weight":"4398046511104"},"s5":{"fixed_cases":[],"fixed_weight":"0","group_hits":14,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"144115188075855872"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288230376151711744"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288230376151711744"}],"minimum_weight":"144115188075855872","requests_fs":["44814000","45040000","45103000"],"weight":"432345564227567616"},"s6":{"fixed_cases":["c0-k20-q00000000"],"fixed_weight":"4398046511104","group_hits":8,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000","47873000"],"neural-first":["47869000","47873000","48047000"]},"weight":"4398046511104"},"c1-k12-q00001000":{"clocks":{"direct-first":["47869000","47873000"],"neural-first":["48047000"]},"weight":"562949953421312"}},"losses":[{"from_fs":"47869000","lost":[],"removed_fs":["47869000"],"weight":"567347999932416"},{"from_fs":"47873000","lost":[],"removed_fs":["47873000"],"weight":"567347999932416"},{"from_fs":"48047000","lost":["c1-k12-q00001000"],"removed_fs":["48047000"],"weight":"4398046511104"}],"minimum_weight":"4398046511104","requests_fs":["47869000","47873000","48047000"],"weight":"567347999932416"},"s7":{"fixed_cases":[],"fixed_weight":"0","group_hits":16,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k20-q00000000":{"clocks":{"direct-first":["47869000"],"neural-first":["47869000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"144119586122366976"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288234774198222848"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288234774198222848"},{"from_fs":"47869000","lost":["c0-k20-q00000000"],"removed_fs":["47869000"],"weight":"432345564227567616"}],"minimum_weight":"144119586122366976","requests_fs":["44814000","45040000","45103000","47869000"],"weight":"432349962274078720"},"s8":{"fixed_cases":["c1-k06-q00000000","c1-k06-q00000020","c1-k06-q00000040","c1-k06-q00000060"],"fixed_weight":"144115188075855872","group_hits":24,"hits":{"c1-k06-q00000000":{"clocks":{"direct-first":["46698000","46702000"],"neural-first":["46854000","46982000"]},"weight":"36028797018963968"},"c1-k06-q00000020":{"clocks":{"direct-first":["46698000","46702000"],"neural-first":["46854000","46982000"]},"weight":"36028797018963968"},"c1-k06-q00000040":{"clocks":{"direct-first":["46698000","46702000"],"neural-first":["46854000","46982000"]},"weight":"36028797018963968"},"c1-k06-q00000060":{"clocks":{"direct-first":["46698000","46702000"],"neural-first":["46854000","46982000"]},"weight":"36028797018963968"},"c1-k07-q00000000":{"clocks":{"direct-first":["46854000"],"neural-first":["46982000"]},"weight":"18014398509481984"},"c1-k07-q00000040":{"clocks":{"direct-first":["46854000"],"neural-first":["46982000"]},"weight":"18014398509481984"},"c1-k07-q00000080":{"clocks":{"direct-first":["46854000"],"neural-first":["46982000"]},"weight":"18014398509481984"},"c1-k07-q000000c0":{"clocks":{"direct-first":["46854000"],"neural-first":["46982000"]},"weight":"18014398509481984"}},"losses":[{"from_fs":"46698000","lost":[],"removed_fs":["46698000"],"weight":"216172782113783808"},{"from_fs":"46702000","lost":[],"removed_fs":["46702000"],"weight":"216172782113783808"},{"from_fs":"46854000","lost":["c1-k07-q00000000","c1-k07-q00000040","c1-k07-q00000080","c1-k07-q000000c0"],"removed_fs":["46854000"],"weight":"144115188075855872"},{"from_fs":"46982000","lost":["c1-k07-q00000000","c1-k07-q00000040","c1-k07-q00000080","c1-k07-q000000c0"],"removed_fs":["46982000"],"weight":"144115188075855872"}],"minimum_weight":"144115188075855872","requests_fs":["46698000","46702000","46854000","46982000"],"weight":"216172782113783808"}},"schema":"sv-reserve-1","search":{"cells":67,"forward":1114292,"reverse":154450},"source":{"all_cases":268,"blocked_cases":239,"common":false,"delivery_fs":"25000","eligible_weight":"649263995613609984","input_sha256":"c1eded240d5d43cae3eee14e114e29666665a014a39f7470db16e1c2761abdfa","kept_fs":[],"model_fs":"25000","rate_gsps":null,"reader_fs":"0","report_sha256":"70a524fe01c57e780cc42699c385638373e9bd8573791a175e39a05e1d1b788a","reversal":true,"setup_only":false,"total_weight":"36893488147419103232","unknown_hold_rows":0}},"adder-50000":{"approved":false,"band_fs":"50000","budget":4,"choices":{"0":{"fixed":"s1","ordinary":"s1","survivors":"s1"},"1":{"fixed":"s2","ordinary":"s2","survivors":"s2"},"2":{"fixed":"s4","ordinary":"s3","survivors":"s4"},"3":{"fixed":"s6","ordinary":"s5","survivors":"s5"},"4":{"fixed":"s8","ordinary":"s7","survivors":"s7"}},"decision":"HOLD","evidence":"conditional_setup_model","measurements":0,"original":"s0","physical":false,"release":false,"schedules":{"s0":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44815000"],"neural-first":["45202000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44815000"],"neural-first":["45202000"]},"weight":"144115188075855872"}},"losses":[{"from_fs":"44815000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44815000"],"weight":"0"},{"from_fs":"45202000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["45202000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["44815000","45202000"],"weight":"288230376151711744"},"s1":{"fixed_cases":[],"fixed_weight":"0","group_hits":0,"hits":{},"losses":[],"minimum_weight":"0","requests_fs":[],"weight":"0"},"s2":{"fixed_cases":[],"fixed_weight":"0","group_hits":2,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000"],"neural-first":["47869000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47869000","lost":["c0-k20-q00000000"],"removed_fs":["47869000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["47869000"],"weight":"4398046511104"},"s3":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"0"},{"from_fs":"45040000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["45040000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["44814000","45040000"],"weight":"288230376151711744"},"s4":{"fixed_cases":["c0-k20-q00000000"],"fixed_weight":"4398046511104","group_hits":4,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000","47920000"],"neural-first":["47869000","47920000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47869000","lost":[],"removed_fs":["47869000"],"weight":"4398046511104"},{"from_fs":"47920000","lost":[],"removed_fs":["47920000"],"weight":"4398046511104"}],"minimum_weight":"4398046511104","requests_fs":["47869000","47920000"],"weight":"4398046511104"},"s5":{"fixed_cases":[],"fixed_weight":"0","group_hits":14,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"144115188075855872"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288230376151711744"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288230376151711744"}],"minimum_weight":"144115188075855872","requests_fs":["44814000","45040000","45103000"],"weight":"432345564227567616"},"s6":{"fixed_cases":["c0-k20-q00000000"],"fixed_weight":"4398046511104","group_hits":8,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000","47920000"],"neural-first":["47869000","47920000","48047000"]},"weight":"4398046511104"},"c1-k12-q00001000":{"clocks":{"direct-first":["47869000","47920000"],"neural-first":["48047000"]},"weight":"562949953421312"}},"losses":[{"from_fs":"47869000","lost":[],"removed_fs":["47869000"],"weight":"567347999932416"},{"from_fs":"47920000","lost":[],"removed_fs":["47920000"],"weight":"567347999932416"},{"from_fs":"48047000","lost":["c1-k12-q00001000"],"removed_fs":["48047000"],"weight":"4398046511104"}],"minimum_weight":"4398046511104","requests_fs":["47869000","47920000","48047000"],"weight":"567347999932416"},"s7":{"fixed_cases":[],"fixed_weight":"0","group_hits":16,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k20-q00000000":{"clocks":{"direct-first":["47869000"],"neural-first":["47869000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"144119586122366976"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288234774198222848"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288234774198222848"},{"from_fs":"47869000","lost":["c0-k20-q00000000"],"removed_fs":["47869000"],"weight":"432345564227567616"}],"minimum_weight":"144119586122366976","requests_fs":["44814000","45040000","45103000","47869000"],"weight":"432349962274078720"},"s8":{"fixed_cases":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"fixed_weight":"144115188075855872","group_hits":16,"hits":{"c0-k06-q00000000":{"clocks":{"direct-first":["44995000","45046000"],"neural-first":["45103000","45154000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["44995000","45046000"],"neural-first":["45103000","45154000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["44995000","45046000"],"neural-first":["45103000","45154000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["44995000","45046000"],"neural-first":["45103000","45154000"]},"weight":"36028797018963968"}},"losses":[{"from_fs":"44995000","lost":[],"removed_fs":["44995000"],"weight":"144115188075855872"},{"from_fs":"45046000","lost":[],"removed_fs":["45046000"],"weight":"144115188075855872"},{"from_fs":"45103000","lost":[],"removed_fs":["45103000"],"weight":"144115188075855872"},{"from_fs":"45154000","lost":[],"removed_fs":["45154000"],"weight":"144115188075855872"}],"minimum_weight":"144115188075855872","requests_fs":["44995000","45046000","45103000","45154000"],"weight":"144115188075855872"}},"schema":"sv-reserve-1","search":{"cells":67,"forward":1110953,"reverse":150443},"source":{"all_cases":268,"blocked_cases":239,"common":false,"delivery_fs":"25000","eligible_weight":"649263995613609984","input_sha256":"c1eded240d5d43cae3eee14e114e29666665a014a39f7470db16e1c2761abdfa","kept_fs":[],"model_fs":"25000","rate_gsps":null,"reader_fs":"0","report_sha256":"70a524fe01c57e780cc42699c385638373e9bd8573791a175e39a05e1d1b788a","reversal":true,"setup_only":false,"total_weight":"36893488147419103232","unknown_hold_rows":0}},"retained-50000":{"approved":false,"band_fs":"50000","budget":4,"choices":{"1":{"fixed":"s1","ordinary":"s1","survivors":"s1"},"2":{"fixed":"s3","ordinary":"s2","survivors":"s3"},"3":{"fixed":"s5","ordinary":"s4","survivors":"s5"},"4":{"fixed":"s7","ordinary":"s6","survivors":"s6"}},"decision":"HOLD","evidence":"conditional_setup_model","measurements":0,"original":"s0","physical":false,"release":false,"schedules":{"s0":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47901000"],"neural-first":["47901000"]},"weight":"4398046511104"},"c1-k12-q00001000":{"clocks":{"direct-first":["47901000"],"neural-first":["48230000"]},"weight":"562949953421312"}},"losses":[{"from_fs":"47901000","lost":["c0-k20-q00000000","c1-k12-q00001000"],"removed_fs":["47901000"],"weight":"0"},{"from_fs":"48230000","lost":["c1-k12-q00001000"],"removed_fs":["48230000"],"weight":"4398046511104"}],"minimum_weight":"0","requests_fs":["47901000","48230000"],"weight":"567347999932416"},"s1":{"fixed_cases":[],"fixed_weight":"0","group_hits":2,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47901000"],"neural-first":["47901000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47901000","lost":["c0-k20-q00000000"],"removed_fs":["47901000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["47901000"],"weight":"4398046511104"},"s2":{"fixed_cases":[],"fixed_weight":"0","group_hits":5,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47901000"],"neural-first":["47901000","48047000"]},"weight":"4398046511104"},"c1-k12-q00001000":{"clocks":{"direct-first":["47901000"],"neural-first":["48047000"]},"weight":"562949953421312"}},"losses":[{"from_fs":"47901000","lost":["c0-k20-q00000000","c1-k12-q00001000"],"removed_fs":["47901000"],"weight":"0"},{"from_fs":"48047000","lost":["c1-k12-q00001000"],"removed_fs":["48047000"],"weight":"4398046511104"}],"minimum_weight":"0","requests_fs":["47901000","48047000"],"weight":"567347999932416"},"s3":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47901000"],"neural-first":["47901000"]},"weight":"4398046511104"},"c1-k23-q00800000":{"clocks":{"direct-first":["49919000"],"neural-first":["49919000"]},"weight":"549755813888"}},"losses":[{"from_fs":"47901000","lost":["c0-k20-q00000000"],"removed_fs":["47901000"],"weight":"549755813888"},{"from_fs":"49919000","lost":["c1-k23-q00800000"],"removed_fs":["49919000"],"weight":"4398046511104"}],"minimum_weight":"549755813888","requests_fs":["47901000","49919000"],"weight":"4947802324992"},"s4":{"fixed_cases":[],"fixed_weight":"0","group_hits":6,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000"]},"weight":"144115188075855872"},"c0-k20-q00000000":{"clocks":{"direct-first":["47901000"],"neural-first":["47901000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"4398046511104"},{"from_fs":"45040000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["45040000"],"weight":"4398046511104"},{"from_fs":"47901000","lost":["c0-k20-q00000000"],"removed_fs":["47901000"],"weight":"288230376151711744"}],"minimum_weight":"4398046511104","requests_fs":["44814000","45040000","47901000"],"weight":"288234774198222848"},"s5":{"fixed_cases":["c0-k20-q00000000"],"fixed_weight":"4398046511104","group_hits":6,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47869000","47901000","47920000"],"neural-first":["47869000","47901000","47920000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"47869000","lost":[],"removed_fs":["47869000","47901000"],"weight":"4398046511104"},{"from_fs":"47901000","lost":[],"removed_fs":["47901000","47920000"],"weight":"4398046511104"},{"from_fs":"47920000","lost":[],"removed_fs":["47920000"],"weight":"4398046511104"}],"minimum_weight":"4398046511104","requests_fs":["47869000","47901000","47920000"],"weight":"4398046511104"},"s6":{"fixed_cases":[],"fixed_weight":"0","group_hits":16,"hits":{"c0-k05-q00000000":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k05-q00000020":{"clocks":{"direct-first":["44814000"],"neural-first":["45040000","45103000"]},"weight":"144115188075855872"},"c0-k06-q00000000":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000020":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000040":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k06-q00000060":{"clocks":{"direct-first":["45040000"],"neural-first":["45103000"]},"weight":"36028797018963968"},"c0-k20-q00000000":{"clocks":{"direct-first":["47901000"],"neural-first":["47901000"]},"weight":"4398046511104"}},"losses":[{"from_fs":"44814000","lost":["c0-k05-q00000000","c0-k05-q00000020"],"removed_fs":["44814000"],"weight":"144119586122366976"},{"from_fs":"45040000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45040000"],"weight":"288234774198222848"},{"from_fs":"45103000","lost":["c0-k06-q00000000","c0-k06-q00000020","c0-k06-q00000040","c0-k06-q00000060"],"removed_fs":["45103000"],"weight":"288234774198222848"},{"from_fs":"47901000","lost":["c0-k20-q00000000"],"removed_fs":["47901000"],"weight":"432345564227567616"}],"minimum_weight":"144119586122366976","requests_fs":["44814000","45040000","45103000","47901000"],"weight":"432349962274078720"},"s7":{"fixed_cases":["c1-k12-q00001000"],"fixed_weight":"562949953421312","group_hits":12,"hits":{"c0-k20-q00000000":{"clocks":{"direct-first":["47901000"],"neural-first":["47901000","47960000","48047000"]},"weight":"4398046511104"},"c0-k21-q00100000":{"clocks":{"direct-first":["47960000"],"neural-first":["48215000"]},"weight":"1099511627776"},"c0-k22-q00100000":{"clocks":{"direct-first":["47960000"],"neural-first":["48215000"]},"weight":"549755813888"},"c1-k12-q00001000":{"clocks":{"direct-first":["47901000","47960000"],"neural-first":["48047000","48215000"]},"weight":"562949953421312"}},"losses":[{"from_fs":"47901000","lost":["c0-k20-q00000000"],"removed_fs":["47901000"],"weight":"564599220862976"},{"from_fs":"47960000","lost":["c0-k21-q00100000","c0-k22-q00100000"],"removed_fs":["47960000"],"weight":"567347999932416"},{"from_fs":"48047000","lost":[],"removed_fs":["48047000"],"weight":"568997267374080"},{"from_fs":"48215000","lost":["c0-k21-q00100000","c0-k22-q00100000"],"removed_fs":["48215000"],"weight":"567347999932416"}],"minimum_weight":"564599220862976","requests_fs":["47901000","47960000","48047000","48215000"],"weight":"568997267374080"}},"schema":"sv-reserve-1","search":{"cells":69,"forward":63724,"reverse":14550},"source":{"all_cases":268,"blocked_cases":239,"common":false,"delivery_fs":"25000","eligible_weight":"649263995613609984","input_sha256":"c1eded240d5d43cae3eee14e114e29666665a014a39f7470db16e1c2761abdfa","kept_fs":["47901000"],"model_fs":"25000","rate_gsps":null,"reader_fs":"0","report_sha256":"7fde9cd80d18fe7aaad559365b58e7e906952f7e13d65818c1d1c28763eafd1d","reversal":true,"setup_only":false,"total_weight":"36893488147419103232","unknown_hold_rows":0}},"sampled-50000":{"approved":false,"band_fs":"50000","budget":4,"choices":{"0":{"fixed":"s1","ordinary":"s1","survivors":"s1"},"1":{"fixed":"s1","ordinary":"s1","survivors":"s1"},"2":{"fixed":"s2","ordinary":"s2","survivors":"s2"},"3":{"fixed":"s3","ordinary":"s3","survivors":"s3"},"4":{"fixed":"s5","ordinary":"s4","survivors":"s5"}},"decision":"HOLD","evidence":"conditional_setup_model","measurements":0,"original":"s0","physical":false,"release":false,"schedules":{"s0":{"fixed_cases":[],"fixed_weight":"0","group_hits":2,"hits":{"c0-k28-q08000000":{"clocks":{"direct-first":["49188000"],"neural-first":["49688000"]},"weight":"8589934592"}},"losses":[{"from_fs":"49188000","lost":["c0-k28-q08000000"],"removed_fs":["49188000"],"weight":"0"},{"from_fs":"49688000","lost":["c0-k28-q08000000"],"removed_fs":["49688000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["49188000","49688000"],"weight":"8589934592"},"s1":{"fixed_cases":[],"fixed_weight":"0","group_hits":0,"hits":{},"losses":[],"minimum_weight":"0","requests_fs":[],"weight":"0"},"s2":{"fixed_cases":[],"fixed_weight":"0","group_hits":2,"hits":{"c0-k28-q08000000":{"clocks":{"direct-first":["49151000"],"neural-first":["49463000"]},"weight":"8589934592"}},"losses":[{"from_fs":"49151000","lost":["c0-k28-q08000000"],"removed_fs":["49151000"],"weight":"0"},{"from_fs":"49463000","lost":["c0-k28-q08000000"],"removed_fs":["49463000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["49151000","49463000"],"weight":"8589934592"},"s3":{"fixed_cases":[],"fixed_weight":"0","group_hits":6,"hits":{"c0-k28-q08000000":{"clocks":{"direct-first":["49151000"],"neural-first":["49526000"]},"weight":"8589934592"},"c0-k31-q40000000":{"clocks":{"direct-first":["49526000"],"neural-first":["50088000"]},"weight":"1073741824"},"c0-k32-qc0000000":{"clocks":{"direct-first":["49526000"],"neural-first":["50088000"]},"weight":"1073741824"}},"losses":[{"from_fs":"49151000","lost":["c0-k28-q08000000"],"removed_fs":["49151000"],"weight":"2147483648"},{"from_fs":"49526000","lost":["c0-k28-q08000000","c0-k31-q40000000","c0-k32-qc0000000"],"removed_fs":["49526000"],"weight":"0"},{"from_fs":"50088000","lost":["c0-k31-q40000000","c0-k32-qc0000000"],"removed_fs":["50088000"],"weight":"8589934592"}],"minimum_weight":"0","requests_fs":["49151000","49526000","50088000"],"weight":"10737418240"},"s4":{"fixed_cases":[],"fixed_weight":"0","group_hits":7,"hits":{"c0-k28-q08000000":{"clocks":{"direct-first":["49151000"],"neural-first":["49463000","49526000"]},"weight":"8589934592"},"c0-k31-q40000000":{"clocks":{"direct-first":["49526000"],"neural-first":["50088000"]},"weight":"1073741824"},"c0-k32-qc0000000":{"clocks":{"direct-first":["49526000"],"neural-first":["50088000"]},"weight":"1073741824"}},"losses":[{"from_fs":"49151000","lost":["c0-k28-q08000000"],"removed_fs":["49151000"],"weight":"2147483648"},{"from_fs":"49463000","lost":[],"removed_fs":["49463000"],"weight":"10737418240"},{"from_fs":"49526000","lost":["c0-k31-q40000000","c0-k32-qc0000000"],"removed_fs":["49526000"],"weight":"8589934592"},{"from_fs":"50088000","lost":["c0-k31-q40000000","c0-k32-qc0000000"],"removed_fs":["50088000"],"weight":"8589934592"}],"minimum_weight":"2147483648","requests_fs":["49151000","49463000","49526000","50088000"],"weight":"10737418240"},"s5":{"fixed_cases":["c0-k28-q08000000"],"fixed_weight":"8589934592","group_hits":4,"hits":{"c0-k28-q08000000":{"clocks":{"direct-first":["49151000","49202000"],"neural-first":["49463000","49514000"]},"weight":"8589934592"}},"losses":[{"from_fs":"49151000","lost":[],"removed_fs":["49151000"],"weight":"8589934592"},{"from_fs":"49202000","lost":[],"removed_fs":["49202000"],"weight":"8589934592"},{"from_fs":"49463000","lost":[],"removed_fs":["49463000"],"weight":"8589934592"},{"from_fs":"49514000","lost":[],"removed_fs":["49514000"],"weight":"8589934592"}],"minimum_weight":"8589934592","requests_fs":["49151000","49202000","49463000","49514000"],"weight":"8589934592"}},"schema":"sv-reserve-1","search":{"cells":5,"forward":349,"reverse":218},"source":{"all_cases":268,"blocked_cases":265,"common":false,"delivery_fs":"25000","eligible_weight":"10737418240","input_sha256":"c1eded240d5d43cae3eee14e114e29666665a014a39f7470db16e1c2761abdfa","kept_fs":[],"model_fs":"25000","rate_gsps":"16","reader_fs":"2000","report_sha256":"9db851cd821223ad41304849a2a07d901ba36270adf0133c80b71e091c92d824","reversal":true,"setup_only":false,"total_weight":"36893488147419103232","unknown_hold_rows":0}},"starter-50000":{"approved":false,"band_fs":"50000","budget":4,"choices":{"0":{"fixed":"s1","ordinary":"s1","survivors":"s1"},"1":{"fixed":"s0","ordinary":"s0","survivors":"s0"},"2":{"fixed":"s0","ordinary":"s0","survivors":"s0"},"3":{"fixed":"s2","ordinary":"s2","survivors":"s2"},"4":{"fixed":"s2","ordinary":"s2","survivors":"s2"}},"decision":"HOLD","evidence":"conditional_setup_model","measurements":0,"original":"s0","physical":false,"release":false,"schedules":{"s0":{"fixed_cases":[],"fixed_weight":"0","group_hits":2,"hits":{"edge":{"clocks":{"A":["974000"],"B":["974000"]},"weight":"1"}},"losses":[{"from_fs":"974000","lost":["edge"],"removed_fs":["974000"],"weight":"0"}],"minimum_weight":"0","requests_fs":["974000"],"weight":"1"},"s1":{"fixed_cases":[],"fixed_weight":"0","group_hits":0,"hits":{},"losses":[],"minimum_weight":"0","requests_fs":[],"weight":"0"},"s2":{"fixed_cases":[],"fixed_weight":"0","group_hits":4,"hits":{"edge":{"clocks":{"A":["974000"],"B":["974000"]},"weight":"1"},"stride":{"clocks":{"A":["839000"],"B":["900000"]},"weight":"1"}},"losses":[{"from_fs":"839000","lost":["stride"],"removed_fs":["839000"],"weight":"1"},{"from_fs":"900000","lost":["stride"],"removed_fs":["900000"],"weight":"1"},{"from_fs":"974000","lost":["edge"],"removed_fs":["974000"],"weight":"1"}],"minimum_weight":"1","requests_fs":["839000","900000","974000"],"weight":"2"}},"schema":"sv-reserve-1","search":{"cells":5,"forward":140,"reverse":78},"source":{"all_cases":4,"blocked_cases":2,"common":false,"delivery_fs":"25000","eligible_weight":"2","input_sha256":"69b8fd76e6bb5791c3659aa76f58703dc92ff392a6407897ceb60a2b13dc13e0","kept_fs":[],"model_fs":"25000","rate_gsps":null,"reader_fs":"0","report_sha256":"3665be4a6c2b2f13c546a4b3af152a3e6c6300517fad9074052526e7bc4eb986","reversal":false,"setup_only":false,"total_weight":"4","unknown_hold_rows":0}}}</script>
+<script>
+"use strict";
+const policies=["ordinary","survivors","fixed"];
+const entries=Object.entries;
+const list=x=>Array.isArray(x);
+function check(ok){if(!ok)throw new Error("Inconsistent result")}
+function object(x){check(x && typeof x==="object" && !list(x));return x}
+function num(x){
+  check(typeof x==="string" && /^(0|[1-9][0-9]{0,1299})$/.test(x));
+  return BigInt(x);
+}
+function ordered(xs){
+  check(list(xs)&&xs.every((x,i)=>num(x)>0n&&(!i||num(x)>num(xs[i-1]))));
+}
+function same(xs,ys){return list(xs)&&xs.length===ys.length&&xs.every((x,i)=>x===ys[i])}
+function checkName(x){
+  check(typeof x==="string"&&/^[a-zA-Z0-9_][a-zA-Z0-9_./:+@=-]{0,255}$/.test(x));
+}
+function assess(plan,removed){
+  const lost=[],missing=new Map();
+  let weight=0n;
+  for(const [name,hit] of entries(plan.hits)){
+    const gone=entries(hit.clocks).filter(([,xs])=>xs.every(x=>removed.has(x))).map(([k])=>k);
+    if(gone.length){lost.push(name);missing.set(name,gone)}
+    else weight+=num(hit.weight);
+  }
+  return {weight,lost:lost.sort(),missing};
+}
+function audit(doc){
+  check(object(doc).schema==="sv-reserve-1"&&doc.evidence==="conditional_setup_model"&&
+    doc.decision==="HOLD"&&doc.approved===false&&doc.physical===false&&doc.measurements===0);
+  const src=object(doc.source),total=num(src.total_weight),width=num(doc.band_fs);
+  check(total>0n && num(src.eligible_weight)<=total && Number.isSafeInteger(src.all_cases) && src.all_cases>0);
+  check(Number.isSafeInteger(src.blocked_cases)&&src.blocked_cases>=0&&src.blocked_cases<=src.all_cases);
+  check(typeof src.setup_only==="boolean"&&typeof doc.release==="boolean");
+  check([src.report_sha256,src.input_sha256].every(h=>typeof h==="string"&&/^[a-f0-9]{64}$/.test(h)));
+  ordered(src.kept_fs);
+  num(src.model_fs);num(src.delivery_fs);num(src.reader_fs);
+  if(src.rate_gsps!==null)check(num(src.rate_gsps)>0n);
+  check(Number.isSafeInteger(doc.budget)&&doc.budget>=0&&doc.budget<=128);
+  check(Number.isSafeInteger(src.unknown_hold_rows)&&src.unknown_hold_rows>=0);
+  const schedules=object(doc.schedules),universe=new Map();
+  check(Object.hasOwn(schedules,doc.original));
+  for(const [id,p] of entries(schedules)){
+    check(/^s[0-9]+$/.test(id));
+    const xs=object(p).requests_fs;
+    ordered(xs);
+    check(xs.length<=256 && list(p.losses)&&p.losses.length===xs.length);
+    let count=0,stable=new Set();
+    for(const [name,hit] of entries(object(p.hits))){
+      checkName(name);
+      check(num(hit.weight)>0n&&(!universe.has(name)||universe.get(name)===hit.weight));
+      universe.set(name,hit.weight);
+      stable.add(name);
+      check(entries(object(hit.clocks)).length>0);
+      for(const [group,hits] of entries(hit.clocks)){
+        checkName(group);
+        ordered(hits);
+        check(hits.length && hits.every(x=>xs.includes(x)));
+        count+=hits.length;
+      }
+    }
+    let floor=assess(p,new Set()).weight;
+    check(count===p.group_hits && num(p.weight)===floor && floor<=num(src.eligible_weight));
+    for(let i=0;i<xs.length;i++){
+      const anchor=num(xs[i]),v=p.losses[i];
+      const removed=xs.filter(x=>num(x)>=anchor&&num(x)<=anchor+width);
+      const loss=assess(p,new Set(removed));
+      check(v.from_fs===xs[i]&&same(v.removed_fs,removed)&&same(v.lost,loss.lost)&&num(v.weight)===loss.weight);
+      if(loss.weight<floor)floor=loss.weight;
+      loss.lost.forEach(name=>stable.delete(name));
+    }
+    check(floor===num(p.minimum_weight)&&same(p.fixed_cases,[...stable].sort()));
+    check(num(p.fixed_weight)===[...stable].reduce((a,x)=>a+num(p.hits[x].weight),0n));
+  }
+  check(universe.size<=src.all_cases-src.blocked_cases &&
+        [...universe.values()].reduce((a,b)=>a+num(b),0n)<=num(src.eligible_weight));
+  const kept=doc.release?[]:src.kept_fs;
+  check(kept.length<=doc.budget&&entries(object(doc.choices)).length===doc.budget-kept.length+1);
+  for(let cap=kept.length;cap<=doc.budget;cap++){
+    for(const goal of policies){
+      const chosen=object(doc.choices[cap])[goal];
+      check(Object.hasOwn(schedules,chosen));
+      const xs=schedules[chosen].requests_fs;
+      check(xs.length<=cap&&kept.every(x=>xs.includes(x)));
+    }
+  }
+  return doc;
+}
+function gcd(a,b){while(b)[a,b]=[b,a%b];return a}
+function pretty(x){return BigInt(x).toLocaleString("en-US")}
+function fraction(a,b){
+  const d=gcd(a,b);
+  return b===d?pretty(a/d):pretty(a/d)+"/"+pretty(b/d);
+}
+function picoseconds(fs){
+  const n=num(fs),rem=n%1000n;
+  return pretty(n/1000n)+(rem?"."+String(rem).padStart(3,"0").replace(/0+$/,""):"");
+}
+function units(doc,cap){
+  const row=doc.choices[cap],s=doc.schedules;
+  let step=num(doc.source.total_weight);
+  for(const key of policies){
+    const p=s[row[key]];
+    for(const field of ["weight","minimum_weight","fixed_weight"])step=gcd(step,num(p[field]));
+    for(const v of p.losses)step=gcd(step,num(v.weight));
+    for(const c of Object.values(p.hits))step=gcd(step,num(c.weight));
+  }
+  return step;
+}
+// End of the calculation. All names from a local file are printed as plain text.
+const el=id=>document.getElementById(id);
+const node=(tag,txt,cls)=>{
+  const item=document.createElement(tag);
+  if(txt!==undefined)item.textContent=txt;
+  if(cls)item.className=cls;
+  return item;
+};
+const saved=JSON.parse(el("records").textContent);
+const byPolicy={ordinary:"Start with the most",survivors:"Keep the most",fixed:"Keep the same cases"};
+const priority={
+  ordinary:"Maximize coverage before a loss. Ties favor the best remaining weight, then the same cases.",
+  survivors:"Maximize the least weight left after a loss. The cases that supply it can change.",
+  fixed:"Protect a named set of cases against every loss. Other cases can still contribute when available."
+};
+let active=null,goal="survivors",cap=4,lossIndex=-1;
+function activate(name){
+  const next=audit(saved[name]);
+  active=next;
+  const keys=Object.keys(next.choices);
+  el("budget").replaceChildren(...keys.map(k=>new Option(k+" setting"+(k==="1"?"":"s"),k)));
+  cap=next.budget;
+  el("budget").value=String(cap);
+  const a=next.source,band=picoseconds(next.band_fs);
+  el("assumptions").textContent=[
+    a.all_cases+" cases including "+a.blocked_cases+" blocked",
+    "±"+picoseconds(a.model_fs)+" ps model error",
+    "±"+picoseconds(a.delivery_fs)+" ps delivery error",
+    a.rate_gsps?pretty(a.rate_gsps)+" GSa/s with ±"+picoseconds(a.reader_fs)+" ps reader error":"No sampling penalty",
+    a.kept_fs.length&&!next.release?"Retain "+a.kept_fs.map(picoseconds).join(", ")+" ps":"",
+    a.setup_only?"Setup only ("+a.unknown_hold_rows+" unknown hold rows)":"Hold evidence required"
+  ].filter(Boolean).join(" · ");
+  el("evidence").textContent=name==="private"?"Local result · Loss totals checked here. Use the Python verifier to check the search and source files.":"Archived example · Both optimization searches and the case totals are reproducible.";
+  el("rule").textContent=num(next.band_fs)===0n?"One preset is rejected.":"All presets within one closed "+band+" ps interval are rejected together.";
+  el("source").textContent=a.report_sha256;
+  el("problem").textContent="";
+  render(true);
+}
+function render(reset){
+  const row=active.choices[cap],plans=active.schedules;
+  const id=row[goal],p=plans[id],scale=units(active,cap),total=num(active.source.total_weight);
+  const unitsText=total===scale?"the full input weight (one part)":pretty(total/scale)+" equal parts of all input weight";
+  el("scale").textContent="Counts use "+unitsText+". Blocked cases stay in the denominator.";
+  if(reset)lossIndex=p.losses.findIndex(x=>x.weight===p.minimum_weight);
+  el("policy").value=goal;
+  el("priority").textContent=priority[goal];
+  const values=el("scores");values.replaceChildren();
+  for(const g of policies){
+    const trial=plans[row[g]], tr=node("tr");
+    const choose=node("button",byPolicy[g]);choose.type="button";
+    choose.setAttribute("aria-pressed",String(goal===g));
+    choose.addEventListener("click",()=>{goal=g;render(true);el("scores").querySelector('[aria-pressed="true"]').focus({preventScroll:true})});
+    const th=node("th");th.scope="row";th.append(choose);tr.append(th);
+    if(g===goal)tr.className="selected";
+    for(const v of ["weight","minimum_weight","fixed_weight"]){
+      const td=node("td",pretty(num(trial[v])/scale));td.title=fraction(num(trial[v]),total);tr.append(td);
+    }
+    tr.append(node("td",String(trial.group_hits)));
+    values.append(tr);
+  }
+  const hitNames=Object.keys(p.hits).sort();
+  const loss=p.losses[lossIndex];
+  const removed=new Set(loss?loss.removed_fs:[]),outcome=assess(p,removed);
+  const count=hitNames.length-outcome.lost.length;
+  el("score").textContent=pretty(outcome.weight/scale);
+  el("of").textContent="of "+pretty(total/scale)+" parts";
+  el("relative").textContent=fraction(outcome.weight,total)+" of all input weight";
+  el("people").textContent=count+" of "+hitNames.length+" cases remain complete";
+  el("fixed").textContent=p.fixed_cases.length+" protected against every loss";
+  el("removed").textContent=loss?"Rejected at "+[...removed].map(picoseconds).join(" and ")+" ps":"All requests available";
+  el("grid").textContent=p.requests_fs.length+" calibrated · "+p.group_hits+" case and clock assignments";
+  const buttons=el("losses");buttons.replaceChildren();
+  const act=(i,label)=>{
+    const b=node("button",label);b.type="button";b.setAttribute("aria-pressed",String(lossIndex===i));
+    b.addEventListener("click",()=>{lossIndex=i;render(false);el("losses").children[i+1].focus({preventScroll:true})});
+    buttons.append(b);
+  };
+  act(-1,"No loss");
+  p.losses.forEach((v,i)=>act(i,picoseconds(v.from_fs)+" ps"));
+  el("worst").disabled=!p.losses.length;
+  el("worst").textContent="Worst loss";
+  el("matrix").replaceChildren();
+  const table=node("table"),head=node("thead"),top=node("tr");
+  const column=(text,cls)=>{const th=node("th",text,cls);th.scope="col";top.append(th)};
+  column("Case / clock group");
+  for(const t of p.requests_fs)column(picoseconds(t),removed.has(t)?"gone":"");
+  column("Result");head.append(top);table.append(head);
+  table.setAttribute("aria-label","Clock requests in picoseconds for every case and group");
+  for(const key of hitNames){
+    const tr=node("tr"),hit=p.hits[key],miss=outcome.missing.get(key)||[],body=node("tbody");
+    const title=node("th",key);title.scope="row";tr.append(title);
+    const span=node("td",pretty(num(hit.weight)/scale)+" parts","mass");
+    span.colSpan=p.requests_fs.length;tr.append(span);
+    tr.append(node("td",miss.length?"Lost":p.fixed_cases.includes(key)?"Protected":"Complete",miss.length?"bad":"ok"));
+    tr.className="case";body.append(tr);
+    for(const [clock,times] of entries(hit.clocks)){
+      const line=node("tr");const th=node("th",clock);th.scope="row";line.append(th);
+      for(const t of p.requests_fs){
+        const usable=times.includes(t),gone=removed.has(t);
+        const slot=node("td",undefined,gone?"gone":"");
+        if(usable){
+          const pulse=node("span",gone?"×":"","pulse"+(gone?" crossed":""));
+          pulse.setAttribute("aria-hidden","true");
+          slot.append(pulse,node("span",gone?"Rejected":"Available","sr"));
+        }else slot.append(node("span","—","unused"));
+        line.append(slot);
+      }
+      const absent=miss.includes(clock);
+      line.append(node("td",absent?"Missing":"Ready",absent?"bad":"ok"));
+      body.append(line);
+    }
+    table.append(body);
+  }
+  if(hitNames.length)el("matrix").append(table);
+  else el("matrix").append(node("p","This budget cannot complete a case under these assumptions. Try a larger budget.","empty"));
+  const same=policies.filter(g=>g!==goal&&row[g]===id).map(g=>byPolicy[g]);
+  el("ties").textContent=same.length?"Same schedule as "+same.map(t=>"“"+t+"”").join(" and ")+".":"";
+}
+el("scenario").onchange=()=>activate(el("scenario").value);
+el("budget").onchange=()=>{cap=Number(el("budget").value);render(true)};
+el("policy").onchange=()=>{goal=el("policy").value;render(true)};
+el("worst").onclick=()=>render(true);
+el("local").onchange=async()=>{
+  const file=el("local").files[0];if(!file)return;
+  try{
+    check(file.size<=8*1024*1024);
+    const doc=audit(JSON.parse(await file.text()));
+    saved.private=doc;
+    if(!el("scenario").querySelector('option[value="private"]'))el("scenario").add(new Option("Local result","private"));
+    el("scenario").value="private";
+    activate("private");
+  }catch{
+    el("problem").textContent="Could not open this result. Use a complete, verified reserve JSON up to 8 MiB. The previous analysis is still shown.";
+  }finally{el("local").value=""}
+};
+activate(el("scenario").value);
+
+</script>
+</body>
+</html>
