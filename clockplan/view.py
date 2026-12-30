@@ -111,6 +111,8 @@ def report(summary, rows, pins):
         why += "Setup only. Missing hold values were allowed."
     else:
         why += "Missing or negative hold slack blocks the case."
+    if "sample_brackets" in s:
+        why += f" Ideal sampled brackets at {protocol['rate']} GSa/s, extra interval error ±{ps(protocol['guard'])} ps. All phases checked."
     replacement = ""
     if "alternative" in s:
         alt = s["alternative"]
@@ -125,6 +127,12 @@ def report(summary, rows, pins):
                 else "No eligible periods."
             )
             + "</p>"
+        )
+    if "coverage_goal" in s:
+        from .targets import explain
+
+        replacement += (
+            '<p class="note swap">' + escape(explain(s["coverage_goal"])) + "</p>"
         )
     bound = s["full_cover_lower_bound"]
     witnesses = "".join(

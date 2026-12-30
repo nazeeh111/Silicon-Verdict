@@ -11,6 +11,30 @@ from itertools import product
 from .records import require
 
 
+def interval_from_reader(lo, hi, p):
+    """Use direct monotone evaluations in both directions, without inverting by formula."""
+    if p.rate is None:
+        return lo, hi - 1
+    unit = 1000000
+    radius = 2 * ((unit + p.rate - 1) // p.rate) + p.guard + 2
+    a, b = lo - 1, lo + radius
+    while b - a > 1:
+        x = (a + b) // 2
+        if ((x * p.rate + unit - 1) // unit - 2) * unit >= (lo + p.guard) * p.rate:
+            b = x
+        else:
+            a = x
+    start = b
+    a, b = hi - radius, hi
+    while b - a > 1:
+        x = (a + b) // 2
+        if (x * p.rate // unit + 2) * unit < (hi - p.guard) * p.rate:
+            a = x
+        else:
+            b = x
+    return start, a
+
+
 def limits(trial, p):
     groups = {}
     winners = []
@@ -61,7 +85,8 @@ def limits(trial, p):
     for key, (low, high) in sorted(groups.items()):
         f = max(low, key=lambda label: (low[label], label))
         s = min(high, key=lambda label: (high[label], label))
-        expected.append((key, low[f], high[s], f, s))
+        left, right = interval_from_reader(low[f], high[s] + 1, p)
+        expected.append((key, left, right, f, s))
     return tuple(winners), tuple(problems), tuple(expected)
 
 

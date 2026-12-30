@@ -1,6 +1,6 @@
 # Which clock settings would actually distinguish two circuits?
 
-[Open a worked report](https://nazeeh111.github.io/Silicon-Verdict/clockplan.html) · [Download the offline Python app](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-clockplan.pyz) · [Example CSV](starter.csv) · [Import OpenSTA paths](reports.md) · [Model results and proof](results.md)
+[Open a worked report](https://nazeeh111.github.io/Silicon-Verdict/clockplan.html) · [Download the offline Python app](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-clockplan.pyz) · [Example CSV](starter.csv) · [Import OpenSTA paths](reports.md) · [Instrument and coverage limits](sampling.md) · [Model results and proof](results.md)
 
 You have time to calibrate two clock periods. Do you keep the one that worked best in simulation and add a second? On one pair of routed adders, **every best first setting rules out the best two-setting experiment**. The same tool also handles a feedback circuit with multiple copies and three timing corners.
 
@@ -60,6 +60,8 @@ Names start with an ASCII letter, digit or underscore. Subsequent characters may
 
 ### Change the experiment
 
+- Set `--goal 1/128` or `--goal 0.30` to find the fewest settings at the requested error and the largest error within budget. Both calculations include retained settings. [Interpret the answers](sampling.md).
+- Use `--rate-gsps 16 --reader-ps 2` together to require an ideal sampled interval to fit for every phase. Without these options, only model and delivery errors apply. The 2 ps allowance is illustrative. With sampling, `spare_ps` is additional delivery tolerance for the specific pin and request. The exact outer bounds in `plan.json` are rational femtoseconds.
 - Set `--budget N` for at most N distinct programmed periods across the whole experiment. Without it, the solver minimizes the settings needed to cover all individually eligible cases.
 - Use `--keep-ps 850,969` to reserve existing settings inside the budget. Replanning from scratch uses the same budget. The report tells you which cases each plan would lose or gain.
 - Use `--common` to require one period per case for all runs. This differs from a one-setting budget, which requires one period across the entire portfolio.
@@ -89,4 +91,4 @@ python3 -B -m clockplan.package --exercise
 python3 -B -m unittest discover -s clockplan -t . -v
 ~~~
 
-The app SHA-256 is `149b866858897220c143a0cbfe28e881ba7c6950a7ac73023c8a1218185ba90d`. Verify with `shasum -a 256 silicon-verdict-clockplan.pyz`. The package check compares all 16 members byte for byte and runs the rebuilt tool from an empty directory. Add `--exact` to require the same compressed stream. Different compression libraries may encode the same payload differently.
+The app SHA-256 is `df2024d473dc2a5618713962fbd1e73b5c18290759338fbd33a039fafccd67de`. Verify with `shasum -a 256 silicon-verdict-clockplan.pyz`. The package check compares all 17 members byte for byte and runs the rebuilt tool from an empty directory. Add `--exact` to require the same compressed stream. Different compression libraries may encode the same payload differently.

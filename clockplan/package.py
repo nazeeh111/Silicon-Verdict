@@ -27,6 +27,7 @@ MODULES = (
     "starter.csv",
     "opensta.py",
     "fixture.py",
+    "targets.py",
 )
 ENTRY = b"from clockplan.__main__ import main\nmain()\n"
 
@@ -98,6 +99,22 @@ def exercise(path):
         require(
             "770 ps" in call("--sta-map", source, "--verify", "from-sta"),
             "portable map",
+        )
+        sampled = call(
+            "--demo",
+            "adder",
+            "--budget",
+            "2",
+            "--rate-gsps",
+            "16",
+            "--reader-ps",
+            "2",
+            "--goal",
+            "1/128",
+        )
+        require(
+            "1/4294967296" in sampled and "More settings alone cannot help" in sampled,
+            "sampled limit",
         )
         call("--demo", "starter", "--export", "input.csv")
         require(

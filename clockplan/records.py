@@ -5,6 +5,7 @@ import re
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from dataclasses import dataclass
+from fractions import Fraction
 from io import StringIO
 
 
@@ -100,6 +101,9 @@ class Protocol:
     reversal: bool = False
     setup_only: bool = False
     keep: tuple = ()
+    rate: int | None = None
+    guard: int = 0
+    goal: str | None = None
 
     def __post_init__(self):
         require(
@@ -109,6 +113,25 @@ class Protocol:
         require(
             all(type(b) is bool for b in (self.common, self.reversal, self.setup_only)),
             "invalid flags",
+        )
+        if self.goal is not None:
+            require(
+                isinstance(self.goal, str)
+                and re.fullmatch(
+                    r"[0-9]{1,128}(?:/[1-9][0-9]{0,127}|\.[0-9]{1,128})?", self.goal
+                )
+                and 0 < Fraction(self.goal) <= 1,
+                "goal must be a fraction in (0,1], for example 1/128",
+            )
+        require(
+            type(self.guard) is int
+            and self.guard >= 0
+            and (
+                (self.rate is None and not self.guard)
+                or type(self.rate) is int
+                and self.rate > 0
+            ),
+            "use an integer rate above zero and a nonnegative reader allowance",
         )
         require(
             isinstance(self.grid, Grid)
@@ -268,6 +291,26 @@ class Candidate:
     problems: tuple
 
 
+def first_accepted(threshold, protocol):
+    """First integer separation whose lower bracket reaches an inclusive bound."""
+    rate = protocol.rate
+    if rate is None:
+        return threshold
+    # h=10**6/rate fs. L(y)=(ceil(y/h)-2)h-guard must be >= threshold.
+    index = -(-((threshold + protocol.guard) * rate) // 1_000_000) + 1
+    return index * 1_000_000 // rate + 1
+
+
+def last_accepted(threshold, protocol):
+    """Last integer separation whose upper bracket is strictly below the bound."""
+    rate = protocol.rate
+    if rate is None:
+        return threshold - 1
+    # U(y)=(floor(y/h)+2)h+guard must be < threshold.
+    first_bad = -(-((threshold - protocol.guard) * rate) // 1_000_000) - 2
+    return -(-(first_bad * 1_000_000) // rate) - 1
+
+
 def predict(trial, protocol):
     """Nominate the direction from all copies. A mixed order cannot earn a win."""
     problems = []
@@ -312,7 +355,11 @@ def predict(trial, protocol):
         # The late side is strict. Convert to a closed integer interval only once.
         bounds.append(
             Bound(
-                key, low + protocol.model, high - protocol.model - 1, accepts, rejects
+                key,
+                first_accepted(low + protocol.model, protocol),
+                last_accepted(high - protocol.model, protocol),
+                accepts,
+                rejects,
             )
         )
     return Candidate(trial, tuple(winners), tuple(bounds), tuple(problems))

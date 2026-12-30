@@ -9,7 +9,16 @@ from hashlib import sha256
 from io import StringIO
 
 from . import audit, solve
-from .records import Grid, Protocol, parse, predict, ps, require
+from .records import (
+    Grid,
+    Protocol,
+    first_accepted,
+    last_accepted,
+    parse,
+    predict,
+    ps,
+    require,
+)
 
 SCHEMA = "silicon-verdict-clock-plan-v1"
 COLUMNS = (
@@ -74,7 +83,11 @@ def diagnose(bound, protocol):
     left, right = bound.low + jitter, bound.high - jitter
     endpoints = audit.allowed(grid, left, right)
     if bound.low > bound.high:
-        reason = "overlap even with exact delivery"
+        reason = (
+            "reader or threshold conflict at zero delivery error"
+            if protocol.rate is not None
+            else "overlap even with exact delivery"
+        )
     elif left > right:
         reason = "delivery error"
     elif right < grid.first or left > grid.last:
@@ -138,10 +151,10 @@ def make_rows(candidate, protocol, plan, chosen):
             target = "late" if miss else "meet"
             # Slack to the first *invalid* integer setting, minus one fs.
             room = (
-                (a.setup - time - 1 if miss else time - a.setup)
-                - protocol.model
-                - protocol.delivery
-            )
+                last_accepted(a.setup - protocol.model, protocol) - time
+                if miss
+                else time - first_accepted(a.setup + protocol.model, protocol)
+            ) - protocol.delivery
             require(room >= plan.tolerance - protocol.delivery, "pin guard")
             words = tuple(
                 hex(t) if t is not None else None for t in (a.held, a.before, a.after)
@@ -228,6 +241,20 @@ def generate(source, protocol, budget=None):
         ),
         "scheduled_rows": len(pins),
     }
+    if protocol.goal is not None:
+        from .targets import threshold
+
+        summary["coverage_goal"] = threshold(
+            candidates, protocol, budget, summary["total_weight"], plan.value
+        )
+    else:
+        summary["protocol"].pop("goal")
+    if protocol.rate is None:
+        # Keep the first release's byte-level receipts replayable.
+        for key in ("rate", "guard"):
+            summary["protocol"].pop(key)
+    else:
+        summary["sample_brackets"] = brackets(protocol, plan.points)
     if protocol.keep:
         free = replace(protocol, keep=())
         replacement = solve.optimize(candidates, free, budget)
@@ -267,6 +294,23 @@ def files(source, protocol, budget, *, reports=None):
     return {"plan.json": packed(summary), **tables}
 
 
+def brackets(p, points):
+    """Exact endpoints in fs, including the stated delivery error."""
+    output = []
+    for t in points:
+        h = Fraction(1_000_000, p.rate)
+        low = -(-(t - p.delivery) // h)
+        high = (t + p.delivery) // h
+        output.append(
+            {
+                "setting_fs": t,
+                "minimum_fs": str((low - 2) * h - p.guard),
+                "maximum_fs": str((high + 2) * h + p.guard),
+            }
+        )
+    return output
+
+
 def printout(summary):
     points = summary["requests_fs"]
     lines = [
@@ -274,6 +318,15 @@ def printout(summary):
         f"{summary['covered_cases']} of {summary['cases']} cases covered   ·   weighted fraction {summary['fraction']}",
         f"{summary['blocked_cases']} blocked   ·   {summary['budget_cases']} outside budget",
     ]
+    if "coverage_goal" in summary:
+        from .targets import explain
+
+        lines.append(explain(summary["coverage_goal"]))
+    if "sample_brackets" in summary:
+        p = summary["protocol"]
+        lines.append(
+            f"Ideal reader at {p['rate']} GSa/s, extra interval error ±{ps(p['guard'])} ps. All phases."
+        )
     if summary["unknown_hold_rows"]:
         count = summary["unknown_hold_rows"]
         note = (

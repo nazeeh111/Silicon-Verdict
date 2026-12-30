@@ -65,6 +65,18 @@ def parser():
     )
     g.add_argument("--model-ps", help="error on each threshold (default 25)")
     g.add_argument("--delivery-ps", help="error on each requested clock (default 25)")
+    g.add_argument(
+        "--rate-gsps",
+        type=int,
+        help="apply an ideal all-phase bracket reader at this many billion samples per second",
+    )
+    g.add_argument(
+        "--reader-ps",
+        help="extra error per reconstructed interval. Required with --rate-gsps",
+    )
+    g.add_argument(
+        "--goal", help="requested share of input weight, for example 1/128 or 0.25"
+    )
     g.add_argument("--step-ps", help="programming increment (default 1)")
     g.add_argument("--first-ps", help="first programmable period (default 1)")
     g.add_argument("--last-ps", help="inclusive upper limit (default 1000000000000)")
@@ -109,6 +121,10 @@ def settings(a):
             fs(a.last_ps if a.last_ps is not None else "1000000000000"),
             fs(a.step_ps if a.step_ps is not None else "1"),
         )
+    require(
+        (a.rate_gsps is None) == (a.reader_ps is None),
+        "supply --rate-gsps and --reader-ps together",
+    )
     return Protocol(
         grid,
         fs(a.model_ps if a.model_ps is not None else "25"),
@@ -119,6 +135,9 @@ def settings(a):
         tuple(sorted(fs(x.strip()) for x in a.keep_ps.split(",")))
         if a.keep_ps is not None
         else (),
+        a.rate_gsps,
+        0 if a.reader_ps is None else fs(a.reader_ps),
+        a.goal,
     )
 
 
@@ -128,6 +147,9 @@ def run(a):
             v is not None
             for v in (
                 a.budget,
+                a.rate_gsps,
+                a.reader_ps,
+                a.goal,
                 a.model_ps,
                 a.delivery_ps,
                 a.menu_ps,
