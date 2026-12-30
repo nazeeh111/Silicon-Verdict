@@ -16,6 +16,24 @@ module.exports = async function checkMargin(browser, live) {
     ? "https://nazeeh111.github.io/Silicon-Verdict/contrast/margin.html"
     : pathToFileURL(resolve("docs/contrast/margin.html")).href;
   const e = (id) => page.locator("#" + id);
+  async function checkAddress(expected) {
+    // replaceState changes the document synchronously. Its navigation
+    // notification can reach Playwright after a keyboard promise resolves.
+    const state = await page.evaluate(() => ({
+      href: location.href,
+      row: document.querySelector(".column[aria-pressed=true]").dataset.row,
+      byte: Array.from(document.querySelectorAll("#bytes button")).findIndex(
+        (b) => b.getAttribute("aria-pressed") === "true",
+      ),
+    }));
+    const [, , row, byte] = new URL(state.href).hash.split(".");
+    assert.equal(state.row, row);
+    assert.equal(String(state.byte), byte);
+    assert.match(state.href, expected);
+    await page.waitForURL(state.href, { timeout: 6000 });
+    assert.equal(page.url(), state.href);
+    return state.href;
+  }
   try {
     await page.goto(url);
     await page.locator(".column[aria-pressed=true]").waitFor();
@@ -89,20 +107,26 @@ module.exports = async function checkMargin(browser, live) {
     }
     await e("more").click();
     assert.equal(await e("strong").innerText(), "331");
-    assert.match(page.url(), /#universal\.375\.3\.0$/);
+    await checkAddress(/#universal\.375\.3\.0$/);
     await e("more").click();
     assert.equal(await e("strong").innerText(), "332");
-    assert.match(page.url(), /#universal\.376\.36\.0$/);
+    await checkAddress(/#universal\.376\.36\.0$/);
     assert.equal(await e("more").isDisabled(), true);
     await page.locator(".column[aria-pressed=true]").focus();
     await page.keyboard.press("ArrowDown");
-    assert.match(page.url(), /#universal\.376\.69\.0$/);
+    await checkAddress(/#universal\.376\.69\.0$/);
     await page.keyboard.press("End");
-    assert.match(page.url(), /#universal\.376\.98\.3$/);
+    await checkAddress(/#universal\.376\.98\.3$/);
     assert.equal(
       await page.evaluate(() => document.activeElement.dataset.row),
       "98",
     );
+    for (let j = 0; j < 5; j++) {
+      await page.keyboard.press("Home");
+      await checkAddress(/#universal\.376\.66\.0$/);
+      await page.keyboard.press("End");
+      await checkAddress(/#universal\.376\.98\.3$/);
+    }
     await e("rule").selectOption("eight");
     assert.equal(await e("strong").innerText(), "346");
     await e("budget").focus();
@@ -117,7 +141,7 @@ module.exports = async function checkMargin(browser, live) {
     assert.equal(await e("strong").innerText(), "352");
     assert.match(await e("change").innerText(), /rises from 3 to 4/);
     assert.equal(await page.locator("#words .flip").count(), 8);
-    const location = page.url();
+    const location = await checkAddress(/#eight\.197\.\d+\.[0-3]$/);
     await page.reload();
     await page.locator(".column[aria-pressed=true]").waitFor();
     assert.equal(page.url(), location);

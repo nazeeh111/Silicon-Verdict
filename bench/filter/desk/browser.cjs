@@ -48,8 +48,29 @@ async function check() {
     }
     const click = (q) => page.locator(q).click();
     const get = (q) => page.locator(q).innerText();
-    const snap = (name) =>
-      page.screenshot({ path: resolve(output, name + ".png"), fullPage: true });
+    async function snap(name) {
+      await page.screenshot({
+        path: resolve(output, name + ".png"),
+        fullPage: true,
+      });
+      // Small review copies of public fixtures only. No imported table or proof.
+      if (
+        live &&
+        process.env.GITHUB_ACTIONS === "true" &&
+        ["selection", "phone", "paired"].includes(name)
+      ) {
+        const raw = await page.screenshot({
+          type: "jpeg",
+          quality: 74,
+          fullPage: true,
+        });
+        const text = raw.toString("base64");
+        console.log("::group::Timing preview " + name);
+        for (let i = 0; i < text.length; i += 6000)
+          console.log("PUBLIC_TIMING_PAGE", name, i, text.slice(i, i + 6000));
+        console.log("::endgroup::");
+      }
+    }
     const visible = async (q) =>
       assert.equal(await page.locator(q).isVisible(), true, q);
     const title = async (name) => assert.equal(await get("h1"), name);
