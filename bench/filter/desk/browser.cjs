@@ -187,6 +187,7 @@ async function check() {
     }
     await click("[data-mode=device]");
     await title("Choose D8");
+    assert.equal(await page.isVisible("#feedback"), false);
     await snap("paired");
     await click("#dependency");
     await visible("#calibration");
@@ -244,6 +245,17 @@ async function check() {
     await click("#help");
     await visible("#learn");
     await page.keyboard.press("Escape");
+    await click("#import");
+    await page.fill(
+      "#paste",
+      "design,job,effort,period\nWorst,A,1," +
+        "9".repeat(120) +
+        "\nBest,A,1,1/" +
+        "9".repeat(80) +
+        "\n",
+    );
+    await click("#tableForm [type=submit]");
+    await title("Choose Best");
     await click("#import");
     const secret = "SyntheticExampleT86";
     const code =

@@ -116,6 +116,9 @@
     };
   }
   function activate(mode, key = initial[mode], raw = null, reset = false) {
+    clearTimeout(flash);
+    message("feedback");
+    $("links").open = false;
     const id = mode + "." + key;
     if (mode === "own" && !raw && !cache.has(id)) {
       openData();
@@ -510,7 +513,9 @@
     const finite = info
       .filter((x) => !c[x.id].unbounded)
       .sort((a, b) =>
-        T.number(c[a.id].excess, true).cmp(T.number(c[b.id].excess, true)),
+        new T.Q(...c[a.id].excess.split("/")).cmp(
+          new T.Q(...c[b.id].excess.split("/")),
+        ),
       );
     const id =
       selected ||
@@ -617,7 +622,9 @@
         clue +=
           " The choice depends on matched scales for " +
           new Set(why.required.map((x) => x.job)).size +
-          " case codes.";
+          " case codes covering " +
+          why.required.length +
+          " comparisons.";
       else if (total > done) clue += " Try hiding a highlighted reading.";
       text("titleAudit", "What could change it?");
       if (mode !== "own" && total > done) {
@@ -785,7 +792,7 @@
       "dependency",
       why.failures?.length
         ? "Exact thresholds and requirements"
-        : "Required matches · " + count,
+        : "Required comparisons · " + count,
     );
     if (!count) $("links").open = false;
     $("undo").disabled = !state.history.length;
