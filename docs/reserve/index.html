@@ -35,7 +35,9 @@ button:focus-visible,select:focus-visible,.file:focus-within,summary:focus-visib
 .work{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .compare{padding:24px;min-width:0}
 .compare .small{margin-top:8px;max-width:68ch}
-.scroll{max-width:100%;overflow:auto;scrollbar-width:thin}
+.scroll{position:relative;max-width:100%;overflow:auto;scrollbar-width:thin}
+#matrix td{position:relative}
+#matrix td .sr{inset:0 auto auto 0}
 table{border-spacing:0;width:100%;font-size:15px}
 th,td{text-align:right;white-space:nowrap;padding:8px 12px;border-bottom:1px solid #dce4dc}
 th:first-child{text-align:left}
@@ -97,7 +99,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 36px;margin-top:4px}
 footer p{max-width:62ch}
 nav{display:flex;gap:16px;flex-wrap:wrap}
 @media(max-width:1024px){.work{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;align-items:center}aside .reading{border:none;padding:0}.intro p{max-width:72ch}.compare{padding:20px}.pickers{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.file{justify-self:start}}
-@media(max-width:620px){main,header,footer{width:calc(100% - 32px)}header{gap:4px;padding:16px 0}header small{font-size:13px}.intro{padding:20px 0}.pickers{grid-template-columns:1fr;gap:12px}#assumptions{margin-bottom:16px}.work{border-radius:12px}.compare{padding:16px}.compare table{margin-top:8px}.compare th,.compare td,.compare tbody th button{font-size:13px;padding:8px}.compare tbody th button{white-space:normal;min-width:92px}.compare tbody th{padding:0}.compare th:last-child,.compare td:last-child{display:none}.compare th,.compare td{padding-inline:4px}.compare .scroll{padding-bottom:4px}.compare .small{font-size:13px}aside{display:flex;gap:16px;align-items:stretch;padding:20px}aside .reading{border-top:1px solid #53726a;padding-top:12px}.try{margin:24px 0}.presets{gap:8px}#losses{display:contents}#losses button,#worst{flex:1 1 112px}#matrix th,#matrix td{padding-inline:8px}#matrix th:first-child{min-width:140px}#matrix tr:not(.case) th{padding-left:12px}.grid-title{gap:4px}h2{font-size:22px}}
+@media(max-width:620px){main,header,footer{width:calc(100% - 32px)}header{gap:4px;padding:16px 0}header small{font-size:13px}.intro{padding:20px 0}.pickers{grid-template-columns:1fr;gap:12px}#assumptions{margin-bottom:16px}.work{border-radius:12px}.compare{padding:16px}.compare table{margin-top:8px}.compare th,.compare td,.compare tbody th button{font-size:13px;padding:8px}.compare tbody th button{white-space:normal;min-width:80px}.compare tbody th{padding:0}.compare th:last-child,.compare td:last-child{display:none}.compare th,.compare td{padding-inline:4px}.compare .scroll{padding-bottom:4px}.compare .small{font-size:13px}aside{display:flex;gap:16px;align-items:stretch;padding:20px}aside .reading{border-top:1px solid #53726a;padding-top:12px}.try{margin:24px 0}.presets{gap:8px}#losses{display:contents}#losses button,#worst{flex:1 1 112px}#matrix th,#matrix td{padding-inline:8px}#matrix th:first-child{min-width:140px}#matrix tr:not(.case) th{padding-left:12px}.grid-title{gap:4px}h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -352,11 +354,11 @@ function render(reset){
   const removed=new Set(loss?loss.removed_fs:[]),outcome=assess(p,removed);
   const count=hitNames.length-outcome.lost.length;
   el("score").textContent=pretty(outcome.weight/scale);
-  el("of").textContent="of "+pretty(total/scale)+" parts";
+  el("of").textContent=total===scale?"of 1 part":"of "+pretty(total/scale)+" parts";
   el("relative").textContent=fraction(outcome.weight,total)+" of all input weight";
-  el("people").textContent=count+" of "+hitNames.length+" cases remain complete";
+  el("people").textContent=hitNames.length?count+" of "+hitNames.length+(hitNames.length===1?" case remains complete":" cases remain complete"):"No complete cases in this plan";
   el("fixed").textContent=p.fixed_cases.length+" protected against every loss";
-  el("removed").textContent=loss?"Rejected at "+[...removed].map(picoseconds).join(" and ")+" ps":"All requests available";
+  el("removed").textContent=loss?"Rejected at "+[...removed].map(picoseconds).join(" and ")+" ps":p.requests_fs.length?"All requests available":"No requests selected";
   el("grid").textContent=p.requests_fs.length+" calibrated · "+p.group_hits+" case and clock assignments";
   const buttons=el("losses");buttons.replaceChildren();
   const act=(i,label)=>{
@@ -378,7 +380,8 @@ function render(reset){
   for(const key of hitNames){
     const tr=node("tr"),hit=p.hits[key],miss=outcome.missing.get(key)||[],body=node("tbody");
     const title=node("th",key);title.scope="row";tr.append(title);
-    const span=node("td",pretty(num(hit.weight)/scale)+" parts","mass");
+    const parts=num(hit.weight)/scale;
+    const span=node("td",pretty(parts)+(parts===1n?" part":" parts"),"mass");
     span.colSpan=p.requests_fs.length;tr.append(span);
     tr.append(node("td",miss.length?"Lost":p.fixed_cases.includes(key)?"Protected":"Complete",miss.length?"bad":"ok"));
     tr.className="case";body.append(tr);

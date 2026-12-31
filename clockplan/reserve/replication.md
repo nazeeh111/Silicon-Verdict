@@ -8,7 +8,7 @@ The model assumes one rejection affecting all uses of every programmed period in
 
 ## Start in an empty directory
 
-Use Python 3.12 or later. The [57,775-byte app](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-reserve.pyz) contains everything needed for the example. It uses the standard library. No packages, server or network are needed. Its SHA-256 is `9d5e3c5789672a758800e66c04b8506adca1f87272f2b68053d186912790b03f`.
+Use Python 3.12 or later. The [57,872-byte app](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-reserve.pyz) contains everything needed for the example. It uses the standard library. No packages, server or network are needed. Its SHA-256 is `79047d34107c7292bbdc4c42ce717c622c345799d5ca37553c95535769d440fc`.
 
 ~~~sh
 python3 -IB silicon-verdict-reserve.pyz

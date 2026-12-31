@@ -8,6 +8,10 @@ const html = fs.readFileSync(path.join(__dirname,"../../docs/reserve/index.html"
 const examples = fs.readFileSync(path.join(__dirname,"examples.json"),"utf8").trim();
 const json=html.split('<script id="records" type="application/json">')[1].split("</script>")[0];
 assert.equal(json,examples);
+// The visually hidden labels in wide rows used to overflow the document.
+assert.match(html,/#matrix td\{position:relative\}/);
+assert.match(html,/#matrix td \.sr\{inset:0 auto auto 0\}/);
+assert.match(html,/\.scroll\{position:relative;max-width:100%;overflow:auto/);
 const code=html.split("<script>\n")[1].split("</script>")[0];
 new vm.Script(code);
 const calc = code.split("// End of the calculation.")[0];
