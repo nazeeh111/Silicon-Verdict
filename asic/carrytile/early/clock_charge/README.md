@@ -44,6 +44,10 @@ A greedy rule adds the wire that most reduces the residual sum of absolute coeff
 
 Of 177,232,627 subsets of eight wires, 4,253 survived a first bound. Re-evaluating which coefficients are private to the chosen wires left 71. Seventy admit explicit voltage assignments that prevent a strict sign. The last set has a verified positive margin of at least 0.004204055 fF. An independent absolute error **strictly below 0.000516786 fF per reading** preserves this particular certificate. This sufficient allowance is small. The calculation gives no evidence that the instrument can achieve it. It does not optimize error tolerance or prove uniqueness of the multipliers.
 
+### How much does one more reading help?
+
+The [sharp error study](precision/) checks every smallest successful set and rules out better choices at the next budget. On Direct 112 the exact eight-wire limit lies between 0.000580480350 and 0.000580480351 fF. Adding `clknet_3_0_0_clk` gives the unique best nine-wire choice. Its limit lies between 0.031171024856 and 0.031171024857 fF. The limits concern deviations of the modeled differences from their quiet references. They do not specify a physical instrument.
+
 ## Model and limits
 
 - The compared extractions share one logic design and placement. We bind every MOS terminal to the powered netlist, check transistor sizes and multiplicity, and verify antenna diodes, ports and cell connections. The comparison uses the fill-purpose stream. Drawing metal has a different interpretation and is excluded.

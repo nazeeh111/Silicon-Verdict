@@ -269,6 +269,10 @@ jobs:
             python3 -Bu -m "$mod.routes"
             python3 -Bu -m "$mod.plot"
             python3 -Bu -m unittest -v "$mod.test_bounds" "$mod.test_monitors" "$mod.test_audit"
+            python3 -Bu -m "$mod.precision.generate"
+            python3 -Bu -m "$mod.precision.kit"
+            python3 -Bu -m unittest -v "$mod.precision.test_precision" "$mod.precision.test_panel" "$mod.precision.test_cli"
+            python3 -IB output/replication/silicon-verdict-wires.pyz --model direct112 --error-ff 0.01
             git diff --exit-code
             test -z "$(git status --porcelain)"
           } 2>&1 | tee build/ui/clock-charge.txt
