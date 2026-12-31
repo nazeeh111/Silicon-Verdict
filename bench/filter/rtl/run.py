@@ -187,8 +187,9 @@ def empty(doc):
     return {m: {"s" + str(s): (1, None) for s in cfg["seeds"]} for m in cfg["order"]}
 
 
-def execute(folder, stage, steps=None, *, check_only=False):
+def execute(folder, stage, steps=None, *, check_only=False, inspect_prefix=False):
     need(stage in STAGES, "stage")
+    need(not inspect_prefix or check_only, "inspection must be read-only")
     need(steps is None or type(steps) is int and steps >= 0, "invalid step count")
     doc = prepare.confirm(folder)
     verify.same(load(folder / "request.json"), doc["plan"])
@@ -197,6 +198,7 @@ def execute(folder, stage, steps=None, *, check_only=False):
     prefix = sha(encode(doc))
     out = folder / (stage + ".json")
     finished = prepare.no_links(out).is_file()
+    csv_file = prepare.no_links(folder / (stage + ".csv"))
     if finished:
         check_only = True
     if not check_only:
@@ -218,15 +220,24 @@ def execute(folder, stage, steps=None, *, check_only=False):
         ]
     elif not finished:
         need(
-            not (folder / "audit").exists() and not (folder / "audit.json").exists(),
+            not any(
+                prepare.no_links(folder / k).exists()
+                for k in ("audit", "audit.json", "audit.csv")
+            )
+            and not list(prepare.no_links(folder / "trail").glob("audit-*.json")),
             "premature audit",
         )
     plan = folder / stage
     children = inventory(plan)
     trail = prepare.no_links(folder / "trail")
     if not trail.exists():
-        need(not children and not check_only and not finished, "missing job trail")
-        trail.mkdir()
+        need(
+            not children and not finished and not csv_file.exists(), "missing job trail"
+        )
+        if not check_only:
+            trail.mkdir()
+    else:
+        need(trail.is_dir(), "invalid job trail")
     tickets = sorted(trail.glob(stage + "-*.json"))
     need(
         [p.name for p in tickets]
@@ -240,7 +251,7 @@ def execute(folder, stage, steps=None, *, check_only=False):
             "completed evidence is missing. No reruns",
         )
     if check_only:
-        need(finished, "stage has not been sealed")
+        need(finished or inspect_prefix, "stage has not been sealed")
     elif not plan.exists():
         plan.mkdir()
     events = []
@@ -268,6 +279,10 @@ def execute(folder, stage, steps=None, *, check_only=False):
             else:
                 part = perform(folder, entry)
         else:
+            need(not csv_file.exists(), "incomplete evidence behind exported table")
+            if inspect_prefix and not finished:
+                print(f"{stage} unsealed. Verified {n} jobs. Next {name} seed {seed}.")
+                return None
             need(not (finished or check_only), "incomplete sealed history")
             if added == steps:
                 print(f"PAUSED. {n} {stage} jobs recorded. Next {name} seed {seed}.")
@@ -314,6 +329,13 @@ def execute(folder, stage, steps=None, *, check_only=False):
         answer["original_choice"] = selected
         answer["select_sha256"] = sha(encode(first))
         answer["excess"] = str(frozen_best / optimum - 1)
+    if inspect_prefix and not finished:
+        if csv_file.exists():
+            need(read(csv_file) == record["menu"].encode("ascii"), "changed table")
+        print(
+            f"{stage} unsealed. Verified {len(events)} jobs. Reissue {stage} to seal."
+        )
+        return None
     # The JSON seal is the final write. Do not complete a damaged earlier stage.
     for name, raw in [
         (stage + ".csv", record["menu"].encode("ascii")),
@@ -341,22 +363,8 @@ def status(folder):
     doc = prepare.confirm(folder)
     print("Verified frozen inputs", sha(encode(doc)))
     for stage in STAGES:
-        d = folder / stage
-        if (folder / (stage + ".json")).exists():
-            row = execute(folder, stage, check_only=True)
-            print(
-                stage,
-                len(row["events"]),
-                "verified. Choice",
-                row.get("original_choice", row["decision"]["choice"]),
-            )
-        else:
-            files = inventory(d)
-            print(stage, "not sealed.", len(files), "job folders present.")
-            if files:
-                print(
-                    "Reissue the same stage to validate this prefix before continuing."
-                )
+        if execute(folder, stage, check_only=True, inspect_prefix=True) is None:
+            return
 
 
 def parser():
@@ -365,6 +373,12 @@ def parser():
     for name in ("solve", "prepare", "select", "audit", "check"):
         cmd = sub.add_parser(name, allow_abbrev=False)
         cmd.add_argument("directory", type=Path)
+        if name in ("check", "select", "audit"):
+            cmd.add_argument(
+                "--expect",
+                metavar="SHA256",
+                help="require this exact freeze before any work",
+            )
         if name in ("prepare", "solve"):
             cmd.add_argument(
                 "sources",
@@ -387,6 +401,12 @@ def main():
     opts = parser().parse_args()
     folder = opts.directory.absolute()
     try:
+        prepare.no_links(folder)
+        if getattr(opts, "expect", None) is not None:
+            need(
+                sha(read(folder / READY)) == opts.expect,
+                "freeze differs from retained digest",
+            )
         if hasattr(opts, "steps"):
             need(opts.steps is None or opts.steps >= 0, "use nonnegative steps")
         if opts.op in ("prepare", "solve"):

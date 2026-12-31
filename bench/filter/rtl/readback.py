@@ -18,6 +18,11 @@ import read_schedule
 
 FROZEN = "34b73dcc756463a500886543658da5cedb8bf414"
 CONFIG = "541bf0f9f4fa4e749efa1e398b07bf18959e55cefde814be47538381cf789825"
+# Check the portable bytes against the separately published stage records.
+DIGEST = {
+    "choices.json.z": "bb937c22bd4e4a1af5a432c671d9404882535a0721ac4d54cb0d5349f9c99e8b",
+    "audit.json.z": "aa0bbd48fb2726bd1608f6afff9eec074db8da73d64345e2bd4271c06f39c569",
+}
 NAMED = {
     "clamp": ["Extended", "Signs", "Biased"],
     "complex": ["Four", "Sums", "Mix"],
@@ -54,6 +59,8 @@ def equal(a, b):
 
 def public_file(name):
     data = (HERE / name).read_bytes()
+    if name in DIGEST:
+        require(sha(data) == DIGEST[name], "changed public reports")
     if name.endswith(".z"):
         reader = zlib.decompressobj()
         data = reader.decompress(data, 64 * 1024 * 1024)
@@ -150,18 +157,32 @@ def examine(frozen, selection, extras=None):
     require(
         plan["format"] == "sv-rtl-study-1"
         and plan["reference"] == ids[0]
-        and len(ids) == len(set(ids)) >= 2
-        and len(set(seeds)) == len(seeds) > 0
-        and set(ids) == set(frozen["designs"]),
+        and type(ids) is list
+        and all(
+            type(k) is str
+            and re.fullmatch("[A-Za-z][A-Za-z0-9_-]{0,38}", k)
+            and k.lower() not in {"select", "audit", "trail"}
+            for k in ids
+        )
+        and 2 <= len(ids) == len({k.lower() for k in ids}) <= 32
+        and type(seeds) is list
+        and all(type(s) is int and 0 < s < 2**31 for s in seeds)
+        and 1 <= len(seeds) == len(set(seeds)) <= 64
+        and set(ids) == set(frozen["designs"]) == set(plan["sources"]),
         "layout list",
     )
     require(
-        plan["limit_ppm"] == 0
+        all(type(plan[k]) is int for k in ("limit_ppm", "threads", "clock_mhz"))
+        and plan["limit_ppm"] == 0
         and plan["threads"] == 1
         and plan["clock_mhz"] == 12
         and plan["device"] == "iCE40 UP5K SG48",
         "settings",
     )
+    verify_hash(plan["pins_sha256"])
+    for label in ids:
+        verify_hash(plan["sources"][label])
+        verify_hash(frozen["designs"][label]["map_sha256"])
     given = sha(seq(frozen))
     data = {k: {} for k in ids}
     previous = given
@@ -304,8 +325,26 @@ def local(folder, stage):
         == [f"{i:04}" for i in range(1, len(declaration["events"]) + 1)],
         "job coverage",
     )
+    trail = folder / "trail"
+    require(
+        trail.is_dir()
+        and not trail.is_symlink()
+        and root.is_dir()
+        and not root.is_symlink(),
+        "stage directories",
+    )
+    require(
+        sorted(p.name for p in trail.glob(stage + "-*.json"))
+        == [f"{stage}-{p.name}.json" for p in children],
+        "request inventory",
+    )
     packets = []
     for path in children:
+        require(path.is_dir() and not path.is_symlink(), "job directory")
+        require(
+            b"Program finished normally" in (path / "tool.log").read_bytes(),
+            "incomplete route",
+        )
         obj = load((path / "answer.json").read_bytes())
         req = obj["request"]
         equal(req, load((folder / "trail" / f"{stage}-{path.name}.json").read_bytes()))
@@ -359,11 +398,21 @@ if __name__ == "__main__":
         help="a local run, or omit to replay the published study",
     )
     cli.add_argument("--audit", action="store_true")
+    cli.add_argument(
+        "--expect",
+        metavar="SHA256",
+        help="require an independently retained local freeze digest",
+    )
     opt = cli.parse_args()
     try:
         if opt.folder:
             root = opt.folder
-            prep = load((root / "freeze.json").read_bytes())
+            baseline = (root / "freeze.json").read_bytes()
+            prep = load(baseline)
+            require(seq(prep) == baseline, "noncanonical freeze")
+            require(
+                opt.expect is None or sha(baseline) == opt.expect, "different freeze"
+            )
             equal(prep["plan"], load((root / "request.json").read_bytes()))
             for m in prep["plan"]["order"]:
                 require(re.fullmatch("[a-zA-Z][a-zA-Z0-9_-]{0,38}", m), "label")
@@ -385,6 +434,7 @@ if __name__ == "__main__":
                 )[0]
             }
         else:
+            require(opt.expect is None, "a local directory is required for --expect")
             results, _ = public(opt.audit)
         for case, rec in results.items():
             print(
