@@ -1,6 +1,14 @@
 # Fabrication window for the version E adders
 
-**HOLD · December 29, 2026 UTC · Recommended spend €0.** One three-chip comparison would put the two matched E blocks on the same shuttle die and repeat the experiment on three identified chips. The calculator scenario is **€1,105**. The decisive missing evidence is whether the integrated clock path can deliver and distinguish the two edges needed to measure a ranking. There is no quote, allocation, submission, lab authorization or measured chip result.
+**HOLD · December 31, 2026 UTC · Recommended spend €0.** One three-chip comparison would put the two matched E blocks on the same shuttle die and repeat the experiment on three identified chips. The calculator scenario is **€1,105**. The decisive missing evidence is whether the integrated clock path can deliver and distinguish the two edges needed to measure a ranking. There is no quote, allocation, submission, lab authorization or measured chip result.
+
+## December 31 price and capacity check
+
+At 10:27 UTC the [TTIHP27a status page](https://app.tinytapeout.com/shuttles/ttihp27a) showed **146 of 560 tiles available**, 414 allocated, 72 of 100 subsidized PCBs remaining and 10 of 16 analog positions available. Since the December 29 check, the display has fallen by 16 tiles and four subsidized boards. These aggregate counts do not establish which two sites can share a die or what clock paths reach them. The [calendar](https://tinytapeout.com/chips/) still lists March 8, 2027 as the closing date.
+
+The [public digital calculator](https://app.tinytapeout.com/calculator?shuttle=ihp&tiles=2&pcbs=3) again showed **€1,105** for the academic/industry scenario. The two IHP tiles cost €160, three DevKits €900 and economy shipping €45. The individual price below is from December 29. The separate [direct IHP registration page](https://dk.ihp-microelectronics.com/OpenSourceRequest.php) still showed the 90 mm² minimum unmet for March 14 and a March 1 registration deadline.
+
+The [Virginia Tech BRICCS inventory](https://bricc.ece.vt.edu/equipment_facilities.html) lists an eight-channel scope with 6 GHz analog bandwidth and up to 16 GSa/s. The listing alone cannot establish access, simultaneous per-channel rates, a calibrated source or uncertainty at either internal clock. The [sampling calculation below](#december-28-capacity-and-instrument-check) still applies.
 
 ## December 29 price and capacity check
 
