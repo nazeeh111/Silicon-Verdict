@@ -21,6 +21,10 @@ The [adjacency check](boundary/neighbors.json) found zero Metal2 conflicts in 51
 
 We [locked the geometry](https://github.com/nazeeh111/Silicon-Verdict/commit/cee5bc81d742c5e9eac76418ac3b87c6b562fe5a) before the [new standalone DRC, device and extraction run](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/52528662339). The revised stream returned zero markers. The bare control returned the same four markers and exactly the same SPICE bytes. The reported capacitor counts are 245,254 for the original and 241,171 for the revised fill-purpose extraction. Counts reflect the extractor representation. They cannot establish lower physical capacitance, energy or delay.
 
+## What can the clock pin tell us?
+
+The [clock-tree analysis](clock_charge/) matches the extracted networks to the powered schematic and follows all 142 clock sinks per layout. It checks how much a modeled difference at one pin says about the whole tree. No new timing or hardware measurement is inferred.
+
 ## Checks and limits
 
 Each of the ten device comparisons across both runs matched the reference and rejected a changed flip-flop and a changed device width. The fifth bare comparison repeats a previous layout. The archive preserves the complete text for bare, fill-purpose and drawing-purpose extractions. The replay resolves the duplicate bare network through a byte-checked reference. No fill is substituted for the original manufacturing files.

@@ -10,6 +10,8 @@ A faster bypass could let a lab check the output registers at the clock interval
 
 The page includes all directional period tables and solves the two-order test in the browser. Set the clock difference to 33, 34 or 223 ps to inspect the typical-corner breakpoints. These settings explore a later question. The original common-clock objective used zero separation.
 
+**[Can the clock pin reveal what changed in the tree?](clock_charge/)** In a separate capacitor model, fixing the pin difference still allows the whole-tree change to have either sign on all four layouts. [See the eight-wire result on the routed design](clock_charge/clock-map.svg) and [verify its minimum independently](clock_charge/audit.py).
+
 ## Before routing
 
 The selection rule estimates stage time from the difference between the first and fourth reference taps. For the 36 combinations of earlier layout, corner and starting carry, it estimates the smallest arithmetic time minus the largest bypass time. Positive clearance means that a bypass would meet setup whenever even the shortest nominated arithmetic time passes, subject to the same allowances.
