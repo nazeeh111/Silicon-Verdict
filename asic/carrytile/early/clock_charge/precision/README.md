@@ -2,11 +2,21 @@
 
 At a tolerance of 0.01 fF, **every eight-wire choice permits zero** in the Direct 112 model. One nine-wire choice rules it out. Keep the [eight marked wires](../clock-map.svg) and add `clknet_3_0_0_clk`. The best common error limit rises from about 0.00058048 to 0.03117102 fF. The ratio is **53.70**. On the other five comparisons it ranges from 1.35 to 4.03.
 
-[Paper and LaTeX source](../../../../../paper/observations/) · [Download the offline kit](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-wires.pyz) · [Check the derivation](method.md) · [Inspect the 167 evaluated sets](thresholds.csv) · [See where the wires run](../routes.csv)
+[Explore the routed wires](https://nazeeh111.github.io/Silicon-Verdict/wires/) · [Paper and LaTeX source](../../../../../paper/observations/) · [Download the offline kit](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-wires.pyz) · [Check the derivation](method.md) · [Inspect the 167 evaluated sets](thresholds.csv) · [See where the wires run](../routes.csv)
 
 These are retrospective results in four isolated, routed capacitor models. A reading is the **difference in modeled charge per unit clock step** between two extractions of the same wire. One femtofarad (fF) is 10⁻¹⁵ coulomb per volt. The limit bounds each reading's absolute departure from its own quiet reference. It is a bound on a difference, even if obtaining that difference would require two measurements.
 
 The result identifies the sign of a sum over the clock tree. It gives no measurement of delay, power, energy or instrument precision. No probe was added, no board was operated and there are no fabricated results. **Fabrication remains on hold.**
+
+## Try losing one wire
+
+Open the [Direct 112 loss experiment](https://nazeeh111.github.io/Silicon-Verdict/wires/#model=direct112&error=0.01&view=loss&wire=clknet_3_0_0_clk). Select a route on the map or use its named button. At 0.01 fF no single loss is safe. Change the error to zero and only the added wire can be lost. Use [Neural 108 with a reserve](https://nazeeh111.github.io/Silicon-Verdict/wires/#model=neural108&error=0.01&view=reserve&wire=clknet_5_24__leaf_clk) to compare a five-site access plan with a four-site plan. The map uses DEF centerlines and updates the URL for each valid question. The page is self-contained.
+
+**Save result** exports a local JSON file. From the repository root, run the following command with that file's name to recompute the selected set, outage responses and decision from exact fractions and the routed records.
+
+~~~sh
+python3 -B -m asic.carrytile.early.clock_charge.precision.check_view --file result.json
+~~~
 
 ## Try a decision
 
@@ -96,6 +106,9 @@ mod=asic.carrytile.early.clock_charge.precision
 python3 -B -m "$mod.cli" --model direct112 --error-ff 0.01
 python3 -B -m "$mod.generate"
 python3 -B -m "$mod.kit"
+python3 -B -m "$mod.explorer"
+node asic/carrytile/early/clock_charge/precision/check.cjs
+node asic/carrytile/early/clock_charge/precision/check.cjs --lines | python3 -B -m "$mod.check_view" --lines
 python3 -B -m unittest -v "$mod.test_precision" "$mod.test_panel" "$mod.test_cli" "$mod.test_access" "$mod.test_availability"
 ~~~
 

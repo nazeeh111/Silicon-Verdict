@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Choose clock wires in four routed capacitor models. Compare a higher error limit with a plan that can lose one reading. No measured hardware data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' rx='5' fill='%23153434'/%3E%3Cpath fill='none' stroke='%23c9eead' stroke-width='3' d='M2 21h8V9h12v12h8'/%3E%3C/svg%3E">
+<title>Clock wire access · Silicon Verdict</title>
+<style>
+:root{color-scheme:light;--ink:#153431;--muted:#50645e;--light:#62716e;--ground:#f2f6f3;--rule:#e2e9e5;--edge:#d1ddd6;--soft:#e4f2eb;--green:#076749;--copper:#963d22;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;font:14px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--ground);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body,figure,h1,h2,h3,p{margin:0}
+[hidden],.short{display:none!important}
+html{scroll-padding:16px}
+body{min-width:0;padding:0 8px 8px 0}
+h1,h2,h3,.brand,strong,summary{font-weight:600}
+h1{font-size:24px;line-height:1.24;letter-spacing:-.4px}
+h2{font-size:16px;line-height:1.32}
+h3{font-size:14px}
+button,a,select,summary{touch-action:manipulation}
+a{color:var(--green);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button,select,input{border:1px solid var(--edge);background:white;border-radius:8px;color:inherit;font:inherit;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;min-height:36px;padding:6px 12px;min-width:0}
+button,select,summary{cursor:pointer}
+button:hover{background:var(--ground);border-color:#99aca2}
+button:active{background:#deebe2}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+main:focus{outline:none}
+.skip{position:absolute;top:-160px;left:12px;z-index:4;background:#fff;padding:12px}
+.skip:focus{top:8px}
+header,header a,nav,.toolbar,.tabs,.heading,figcaption,.legend,.next,#actions,footer,#save,.infield,.legend span{display:flex;align-items:center}
+header{height:48px;padding:0 16px 0 20px;gap:24px}
+header a{color:var(--ink);text-decoration:none;gap:8px;min-height:32px}
+nav{margin-left:auto;gap:20px}
+nav a:hover,.scope a:hover{text-decoration:underline}
+.brand{font-size:16px;white-space:nowrap}
+.brand svg{color:var(--green)}
+.crumb{color:var(--muted)}
+.frame{--rail:244px;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:calc(100vh - 56px)}
+aside{padding:24px 16px 16px;display:flex;flex-direction:column;gap:24px;min-width:0}
+.field-label{display:block;margin-bottom:8px;font-weight:600}
+#cases{display:grid;gap:4px}
+#cases button{display:block;text-align:left;background:transparent;border-color:transparent;width:100%;padding:8px 12px}
+#cases button:hover,.plain:hover{background:#e9efeb}
+#cases button[aria-pressed=true]{background:#dfe8e2;color:#0f2e25}
+#cases span{display:block;color:var(--muted);line-height:1.5;font-weight:400;font-size:13px}
+.infield{position:relative}
+input{width:100%;padding-right:32px;font-family:var(--mono);height:40px}
+input[aria-invalid=true]{border-color:var(--copper)}
+.infield span{position:absolute;right:12px;color:var(--muted);pointer-events:none}
+.quick{display:flex;gap:8px;margin:8px 0 12px}
+.quick button{flex:1;font-size:13px;padding:4px;min-height:32px}
+.quick button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+.muted,.note{color:var(--muted)}
+.note{font-size:13px}
+#issue,.bad,#problem{color:var(--copper)}
+.good{color:var(--green)}
+#issue{margin:4px 0 0;font-size:13px}
+#problem,noscript{display:block;margin:24px}
+.plain{background:none}
+.scope{display:grid;gap:12px;margin-top:auto;padding:12px 4px}
+.scope a{text-decoration:none;color:var(--muted)}
+main{min-width:0;background:white;border:1px solid #e3eae6;border-radius:16px;padding:24px}
+main>*{max-width:1264px;margin-inline:auto}
+.toolbar,.next,figcaption,.heading{justify-content:space-between;gap:12px}
+#subtitle{margin-top:4px}
+#save{flex:none;gap:8px}
+.tabs{gap:24px;border-bottom:1px solid var(--rule);margin:16px auto 0}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:8px 0 12px;white-space:nowrap}
+.tabs [aria-pressed=true]{border-color:var(--green);color:var(--ink);font-weight:600}
+.tabs button:hover{color:var(--green)}
+.answer{display:grid;grid-template-columns:minmax(0,1fr) minmax(324px,.83fr);align-items:center;gap:24px;min-height:152px;padding:20px 0}
+#headline{font-size:clamp(22px,2vw,30px);line-height:1.2;letter-spacing:-.5px}
+#why{margin-top:8px;max-width:64ch;color:var(--muted)}
+#compare{display:grid;gap:8px}
+.line{display:grid;grid-template-columns:60px minmax(40px,1fr) 136px;align-items:center;gap:12px;line-height:24px}
+.line b{font-family:var(--mono);font-size:13px;font-weight:500;text-align:right;white-space:nowrap}
+.line .track{height:10px;background:#edf1ef}
+.track span{display:block;height:100%;background:#768b82}
+.line:last-child .track span{background:var(--green)}
+#limitCaption{margin-top:4px;text-align:right}
+/* One gap. The map takes all available space after the net table. */
+.study{display:grid;grid-template-columns:minmax(0,1fr) minmax(352px,39%);gap:24px}
+.heading{min-height:36px}
+figure,.roster{min-width:0}
+#map{display:block;width:100%;height:auto;max-height:60vh;min-height:196px;background:#f9fbfa;border:1px solid var(--rule);border-radius:8px}
+#map path{fill:none;stroke:#c8d3cd;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#map .under{stroke:#fff;stroke-width:7}
+#map .hit{stroke:transparent;stroke-width:12;cursor:pointer;pointer-events:stroke}
+#map .hit:hover{stroke:var(--ink);stroke-opacity:.16}
+#map .live{stroke:var(--green);stroke-width:3}
+#map .spare{stroke:#73817c;stroke-width:2.5;stroke-dasharray:2 4}
+#map .focused{stroke:var(--ink);stroke-width:5}
+#map .lost{stroke:var(--copper);stroke-width:4;stroke-dasharray:6 5}
+#map .loc{stroke:white;stroke-width:2;fill:var(--ink);vector-effect:non-scaling-stroke}
+#map .loc.out{fill:var(--copper)}
+figcaption{color:var(--muted);padding:12px 0 4px;flex-wrap:wrap;font-size:13px;gap:8px}
+.legend{gap:12px;flex-wrap:wrap}
+.legend span{gap:4px}
+.legend span::before{content:"";width:20px;border-top:3px solid var(--green)}
+#focusKey::before{border-color:var(--ink);border-width:4px}
+#focusKey.outage::before{border-color:var(--copper);border-top-style:dashed}
+#otherKey::before{border-color:#94a59e;border-width:2px}
+#idleKey::before{border-color:#73817c;border-width:2px;border-top-style:dotted}
+.listhead,#list button{display:grid;grid-template-columns:minmax(0,1fr) 48px 88px;gap:4px;align-items:center;text-align:right;width:100%;padding:0 8px}
+.listhead{color:var(--muted);font-size:12px;min-height:32px}
+.listhead span:first-child,#list span:first-child{text-align:left}
+#list button{min-height:40px;border:0;border-top:1px solid var(--rule);border-radius:0;font-weight:400}
+#list span:first-child{font:13px/20px var(--mono);overflow-wrap:anywhere}
+#list span:nth-child(2){color:var(--muted)}
+#list button[aria-pressed=true]{background:var(--soft);border-top-color:transparent;border-radius:6px}
+#list .outage[aria-pressed=true]{background:#fbede7}
+#list button:hover{background:var(--ground)}
+#list button:focus-visible{position:relative}
+#picked{line-height:20px;margin:12px 8px 0;overflow-wrap:anywhere}
+.next{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:20px;padding:16px 0}
+.next p{margin-top:4px}
+#actions{gap:8px;flex:none}
+#high{background:var(--ink);border-color:var(--ink);color:white}
+#high:hover{background:#224f45}
+details{padding:12px 0}
+summary{width:fit-content;padding:8px 0}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:12px 0}
+.method p,#provenance{margin-top:4px;color:var(--muted)}
+details code{overflow-wrap:anywhere;font-size:13px}
+#provenance{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+footer{gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px;padding-top:8px}
+footer span{margin-right:auto}
+#invalid{margin-top:24px}
+@media(min-width:1550px){.study{grid-template-columns:minmax(0,1fr) 420px}main{padding:32px}}
+@media(max-width:1239px){.frame{--rail:224px}.study{grid-template-columns:minmax(0,1fr) 356px}.next{flex-wrap:wrap}}
+@media(max-width:1100px){
+  .full{display:none!important}.short{display:block!important}.frame{display:block}
+  body{padding:0 8px 8px}
+  header{padding:0 12px}
+  aside{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;padding:8px 16px 16px}
+  .picker,.editor{min-width:0}
+  select,input{width:100%;height:44px;padding:6px 8px}
+  .field-label{margin-bottom:4px}
+  .answer{min-height:132px}
+}
+@media(max-width:880px){
+  main{padding:20px}
+  .study{grid-template-columns:minmax(0,1fr) 336px;gap:16px}
+  #list button,.listhead{grid-template-columns:minmax(0,1fr) 42px 80px}
+  .answer{grid-template-columns:1fr 320px;gap:16px}
+  #list button{min-height:44px}
+  #map{min-height:0}
+  #list span:first-child{font-size:12px}
+  .heading{flex-wrap:wrap;gap:4px}
+  .line{grid-template-columns:56px minmax(32px,1fr) 120px;gap:8px}
+}
+@media(max-width:760px){
+  body{padding:0}
+  header{padding:0 16px;gap:8px}
+  .crumb{display:none}
+  nav{gap:16px}
+  nav a,.brand{min-height:44px}
+  .brand{font-size:15px;gap:4px}
+  aside{gap:12px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);padding:0 16px 12px}
+  input,select{font-size:16px}
+  .field-label{font-size:13px}
+  main{border:0;border-radius:0;padding:16px}
+  h1{font-size:20px}
+  .tabs{margin:8px 0 0;gap:20px;overflow-x:auto;padding:2px}
+  .tabs button{min-height:44px;padding:8px 0}
+  .tabs :focus-visible{outline-offset:-2px}
+  .answer,.study,.method{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .answer{padding:16px 0}
+  #compare{gap:4px}
+  #limitCaption{text-align:left}
+  .line{grid-template-columns:56px minmax(16px,1fr) 128px}
+  #map{max-height:none}
+  #save{min-height:44px}
+  #list span:first-child{font-size:13px}
+  #actions{flex-wrap:wrap;flex:1 1 auto}
+  #actions button,summary,footer a{min-height:44px}
+  footer{gap:8px 16px}
+  footer span{flex:1 1 100%}
+}
+@media(max-width:430px){
+  #save svg{display:none}
+  #save{padding:6px 8px;font-size:13px}
+  .tabs{gap:12px;justify-content:space-between}
+  .tabs button{font-size:13px}
+  .toolbar{gap:8px}
+  .line b{font-size:12px}
+  .heading{margin-bottom:4px}
+  #list button,.listhead{padding:0 4px;grid-template-columns:minmax(0,1fr) 36px 72px}
+}
+@media(max-width:369px){
+  .field-label{font-size:12px}
+  aside{grid-template-columns:1fr 1fr;gap:8px}
+  .brand svg{width:24px}
+  nav{gap:8px}
+  nav a{font-size:13px}
+  .tabs{gap:8px}
+  #list span:first-child{font-size:12px}
+  .listhead,#list button{font-size:12px}
+}
+@media print{
+  body{background:#fff;padding:0}
+  .frame,.study,.answer{display:block}
+  header,aside,#save,.next,.tabs,details,footer a{display:none}
+  main{border:0;padding:0}
+  figure{break-inside:avoid;max-width:460px}
+  #list button{min-height:24px}
+  *{print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the result</a>
+<header>
+  <a href="../" class="brand" aria-label="Silicon Verdict home"><svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true"><path d="M1 18H9V5H22V18H31" stroke="currentColor" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>Silicon Verdict</a>
+  <span class="crumb">Clock wire access</span>
+  <nav aria-label="Project"><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/asic/carrytile/early/clock_charge/precision/">Method</a><a class="kit" href="https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-wires.pyz">Offline kit <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20"><path d="M10 2V13M6 9L10 13L14 9M3 13V17H17V13" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></a></nav>
+</header>
+<p id="problem" role="alert" hidden></p>
+<noscript>Turn on JavaScript to compare wires, or use the offline Python kit.</noscript>
+<div class="frame" id="app" hidden>
+  <aside aria-label="Model settings">
+    <div class="picker">
+      <span class="full field-label" id="casesLabel">Layout and comparison</span>
+      <div id="cases" class="full" role="group" aria-labelledby="casesLabel"></div>
+      <label class="short field-label" for="case">Comparison</label>
+      <select class="short" id="case"></select>
+    </div>
+    <div class="editor">
+      <label class="field-label" for="error">Error per reading <span class="short">(fF)</span></label>
+      <div class="infield"><input id="error" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="units issue" value="0.01"><span class="full">fF</span></div>
+      <p id="issue" role="alert" hidden></p>
+      <div class="quick full" id="quick" role="group" aria-label="Error presets">
+        <button value="0">Zero</button><button value="0.01">0.01</button><button value="0.04">0.04</button>
+      </div>
+      <p id="units" class="full note">The error is the absolute departure of each modeled charge difference from its quiet reference, in femtofarads.</p>
+    </div>
+    <button id="reset" class="plain full">Reset comparison</button>
+    <div class="full scope"><a href="../clockplan.html">Timing planner</a><a href="../reserve/">Calibration loss</a><a href="https://github.com/nazeeh111/Silicon-Verdict/issues/2">Public challenge</a></div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <div class="toolbar">
+      <div><h1 id="title">Clock wire access</h1><p id="subtitle" class="muted"></p></div>
+      <button id="save"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20"><path d="M5 2H12L16 6V18H4V2ZM12 2V6H16M7 10H13M7 14H11" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>Save result</button>
+    </div>
+    <div class="tabs" role="group" aria-label="Reading plan">
+      <button id="small" aria-pressed="false"></button>
+      <button id="extra" aria-pressed="true"></button>
+      <button id="loss" aria-pressed="false">Lose one</button>
+      <button id="reserve" aria-pressed="false" hidden>Reserve</button>
+    </div>
+    <section id="result" aria-label="Modeled result">
+      <div class="answer">
+        <div aria-live="polite" aria-atomic="true">
+          <h2 id="headline"></h2>
+          <p id="why"></p>
+        </div>
+        <div class="limits">
+          <div id="compare"></div>
+          <div class="note" id="limitCaption"></div>
+        </div>
+      </div>
+      <div class="study">
+        <figure>
+          <div class="heading"><h2>Routed clock tree</h2><span id="size" class="note"></span></div>
+          <svg id="map" role="img" aria-labelledby="mapTitle mapDesc" viewBox="-1800 -1800 205680 158580" xmlns="http://www.w3.org/2000/svg">
+            <title id="mapTitle">Clock wire centerlines</title><desc id="mapDesc"></desc>
+            <g id="drawing" transform="translate(0 154980) scale(1 -1)"></g>
+          </svg>
+          <figcaption>
+            <div class="legend"><span id="activeKey"></span><span id="focusKey"></span><span id="idleKey">Unused</span><span id="otherKey">Other</span></div>
+            <span class="note">202.08 × 154.98 µm</span>
+          </figcaption>
+        </figure>
+        <div class="roster">
+          <div class="heading"><h2 id="rosterTitle"></h2><span id="wireHint" class="note"></span></div>
+          <div class="listhead"><span>Routed net</span><span id="amountLabel">Sinks</span><span id="statusLabel">Length (µm)</span></div>
+          <div id="list" role="group" aria-labelledby="rosterTitle"></div>
+          <p class="note" id="picked" role="status"></p>
+        </div>
+      </div>
+      <section class="next" aria-labelledby="testLabel">
+        <div><h2 id="testLabel"></h2><p class="muted" id="trial"></p></div>
+        <div id="actions"><button id="low"></button><button id="high"></button></div>
+      </section>
+      <details id="explain">
+        <summary>How the guarantee works</summary>
+        <div class="method">
+          <div><h3>What a reading means</h3><p>Each reading compares the same wire in two isolated capacitor models. The terminal steps are shared and bounded between −1 and +1. We ask whether their summed clock response must decrease at the allowed error. If zero is possible, the sign is unresolved.</p></div>
+          <div><h3>What happens at the limit</h3><p id="threshold"></p><p>A multiplier bound protects the sign below the limit. A specific terminal assignment reaches zero at equality. Decisions use up to twelve decimal places in fF. The test buttons move by one step on that grid.</p></div>
+          <div><h3>What the layout shows</h3><p>Lines follow the DEF routing data. A crossing can be on different metal layers. Length sums the routed centerlines. Sinks count directly attached registers. Highlights identify wires and give no physical probe positions.</p></div>
+          <div><h3>What an outage means</h3><p>Lose one removes a wire from the best larger set before reading the others. Reserve chooses a smaller working set after the unavailable wire is known. The objective is the smallest access pool that covers every single loss at the original minimum reading count.</p></div>
+        </div>
+        <p>Saved results include every modeled loss in the chosen plan. From a checkout, verify one with <code>python3 -B -m asic.carrytile.early.clock_charge.precision.check_view --file result.json</code>, replacing the filename with your export.</p>
+        <p id="provenance"></p>
+      </details>
+      <footer><span>Pre-silicon model · Fabrication on hold</span><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/output/pdf/wire-access.pdf">Paper</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/early/clock_charge/precision/thresholds.csv">Evaluated sets</a><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/asic/carrytile/early/clock_charge/routes.csv">Routes</a></footer>
+    </section>
+    <p id="invalid" hidden>Results are paused. Enter a valid error to compare the wires.</p>
+  </main>
+</div>
+<script type="application/json" id="records">{"cases":{"direct108":{"budgets":[{"cut":0,"k":4,"sets":[[72987759093,72987759094,[1,25,27,55]],[51716080514,51716080515,[1,6,25,27]],[47436806911,47436806912,[1,25,26,55]],[44576234582,44576234583,[1,6,25,55]],[40637030659,40637030660,[1,25,27,51]],[37306140963,37306140964,[1,25,26,27]],[33489631650,33489631651,[1,25,51,55]],[30304246275,30304246276,[1,22,25,27]],[26448726123,26448726124,[1,25,27,54]],[24156778767,24156778768,[1,6,25,26]],[23529712760,23529712761,[1,22,25,55]],[23496507689,23496507690,[1,25,27,43]],[23457704948,23457704949,[1,25,27,40]],[21659009515,21659009516,[1,24,25,27]],[19745975530,19745975531,[1,25,54,55]],[18898650428,18898650429,[1,4,25,27]],[16736735881,16736735882,[1,25,43,55]],[16691054923,16691054924,[1,25,40,55]],[14883343101,14883343102,[1,24,25,55]],[13054145510,13054145511,[1,25,26,51]],[12277769242,12277769243,[1,4,25,55]],[12173143591,12173143592,[1,8,25,27]],[12170105265,12170105266,[1,6,25,51]],[11462952361,11462952362,[0,1,25,27]],[9496479592,9496479593,[1,25,27,31]],[9025476801,9025476802,[1,25,27,46]],[8247790849,8247790850,[1,25,27,30]],[7414719884,7414719885,[1,8,25,55]],[5765238534,5765238535,[1,25,27,44]],[4962645209,4962645210,[0,1,25,55]],[3290155138,3290155139,[1,22,25,26]],[3039255120,3039255121,[1,25,31,55]],[2426030902,2426030903,[1,6,22,25]],[1851724930,1851724931,[1,25,46,55]],[1814197371,1814197372,[1,25,30,55]],[1216753172,1216753173,[1,16,25,27]],[1119274116,1119274117,[1,25,27,48]],[526308973,526308974,[1,25,27,50]]],"total":367290},{"cut":129928772000,"k":5,"sets":[[129928772849,129928772850,[1,6,25,27,55]],[121069741734,121069741735,[1,25,27,51,55]],[120003917092,120003917093,[1,25,26,27,55]]],"total":3819816}],"code":"carrytile-b108/initial-bare","view":"carrytile-b108"},"direct112":{"budgets":[{"cut":0,"k":8,"sets":[[580480350,580480351,[0,1,11,12,20,23,24,25]]],"total":177232627},{"cut":31171024000,"k":9,"sets":[[31171024856,31171024857,[0,1,4,11,12,20,23,24,25]],[30849064200,30849064201,[0,1,11,12,20,23,24,25,43]],[30142638481,30142638482,[0,1,4,11,12,23,24,25,43]],[28979370367,28979370368,[0,1,11,12,20,23,24,25,42]],[28284511344,28284511345,[0,1,11,12,20,23,24,25,26]],[28235000938,28235000939,[0,1,4,11,12,23,24,25,42]],[27967070736,27967070737,[0,1,11,12,23,24,25,42,43]],[27525140898,27525140899,[0,1,4,11,12,23,24,25,26]],[27270107614,27270107615,[0,1,11,12,23,24,25,26,43]],[25400020219,25400020220,[0,1,11,12,23,24,25,26,42]],[25381339718,25381339719,[0,1,4,11,12,20,23,24,43]],[25338590988,25338590989,[0,1,11,12,20,23,24,25,32]],[24519730233,24519730234,[0,1,4,11,12,23,24,25,32]],[24482789696,24482789697,[0,1,2,11,12,20,23,24,25]],[24320794712,24320794713,[0,1,11,12,23,24,25,32,43]],[23721550219,23721550220,[0,1,2,11,12,23,24,25,43]],[23672992951,23672992952,[0,1,2,4,11,12,23,24,25]],[23585594263,23585594264,[0,1,11,12,20,23,24,25,27]],[23481836287,23481836288,[0,1,4,11,12,20,23,24,42]],[23302299028,23302299029,[0,1,11,12,20,23,24,42,43]],[23235908260,23235908261,[0,1,4,11,12,23,24,42,43]],[22447387812,22447387813,[0,1,11,12,23,24,25,32,42]],[22436340895,22436340896,[0,1,4,11,12,20,23,24,26]],[22419989334,22419989335,[0,1,4,11,12,23,24,25,27]],[22338334072,22338334073,[0,1,11,12,23,24,25,27,43]],[22275956129,22275956130,[0,1,11,12,20,23,24,26,43]],[22188413090,22188413091,[0,1,4,11,12,23,24,26,43]],[22059872374,22059872375,[0,1,11,12,23,24,25,27,42]],[21779953599,21779953600,[0,1,11,12,23,24,25,26,32]],[21591245633,21591245634,[0,1,2,11,12,23,24,25,42]],[20887591875,20887591876,[0,1,2,11,12,23,24,25,26]],[20413962455,20413962456,[0,1,11,12,20,23,24,26,42]],[20349428643,20349428644,[0,1,4,12,20,23,24,25,43]],[20288191546,20288191547,[0,1,4,11,12,23,24,26,42]],[20167390041,20167390042,[0,1,11,12,23,24,26,42,43]],[19831849357,19831849358,[0,1,11,12,23,24,25,26,27]],[19765370368,19765370369,[0,1,4,11,12,20,23,24,32]],[19149763617,19149763618,[0,1,11,12,19,20,23,24,25]],[18418887311,18418887312,[0,1,4,12,20,23,24,25,42]],[18332446981,18332446982,[0,1,12,20,23,24,25,42,43]],[17944677843,17944677844,[0,1,2,11,12,23,24,25,32]],[17642588991,17642588992,[0,1,4,11,12,19,23,24,25]],[17609392104,17609392105,[0,1,4,11,12,23,24,32,42]],[17600667707,17600667708,[0,1,4,12,20,23,24,25,26]],[17361735407,17361735408,[0,1,4,12,23,24,25,42,43]],[17257572305,17257572306,[0,1,4,11,12,23,24,25,38]],[16943589216,16943589217,[0,1,2,11,12,23,24,42,43]],[16914855125,16914855126,[0,1,4,11,12,18,23,24,25]],[16766239042,16766239043,[0,1,2,4,11,12,23,24,42]],[16748620122,16748620123,[0,1,11,12,23,24,25,37,42]],[16574824709,16574824710,[0,1,9,11,12,20,23,24,25]],[16542003359,16542003360,[0,1,4,12,23,24,25,26,43]],[16320283444,16320283445,[0,1,4,11,12,23,24,25,37]],[15581683501,15581683502,[0,1,4,9,11,12,23,24,25]],[15547986914,15547986915,[0,1,9,11,12,23,24,25,43]],[14754153742,14754153743,[0,1,11,12,18,23,24,25,42]],[14607944037,14607944038,[0,1,4,12,23,24,25,26,42]],[14592424627,14592424628,[0,1,12,23,24,25,26,42,43]],[11509760352,11509760353,[0,1,4,11,12,23,24,25,34]]],"total":708930508}],"code":"carrytile-b112/initial-bare","view":"carrytile-b112"},"neural108":{"budgets":[{"cut":0,"k":3,"sets":[[58209788817,58209788818,[1,37,40]],[47055488459,47055488460,[0,37,40]],[18642671057,18642671058,[1,37,54]],[17256698464,17256698465,[0,1,40]],[8342894225,8342894226,[1,37,39]],[3826744144,3826744145,[1,36,37]]],"total":27720},{"cut":195680473000,"k":4,"sets":[[195680473858,195680473859,[0,1,37,40]]],"total":367290}],"code":"carryfliptile-b108/revised-bare","view":"carryfliptile-b108"},"neural108-first":{"budgets":[{"cut":0,"k":3,"sets":[[46331296352,46331296353,[1,37,40]],[36457362564,36457362565,[0,37,40]],[8031793558,8031793559,[1,37,54]],[4860770490,4860770491,[0,1,40]]],"total":27720},{"cut":186749133000,"k":4,"sets":[[186749133556,186749133557,[0,1,37,40]]],"total":367290}],"code":"carryfliptile-b108/initial-bare","view":"carryfliptile-b108"},"neural108-repair":{"budgets":[{"cut":0,"k":4,"sets":[[5134240561,5134240562,[10,30,33,41]],[5134240561,5134240562,[10,30,33,55]],[4791740561,4791740562,[30,33,41,55]],[4657064778,4657064779,[10,30,33,46]],[4314492045,4314492046,[30,33,41,46]],[4314492045,4314492046,[30,33,46,55]],[4131075710,4131075711,[10,33,41,55]],[3653686896,3653686897,[10,33,41,46]],[3653686896,3653686897,[10,33,46,55]],[3311114163,3311114164,[33,41,46,55]],[2159240561,2159240562,[10,13,30,33]],[1816740561,1816740562,[13,30,33,41]],[1816740561,1816740562,[13,30,33,55]],[1701740561,1701740562,[10,28,30,33]],[1699240561,1699240562,[10,30,33,50]],[1359240561,1359240562,[28,30,33,41]],[1359240561,1359240562,[28,30,33,55]],[1356740561,1356740562,[30,33,41,50]],[1356740561,1356740562,[30,33,50,55]],[1338860276,1338860277,[13,30,33,46]],[1156075710,1156075711,[10,13,33,41]],[1156075710,1156075711,[10,13,33,55]],[881263122,881263123,[28,30,33,46]],[878762591,878762592,[30,33,46,50]],[813575710,813575711,[13,33,41,55]],[698575710,698575711,[10,28,33,41]],[698575710,698575711,[10,28,33,55]],[696075710,696075711,[10,33,41,50]],[696075710,696075711,[10,33,50,55]],[678055127,678055128,[10,13,33,46]],[621740561,621740562,[5,10,30,33]],[544242966,544242967,[3,10,30,33]],[361740561,361740562,[10,30,31,33]],[356075710,356075711,[28,33,41,55]],[353575710,353575711,[33,41,50,55]],[335482394,335482395,[13,33,41,46]],[335482394,335482395,[13,33,46,55]],[279240561,279240562,[5,30,33,41]],[279240561,279240562,[5,30,33,55]],[220457973,220457974,[10,28,33,46]],[217957442,217957443,[10,33,46,50]],[201745218,201745219,[3,30,33,55]],[201740561,201740562,[3,30,33,41]],[19240561,19240562,[30,31,33,41]],[19240561,19240562,[30,31,33,55]]],"total":367290},{"cut":9821392000,"k":5,"sets":[[9821392448,9821392449,[10,30,33,41,55]]],"total":3819816}],"code":"carryfliptile-b108/revised-initial","view":"carryfliptile-b108"},"neural112":{"budgets":[{"cut":0,"k":2,"sets":[[181002199098,181002199099,[30,54]],[52582996647,52582996648,[18,30]],[39410814008,39410814009,[4,30]],[34140094270,34140094271,[26,30]],[31533266815,31533266816,[30,45]],[22832074517,22832074518,[25,30]],[12061077992,12061077993,[24,30]]],"total":1540},{"cut":245133489000,"k":3,"sets":[[245133489976,245133489977,[18,30,54]]],"total":27720}],"code":"carryfliptile-b112/initial-bare","view":"carryfliptile-b112"}},"csv":"180a207b7ae491e88fbe1b7bb89b2c722a6e58e2e927524fe8618edaeb89a5a5","decision":"HOLD","layouts":{"carryfliptile-b108":{"def":"963b0f783da1e88514f1e12c4801be8649cfe3217b89f2c8b8076182ec26930e","nets":[["clk",0,152140,"M116160 84420V85260M116160 84420H139680M139680 83160V84420M139680 83160H147360M147360 83160V84000M112320 85260H116160M147360 84000H189120M187200 153720V154480M187200 153720H189120M189120 84000V153720"],["clknet_0_clk",0,76200,"M102240 85680V86520M70080 86520H102240M70080 86520V91140M70080 91140V92820M102240 76440V82320M102240 82320V85680M128640 76440V77700M102240 76440H128640"],["clknet_1_0_0_clk",0,70200,"M53280 110460V111300M65760 91560V92400M53280 91560H65760M59520 62580V64680M59520 64680V70075M59520 70075H60000M60000 70075V76440M60000 76440H61920M61920 76440V81900M60960 81900H61920M60960 81900V87780M60960 87780H64320M64320 87780H65280M65280 87780V89880M65280 89880V91560M65280 91560H65760M53280 91560V110460"],["clknet_1_1_0_clk",0,70500,"M132000 74340V74760M132000 74760V76440M132000 74340H149760M149760 73500V74340M149760 73500H150240M150240 68460V73500M150240 68460H150720M136320 102060V103740M134400 102060H136320M134400 78540V102060M133440 78540H134400M133440 77700V78540M150720 64260H151200M151200 61740V64260M151200 61740H152160M152160 55020V57120M152160 57120V61740M150720 64260V68460"],["clknet_2_0_0_clk",0,90540,"M69600 60900V62580M32640 58380V60060M32640 60060H38880M38880 35700V60060M36960 35700H38880M54720 60060V62580M38880 60060H54720M58080 60900V61320M64320 39900V40740M60960 40740H64320M60960 40740V60900M58080 60900H69600"],["clknet_2_1_0_clk",0,101880,"M48960 106260V110880M30240 106260H48960M30240 103740V106260M48960 110880V111300M45120 133560V133980M45120 106260V133980M67200 133560V133980M54240 110460V111300M54240 110460H59520M59520 110040V110460M59520 110040H70560M70560 107940V110040M48960 111300H54240M45120 133560H67200"],["clknet_2_2_0_clk",0,114480,"M170880 32340V33600M156000 65940H170400M156000 54600H157440M157440 33600V54600M139200 28140V28560M139200 28560H145920M145920 28560V33600M145920 33600H157440M128160 50820V53760M128160 53760H153120M156000 54600V65940M157440 33600H170880"],["clknet_2_3_0_clk",0,88440,"M172800 114660H173280M173280 103740V114660M173280 103740H174240M172320 126000V126420M172320 115920H172800M172320 115920V126000M172800 114660V115920M140640 96180H142560M140640 96180V103740M140640 103740H141120M144000 126000V126420M141120 126000H144000M141120 103740V126000M144000 126000H172320"],["clknet_4_0_0_clk",0,17220,"M29280 35280H32640M29280 35280V43260M34560 32340H37920M34560 32340V34860"],["clknet_4_10_0_clk",0,30960,"M179520 35700V44940M179520 44940H188160M188160 44940V50820M175680 32340V35700M175680 35700H179520"],["clknet_4_11_0_clk",0,45720,"M175200 65940V67200M175200 67200H188160M188160 67200V77700M152640 65100V65940M152640 65100H172800"],["clknet_4_12_0_clk",0,17640,"M144480 88620V89460M140640 89460H144480M140640 89460V95340M134400 88620V89460M134400 89460H140640"],["clknet_4_13_0_clk",0,23280,"M132480 133980H136800M136800 128940V133980M136800 128940H139200M139200 126420V128940M131040 141540H131520M131520 133980V141540M131520 133980H132480"],["clknet_4_14_0_clk",0,32700,"M179040 103740V104160M179040 104160H188160M188160 104160V107940M183840 85260H184320M184320 85260V104160"],["clknet_4_15_0_clk",0,23880,"M188160 118860V126000M176640 126000H188160M192960 123060V123480M188160 123480H192960"],["clknet_4_1_0_clk",0,42960,"M17760 77700V78120M17760 78120H38880M38880 78120V78540M38880 78540V81060M29280 59640V78120"],["clknet_4_2_0_clk",0,28020,"M72480 31080V32340M72480 31080H77280M77280 20580V31080M77280 20580H77760M68640 36120V39480M68640 36120H69600M69600 35700V36120M69600 35700H72480M72480 32340V35700"],["clknet_4_3_0_clk",0,59400,"M65280 78540V81900M65280 78540H74880M74880 72240V78540M74720 72240H74880M74720 71820V72240M74400 71820H74720M74400 70980V71820M73920 70980H74400M73920 54180V62580M73920 54180H82080M82080 47460V54180M73920 62580V70980M64320 81900V85260M62400 85260H64320M64320 81900H65280"],["clknet_4_4_0_clk",0,36000,"M26400 104160V110460M18240 110460H26400M27360 88620V97020M26880 97020H27360M26880 97020V104160M26400 104160H26880M18240 110460V115500"],["clknet_4_5_0_clk",0,31440,"M24000 133980H40320M24000 130620V133980M35520 133980V145740"],["clknet_4_6_0_clk",0,41100,"M75360 107940V116760M75360 116760H90240M90240 116760V118860M68160 98280V100380M68160 98280H72960M72960 98280V106680"],["clknet_4_7_0_clk",0,40200,"M72000 133140V133980M72000 133140H79680M79680 130620V133140M69600 130200V133140M60960 120120V130200M60960 120120H62400M62400 115500V120120M62400 115500H63840M60960 130200H69600"],["clknet_4_8_0_clk",0,18960,"M134880 28560H135360M135360 28560V34020M135360 34020H135840M135840 34020V36960M135840 36960H138240M138240 36960V39900M134400 24780V28560M134400 28560H134880"],["clknet_4_9_0_clk",0,35650,"M117600 65940H125280M125275 59220H125280M125275 58380V59220M125275 58380H125280M125280 52080V58380M125280 52080H125760M136800 62580V63420M134400 63420H136800M134400 63420V63840M127200 63840H134400M127200 63000V63840M125280 63000H127200M125280 59220V65940"],["clknet_5_0__leaf_clk",5,62100,"M15360 13020H20640M9120 44520V47460M21120 35700H21600M21600 34440V35700M21600 34440H22560M22560 34440V43260M20640 28140V35700M20640 35700H21120M20640 32340H27360M9120 44520H21600M20640 13020V28140"],["clknet_5_10__leaf_clk",5,57540,"M13920 123060V127680M13920 127680H14400M20160 133980V134820M20160 134820H31680M31680 134820V141540M30720 141540H31680M17280 130620H18240M18240 130620V134820M18240 134820H20160M21120 126420V134820M14400 127680V129360M25440 115500V126420M21120 126420H25440"],["clknet_5_11__leaf_clk",4,75360,"M42720 145740V149100M28320 149100H42720M33120 130620V131460M33120 131460H36000M36000 131460V149100M37920 123060V124320M37905 124320H37920M37905 124320V124740M37440 124740H37905M37440 124740V131460M36000 131460H37440M34080 118860V123060M34080 123060H37920M52800 131880V133980M37440 131880H52800M37440 131460V131880"],["clknet_5_12__leaf_clk",5,87960,"M66240 96180V96600M66240 96600H86880M86880 96600V107940M86400 107940H86880M66240 96600V97860M57120 100380H58080M60960 97860V99960M50880 96180H51360M51360 96180V97860M51360 97860H60960M60960 97860H66240M64800 126000V126420M57120 126000H64800M57120 123060V126000M57120 100380V123060"],["clknet_5_13__leaf_clk",4,64440,"M78720 100380H90240M78720 96180V100380M84000 111300H88800M88800 100380V111300M92160 114660H92640M92640 112140V114660M88800 112140H92640M88800 111300V112140M77280 111300H84000M77280 111300V115200M75840 115200H77280M75840 115200V118860M92160 115500V118020M92160 118020H98400M92160 114660V115500"],["clknet_5_14__leaf_clk",4,64800,"M72000 129360V130620M53760 137340V138180M40800 137340H53760M40800 137340V138180M47040 126420V126840M47040 126840H50400M50400 126840V137340M55200 116340V126840M50400 126840H55200M55200 126840V129360M55200 129360H72000"],["clknet_5_15__leaf_clk",4,84720,"M96480 149100V149520M65280 149520H96480M65280 149100V149520M81120 130200H86880M81120 130200V149520M84480 123060V124320M84480 124320H84960M84960 124320V130200M104640 138180H105120M104640 138180V149520M96480 149520H104640"],["clknet_5_16__leaf_clk",5,39180,"M108960 9660H109440M114240 13020V14400M114240 14400H114720M114720 14400V20580M111360 17220H114720M109440 17220H111360M109440 9660V17220M120960 20580H124320M124320 20580V23520M126240 17220V20580M124320 20580H126240M114720 20580H120960"],["clknet_5_17__leaf_clk",4,71820,"M145440 32340V34020M119040 34020H145440M119040 34020V35700M145440 34020V39480M147840 24780H148320M148320 24780V34020M145440 34020H148320M144960 17220V24780M144960 24780H147840M155520 39900H156000M155520 34020V39900M148320 34020H155520"],["clknet_5_18__leaf_clk",5,88620,"M91200 65940V66360M83040 66360H91200M83040 66360V73080M82560 73080H83040M82560 73080V77700M82560 77700H83040M91200 66360H94560M94560 66360H108480M93600 58380H94080M94080 52500V58380M94080 52500H95040M95040 43680V52500M95040 43680H98400M98400 39900V43680M94080 58380H94560M94560 58380V66360M98400 39900H117120"],["clknet_5_19__leaf_clk",4,89880,"M149760 48300V48720M149760 48720H159840M159840 47460V48720M141120 50715V50820M141120 50715H141600M141600 48300V50715M144000 62580V63000M143520 63000H144000M143520 48300V63000M137760 71400V73500M137760 71400H143520M143520 63000V71400M124800 65940V68460M124800 68460H126720M126720 68460V68880M126720 68880H137760M137760 68880V71400M119040 55020V55860M119040 55860V65100M119040 65100H124800M124800 65100V65940M141600 48300H149760"],["clknet_5_1__leaf_clk",4,69120,"M19200 20580H35040M35040 17220H47040M42720 26040V28140M42720 26040H43200M43200 23520V26040M42240 23520H43200M42240 17220V23520M42720 31920H45120M42720 28140V31920M39360 43260H39840M39360 36540V43260M39360 35700V36540M39360 35700H42720M42720 34860V35700M42720 31920V34860M35040 13020V20580"],["clknet_5_20__leaf_clk",5,53400,"M168000 13020H170880M174720 28140V34860M171840 34860H174720M170880 20580H174720M174720 20580V28140M179520 20580V24780M174720 20580H179520M170880 13020V20580M155040 13020H168000"],["clknet_5_21__leaf_clk",4,58800,"M188160 39900H196800M196800 39900V50820M192960 32340H193920M193920 32340V39900M188160 28140V39900M192960 24780V32340M177600 39900V40320M177600 40320H188160M188160 39900V40320"],["clknet_5_22__leaf_clk",5,54360,"M142560 67200H143040M142560 67200V77700M142560 77700H143040M160800 65940V66360M156000 66360H160800M160800 70140H161760M160800 66360V70140M139200 63420H143040M139200 58380V63420M143040 63420H156000M157440 58380V58800M156000 58800H157440M156000 58800V63420M143040 63420V65100M156000 63420V66360"],["clknet_5_23__leaf_clk",4,44220,"M190560 73500V77280M190560 77280H195360M190560 70140V73500M189600 70140H190560M190560 58380V62580M190080 62580H190560M190080 62580V64680M189600 64680H190080M186240 50820H190560M190560 50820V58380M179520 50820H186240M189600 64680V70140"],["clknet_5_24__leaf_clk",5,104100,"M88320 84420V85260M76320 81060V84420M76320 84420H88320M88320 84420H115200M127680 85260H138720M138720 85260V85680M138720 85680H162720M162720 85260V85680M127200 88620H127680M127680 85260V88620M125280 89880V96180M115200 83580V84420M115200 83580H127200M127200 83580V85260M127200 85260H127680"],["clknet_5_25__leaf_clk",4,77160,"M168960 108360V111300M162720 106680V108360M162720 106260V106680M125280 106260H162720M125280 106260V107940M158880 96180H160320M158880 96180V106260M160320 92820V96180M158400 88620H158880M158880 88620V96180M154560 88620H158400M162720 108360H168960"],["clknet_5_26__leaf_clk",5,76320,"M100320 123060V130620M109440 143640V149100M99840 143640H109440M99840 130620V143640M99840 130620H100320M109440 142800H109920M109440 142800V143640M135360 138180H148320M123840 141540H132000M132000 138180V141540M132000 138180H135360M109920 142800H120960"],["clknet_5_27__leaf_clk",4,61680,"M158400 130620V131880M146400 130620V131880M142560 131880V133140M142560 131880H146400M144480 123060V131880M136320 115500V116340M136320 116340V123060M136320 123060H144480M145440 107940V110880M144480 110880H145440M144480 110880V116340M136320 116340H144480M146400 131880H158400"],["clknet_5_28__leaf_clk",5,48180,"M172320 73500V81060M172320 73500H172800M172320 92820H172800M172320 81060V92820M188160 88620V90720M172320 90720H188160M188640 81060V88620M188160 88620H188640M188640 84840H190560"],["clknet_5_29__leaf_clk",4,58920,"M180000 100380V100800M180000 100800H183840M183840 100800V111300M181920 111300H183840M191040 103320V103740M183840 103320H191040M192960 100380V100800M191040 100800H192960M191040 100800V103320M195360 103320V107520M191040 103320H195360M181920 111300V115200M180000 115200H181920M180000 115200V130620"],["clknet_5_2__leaf_clk",5,25380,"M9600 62580H10080M9600 58380V62580M9120 55020V58380M9120 58380H9600M9600 68040V73500M9600 68040H10080M9600 73500V76440M9600 78540V81060M10080 62580V68040"],["clknet_5_30__leaf_clk",4,66900,"M191040 141540H192480M191040 128520V141540M191040 128520H191520M191520 120960V128520M191520 120960H197280M197280 120120V120960M173280 138180H191040M172800 138180V141540M172800 138180H173280M169440 145740H169920M169920 141540V145740M161280 141540H172800"],["clknet_5_31__leaf_clk",4,54720,"M192960 133980V138180M185280 121800H188640M188640 121800V129780M188640 129780H192960M192960 129780V133980M180480 118860V121800M180480 121800H185280M166560 129780V130620M166560 129780H188640"],["clknet_5_3__leaf_clk",4,61020,"M38880 70140V70560M36480 70560H38880M36480 70560V78540M36480 78540H36960M36960 78540V79800M36960 79800H45600M45600 79800V81060M28320 70560V77700M28320 70560H36480M26400 80640V81060M26400 80640H28320M28320 77700V80640M22560 70140V70560M22560 70560H28320M15840 65940H16320M15840 65940V70560M15840 70560H22560"],["clknet_5_4__leaf_clk",5,61200,"M65280 36120V43260M64800 43260H65280M64800 36120H65280M55680 5460V14400M47520 20580H60480M55200 14400H55680M55200 14400V20580M60000 31080H62400M60000 20580V31080M60000 20580H60480M59040 35700H60000M60000 31080V35700M64800 36120V36540M63840 36540H64800M63840 32340V36540"],["clknet_5_5__leaf_clk",4,36960,"M84000 9660H84480M85920 19740H95520M84960 17220V20580M84480 17220H84960M83040 19740V24780M83040 19740H85920M84480 9660V17220M95520 13020V20580"],["clknet_5_6__leaf_clk",5,87660,"M65280 78960V79380M65280 78960H68640M68640 78960V79380M68640 79380V88620M66720 88620H68640M64800 77700H65280M64800 78960H65280M54720 65940H55200M54720 65940V78120M54240 78120H54720M54240 78120V84000M64800 77700V78960M54240 79380H65280M55200 58800H61920M61920 56700V58800M61440 56700H61920M61440 50820V56700M61440 50820H63840M40320 58380H40800M40800 58380H43680M43680 58380V58800M43680 58800H55200M55200 58800V65940"],["clknet_5_7__leaf_clk",4,73020,"M67680 70140H69600M81120 58380V64260M69600 64260H81120M89280 55020V57540M81120 57540H89280M81120 57540V58380M89760 48300V55020M89280 55020H89760M78720 39900V43260M78720 43260H88800M88800 43260V47040M100800 50820V51660M89760 51660H100800M69600 64260V70140"],["clknet_5_8__leaf_clk",5,65580,"M9120 92820H9600M9600 92820V97020M9600 97020H10080M10080 97020V111300M9600 111300H10080M9600 85260V92820M9600 88620H13440M13440 87780V88620M20160 99120V100380M13440 87780H35520M10080 99120H20160"],["clknet_5_9__leaf_clk",4,68100,"M4320 99540V100380M4320 99540H10560M10560 99540V114240M10080 114240H10560M10080 96180H10560M10560 96180V99540M30240 100380H33600M30240 96180V100380M26880 96180H30240M26400 111300H26880M26880 107940V111300M26880 107940H27840M27840 100380V107940M27840 100380H30240M10560 96180H26880"]]},"carryfliptile-b112":{"def":"3308674b6bcbcefe59285df81392113707b33c7d3a1ab82a7dcf421dc516218f","nets":[["clk",0,153820,"M110880 81060H112320M110880 81060V115200M110400 115200H110880M110400 115200V152040M110400 152040H111360M111360 152040V154560M187200 153720V154480M111360 154560H115200M115200 153720V154560M115200 153720H187200"],["clknet_0_clk",0,68760,"M92640 83160V83580M79200 83160H92640M79200 83160V83580M79200 83580V85260M104640 81900H108480M108480 81900V84000M108480 84000H114720M114720 83580V84000M114720 83580H138720M138720 81060V83160M138720 83160V83580M104640 81900V83580M92640 83580H104640"],["clknet_1_0_0_clk",0,68880,"M60960 84840V93660M59040 93660H60960M59040 93660V101220M58080 101220H59040M58080 101220V109620M58080 109620V111300M57600 68040H59040M59040 68040V70980M59040 70980H60960M60960 70980V84840M60960 84840H74880M57600 62580V64680M57600 64680V68040"],["clknet_1_1_0_clk",0,69060,"M140640 82320V83580M140640 83580H154080M154080 83580V101640M154080 101640H155040M155040 101640V106260M155040 106260V107940M155040 107940H155520M150240 55020V56700M150240 56700V83580"],["clknet_2_0_0_clk",0,80420,"M65280 66360H66240M66240 65940V66360M66240 65940H67200M65280 55860V61740M64850 55860H65280M64850 52500V55860M64850 52500H65280M65280 61740V66360M38880 55860V62580M38880 45780V55860M38880 43260V45780M52800 61740V62580M38880 61740H52800M52800 61740H65280M65280 37800V49140M65280 35700V37800M65280 49140V52500"],["clknet_2_1_0_clk",0,90960,"M65760 120960V121800M65760 120960H80160M80160 118860V120960M54240 101640V110880M33600 101640H54240M33600 100380V101640M53760 110880H54240M63360 123060V124740M42240 124740H63360M42240 124740V126420M63360 121800V123060M53760 110880V124740M63360 121800H65760"],["clknet_2_2_0_clk",0,92520,"M145920 52500V55020M142560 52500H145920M142560 33180V52500M142080 33180H142560M142080 28140V33180M142080 28140H142560M133920 54600V55020M133920 54600H145920M145920 51240H165120M145920 51240V52500M163680 61320V62580M161280 61320H163680M161280 51240V61320M164640 49980H165120M164640 41160V49980M164640 41160H167520M167520 40740V41160M167520 39900V40740M165120 49980V51240"],["clknet_2_3_0_clk",0,92880,"M171840 91980V106680M171840 91980H178560M178560 91980V92820M171840 118860V121380M171840 106680V118860M158880 106680H171840M150720 122220V123060M149760 122220H150720M149760 117600V122220M137280 117600H149760M137280 115500V117600M150720 121380V122220M150720 121380H171840"],["clknet_4_0_0_clk",0,35040,"M37920 42420V44100M37920 42420H38880M38880 24780V42420M27360 49560V50820M27360 49560H27840M27840 45360V49560M27840 45360H34560M34560 43260V45360"],["clknet_4_10_0_clk",0,22320,"M171840 39480H176160M176160 24780V39480M175200 24780H176160M178080 39480V39900M176160 39480H178080"],["clknet_4_11_0_clk",0,32340,"M168480 66360H179040M179040 66360V66780M179040 66780H188160M188160 65940V66780M168480 73500H168960M168480 66360V73500M168480 62580V66360"],["clknet_4_12_0_clk",0,45780,"M173280 111300V130200M163680 130200V130620M153120 130200H163680M153120 123900V130200M163680 130200H173280"],["clknet_4_13_0_clk",0,17280,"M135840 114240H141120M141120 111300V114240M131040 123060H132000M132000 120960V123060M132000 120960H132960M132960 115920V120960"],["clknet_4_14_0_clk",0,13500,"M180960 86100V88620M180960 86100H188160M188160 85260V86100M180960 88620V91560"],["clknet_4_15_0_clk",0,39900,"M192000 122640V123060M176160 122640H192000M176160 118860V122640M183840 137340V138180M180000 137340H183840M180000 125160V137340M180000 125160H180480M180480 122640V125160"],["clknet_4_1_0_clk",0,20640,"M36960 63420H42720M25440 62580V63420M25440 63420H36960M42720 63420V65940"],["clknet_4_2_0_clk",0,30900,"M74880 28140V31920M70080 31920H74880M70080 31920V35700M92160 31500V32340M74880 31500H92160M74880 31500V31920"],["clknet_4_3_0_clk",0,40320,"M70560 67200V70980M70560 70980H71040M71040 70980V78120M71040 78120H71520M71520 78120V88620M67200 88620H71520M69120 55020H70560M70560 55020V67200"],["clknet_4_4_0_clk",0,31560,"M13920 99540V100380M32640 98700V99120M32640 98700H44160M44160 96180V98700M29760 99540V99960M13920 99540H29760"],["clknet_4_5_0_clk",0,39000,"M22080 130620H37920M37920 126420V130620M31680 133140V149100M31680 133140H32160M32160 130620V133140"],["clknet_4_6_0_clk",0,37080,"M84480 119280V120960M84480 120960H86400M86400 120960V121380M86400 121380H95040M95040 121380V133980M88320 111300V112140M84480 112140H88320M84480 112140V119280"],["clknet_4_7_0_clk",0,27600,"M61440 117180V121800M59520 117180H61440M59520 110460V117180M59520 110460H60000M60000 103740V110460M68160 118440V118860M61440 118440H68160"],["clknet_4_8_0_clk",0,23880,"M130560 27720H138720M130560 27720V32340M146880 24780V27720M138720 27720H146880"],["clknet_4_9_0_clk",0,43620,"M114720 55020V55860M140640 64800V65940M132960 54180V56280M132960 56280H142560M142560 56280V59220M141600 59220H142560M141600 59220V64800M140640 64800H141600M115680 55440V55860M115680 55440H116640M116640 55440V55860M116640 55860H132960M132960 55860V56280M114720 55860H115680"],["clknet_5_0__leaf_clk",5,38160,"M16320 43260H18720M18720 43260V49980M12000 47460H18720M15360 35700V43260M15360 43260H16320M15360 28140H17280M15360 28140V35700M15360 24780H16320M15360 24780V28140"],["clknet_5_10__leaf_clk",5,56340,"M13920 122220V127680M11040 122220H13920M11040 115500V122220M11040 115500H12000M13920 136800V138180M13920 130620V135240M13920 127680H14400M23520 126420V133980M23520 133980H32160M24480 123060V126420M23520 126420H24480M15360 130200H23520M14400 127680V129360M14880 135240V136800M13920 135240H14880M13920 136800H14880"],["clknet_5_11__leaf_clk",4,71880,"M32640 118020V123060M32640 118020H39360M41760 140700V141540M33600 140700H41760M33600 129360V140700M32160 129360H33600M32160 123060V129360M32160 123060H32640M32160 145740H33600M33600 140700V145740M25920 140700V141540M25920 140700H33600M24480 140700V149100M24480 140700H25920M39360 111300V118020"],["clknet_5_12__leaf_clk",5,76560,"M81120 111300H81600M79200 112560V115200M77280 115200H79200M77280 115200V115500M81120 99960H81600M81120 94080V99960M67680 94080H81120M67680 93660V94080M57600 93660H67680M57600 93660V100380M57600 100380H58080M74880 88620V94080M88320 95340V96180M81120 95340H88320M92160 95340V100380M88320 95340H92160M81600 99960V111300"],["clknet_5_13__leaf_clk",4,58560,"M94080 126420V129780M94080 129780V130200M94080 130200H97920M97920 130200V134400M97920 134400H101760M92160 118860H92640M92640 118860V120540M92640 120540H94080M94080 120540V126420M84000 133980V134400M84000 134400H97920M84000 141540H84480M84000 134400V141540M76320 130620V134400M76320 134400H84000"],["clknet_5_14__leaf_clk",4,44040,"M55200 115500H56160M55200 104160V115500M53280 104160H55200M54720 130620V131040M54720 131040H55200M55200 117600V131040M55200 115500V117600M54720 131040V133980M54720 138180H55200M54720 133980V138180M48960 133980H54720"],["clknet_5_15__leaf_clk",4,60300,"M76320 145740H77280M76320 136920V145740M75360 136920H76320M75360 126000V136920M75360 126000H75840M75840 120120V126000M75840 120120H76320M59520 141540V144060M53760 144060H59520M53760 144060V149100M63840 144480V145740M59520 144480H63840M59520 144060V144480M63840 145740H76320"],["clknet_5_16__leaf_clk",5,54240,"M106560 13020V16800M123360 31920H128160M128160 31920V43260M128160 43260H128640M125280 28140V31920M124320 20580V28140M124320 28140H125280M120000 17220V18480M120000 18480H124320M124320 18480V20580M120000 16800V17220M106560 16800H120000"],["clknet_5_17__leaf_clk",4,81060,"M154080 24780V26040M127680 24780H129600M127680 24780V39900M127200 39900H127680M147360 38220V39900M145920 38220H147360M145920 37800V38220M139680 37800H145920M139680 37380V37800M127680 37380H139680M147840 32340H150720M147840 32340V38220M147360 38220H147840M150240 26040V32335M150240 32335H150720M150720 32335V32340M143040 13020V26040M143040 26040H150240M150240 26040H154080"],["clknet_5_18__leaf_clk",5,81060,"M82080 70560H85440M85440 70560V77700M97920 55020V55860M82080 55860H97920M97920 55860H105120M96480 47460H97920M97920 47460V55020M113760 43260H114240M114240 43260V47040M114240 47040H114720M114720 47040V53760M107040 53760H114720M114720 39900V43260M114240 43260H114720M82080 55860V70560"],["clknet_5_19__leaf_clk",4,60720,"M112800 62580V63420M145440 65100H148320M132480 65100H145440M131040 65940V70140M131040 65940H132480M132480 65100V65940M135360 77700H135840M135840 70140V77700M131040 70140H135840M125760 62580V63420M125760 63420H132480M112800 63420H125760M132480 63420V65100M145440 62580V65100"],["clknet_5_1__leaf_clk",4,57120,"M47040 24780V33180M47040 33180H50400M50400 33180V39900M39360 28140V28560M39360 28560V28980M39360 28980H47040M37920 20580H39360M39360 20580V28140M39360 17220H46080M39360 17220V20580M28320 17220H39360"],["clknet_5_20__leaf_clk",5,60780,"M168000 21420V24360M168000 21420H172800M172800 17220V21420M165120 35700H165600M165120 25620V35700M158400 32340H165120M155520 17220V21420M155520 21420H168000M165120 32340H180000"],["clknet_5_21__leaf_clk",4,37920,"M187200 40740V43680M185760 43680H187200M185760 43260V43680M179040 43260H185760M189600 39900V40740M187200 40740H189600M192480 32340V40320M191040 40320H192480M191040 40320V40740M189600 40740H191040M188640 28140V32340M188640 32340H192480M188160 24780V28140M188160 28140H188640"],["clknet_5_22__leaf_clk",5,76080,"M166560 65940V68880M165600 68880H166560M147840 77280V77700M132480 77280H147840M132480 73500V77280M159360 74760V76860M159360 76860V77280M147840 77280H159360M158880 72660H159360M165600 68460V68880M158880 68460H165600M158880 64800V72660M157920 51660V55020M157920 51660H162720M162720 47460V51660M158400 64800H158880M158400 55020V64800M157920 55020H158400"],["clknet_5_23__leaf_clk",4,78060,"M179520 71400V73500M179520 71400H189600M189600 66360H198240M179040 55020H188160M179040 50820V55020M192960 50820V54600M188160 54600H192960M188160 54600V55020M189120 64260H189600M189120 61740V64260M188640 61740H189120M188640 55020V61740M188160 55020H188640M189600 64260V71400M163680 70140V71400M163680 71400H179520"],["clknet_5_24__leaf_clk",5,79200,"M128160 113400H128640M128160 103740V113400M134400 133140V133980M128640 133140H134400M136320 131040H154080M136320 131040V133140M134400 133140H136320M153600 138180H154080M154080 131040V138180M153120 141540H153600M153600 138180V141540M151200 149100H151680M151680 141540V149100M151680 141540H153120M128640 113400V133140"],["clknet_5_25__leaf_clk",4,69120,"M176640 112560H181440M166560 104160V108780M166080 112980V114660M176640 115500V115920M173760 115920H176640M173760 115920V126420M168000 115500V115920M168000 115920H173760M166080 115200V115920M166080 115920H168000M176640 112560V115500M165600 114660H166080M165600 115200H166080M156000 103740V104160M143040 103740V104160M143040 104160H156000M165120 108780V112980M165600 114660V115200M156000 104160H166560M165120 108780H166560M165120 112980H166080"],["clknet_5_26__leaf_clk",5,78840,"M101760 141540V141960M101760 141960H110880M110880 141960V149100M110880 149100H112800M100320 130620H100800M100800 130620V141960M100800 141960H101760M110400 125580V132720M100800 132720H110400M108480 118860H109440M109440 118860V125580M109440 125580H110400M121920 123900H122400M121920 123900V133980M110400 125580H121920"],["clknet_5_27__leaf_clk",4,72420,"M139680 107940V109200M139680 109200H148320M148320 109200V111300M141120 115080H141600M141600 109200V115080M136320 88620H138720M138720 88620V101640M138720 101640H139680M139680 101640V107940M128640 92400V92820M128640 92400H138720M123360 92400V96180M123360 92400H128640M141120 124740H141600M141600 124740V126420M141120 115080V124740"],["clknet_5_28__leaf_clk",5,59580,"M177600 77700H190560M167520 81060H174240M174240 77700V81060M174240 77700H177600M173760 88620H174240M174240 81060V88620M161280 81060V85260M160320 96180H162720M160320 84840V96180M160320 84840H161280M161280 81060H167520"],["clknet_5_29__leaf_clk",4,55680,"M191520 84840H195360M191520 80220V84840M191520 80220H192000M192000 70140V80220M192000 70140H192960M191520 84840V96180M191520 96180H198240M192480 96180V100380M178080 96180H191520"],["clknet_5_2__leaf_clk",5,46200,"M9120 70140V81060M9120 81060H12480M9600 50820V58380M9120 50820H9600M9120 64680H12480M9120 64680V70140M12480 64680V65940M16320 58380V61320M15360 63420V64680M9600 58380H16320M12480 64680H15360"],["clknet_5_30__leaf_clk",4,51420,"M182400 130200V130620M175200 130200H182400M175200 129780V130200M171840 129780H175200M171840 123060V129780M192960 126420V130200M182400 130200H192960M192000 130200V136920M174240 136080V141540M173760 136080H174240M173760 129780V136080"],["clknet_5_31__leaf_clk",4,74640,"M192480 107940H192960M192960 133980V137760M192000 137760H192960M192000 137760V149100M192000 149100H192960M185280 123060V124740M185280 124740H192480M192480 124740V133980M192480 133980H192960M192480 124740H192960M173280 133980H176160M176160 124740V133980M176160 124740H185280M192960 107940V124740"],["clknet_5_3__leaf_clk",4,44640,"M31200 70140V73500M50400 64800V65100M49920 64800H50400M49920 58380V64800M31200 64680H36480M36480 64260V64680M36480 64260H49920M29280 58380V64680M29280 64680H31200M29280 64680V65940M31200 64680V70140"],["clknet_5_4__leaf_clk",5,41280,"M71520 17220V20580M72000 24780H72960M72000 20580V24780M71520 20580H72000M68160 27720V28140M68160 27720H72000M72000 24780V27720M61920 17220V18900M55680 18900H61920M55680 18900V20580M60000 13020V18900M61920 17220H71520"],["clknet_5_5__leaf_clk",4,51060,"M94080 24780V25200M94080 25200H99840M99840 25200V31080M99840 31080H100320M92160 20580H94080M94080 20580V24780M93600 13020V13440M93600 13440V20580M81120 17220H93600M79680 28140H80160M80160 19740V28140M80160 19740H80640M80640 17220V19740M80640 17220H81120"],["clknet_5_6__leaf_clk",5,48480,"M66240 73500H68640M68640 70980V73500M68640 70980H75360M75360 70140V70980M68640 67200V70980M65280 73500V77280M65280 73500H66240M60000 65940V67200M63360 85260V88620M60000 88620H63360M63360 81060H64320M64320 81060V85260M63360 85260H64320M64320 77280V81060M60000 67200H68640M64320 77280H65280"],["clknet_5_7__leaf_clk",4,42540,"M78720 49140H79680M79680 43260V49140M71040 49140H78720M68640 47460V49140M68640 49140H71040M61920 47460H68640M61920 47460V50820M71040 49140V58380M78720 49140V53760"],["clknet_5_8__leaf_clk",5,55020,"M7200 100380H9600M9600 100380V107940M11520 96180V100380M9600 100380H11520M11520 94920V96180M9600 85260V94920M9600 94920H11520M22080 92820V94920M22080 92820H22560M11520 94920H22080M9600 107940H22560"],["clknet_5_9__leaf_clk",4,60060,"M26400 106680V111300M14880 106680H26400M14880 103740V106680M43680 103740V105420M26400 105420H43680M26400 105420V106680M44160 100380H45120M44160 100380V103740M43680 103740H44160M47520 92820H48000M47520 92820V101220M45120 101220H47520M45120 100380V101220M47520 96600H51360"]]},"carrytile-b108":{"def":"a78109388014718f19e7d0a4a47106740eea4be2d1186a4791b37677b5e7a0f9","nets":[["clk",0,144340,"M110400 89880H110490M110400 88620V89880M187200 153720V154480M187200 153720V154560M126240 89880H128160M110490 89880H126240M128160 89880V154560M128160 154560H187200"],["clknet_0_clk",0,74280,"M100800 88620H101760M100800 86940V88620M100800 86100V86940M100800 86100H102240M102240 84420V86100M98880 84420H102240M98880 82740V84420M70080 82740H98880M70080 81060V82740M106080 81060V84420M102240 84420H106080M106080 81060H131040"],["clknet_1_0_0_clk",0,68520,"M66720 80220V81900M57600 80220V90300M57600 90300V102060M57600 102060V103740M56160 103740H57600M57600 80220H66720M57600 47460V49140M57600 49140V80220"],["clknet_1_1_0_clk",0,80400,"M134400 82320V83160M134400 83160H145440M145440 83160V102060M145440 61320H147840M147840 55020V57120M147840 57120V61320M145440 61320V83160M152160 101220V102060M152160 101220H155040M155040 101220V106680M154080 106680H155040M154080 106680V107100M153120 107100H154080M153120 107100V107940M145440 102060H152160"],["clknet_2_0_0_clk",0,101280,"M75360 56700V58380M72480 56700H75360M72480 49980V56700M72480 49980H72960M72960 42420V49980M72960 42420H74400M74400 32340V42420M52800 47460V49140M24480 49140H52800M24480 49140V55020M39360 32340V34020M39360 34020V49140M55200 48300H72960"],["clknet_2_1_0_clk",0,91740,"M72480 105000V107940M30720 103320H51840M30720 103320V103740M53760 105000H72480M38880 123060V124740M38880 124740H64320M64320 124740V126420M38880 122640V123060M38880 103320V122640"],["clknet_2_2_0_clk",0,100820,"M172320 66360H172800M172800 66360V70140M172800 39900V53760M172320 64680H172330M172330 63840V64680M172320 63840H172330M172320 53760V63840M172320 53760H172800M172320 64680V66360M140160 35700H140640M140160 35700V44100M139200 44100H140160M139200 44100V52920M139200 52920H145920M145920 52920V53760M124800 50820V52920M124800 52920H139200M145920 53760H172800"],["clknet_2_3_0_clk",0,81180,"M169920 117600V123060M169920 117600H173280M173280 103740V117600M150720 117600H156000M150720 117180V117600M128640 117180H150720M128640 115500V117180M158400 117600V118860M156000 117600H158400M158400 118860V122220M156000 107100V117600M158400 122220H169920"],["clknet_4_0_0_clk",0,36900,"M36480 33180H36960M36480 33180V36960M24480 36960H36480M24480 36960V43260M37440 17220V31080M37440 31080H37920"],["clknet_4_10_0_clk",0,21540,"M177120 39900H188160M175680 28140V38640"],["clknet_4_11_0_clk",0,36840,"M176640 69720H188160M173760 68040V68880M188160 58380V69720M165600 68040H173760M165600 67200V68040M162720 67200H165600M162720 65940V67200"],["clknet_4_12_0_clk",0,28500,"M115200 126000V126420M115200 126000H122400M122400 122220V126000M122400 122220H123360M123360 115500V122220M123360 115500H123840M121440 133980H121920M121920 128520V133980M121920 128520H122400M122400 126840V128520M122400 126000V126840"],["clknet_4_13_0_clk",0,29100,"M168480 117180V117600M168480 117180H172320M172320 111300V117180M160800 120120V124740M158880 124740H160800M158880 124740V130620M163200 117600V118860M163200 117600H168480"],["clknet_4_14_0_clk",0,20520,"M177600 103740V107940M177600 107940H183840M175200 92820V102900"],["clknet_4_15_0_clk",0,9000,"M174720 126420H175200M174720 123060V126420M173760 130620H174720M174720 126420V130620"],["clknet_4_1_0_clk",0,48180,"M21600 66780H48000M48000 66780V70140M23520 53760H26400M26400 50820V53760M21600 54180V66780"],["clknet_4_2_0_clk",0,14340,"M78720 24780V31920M78720 24780H85920"],["clknet_4_3_0_clk",0,29580,"M78720 59640V60060M78720 60060H96000M96000 60060V62580M71040 58380V60060M71040 60060H78720"],["clknet_4_4_0_clk",0,18480,"M22560 103740H25920M24480 88620V103740"],["clknet_4_5_0_clk",0,14760,"M32640 123060H34560M30720 123060V133980M30720 123060H32640"],["clknet_4_6_0_clk",0,38400,"M77280 107940V108360M77280 108360H79200M79200 102480V108360M79200 97020V102480M79200 97020H87840M87840 96180V97020M73440 107100V110880M73440 107100H73920M64800 110880H73440M64800 110880V111300M62880 111300H64800"],["clknet_4_7_0_clk",0,27780,"M73920 130620V134820M73920 134820H84960M84960 134820V138180M67680 127680V129780M67680 129780H73920M73920 129780V130620"],["clknet_4_8_0_clk",0,26640,"M136320 24780H151200M138720 24780V36540"],["clknet_4_9_0_clk",0,16680,"M120960 51240H130560M130560 50820V51240M118080 55020H120960M120960 51240V55020"],["clknet_5_0__leaf_clk",5,51240,"M10080 39900H10560M10560 34440V39900M10560 34440H11040M11040 28140V34440M10080 28140H11040M10560 39900V42420M26880 39900V42420M24960 35700V42420M23040 28140V35700M23040 35700H24960M10560 42420H26880"],["clknet_5_10__leaf_clk",5,64980,"M9120 126420V126840M22560 126420V126840M22560 126840H49920M49920 126420V126840M22560 123900V126420M25440 118860V122640M22080 141540H24000M24000 126840V141540M9120 126840H22560"],["clknet_5_11__leaf_clk",4,70380,"M9120 141540V144900M30240 144900V145740M36000 135240H38880M36000 135240V136920M35520 136920H36000M35520 136920V144900M30240 144900H35520M42720 130620V133140M40800 133140H42720M42720 133980H48480M42720 133140V133980M47040 144900V149100M35520 144900H47040M9120 144900H30240"],["clknet_5_12__leaf_clk",5,98220,"M81600 87360V88620M32160 110880H53280M32160 107940V110880M31680 107940H32160M53760 96180H54720M53760 96180V101220M53280 101220H53760M53280 101220V110880M48000 88620V89040M48000 89040H53760M53760 89040V96180M37920 85260V86520M37920 86520H48000M48000 86520V88620M64320 87360V89040M53760 89040H64320M64320 87360H81600"],["clknet_5_13__leaf_clk",4,64385,"M88320 100380V101220M84960 101220H88320M84960 101220V107940M97920 101220V103740M88320 101220H97920M96000 97440V101220M108480 92820V93240M96000 93240H108480M96000 93240V97860M92640 80220V81005M91200 80220H92640M91200 80220V89880M91200 89880H92640M92640 89880V93240M92640 93240H96000"],["clknet_5_14__leaf_clk",4,55440,"M31200 115500H43680M43680 115500H60960M64320 127680V130200M63840 127680H64320M63840 121800V127680M63840 121800H64320M64320 120120V121800M63360 120120H64320M63360 115500V120120M60960 115500H63360M61440 133980H64320M64320 130200V133980"],["clknet_5_15__leaf_clk",4,56940,"M79680 130620H82080M79680 125580V130620M79200 125580H79680M79200 123060V125580M76800 123060H79200M92160 137340V137760M79680 137340H92160M79680 130620V137340M90720 137340V145740M72960 144900V145740M72960 144900H80640M80640 137340V144900"],["clknet_5_16__leaf_clk",5,56940,"M105120 17640V20580M115200 13020V14400M105120 17640H115200M129120 17220V18060M129120 18060H142560M142560 18060V20580M129600 18060V24360M129120 18060H129600M116160 17220V18060M116160 18060H129120M115200 17640V18060M115200 18060H116160M115200 14400H116160M116160 14400V17220"],["clknet_5_17__leaf_clk",4,51780,"M141600 5460H142080M156000 17220V21840M141600 21840H156000M149280 21840V24780M158400 21840V24360M156000 21840H158400M148800 28140H149280M149280 24780V28140M149280 28140V32340M141600 5460V21840"],["clknet_5_18__leaf_clk",5,78000,"M111360 53340V54600M102720 51240H108480M108480 51240V53760M123360 68460H123840M123840 68460V70140M111360 53340H123360M123360 53340V68460M102720 47460V49980M110880 35700V49140M110880 49140H111360M107040 28140H107520M107520 28140V35700M107520 35700H110880M102720 49980V51240M111360 49140V53340M122400 47460V53340"],["clknet_5_19__leaf_clk",4,66480,"M140640 50820H152160M144960 64260H145920M145920 57750V64260M145920 57750H146400M146400 50820V57750M144960 64260V70140M139200 43260V43680M138240 43680H139200M138240 39060V43680M131520 39060H138240M131520 28140V39060M138720 43680V49980M142560 47040V47460M138720 47040H142560"],["clknet_5_1__leaf_clk",4,60720,"M28320 13020V14400M47040 18060H51360M51360 18060V25620M50880 25620H51360M50880 25620V29820M50400 29820H50880M50400 29820V35700M50400 35700H50880M39840 18060V20580M39840 18060H47040M34080 21000V28140M34080 20580V21000M34080 20580H39840M33120 24780H34080M28320 14400H28800M28800 14400V20580M28800 20580H34080"],["clknet_5_20__leaf_clk",5,51780,"M175680 24780H191520M177600 32340H178560M177600 24780V32340M167520 27300H177600M166560 20580V21840M166560 21840H170400M170400 21840V27300M165120 29400H165600M165120 29400V35700"],["clknet_5_21__leaf_clk",4,40800,"M192960 20580V32340M192000 32340V43260M192000 32340H192960M192000 47460H192960M192000 43260V47460M192000 39480H195360M186720 50400V50820M186720 50400H192000M192000 47460V50400"],["clknet_5_22__leaf_clk",5,61200,"M166080 76860V78540M167520 80220V81060M165600 80220H167520M165600 78540H166080M146880 76860V77700M144960 73500V76860M144960 76860H146880M152160 67200H152640M152160 67200V72240M150720 72240H152160M150720 72240V76860M165600 78540V80220M146880 76860H166080M146400 62160H152640M146400 58380V62160M156960 62160V62580M152640 62160H156960M152640 62160V65100"],["clknet_5_23__leaf_clk",4,65100,"M180480 65940V70140M168960 70140H180480M180480 70140H184320M192960 65940V68040M184320 68040H192960M184320 68040V70140M192960 65100H195360M192960 65100V65940M168960 50820V70140M195360 58800V65100M165120 70140H168960"],["clknet_5_24__leaf_clk",5,84240,"M111360 130620V133140M121440 105840H121920M121920 102900V105840M121440 102900H121920M121440 99540V102900M121440 99540H121920M121920 87780V99540M120480 87780H121920M120480 85260V87780M120960 138180H121920M120960 131880V138180M119520 135660V141540M119520 135660H120960M119520 141540V149100M111360 131880H121440M121440 105840V131880"],["clknet_5_25__leaf_clk",4,72480,"M108000 138180H109440M108000 138180V149100M107040 149100H108000M108480 126840V138180M107040 118860V121380M107040 121380V125160M107040 125160H108480M108480 125160V126840M119520 108780H120000M120000 106680V108780M120000 106680H120480M120480 100380V106680M120480 100380H121920M119040 116340V123480M119040 116340H119520M116640 123060V123480M107040 123480H119040M119520 108780V116340"],["clknet_5_26__leaf_clk",5,51605,"M151680 130620V134400M152160 126420V130620M151680 130620H152160M137760 133980V134400M141120 141540H141600M141600 134400V141540M141600 118440V118805M140160 118440H141600M140160 118440V134400M141120 115500V118440M141120 118440H141600M137760 134400H151680"],["clknet_5_27__leaf_clk",4,71280,"M145920 103740H146400M145920 95340V103740M144000 95340H145920M144000 94080V95340M143040 94080H144000M143040 88620V94080M150240 110880V111300M146400 110880H150240M146400 104580V110880M146400 103740V104580M160320 115500H162240M160320 110880V115500M172800 107940V108780M160800 108780H172800M160800 108780V110880M160320 110880H160800M180480 108780V110460M172800 108780H180480M150240 110880H160320"],["clknet_5_28__leaf_clk",5,55500,"M188640 96180V100380M186240 96180H188640M192480 92820V96180M188640 96180H192480M192480 103740H192960M192480 96180V103740M192960 103740V106680M158880 92820V96180M158880 96180H186240"],["clknet_5_29__leaf_clk",4,58980,"M171840 96600V100380M183840 92820V96600M171840 96600H183840M189120 81060H192960M189120 81060V92820M183840 92820H189120M191520 77700V81060M191520 73500H192960M191520 73500V77700M162720 96600H163200M162720 96180V96600M163200 96600H171840"],["clknet_5_2__leaf_clk",5,46200,"M11040 47460V50400M10080 62580H11520M10080 50400V62580M10080 50400H11040M11520 62580V64680M18240 70140V73500M15840 73500H18240M19680 65940V70140M18240 70140H19680M11040 50400H16800M11520 64680H19680M19680 64680V65940"],["clknet_5_30__leaf_clk",4,74400,"M175200 136500V138180M175200 136500H192960M192960 133980V136500M192960 133980H193440M193440 118860V133980M192960 118860H193440M156960 141540H164160M156960 141540V149100M164640 136500V141540M164160 141540H164640M164160 131460V136500M164160 136500H164640M164640 136500H175200"],["clknet_5_31__leaf_clk",4,38520,"M192960 138180V142380M192000 142380H192960M192000 142380V149100M192480 126420H193920M193920 126420V138180M192960 138180H193920M192960 123060V126420M192480 126420H192960M183840 126420H192480"],["clknet_5_3__leaf_clk",4,52920,"M45120 70140V73500M45120 70140H55200M40800 70140H45120M42240 64800V70140M43680 50820H44160M43680 50820V51660M32640 51660H43680M32640 51660V55020M42720 62580H43200M42720 51660V62580M42240 64800H42720M42720 62580V64800"],["clknet_5_4__leaf_clk",5,48540,"M71520 24360H72000M72000 20160V24360M72000 20160H87840M87840 20160V20580M65760 20160V20580M65760 20160H72000M64320 17220V20160M58080 20160V24780M58080 20160H64320M52800 20160V20580M52800 20160H58080M64320 20160H65760"],["clknet_5_5__leaf_clk",4,56100,"M85440 9660H95040M87360 32340H91200M87360 28140V32340M89280 32340V35700M93120 17220H95040M93120 17220V24360M87360 9660V28140M95040 9660V17220"],["clknet_5_6__leaf_clk",5,92880,"M67680 65100H72000M67680 65100V70140M74400 55020H76800M76800 35700V55020M75840 35700H76800M69120 55020V56280M69120 55020H74400M72000 55020V65100M45600 50400V55020M45600 50400H52320M52320 43260V50400M60960 57120V57540M51840 57120H60960M51840 50400V57120M51840 50400H52320M60960 56280H61440M60960 56280V57120M61440 56280H69120"],["clknet_5_7__leaf_clk",4,66480,"M80160 67200H83520M80160 67200V70140M83520 65520H100320M100320 65940V73500M99360 73500H100320M79680 62580H83520M79680 43260V62580M100320 63420H103200M103200 62580V63420M83520 62580V67200M100320 63420V65940M100320 64680V65520"],["clknet_5_8__leaf_clk",5,68940,"M10560 93240V94080M9600 94080H10560M9600 94080V96180M33120 86940V87780M33120 86940H44160M44160 79800V86940M44160 77700V79800M16800 88620H31200M18720 81060V81900M18720 81900H21600M21600 81900V88620M16800 88620V93240M22080 93240V96180M16800 93240H22080M10560 93240H16800"],["clknet_5_9__leaf_clk",4,59760,"M10080 118860H12480M10080 93660V100380M10080 91560V93660M10080 83160V91560M10080 83160H11040M11040 77700V83160M10080 102900H12480M10080 100380V102900M9600 107940H10080M10080 102900V107940M10080 107940V118860M20640 118860V123060M12480 118860H20640"]]},"carrytile-b112":{"def":"ad44bcac242ad945d57c677d5c099728b9200ed1133c154af254dac387dcf6fc","nets":[["clk",0,163660,"M110400 126840H110880M110400 126840V152040M110400 152040H111360M111360 152040V154560M187200 153720V154480M111360 154560H115200M115200 153720V154560M115200 153720H187200M110880 76860H112800M112800 76860V79380M111840 79380H112800M111840 79380V81060M110880 76860V126840"],["clknet_0_clk",0,65400,"M71040 82320H102720M71040 82320V83580M71040 83580V85260M114720 82320V84000M102720 82320H114720M130560 84000V85260M114720 84000H130560"],["clknet_1_0_0_clk",0,94080,"M66240 96600V99120M66240 96600H69600M69600 96600V102060M69600 102060V106260M69600 106260V107940M68160 107940H69600M69600 84420V86100M69600 86100H70560M70560 86100V87625M70560 87625V87780M69600 87780H70560M69600 87780V96600M65760 70140V70560M65760 70560H69120M69120 70560V79800M69120 79800H70080M70080 79800V82320M70080 82320V84420M69600 84420H70080M69120 68880H70560M69120 68880V70560M68160 58380H70560M70560 58380V68880M53280 99120V100380M53760 70140H65760M53280 99120H66240"],["clknet_1_1_0_clk",0,100440,"M140160 111300V112560M140160 112560H156000M156000 111300V112560M132960 83580V84420M132960 83580H140160M140160 83580V110040M140160 110040V111300M151200 70140V71820M150240 71820H151200M150240 71820V83580M140160 83580H150240M144960 68460H151200M151200 68460V70140M144480 61740H144960M144480 55020V57120M144480 57120V61740M144960 61740V68460"],["clknet_3_0_0_clk",0,82440,"M50880 43680V45360M50880 61740H51360M50880 50820V61740M51360 61740V68880M50400 45360H50880M50305 43330V43680M49920 43330H50305M49920 32340V43330M47520 32340H49920M50400 45360V45780M49920 45780H50400M50305 43680H50880M22560 65940V66360M22560 55020V65940M49920 45780V50820M49920 50820H50880M22560 66360H51360"],["clknet_3_1_0_clk",0,85320,"M91200 34440V35700M70560 34440H91200M70560 34440V35700M72000 54180V57960M72000 54180H72480M72480 47040V54180M71520 47040H72480M71520 46620V47040M71040 46620H71520M71040 35700V46620M70560 35700H71040M76800 61320V62580M72000 61320H76800M72000 57960V61320M98880 53760V55020M90720 53760H98880M90720 53340V53760M72480 53340H90720"],["clknet_3_2_0_clk",0,83290,"M48480 100380V101220M44640 101220H48480M25920 103740V104160M25920 104160H44640M29280 92820V104160M44640 101220V115200M45600 123060H46080M45600 123060V127260M45600 127260H46080M46080 127260V135660M36000 135660H46080M36000 133980V135660M44635 115200H44640M44635 115200V115920M44635 115920H45120M45120 115920V123060M45120 123060H45600"],["clknet_3_3_0_clk",0,83400,"M79680 118860V124740M79680 124740H84960M84960 124740V130620M66720 107100H68640M68640 107100V118860M68640 118860H79680M68640 107100H81600M45600 107940H63360M81600 96180V107100"],["clknet_3_4_0_clk",0,69000,"M137280 64800V65940M139680 55020V60060M137760 60060H139680M137760 60060V64800M137280 64800H137760M133440 43260V48720M133440 48720H140160M140160 48720V55020M139680 55020H140160M143520 32340V48720M140160 48720H143520M158400 48720V50820M143520 48720H158400"],["clknet_3_5_0_clk",0,96540,"M177120 73500H178560M177120 71400V73500M177120 71400H181920M181920 64800V71400M181920 50400V55020M172320 50400H181920M172320 45780V50400M172320 45780H172800M172800 35700V45780M168000 35700H172800M181920 64800H182400M182400 55020V64800M181920 55020H182400M192000 47460V51660M181920 51660H192000M156000 70140V71400M156000 71400H177120"],["clknet_3_6_0_clk",0,69960,"M138720 112560V114660M135360 114660H138720M148320 101640H149760M148320 100380V101640M148320 100380H148800M126720 124320V126420M126720 124320H135360M130560 128520V133980M126720 128520H130560M126720 126420V128520M143040 116760H149760M143040 115920V116760M138720 115920H143040M149760 115500V116760M135360 114660V124320M138720 114660V115920M149760 101640V116760"],["clknet_3_7_0_clk",0,65220,"M169920 111720H193920M193920 107940V111720M168480 126420V127260M168480 127260H176640M176640 127260V130620M169920 115500V127260M169920 111720V115500M160800 111300V111720M160800 111720H169920"],["clknet_5_0_0_clk",5,81960,"M9600 36960H11040M9600 36960V39900M11040 33180V36960M31200 39900H45120M45120 39900V47880M45120 47880H46080M46080 47880V50820M46080 50820H46560M31200 35700V39900M36480 20580H37440M37440 20580V25620M36960 25620H37440M36960 25620V28980M31200 28980H36960M31200 28980V35700M18240 32340H31200M18240 32340V33180M11040 33180H18240"],["clknet_5_10_0_clk",5,85320,"M9600 123060H11040M11040 123060V131880M12480 115500V115920M10080 115920H12480M10080 115920V123060M40320 145740H40800M40320 132300V145740M40320 132300H40800M40800 132300H43680M43680 128520V132300M43680 123900V128520M43680 123900H44160M27360 136500V141540M27360 136500H40320M24480 133980V136500M24480 136500H27360M24480 131880V133980M11040 131880H24480"],["clknet_5_11_0_clk",4,51480,"M11520 130620V132720M11040 132720H11520M11040 132720V149100M11040 149100H12000M31200 130620V133980M28800 130620H31200M30720 126420V130620M30720 130620H31200M30240 123060V126420M30240 126420H30720M11520 130620H28800"],["clknet_5_12_0_clk",5,77580,"M74880 103740V105420M74880 105420H91200M76800 96600H77280M76800 96600V105420M74400 88620H76320M76320 88620V94920M76320 94920H77280M77280 94920V96600M86880 81060V83160M76800 83160H86880M76800 83160V88620M76320 88620H76800M68160 81060V83160M68160 83160H76800M91200 105420V115200M90720 115200H91200M90720 115200V115500"],["clknet_5_13_0_clk",4,50160,"M84000 141540V145740M84000 141540H90720M89760 130620H90240M90240 130620V134400M90240 134400H90720M90720 134400V141540M82080 126420V130620M82080 130620H86400M86400 129780V130620M89280 123060V130620M89280 130620H89760M72960 130620V131040M72960 131040H82080M82080 130620V131040"],["clknet_5_14_0_clk",4,78360,"M43200 120120H52320M52320 120120V138180M52320 138180H55680M37440 118860V120120M37440 120120H43200M25920 118860V120120M25920 120120H37440M24960 115500V118860M24960 118860H25920M20160 115500H24960M20160 107940V115500M43200 108780V120120"],["clknet_5_15_0_clk",4,74020,"M63360 94500H64320M61440 94500H63360M61440 88620V94500M60480 88620H61440M68160 115500V115515M67680 115500H68160M67680 110880V115500M64320 110880H67680M68160 118440V123060M68135 118440H68160M68135 118020V118440M68135 118020H68160M68160 117600V118020M68160 117600H68215M68215 116760V117600M68160 116760H68215M68160 115515V116760M68640 123060V126420M68160 123060H68640M74880 118860V119280M68160 119280H74880M67200 145740H68640M68640 126420V145740M64320 94500V110880"],["clknet_5_16_0_clk",5,64320,"M108960 17220V28140M112320 46200V47460M120480 39900V41160M120480 41160V44100M120480 44100H130080M120480 44100V46200M115680 28140H120480M120480 28140V39900M121920 24780V28140M120480 28140H121920M108960 28140H115680M112320 46200H120480"],["clknet_5_17_0_clk",4,45540,"M140640 13020H143040M131040 20580V21840M131040 21840H140640M134880 21840V24780M141600 31080H142080M142080 21840V31080M140640 21840H142080M137280 31500V32340M137280 31500H139200M139200 31500V32340M142080 24780H147840M140640 13020V21840"],["clknet_5_18_0_clk",5,78540,"M130080 47460H130560M130080 47460V50400M134880 67200V70980M134880 70980H135360M135360 70980V91140M135360 91140H143040M143040 91140V92820M136320 58380H145440M136320 58380V60060M135840 60060H136320M135840 60060V66780M130080 58380H136320M123360 65940H132480M130080 50400V58380"],["clknet_5_19_0_clk",4,44340,"M158400 47460V47880M160800 47880V49980M158400 47880H160800M163200 50820H164160M162720 55020H164160M164160 50820V55020M146400 47880V48300M145440 47460H145920M145920 47460V48300M145920 48300H146400M146400 47880H158400M146400 51240H147360M147360 51240V65940M146400 48300V51240"],["clknet_5_1_0_clk",4,54360,"M33600 17220V18900M26880 18900H33600M26880 18900V25620M25920 25620H26880M25920 25620V28140M23520 28140H25920M43200 18900V31920M33600 18900H43200M40800 32340H43200M43200 31920V32340M43200 24780H45600M47040 17220V18900M43200 18900H47040"],["clknet_5_20_0_clk",5,61620,"M153600 17220H166080M153600 17220V20580M163680 28140H164160M163680 23940V28140M163680 23940H164160M164160 17220V23940M163200 35280H164160M163200 31500V35280M163200 31500H164160M164160 28140V31500M178080 17220V20580M166080 17220H178080M178080 28140H180000M178080 20580V28140"],["clknet_5_21_0_clk",4,101880,"M177120 55020H177600M177120 54180V55020M177120 54180H183360M192960 56700V58380M186720 56700H192960M186720 55020V56700M192960 43260V47040M192960 47040H193440M193440 47040V56700M192960 56700H193440M192960 35700V43260M145440 85260H149280M149280 54180V85260M149280 54180H177120"],["clknet_5_22_0_clk",5,58080,"M184320 68040V77700M184320 68040H192480M192480 65940V68040M177600 74760H184320M167040 73500H174240M167520 80220V81060M167520 80220H168960M168960 73500V80220M164640 62580H168960M168960 62580V73500"],["clknet_5_23_0_clk",4,80400,"M176160 65940H177120M190080 62580V64260M176160 64260H190080M190560 48300H194400M190560 48300V62580M190080 62580H190560M181920 39900H190080M190080 39900V48300M190080 48300H190560M178080 32340H178560M178080 32340V39900M178080 39900H181920M192480 28140H192960M192480 28140V39900M190080 39900H192480M176160 64260V65940"],["clknet_5_24_0_clk",5,104280,"M168960 99540V100380M151680 80220V81060M151680 80220H152640M152640 80220V85680M152640 85680H153600M153600 85680V92400M153120 92400H153600M153120 92400V99540M117120 85260H118560M118560 85260V87780M118080 87780H118560M118080 87780V93660M118080 93660H153120M118560 93660V96180M118080 93660H118560M115680 96180V100380M111360 96180H118560M147840 99540H168960"],["clknet_5_25_0_clk",4,57840,"M162720 107520V107940M152160 116340V120540M152160 120540H154080M154080 120540V124320M159840 118860V120540M154080 120540H159840M159840 107520V118860M149280 126420H149760M149280 124320V126420M144960 124320H149280M144960 123060V124320M147360 107520H147840M147360 107520V107940M147840 107520H162720M149280 124320H154080"],["clknet_5_26_0_clk",5,55200,"M106560 141540H114240M106560 141540V145740M114720 133980V136920M113760 136920H114720M113760 136920V141540M113760 141540H114240M114720 130620V133980M114720 126840V130620M114720 123900V126840M114720 115500V121380M110880 115500H114720M114720 133980H115200M114720 130620H115200M114720 126840H115200M115200 126840H122880M116160 121380V123900M114720 121380H116160M114720 123900H116160"],["clknet_5_27_0_clk",4,54480,"M103680 136500V138180M105120 136500V149100M125760 133980V136500M130080 135240V138180M129120 135240H130080M132000 133980V135240M130080 135240H132000M131040 138180V145740M130080 138180H131040M103680 136500H125760"],["clknet_5_28_0_clk",5,63420,"M185280 103740H195360M195360 103740V106680M186720 92820H192480M186720 92820V103740M182880 88620H183360M182880 88620V92820M182880 92820H186720M192960 85260V92820M192480 92820H192960M166560 92400V92820M166560 91980V92400M166560 91980H182880"],["clknet_5_29_0_clk",4,64680,"M192480 115500H193440M193440 115500V131460M193440 131460H194400M194400 131460V141540M192480 141540H194400M184320 123060H193440M176160 118860H177120M177120 118860V123060M177120 123060H184320M174720 115500V123060M174720 123060H177120M171360 123060H174720"],["clknet_5_2_0_clk",5,39000,"M9600 62580V70140M9600 62580H11520M9600 70140V73500M9600 73500V77700M21600 62580H29280M11520 62580H21600M21600 62580V66780"],["clknet_5_30_0_clk",4,100800,"M174720 129780V130200M174720 130200H191520M191520 126420V130200M191520 126420H192480M172800 115920H173760M173760 115920V119700M173280 119700H173760M173280 119700V129360M173280 129360H173760M173760 129360V136500M167520 141540H168480M168480 136500V141540M172800 107940V115920M145440 133980V135660M145440 135660H154080M154080 135660V136500M149760 145740H150240M150240 140280V145740M149280 140280H150240M149280 135660V140280M154080 136500H173760"],["clknet_5_31_0_clk",4,66370,"M177600 133980H180480M177600 133980V145740M172800 126420V133140M172800 133140H177600M177600 133140V133980M193920 133980V134400M180480 134400H193920M180480 133980V134400M192960 118860V123060M191040 123060H192960M191040 123060V134400M192960 115500H192995M192995 115500V115920M192960 115920H192995M192960 115920V118860M192960 111300V115500"],["clknet_5_3_0_clk",4,46320,"M11520 50820V51660M9600 51660V55020M9600 51660H11520M26880 52920V54600M26880 52920H37440M37440 50820V52920M22560 50820V52920M22560 52920H26880M20640 43260V51660M11520 51660H22560"],["clknet_5_4_0_clk",5,47280,"M58080 24780H63840M58080 20580V24780M72960 26880V28140M63840 26880H72960M63840 24780V26880M68160 34860V35280M68160 35280H68640M68640 26880V35280M67680 39900H68160M68160 35280V39900M64800 39900V47460M64800 39900H67680"],["clknet_5_5_0_clk",4,55800,"M81120 17220V32340M81120 17220H84480M85440 32340V35700M81120 32340H85440M86880 35280V35700M85440 35280H86880M97920 28140V30240M85440 30240H97920M85440 30240V32340M99360 37380V39900M99360 30240V37380M97920 30240H99360"],["clknet_5_6_0_clk",5,94260,"M80640 47460H82560M26880 58380V59220M82560 47460V50400M72480 59220V62580M73440 65100V65940M72480 65100H73440M72480 62580V65100M82080 55020V57120M72480 57120H82080M72480 57120V59220M82080 50400H82560M82080 50400V55020M81600 73080V73500M81600 57120V73080M26880 59220H72480"],["clknet_5_7_0_clk",4,73080,"M98400 50820V51660M98880 20580V28560M98400 28560H98880M98400 28560V38640M98400 38640V44100M98400 44100H98880M98880 44100V50820M98400 50820H98880M92640 23940V24780M92640 23940H98880M101280 65940V66780M101280 66780H110880M110880 66780V73500M103200 55440V66780M101280 51660V52500M101280 52500V53760M98400 51660H101280"],["clknet_5_8_0_clk",5,72730,"M9600 111300H10080M10080 103740H13440M10080 103740V111300M13920 100380V103740M13440 103740H13920M10080 111300V115200M9600 137760V138180M9120 137760H9600M9120 133980V137760M9115 133980H9120M9115 133140V133980M9115 133140H9120M9120 122220V133140M9120 122220H9600M9600 115200V122220M9600 115200H10080M10560 139860V144060M9600 139860H10560M9600 138180V139860M13440 103740H21600M23040 144060V145740M10560 144060H23040"],["clknet_5_9_0_clk",4,77820,"M9120 88620H9600M9600 88620V96180M9600 85260V88620M25920 83160V91560M25920 83160H50400M50400 75600V83160M50400 65940V75600M20640 88620H25920M9600 88620H20640"]]}},"measurements":0,"model":"isolated_capacitor_model","physical":false,"schema":"sv-wire-screen-1","size":[202080,154980]}</script>
+<script>
+"use strict";
+const labels={
+  direct112:["Direct 112","Initial fill − bare"],
+  direct108:["Direct 108","Initial fill − bare"],
+  neural112:["Neural 112","Initial fill − bare"],
+  neural108:["Neural 108","Revised fill − bare"],
+  "neural108-first":["Neural 108","Initial fill − bare"],
+  "neural108-repair":["Neural 108","Revised − initial fill"]
+};
+const unit=1000000000000;
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const fits=(row,e)=>!!row&&e<row[1];
+const pad=(n)=>String(n).padStart(12,"0");
+const decimal=(n)=>Math.trunc(n/unit)+"."+pad(n%unit);
+const compact=(n)=>decimal(n).replace(/0+$/,"").replace(/\.$/,"");
+const ratio=(a,b)=>(a[0]/b[0]).toFixed(2);
+function parseError(s){
+  const m=/^(\d{1,3})(?:\.(\d{0,12}))?$|^\.(\d{1,12})$/.exec(s);
+  if(!m||m[0].length!==s.length)return null;
+  return Number(m[1]||0)*unit+Number((m[2]||m[3]||"").padEnd(12,"0"));
+}
+function combinations(ids,k,start=0,taken=[],out=[]){
+  if(taken.length===k)out.push(taken);
+  else for(let j=start;j<=ids.length-(k-taken.length);j++)
+    combinations(ids,k,j+1,taken.concat(ids[j]),out);
+  return out;
+}
+function poolFor(minimum){
+  const family=minimum.sets,ids=[...new Set(family.flatMap(s=>s[2]))].sort((a,b)=>a-b);
+  if(ids.some(i=>family.every(s=>s[2].includes(i))))return null;
+  if(ids.length>10)throw Error("new layout needs a fresh access check");
+  for(let k=minimum.k+1;k<=ids.length;k++){
+    let best=null;
+    for(const group of combinations(ids,k)){
+      const results=losses(group,family);
+      if(results.includes(null))continue;
+      const worst=Math.max(...results.map(r=>family.indexOf(r)));
+      if(!best||worst<best.worst)best={group,worst,results};
+    }
+    if(best)return best;
+  }
+  throw Error("missing contingency");
+}
+function losses(group,family){
+  return group.map(lost=>family.find(r=>r[2].every(i=>i!==lost&&group.includes(i)))||null);
+}
+function inspect(data){
+  if(data.schema!=="sv-wire-screen-1"||data.physical!==false||data.measurements!==0||
+     data.decision!=="HOLD"||data.model!=="isolated_capacitor_model"||!same(data.size,[202080,154980])||
+     Object.keys(data.cases).length!==Object.keys(labels).length)throw Error("unexpected evidence");
+  const plans={};
+  for(const id of Object.keys(labels)){
+    const o=data.cases[id],layout=data.layouts[o.view],nets=layout.nets;
+    if(!o.code.startsWith(o.view+"/")||!/^[a-f0-9]{64}$/.test(layout.def)||
+       ![44,56].includes(nets.length)||nets.reduce((s,r)=>s+r[1],0)!==142||
+       new Set(nets.map(n=>n[0])).size!==nets.length)throw Error("route identity");
+    for(const [name,sinks,length,path] of nets){
+      if(!/^clk(?:net_[a-z0-9_]+)?$/.test(name)||!Number.isSafeInteger(sinks)||sinks<0||
+         !Number.isSafeInteger(length)||length<1||!/^(?:M\d+ \d+[HV]\d+)+$/.test(path))throw Error("route");
+    }
+    const [a,b]=o.budgets,low=a.sets[0],high=b.sets[0];
+    if(a.k+1!==b.k||!low[2].every(i=>high[2].includes(i))||
+       b.cut<=0||b.cut>=high[1]||high[0]<=low[0])throw Error("different budgets");
+    for(const stage of [a,b]){
+      let prev=Infinity;
+      const used=new Set();
+      for(const [lo,hi,keys] of stage.sets){
+        const k=keys.join(",");
+        if(!Number.isSafeInteger(lo)||!Number.isSafeInteger(hi)||lo<=0||hi-lo>1||hi<lo||
+           lo>prev||keys.length!==stage.k||used.has(k)||keys.some((v,i)=>
+           !Number.isInteger(v)||v<0||v>=nets.length||(i&&keys[i-1]>=v)))throw Error("wire set");
+        used.add(k);prev=lo;
+      }
+    }
+    const extra=high[2].find(i=>!low[2].includes(i));
+    const common=low[2].filter(i=>a.sets.every(row=>row[2].includes(i)));
+    plans[id]={layout,o,a,b,low,high,extra,common,nets,backup:poolFor(a)};
+  }
+  return plans;
+}
+function assess(plan,view,selected,e){
+  if(!Number.isSafeInteger(e)||e<0||e>=1000*unit)throw Error("invalid error");
+  const {low,high,a,extra,backup}=plan;
+  const outage=view==="loss"||view==="reserve";
+  if(!["small","extra","loss","reserve"].includes(view)||(view==="reserve"&&!backup))throw Error("invalid view");
+  const group=view==="reserve"?backup.group:view==="small"?low[2]:high[2];
+  const outcomes=outage?losses(group,a.sets):[];
+  const keep=outcomes.filter(r=>fits(r,e)).length;
+  const fallback=outage?group.find((i,j)=>!fits(outcomes[j],e)):extra;
+  const focus=group.includes(selected)?selected:group.includes(fallback)?fallback:group[0];
+  const result=outage?outcomes[group.indexOf(focus)]:view==="small"?low:high;
+  const reads=result?result[2]:[];
+  return {view,group,outcomes,outage,keep,focus,result,reads,success:fits(result,e),
+          smallest:fits(low,e)?low[2].length:fits(high,e)?high[2].length:null};
+}
+function serialize(data,id,state,e){
+  const o=data.cases[id],layout=data.layouts[o.view],names=indices=>indices.map(i=>layout.nets[i][0]);
+  return {schema:"sv-wire-view-v1",physical:false,measurements:0,decision:"HOLD",
+          evidence:data.model,case:id,contrast:o.code,def_sha256:layout.def,csv_sha256:data.csv,
+          view:state.view,error_ff:compact(e),pool:names(state.group),
+          missing:state.outage?layout.nets[state.focus][0]:null,
+          reference_set:names(state.reads),strict_sign:state.success,
+          limit_ff:state.result?[decimal(state.result[0]),decimal(state.result[1])]:["0.000000000000","0.000000000000"],
+          single_losses:state.outcomes.map((r,i)=>({
+            missing:layout.nets[state.group[i]][0],strict_sign:fits(r,e),reference_set:r?names(r[2]):[]
+          }))};
+}
+
+// UI bindings
+const get=id=>document.getElementById(id);
+const text=(id,value)=>{get(id).textContent=value;};
+const node=(tag,string,cls)=>{
+  const el=document.createElement(tag);
+  if(cls)el.className=cls;
+  if(string!=null)el.textContent=string;
+  return el;
+};
+const press=(el,active)=>el.setAttribute("aria-pressed",String(active));
+const setMode=(key,on)=>press(get(key),on);
+function svg(tag,attrs){
+  const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+  return el;
+}
+function middle(d){
+  let result=null,longest=0;
+  for(const match of d.matchAll(/M(\d+) (\d+)([HV])(\d+)/g)){
+    const x=Number(match[1]),y=Number(match[2]),p=Number(match[4]);
+    const u=match[3]==="H"?p:x,v=match[3]==="V"?p:y;
+    const length=Math.abs(x-u)+Math.abs(y-v);
+    if(length>longest){longest=length;result=[(x+u)/2,(y+v)/2];}
+  }
+  return result;
+}
+function renderMap(plan,state,select){
+  const {nets}=plan,active=state.reads,focus=state.focus;
+  const drawing=get("drawing");
+  const paths=(ids,cls)=>{
+    if(ids.length)drawing.append(svg("path",{d:ids.map(i=>nets[i][3]).join(""),class:cls}));
+  };
+  drawing.replaceChildren();
+  paths(nets.map((_,i)=>i),"context");
+  const unused=state.group.filter(i=>i!==focus&&!active.includes(i));
+  paths(unused,"spare");
+  const rest=active.filter(i=>i!==focus);
+  paths(rest,"under");
+  paths(rest,"live");
+  paths([focus],"under");
+  paths([focus],state.outage?"lost":"focused");
+  const [x,y]=middle(nets[focus][3]);
+  drawing.append(svg("circle",{cx:x,cy:y,r:2120,class:state.outage?"loc out":"loc"}));
+  for(const key of [focus,...state.group.filter(i=>i!==focus)]){
+    const hit=svg("path",{class:"hit",d:nets[key][3],"data-route":key});
+    hit.onclick=()=>select(key);
+    const title=svg("title",{});
+    title.textContent=(state.outage?"Test loss of ":"Trace ")+nets[key][0];
+    hit.append(title);
+    drawing.append(hit);
+  }
+  text("mapDesc",nets.length+" clock wires. "+nets[focus][0]+(state.outage?" is unavailable. ":" is highlighted. ")+
+    (active.length?"The set contains "+active.map(i=>nets[i][0]).join(", ")+".":"No working set remains at the quiet reference."));
+  text("size",nets.length+" nets · "+nets.reduce((n,r)=>n+r[1],0)+" registers");
+  text("activeKey","In set");
+  get("idleKey").hidden=!unused.length;
+  get("activeKey").hidden=!rest.length;
+  text("focusKey",state.outage?"Unavailable":"Selected");
+  get("focusKey").classList.toggle("outage",state.outage);
+}
+function renderComparison(plan,state){
+  const lines=get("compare");
+  lines.replaceChildren();
+  for(const level of [plan.a,plan.b]){
+    const track=node("div",null,"track"),bar=node("span");
+    const line=node("div",null,"line");
+    const row=level.sets[0];
+    bar.style.width=String(100*row[0]/plan.high[0])+"%";
+    track.setAttribute("aria-hidden","true");
+    track.append(bar);
+    line.append(node("span",level.k+" wires"),track,node("b",decimal(row[0])));
+    lines.append(line);
+  }
+  text("limitCaption","Best limits before loss · fF, rounded down");
+}
+function explain(plan,state,e){
+  const {a,b,high,low,backup}=plan;
+  const form=state.view;
+  const allowed=compact(e)+" fF";
+  let headline,why;
+  if(state.outage){
+    headline=state.keep+" of "+state.group.length+" outages leave a working set";
+    if(state.keep===1)headline="Only 1 of "+state.group.length+" outages is safe";
+    if(!state.keep)headline="Every single loss defeats the plan";
+    if(state.keep===state.group.length)headline="Any one wire can be lost";
+    why="With "+state.group.length+" accessible wires, choose "+a.k+" after the loss. "+
+        (state.success?"The selected outage still permits a strict decrease at "+allowed+".":"The selected outage allows zero at "+allowed+".");
+  }else{
+    const budget=form==="small"?a.k:b.k;
+    headline=state.success?budget+" readings establish a decrease":budget+" readings still allow zero";
+    if(fits(high,e)&&!fits(low,e)){
+      why=form==="small"?"No choice of "+a.k+" wires resolves the sign at "+allowed+". One extra reading does.":
+        "Every "+a.k+"-wire choice admits zero at "+allowed+". One extra reading raises the best error limit "+ratio(high,low)+"×.";
+    }else if(fits(low,e)){
+      why="The smaller set already determines the sign at "+allowed+". The larger set tolerates "+ratio(high,low)+"× as much error.";
+    }else{
+      why="Even the best "+b.k+"-wire set admits zero at "+allowed+". Both limits refer to differences from the quiet reference.";
+    }
+  }
+  text("headline",headline);
+  text("why",why);
+  const r=state.result;
+  text("threshold",r?"This set’s limit lies between "+decimal(r[0])+" and "+decimal(r[1])+" fF.":"This loss already permits zero with exact readings.");
+  const mark=state.group.length;
+  const reserveText=backup?"The smallest access pool that can cover any single outage with "+a.k+" surviving readings contains "+backup.group.length+" wires at the quiet reference.":
+    "Every working "+a.k+"-wire set needs "+plan.common.length+" common "+(plan.common.length===1?"wire.":"wires.")+" Losing one of them defeats every plan at that reading count.";
+  text("testLabel",state.outage?"Can a spare cover every loss?":"Test the error boundary");
+  text("trial",state.outage?reserveText:
+      "Use the last passing value or the first failure on the 12-decimal grid for "+mark+" wires.");
+  if(state.outage){
+    text("low","Compare "+b.k+" wires");
+    text("high",backup?(form==="reserve"?"Fixed "+b.k+" wires":"Use "+backup.group.length+" wires"):"Try Neural 108");
+  }else{
+    text("low","Last pass");
+    text("high","First failure");
+  }
+}
+function renderList(plan,state,select){
+  const box=get("list"),was=box.contains(document.activeElement);
+  const old=was?document.activeElement.dataset.wire:null;
+  box.replaceChildren();
+  text("rosterTitle",state.outage?"Test an outage":"Wire selection");
+  text("wireHint",state.outage?"Choose the missing wire":"Select a route");
+  text("statusLabel",state.outage?"Sign fixed?":"Length (µm)");
+  state.group.forEach((i,j)=>{
+    const [name,sinks,length]=plan.nets[i],button=node("button");
+    const verdict=state.outage?fits(state.outcomes[j],currentError()):null;
+    button.dataset.wire=String(i);
+    button.className=state.outage?"outage":"";
+    press(button,i===state.focus);
+    const value=state.outage?(verdict?"Yes":"No"):(length/1000).toFixed(3);
+    button.setAttribute("aria-label",(state.outage?"Lose ":"Trace ")+name+", "+sinks+
+      " direct registers, "+(state.outage?(verdict?"sign fixed":"zero possible"):value+" micrometres"));
+    button.append(node("span",name),node("span",String(sinks)),node("span",value,state.outage?(verdict?"good":"bad"):""));
+    button.onclick=()=>select(i);
+    box.append(button);
+  });
+  if(was&&old!==null)[...box.children].find(el=>el.dataset.wire===old)?.focus({preventScroll:true});
+  const item=plan.nets[state.focus];
+  const info=state.outage?
+    (state.result?"Remaining limit, rounded down, is "+decimal(state.result[0])+" fF.":"Zero is possible even at the quiet reference."):
+    (state.focus===plan.extra?"This is the added wire. ":item[0]==="clk"?"This is the clock input. ":"")+
+    (item[1]===0?"No register attaches directly.":item[1]+" directly attached "+(item[1]===1?"register.":"registers."));
+  text("picked",item[0]+(state.outage?" removed. ":" · ")+info);
+}
+function currentError(){return parseError(get("error").value);}
+function start(){
+  const data=JSON.parse(get("records").textContent);
+  const plans=inspect(data);
+  let id,view,pick,lastExport=null;
+  const marked=new Map();
+  const stateURL=(state,e)=>{
+    const params=new URLSearchParams({model:id,error:compact(e),view:state.view,wire:plans[id].nets[state.focus][0]});
+    try{history.replaceState(null,"","#"+params.toString());}catch{/* Offline viewers may restrict history. */}
+  };
+  function draw(){
+    const p=plans[id],e=currentError(),invalid=e===null;
+    get("case").value=id;
+    for(const [key,button] of marked)press(button,key===id);
+    for(const el of get("quick").children)press(el,parseError(el.value)===e);
+    text("title",labels[id][0]+" · Tree charge");
+    const diagnostic=id==="neural108-first"||id==="neural108-repair";
+    text("subtitle",labels[id][1]+" · "+(diagnostic?"Diagnostic model":"Isolated model")+" · No measurements");
+    text("small",p.a.k+" wires");
+    text("extra",p.b.k+" wires");
+    get("reserve").hidden=!p.backup;
+    for(const key of ["small","extra","loss","reserve"])setMode(key,key===view);
+    get("error").setAttribute("aria-invalid",String(invalid));
+    get("invalid").hidden=get("issue").hidden=!invalid;
+    get("result").hidden=get("save").disabled=invalid;
+    text("issue",invalid?"Enter a decimal below 1000 fF, with up to 12 places.":"");
+    if(invalid){lastExport=null;return;}
+    const state=assess(p,view,pick,e);
+    pick=state.focus;
+    explain(p,state,e);
+    renderComparison(p,state);
+    renderMap(p,state,(key)=>{pick=key;draw();});
+    renderList(p,state,(key)=>{pick=key;draw();});
+    text("provenance","DEF SHA-256 "+p.layout.def+" · Limits CSV SHA-256 "+data.csv);
+    const chooseError=value=>{get("error").value=compact(value);draw();};
+    get("low").onclick=()=>state.outage?select("extra"):chooseError(state.result[1]-1);
+    get("high").onclick=()=>{
+      if(!state.outage){chooseError(state.result[1]);return;}
+      if(!p.backup){id="neural108";select("reserve");return;}
+      select(view==="reserve"?"loss":"reserve");
+    };
+    lastExport=serialize(data,id,state,e);
+    stateURL(state,e);
+  }
+  function select(next){
+    view=next;
+    pick=null;
+    draw();
+  }
+  function change(key){
+    id=key;
+    select(view==="reserve"&&!plans[id].backup?"loss":view);
+  }
+  function loadLocation(){
+    const params=new URLSearchParams(location.hash.slice(1));
+    const candidate=params.get("model");
+    id=Object.hasOwn(plans,candidate)?candidate:"direct112";
+    const next=params.get("view");
+    view=["small","extra","loss"].includes(next)||next==="reserve"&&plans[id].backup?next:"extra";
+    pick=plans[id].nets.findIndex(row=>row[0]===params.get("wire"));
+    const raw=params.get("error");
+    get("error").value=raw===null?"0.01":parseError(raw)===null?"":raw;
+    draw();
+  }
+  for(const [key,[name,description]] of Object.entries(labels)){
+    const button=node("button");
+    button.append(node("strong",name),node("span",description));
+    button.onclick=()=>change(key);
+    get("cases").append(button);
+    marked.set(key,button);
+    const label=key==="neural108-first"?"Neural 108 · first":key==="neural108-repair"?"Neural 108 · repair":name;
+    get("case").add(new Option(label,key));
+  }
+  get("case").onchange=ev=>change(ev.target.value);
+  get("error").oninput=draw;
+  for(const button of get("quick").children)button.onclick=()=>{get("error").value=button.value;draw();};
+  for(const key of ["small","extra","loss","reserve"])get(key).onclick=()=>select(key);
+  get("reset").onclick=()=>{id="direct112";get("error").value="0.01";select("extra");};
+  get("save").onclick=()=>{
+    if(!lastExport)return;
+    const blob=new Blob([JSON.stringify(lastExport,null,2)+"\n"],{type:"application/json"});
+    const url=URL.createObjectURL(blob),link=node("a");
+    link.href=url;
+    link.download="silicon-verdict-"+id+"-"+view+".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  };
+  addEventListener("hashchange",loadLocation);
+  loadLocation();
+  get("app").hidden=false;
+}
+try{start();}catch{
+  get("app").hidden=true;
+  text("problem","This copy could not load the model records. Use the offline kit to verify the source tables.");
+  get("problem").hidden=false;
+}
+</script>
+</body>
+</html>
