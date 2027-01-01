@@ -1,0 +1,470 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[left=1.04in,right=1.04in,top=0.94in,bottom=0.98in,footskip=29pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\definecolor{deep}{RGB}{15,83,73}
+\definecolor{burnt}{RGB}{151,60,27}
+\definecolor{muted}{RGB}{68,86,83}
+\usepackage[colorlinks,linkcolor=deep,urlcolor=deep,citecolor=deep]{hyperref}
+\hypersetup{pdftitle={When no circuit wins},pdfauthor={}}
+\linespread{1.07}
+\setlength{\parindent}{1em}
+\setlength{\emergencystretch}{1.4em}
+\setlength{\tabcolsep}{5.4pt}
+\renewcommand{\arraystretch}{1.13}
+\pagestyle{plain}
+\raggedbottom
+\newcommand{\lead}[1]{\par\medskip\noindent\textbf{#1}\quad}
+\newcommand{\note}[1]{\par\smallskip\noindent{\small\color{muted}#1\par}}
+\newcommand{\heading}[2]{\noindent{\Large\bfseries #1\quad #2\par}\medskip}
+\newcommand{\commit}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/commit/#1}{#2}}
+\newcommand{\E}{\mathcal E}
+\newcommand{\D}{\mathcal D}
+\input{values}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries When no circuit wins\par}
+\medskip
+{\large Certifying a placement decision under uncertain wire delays\par}
+\end{center}
+\begin{abstract}
+A circuit can win at nominal timing and lose under a small error in
+interconnect delay. When can placement stop before every competing
+implementation is routed? We study a finite set of placements, a
+common multiplier for data-wire delays and a bounded local deviation
+on each wire. A report exposes an entire setup timing graph. We
+give exact tests for selecting a fixed design, for proving that no
+fixed choice can succeed, and for the largest tolerable local error.
+In a prospective software experiment on ten arithmetic tasks, the
+queue stopped at 64 of 120 reports. Eight tasks certified a design.
+Two ruled out every design. All ten proofs attained their respective
+report-count lower bounds. The 56 remaining reports confirmed the
+decisions. A simpler ordering with the same stopping test tied the
+queue. The evidence concerns timing estimates on fixed FPGA routes.
+Physical performance and the occurrence rates of the modeled errors
+remain unmeasured.
+\end{abstract}
+
+\heading{1}{The decision before the next run}
+Consider two implementations of a filter. Their longest nominal periods
+across three placements are 29.197 and 29.421~ns. The shorter one looks
+preferable. Yet if data wires share a scale of 0.8 and each can also vary
+by one percent, the first design can lose by 1.047\%. At another allowed
+setting the second design loses. If two further implementations can
+already be ruled out by one placement apiece, buying the four remaining
+placements cannot produce a universal winner.
+
+This example motivates a distinction between a decision requiring
+more evidence and one that no completion of the evidence can support.
+In the former case the operator wants a specific next job. In the
+latter, a useful answer names the competing paths and quantifies the
+precision or tolerance that could restore a decision.
+
+\lead{Setting.}
+A design must be chosen once, before its delay error is known. We
+minimize the longest modeled period across a specified list of placer
+seeds. We permit a relative loss $\epsilon\geq0$ compared with whichever
+design would be best if the actual delays were known. Unless stated
+otherwise, $\epsilon=0$. Ties qualify. This quantifier order matters.
+Different designs can disqualify one another under different allowed
+errors. Section~3 shows how incomplete tables can prove this outcome.
+
+We count completed placement jobs. Each job routes one implementation
+with one fixed random seed. A fast report and a slow report cost one
+unit each. We treat the delay range as a stress test. Neither its
+endpoints nor the chosen one-percent local variation have been
+calibrated on a board.
+
+\newpage
+\heading{2}{Path delays and shared uncertainty}
+A placement is a fixed routed graph. Costs are in picoseconds. For each
+register-to-register path $\pi$, let $a_\pi>0$ include clock-to-output,
+cell and setup delay. Write $b_\pi\geq0$ for the sum of its data-link
+delays. For implementation $i$ at seed $s$, form
+\begin{equation}
+ P_{is}(x)=\max_{\pi\in\Pi_{is}}(a_\pi+b_\pi x),\qquad
+ P_i(x)=\max_{s\in S_i}P_{is}(x).
+\end{equation}
+The scale $x$ lies in a compact interval $[L,H]$ with $L>0$. The same
+$x$ applies to every design and seed. Each data link may additionally
+take any factor in $[1-r,1+r]$, $0\leq r\leq1$. These deviations can be
+chosen separately on different designs. Each choice of deviations
+respects sharing of the same link by multiple paths in a placement.
+
+\lead{Tight comparison.}
+Let $C_i$ denote the resulting worst period of design $i$, including
+local variations. Against a distinct design $j$, the worst ratio is
+\begin{equation}
+ B_{ij}(r)=\max_{L\leq x\leq H}
+        \frac{P_i\bigl(x(1+r)\bigr)}{P_j\bigl(x(1-r)\bigr)} .
+\end{equation}
+Every link delay enters with nonnegative coefficient. Taking all local
+factors high in $i$ and low in $j$ attains both extrema at the same
+$x$. No collection of independent per-path adjustments is required.
+Because the design family is finite, maximization over errors commutes
+with taking the maximum over rivals. Thus
+\begin{equation}
+ \sup\left(\frac{C_i}{\min_j C_j}-1\right)
+   =\max\{0,\max_{j\ne i} B_{ij}(r)-1\}.
+\end{equation}
+Taking the numerator at $H$ and the denominator at $L$ would allow
+two different common scales. Physically coupled local errors would
+also require a different attainability argument.
+
+\lead{Exact computation.}
+On a directed acyclic setup graph, each node takes the upper envelope
+of predecessor lines translated by its incoming arc delays. Discarding
+dominated lines is valid because every downstream extension adds the
+same delay to competing arrivals at the same node. Retain only lines
+active on a nonempty interval, breaking duplicate-line ties arbitrarily.
+Isolated ties have no effect on the envelope value. This procedure
+recovers the delay function even when the nominal critical path changes.
+
+Between consecutive breakpoints of the denominator in (2), each
+numerator line divided by the denominator is monotone or constant.
+The derivative has constant sign since the denominator is positive
+and affine. Evaluating the numerator envelope at the denominator
+breakpoints and range endpoints therefore suffices. At $r=1$ the
+denominator is constant. All tests use exact fractions on integer
+delays.
+
+\newpage
+\heading{3}{A certificate for stopping}
+Consider at least two designs, each with a nonempty seed list. Call a row complete when all its placements have been observed.
+Let $Q_i$ be the maximum from the observed placements of row $i$,
+with value zero for an empty row. In this section, an unopened placement
+can have any positive delay, including an arbitrarily small or large
+constant. This is an information model. It makes no predictive use of
+unobserved netlists.
+
+\lead{Selection.}
+Put $k=1+\epsilon$. A fixed choice $i$ is valid for every completion
+precisely when $i$ is complete and
+\begin{equation}
+  Q_i(x(1+r))\leq kQ_j(x(1-r))
+  \quad\forall j\ne i,\quad L\leq x\leq H .
+\end{equation}
+The right sides can only increase on completion. For necessity, an
+unobserved placement of the chosen design could be arbitrarily slow.
+If an inequality fails, fill the rival's unknown entries sufficiently
+small to preserve the violation. This also treats a wholly unseen rival.
+
+\lead{Exclusion.}
+Say that $j$ blocks $i$ when $j$ is complete and (4) fails for this pair
+at some $x$. Here $i$ need not be complete. A block persists under all
+future reports. Conversely, a row with no blocker can still qualify
+under some completion. Fill its own missing entries with a small
+positive constant, leaving any nonempty envelope unchanged. If the
+row was empty, choose that constant smaller than the positive minima
+of all completed rivals. Give each incomplete rival a sufficiently
+large constant. Compactness and finiteness suffice. Consequently,
+every completion lacks a fixed winner if and only if every row has a
+blocker.
+
+\lead{Minimum witnesses.}
+With unit costs, retain every placement of a selected design. For each
+rival separately, find a smallest subset enforcing (4). When the current
+subset fails at a scale, every successful extension must add at least one
+job meeting the required value at that scale. Branching over all such
+jobs is complete, even for disconnected coverage in $x$.
+
+For a negative conclusion choose a set $T$ of completed rows such
+that every row has a blocker in $T$. For $m$ designs the minimum cost is
+\begin{equation}
+ m+\min_T\sum_{j\in T}(|S_j|-1).
+\end{equation}
+Indeed each row must contribute at least one observation, and the
+blockers used must stay complete. Conversely, preserve all placements
+in $T$ and just one violating path's placement in each remaining row.
+No design blocks itself. With four designs and three seeds the lower
+bounds are six reports for a winner and eight for impossibility.
+Finding a minimum witness in hindsight does not guarantee a minimum
+online search. The subset searches can take exponential time.
+
+\newpage
+\heading{4}{How much error can the decision withstand?}
+For a complete candidate and one rival, fix a candidate path $a+bx$.
+At each scale it suffices for some observed rival path $c+dx$ to meet
+the required comparison. Writing $t=1/x$, elementary rearrangement gives
+\begin{equation}
+ a+bx(1+r)\leq k\{c+dx(1-r)\}
+ \quad\Longleftrightarrow\quad
+ r\leq\frac{kd-b+(kc-a)t}{b+kd}.
+\end{equation}
+If $b+kd=0$ the comparison reduces to $a\leq kc$. Such a rival line
+either covers the chosen path for every radius or can be discarded.
+
+Take the maximum of the right sides over the available rival lines.
+The resulting convex piecewise linear function is the greatest
+permitted radius for that candidate path and rival at $t$. Its minimum
+on $[1/H,1/L]$ occurs at an endpoint or a breakpoint. Take the smallest
+limit over candidate paths and rivals and cap it at one. A negative
+limit means failure already at $r=0$. A complete row facing an entirely
+unseen rival cannot be certified. The same comparison applies to the
+observed envelopes in a partial table.
+
+\lead{Why two endpoints can fail.}
+Take $P_A=51+50x$ and $P_B=\max(80+20x,20+80x)$. With no local
+variation, $A$ wins at both ends of $[0.8,1.2]$. At $x=1$, $A$ loses
+by one percent. The change of path in $B$ creates an interior maximum
+of the ratio.
+\begin{center}
+\setlength{\unitlength}{1pt}
+\begin{picture}(348,122)
+\color{muted}
+\put(30,21){\line(1,0){272}}
+\put(30,21){\line(0,1){94}}
+\put(20,93){\makebox(0,0)[r]{\small 110}}
+\put(20,63){\makebox(0,0)[r]{\small 100}}
+\put(20,33){\makebox(0,0)[r]{\small 90}}
+\multiput(30,33)(0,30){3}{\line(-1,0){3}}
+\multiput(30,21)(136,0){3}{\line(0,-1){3}}
+\put(30,8){\makebox(0,0){\small 0.8}}
+\put(166,8){\makebox(0,0){\small 1.0}}
+\put(302,8){\makebox(0,0){\small 1.2}}
+\put(322,8){\makebox(0,0)[l]{\small $x$}}
+\color{deep}
+\linethickness{1.4pt}
+\qbezier(30,51)(98,57)(166,63)
+\qbezier(166,63)(234,87)(302,111)
+\put(313,111){\makebox(0,0)[l]{\small $B$}}
+\color{burnt}
+\qbezier(30,36)(166,66)(302,96)
+\put(313,96){\makebox(0,0)[l]{\small $A$}}
+\put(164.7,64.7){\rule{2.6pt}{2.6pt}}
+\color{deep}
+\put(164.7,61.7){\rule{2.6pt}{2.6pt}}
+\end{picture}
+\end{center}
+\note{Figure 1. A constructed example in picoseconds. The kink in the green curve falls just below the straight line. Both intersections are inside the interval.}
+
+\lead{Independent verification.}
+A second reader parses the timing file line by line and computes
+ordinary scalar longest paths. To verify an entire envelope, substitute
+$u=x/(1+x)$ and multiply delays by $1-u$. Every path becomes
+$a(1-u)+bu$. The maximum is convex. Agreement with an affine
+segment at its endpoints bounds the function above by the chord.
+Equality at one interior point forces equality throughout. Three
+checks per segment cover $[0,1]$, including the limiting slope at one.
+
+\newpage
+\heading{5}{A prospective test on equivalent circuits}
+The basic kernel is $a(w-z)+b(x-y)$ for distinct odd coefficients from 3 to 31
+and four unsigned five-bit inputs. Denote the two differences by $u$
+and $v$. Direct forms four products, Fold uses $au+bv$, Delta uses
+$a(u+v)+(b-a)v$, and Butterfly uses
+\[
+ \tfrac12(a+b)(u+v)+\tfrac12(b-a)(v-u).
+\]
+A switchable version includes a phase bit exchanging $a$ and $b$.
+Direct selects between two sums, Fold exchanges the differences, Delta
+selects the correction and Butterfly reverses its second term. The
+result fits in twelve signed bits since $31(31+29)<2048$.
+
+\lead{Two groups.}
+Four reserve tasks had been mapped during earlier work and had no
+recorded placements. Selection on mapped properties makes them a
+nonrandom group. Six new switchable tasks were drawn by a fixed
+digest ordering after excluding the 22 earlier coefficient pairs and
+six earlier smoothing pairs. The
+\commit{1b4f943035e96eb89d38ab8ffbc2c1dfe1d94ebf}{task protocol}
+preceded construction of the new circuits. The
+\commit{087b5c55a1e6adc0f6f1281c890b27ad5488d1db}{mapping record}
+fixed all forty maps and resolved two priority and table-order
+ambiguities before placement.
+
+\lead{Logic checks.}
+Each switchable design was compared against an integer definition
+on all $2^{21}$ inputs, for \Cells{} implementation--input pairs.
+The verification also checked 120 Boolean mismatch outputs across
+the 24 new designs. These covered the source functions and mapped
+launch, computation, capture and parity. Exhaustive bit-parallel
+evaluation was feasible on these cones. Serial simulation checked
+1,024 cycles per mapped circuit. The 16 reserve maps were rechecked
+against their original functions. Correctness remains conditional on
+elaboration, graph construction and primitive semantics.
+
+\lead{Measurements in the software experiment.}
+We used Yosys and nextpnr \cite{fpga} on the iCE40 UP5K SG48 target,
+one thread, the same three pins, a 12~MHz constraint and seeds
+17, 53 and 97 in that order. The score includes the input shift,
+parallel output register and parity logic. A job requested the timing
+file, placement and delay graph in one call. Readers linked every
+connected input to its driver and checked LUT dependencies against
+packed truth tables. Delays came from the integer-picosecond SDF
+records \cite{timing}. The reconstructed maximum at $x=1$ had to
+agree with the reported period within 1~ps. Missing reports,
+unrecognized arcs and failed jobs require abstention.
+
+\newpage
+\heading{6}{Two decisions at the minimum cost}
+For $[L,H]=[0.8,1.2]$, $r=0.01$ and $\epsilon=0$, the live procedure
+tested for either conclusion after each report. It opened unseen rows
+first. With a complete unblocked design it advanced the rival giving
+that design its worst ratio, using the best such complete design. Without
+one it advanced the unblocked row with smallest observed nominal
+maximum. Declaration order broke ties. No values from deferred runs
+were consulted before the
+\commit{9573e85c7542fd2cb89b7335fce0c831fedd31d2}{published stop}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrlr@{}}
+\toprule
+Pair & Direct & Fold & Delta & Butterfly & Choice & Jobs\\
+\midrule
+\ReserveRows
+\midrule
+\PhaseRows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 1. Fully audited maximum nominal periods in ns and decisions from
+the first reports under variation. Reserve tasks appear above the divider.
+The six switchable tasks follow. None means that every fixed design can lose.}
+
+\lead{The 11--15 certificate.}
+The eight retained reports complete Direct and Delta and include seed
+17 from each remaining option. Every row has a witness in Table~2.
+The second column selects a placement on the losing side. The rival
+uses its entire row. One choice of local errors suffices for each
+individual violation. A single simultaneous ordering of all violations
+is unnecessary.
+\begin{center}
+\small
+\begin{tabular}{@{}lrlrr@{}}
+\toprule
+Ruled out & Seed & Blocker & Shared scale & Loss (\%)\\
+\midrule
+\BlockedRows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 2. Separate comparisons proving that no fixed choice wins on 11--15.}
+
+At $x=0.8$ the stressed Delta path has fixed and wire terms
+$(12475,16722)$, compared with $(11614,17807)$ for Direct. Their
+ratio is $3248297/3214643$. Although Delta leads by 224~ps at nominal
+timing, the example gives a strict reversal. The subsequent 56 jobs
+closed all ten tables. The independent replay checked the full
+histories with \LiveChecks{} scalar calculations. Every positive and
+negative conclusion survived.
+
+\newpage
+\heading{7}{Earlier placements and matched controls}
+The live order attained the counting floor on every task. The strongest
+simple alternative, ordering by the smallest nominal maximum among
+incomplete rows while keeping both robust stopping rules, matched it.
+Declaration, lookup table count (LUT) and logic depth set fixed priorities
+among still possible rows and those that can block a complete candidate.
+The comparisons use the completed tables in replay.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Group & Live & Declared & LUT & Depth & Nominal & Full & Scalar\\
+\midrule
+\PolicyRows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 3. Successful job counts. Scalar changes both the order and the
+stopping rule, testing only nominal optimality. It uses a weaker criterion.}
+
+Scalar returned a nominal optimum on all ten tasks. Its two additional
+positive conclusions on reserve tasks failed the robust requirement.
+For the switchable group, choosing the lowest LUT count without
+testing picked a robust winner in all six cases. The same shortcut
+permits \LutLoss\% excess on one reserve task. The highest loss
+from the initial depth preference on switchable tasks is \DepthLoss\%.
+All 120 placements ran locally, including the audit. Counts alone cannot establish
+elapsed time or energy savings.
+
+\begin{center}\small
+\begin{tabular}{@{}lrcrrcrr@{}}
+\toprule
+& & \multicolumn{3}{c}{Common scale $[0.8,1.2]$} &
+\multicolumn{3}{c}{$[0.5,1.5]$}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Group & Jobs & Paths & $r=0$ & $1\%$ & Paths & $r=0$ & $1\%$\\
+\midrule
+\PreviousRows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 4. Retrospective sensitivity. The Paths column counts jobs where keeping only
+the reported critical path understates some delay. The other columns count
+nominal choices that remain optimal over the indicated interval.}
+
+A separate reconstruction repeated 315 earlier placements twice,
+first to obtain SDF and again to bind it to the packed circuit. All
+reports matched their respective original bytes and all paired SDF
+files matched. The independent checker verified \OlderSegments{} segments.
+Neither the endpoint-only nor the single-path shortcut produced a false
+exact choice on these groups at $r=0$. The example in Section~4 shows
+why this empirical result does not justify an endpoint rule.
+
+For two smoothing tasks, 05--15 and 05--23, the original prefixes
+left positive losses of 0.0510\% and 0.0630\% possible at $r=0.01$
+in the primary range. Adding just Fold at seed 97 in each case restored
+exact selection. Adding only seed 53 failed on both.
+
+\newpage
+\heading{8}{Reproduction and scope}
+When a decision is impossible, one can minimize worst excess over fixed
+options or tighten the uncertainty. Table~5 gives the two distinct
+thresholds from (3) and (6) using all reports.
+\begin{center}\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Pair & Best fixed & Required excess (\%) & Local radius for exactness (\%)\\
+\midrule
+\BoundRows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 5. Values shown to four decimals. For a decision at the boundary
+use the exact ratios in the release. For example, the first radius is
+$35/138116$ as a fraction.}
+
+\lead{Relation to earlier methods.}
+Parameterized timing analysis already identifies paths that can
+become critical \cite{param}. Statistical timing propagates correlated
+and local variations under a probability model \cite{stat}. The present
+test uses sets of allowable changes. Adaptive capping can avoid
+costly evaluations in configuration search \cite{cap}, and work
+on uncertainty studies how queries reveal missing inputs \cite{queries}.
+Here the object revealed by one query is a whole placement envelope.
+In this model the impossibility certificate reduces to a cover by
+completed rows. We make no claim of priority for envelope propagation
+or general query optimization.
+
+\lead{Limits and reproduction.}
+The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/92721d7b1306a9df2db80c79864d302ae2e900f5/bench/filter/stress}{pinned release}
+contains sources, records, readback programs and controls.
+Run \texttt{read\_queue.py} first without and then with
+\texttt{--audit}. Run \texttt{check\_scores.py} to verify the controls.
+The timing calculation excludes hold, clock-tree variation, I/O
+constraints, path sensitization and rerouting. This small set of
+related circuits does not establish generalization, a benefit from AI
+authorship or measured performance. A physical evaluation requires
+independently calibrated errors and new evidence.
+
+{\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{param} K.~R. Heloue, S. Onaissi and F.~N. Najm.
+\href{https://doi.org/10.1109/TCAD.2011.2175392}{Efficient Block-Based Parameterized
+Timing Analysis Covering All Potentially Critical Paths}. IEEE TCAD 31 (2012).
+\bibitem{stat} C. Visweswariah et al.
+\href{https://doi.org/10.1145/996566.996663}{First-order incremental block-based statistical timing analysis}. DAC (2004).
+\bibitem{queries} T. Erlebach, M. Hoffmann and M.~S. de Lima.
+\href{https://doi.org/10.1007/s00453-022-01035-6}{Round-Competitive Algorithms for
+Uncertainty Problems with Parallel Queries}. Algorithmica 85 (2023).
+\bibitem{cap} F. Hutter et al.
+\href{https://arxiv.org/abs/1401.3492}{ParamILS: An Automatic Algorithm Configuration Framework}. arXiv:1401.3492 (2014).
+\bibitem{fpga} D. Shah et al.
+\href{https://arxiv.org/abs/1903.10407}{Yosys+nextpnr: an Open Source Framework from Verilog to Bitstream for Commercial FPGAs}. arXiv:1903.10407 (2019).
+\bibitem{timing} nextpnr contributors.
+\href{https://github.com/YosysHQ/nextpnr/blob/22c5adf423ecb602dfc1250d10f740ccfff0786a/common/kernel/sdf.cc}{Standard Delay Format writer}, revision \texttt{22c5adf4}.
+\end{thebibliography}}
+\end{document}
