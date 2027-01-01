@@ -13,7 +13,7 @@ def panel(solver):
         score = (worst, sum(solver.tests[i][5] for i in ids), ids)
         if best is None or score < best:
             best = score
-        if best[0] == 1:
+        if worst == 1:
             return
         allowed = solver.available(states[0])
         if not allowed:
@@ -26,8 +26,6 @@ def panel(solver):
         for i in allowed:
             if not ids or i > ids[-1]:
                 visit((*ids, i), [c for s in states for c in solver.children(s, i)])
-                if best[0] == 1:
-                    return
 
     visit((), [()])
     bound, _, ids = best
