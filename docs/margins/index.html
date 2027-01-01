@@ -1,0 +1,2074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Find out when a different circuit wins, which placement to run next and whether any fixed choice can meet the budget.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Placement margins · Silicon Verdict</title>
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  --paper: #f4f4ed;
+  --sheet: #fffefa;
+  --ink: #153733;
+  --dim: #506863;
+  --rule: #d4dad2;
+  --jade: #006a56;
+  --deep: #13483e;
+  --cool: #dceee5;
+  --rust: #9d401d;
+  --ochre: #f9e5cf;
+  --steel: #2b567e;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.46 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.wrap {
+  width: min(1200px, 93vw);
+  margin: auto;
+}
+header {
+  background: var(--deep);
+  color: white;
+}
+.bar,
+.brand,
+nav,
+.files,
+.lead,
+.plothead,
+.sectionbar,
+.legend,
+.foot,
+footer,
+.readout,
+.inline,
+.tabs,
+.step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.bar {
+  height: 64px;
+  gap: 22px;
+  font-size: 14px;
+}
+.bar a,
+.bar span {
+  color: inherit;
+}
+.bar a {
+  text-decoration: none;
+}
+.bar a:hover {
+  text-decoration: underline;
+}
+.brand {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  font-weight: 720;
+  gap: 10px;
+}
+.bar span {
+  opacity: 0.9;
+  border-left: 1px solid #ffffff5c;
+  padding-left: 21px;
+}
+nav {
+  margin-left: auto;
+  gap: 23px;
+}
+a {
+  color: var(--jade);
+  text-underline-offset: 3px;
+}
+button,
+select,
+input {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+}
+button,
+select {
+  background: var(--sheet);
+  border: 1px solid #98aaa2;
+  padding: 10px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.3;
+}
+button {
+  font-size: 14px;
+  font-weight: 650;
+}
+button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+button:not(:disabled):hover,
+select:hover {
+  border-color: var(--jade);
+  background: #f0f7f2;
+}
+.solid {
+  color: white;
+  border-color: var(--deep);
+  background: var(--deep);
+}
+.solid:not(:disabled):hover {
+  background: #07604e;
+}
+.plain {
+  border-color: transparent;
+  background: none;
+  color: var(--jade);
+  padding: 6px;
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: normal;
+  letter-spacing: -0.034em;
+  line-height: 1.1;
+}
+h1 {
+  font-size: clamp(30px, 3.45vw, 48px);
+  margin: 6px 0 10px;
+}
+h2 {
+  font-size: clamp(27px, 2.4vw, 36px);
+}
+h3 {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 660;
+  letter-spacing: -0.3px;
+}
+h4 {
+  font-size: 16px;
+  font-weight: 670;
+}
+p {
+  color: var(--dim);
+}
+p,
+span,
+summary,
+td,
+th,
+h1,
+h2,
+h3,
+h4 {
+  overflow-wrap: anywhere;
+}
+.lead {
+  justify-content: space-between;
+  padding: 35px 0 27px;
+  align-items: end;
+}
+.lead > div:first-child {
+  flex: 1 1 660px;
+}
+.files {
+  gap: 8px;
+  padding-bottom: 2px;
+}
+.kicker {
+  font: 700 12px/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--jade);
+}
+#notice {
+  border-left: 3px solid var(--steel);
+  padding: 9px 12px;
+  background: #e5edf4;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+.setup {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(165px, 220px) auto;
+  gap: 25px;
+  background: #e7ebe3;
+  border: 1px solid #cfd7cc;
+  align-items: end;
+  padding: 18px 23px;
+}
+label,
+.mini {
+  font-size: 14px;
+  font-weight: 650;
+}
+.picker,
+.mini {
+  display: block;
+}
+.picker select {
+  margin-top: 6px;
+  display: block;
+  font-size: 16px;
+  font-weight: 520;
+  width: 100%;
+  height: 43px;
+}
+.tabs {
+  gap: 0;
+  margin-top: 6px;
+  flex-wrap: nowrap;
+}
+.tabs button {
+  height: 43px;
+  white-space: nowrap;
+  min-width: max-content;
+}
+.tabs button:first-child {
+  border-radius: 6px 0 0 6px;
+  border-right: none;
+}
+.tabs button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.tabs button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--deep);
+  border-color: var(--deep);
+}
+.step {
+  gap: 9px;
+  flex-wrap: nowrap;
+}
+.step button {
+  height: 43px;
+  width: 38px;
+  font-size: 21px;
+  padding: 0;
+  flex: none;
+}
+.step input {
+  flex: 1;
+}
+.runhead label,
+.control label {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.runhead label {
+  margin-bottom: 6px;
+}
+input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--jade);
+  cursor: pointer;
+  min-height: 30px;
+}
+#reset {
+  margin-bottom: 6px;
+}
+output {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--jade);
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 335px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-top: 0;
+}
+.study,
+aside,
+.evidence {
+  padding: 26px 30px;
+  min-width: 0;
+}
+.study {
+  display: flex;
+  flex-direction: column;
+}
+aside {
+  border-left: 1px solid var(--rule);
+  background: #fbfcf7;
+  padding: 22px 24px;
+}
+.sectionbar,
+.plothead,
+.foot,
+footer {
+  justify-content: space-between;
+}
+.readout {
+  gap: 24px;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 21px;
+  flex-wrap: wrap;
+}
+.call {
+  flex: 1 1 330px;
+}
+.call h2 {
+  margin: 6px 0 8px;
+}
+.call p {
+  font-size: 15px;
+  max-width: 57ch;
+}
+.number {
+  max-width: 205px;
+  min-width: 140px;
+}
+.number span {
+  display: block;
+  text-align: right;
+}
+#bound {
+  font: normal clamp(29px, 3.2vw, 42px)/1.1 var(--mono);
+  letter-spacing: -0.07em;
+  color: var(--jade);
+}
+#qualifier {
+  font-size: 13px;
+  color: var(--dim);
+  margin-top: 5px;
+}
+#verdict[data-type="impossible"] :is(#tag, #bound) {
+  color: var(--rust);
+}
+#verdict[data-type="continue"] :is(#tag, #bound) {
+  color: var(--steel);
+}
+.plotblock {
+  padding-top: 21px;
+}
+.plothead {
+  gap: 9px;
+  margin-bottom: 6px;
+}
+.inline {
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.inline select {
+  font-size: 14px;
+  padding: 6px 10px;
+  max-width: 160px;
+  text-overflow: ellipsis;
+}
+#pairinfo,
+.muted,
+.foot {
+  font-size: 13px;
+  color: var(--dim);
+}
+#chart {
+  width: 100%;
+  margin: 9px 0;
+}
+#chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.legend {
+  gap: 7px 17px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.key {
+  width: 17px;
+  height: 0;
+  display: inline-block;
+}
+.central {
+  border-top: 3px solid var(--jade);
+}
+.range {
+  height: 11px;
+  background: #b9d9cd;
+  border: 1px solid #86b9a5;
+}
+.worst {
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+  background: var(--rust);
+}
+#explain,
+#pending p {
+  font-size: 15px;
+  line-height: 1.48;
+  color: var(--ink);
+  margin-top: 16px;
+}
+#pending {
+  padding: 30px 0 16px;
+}
+.control {
+  border-top: 1px solid var(--rule);
+  padding-top: 15px;
+  margin-top: 15px;
+}
+.control p,
+.threshold p {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.control label {
+  font-size: 15px;
+}
+.control input {
+  display: block;
+  margin: 4px 0;
+}
+.threshold {
+  margin-top: 22px;
+  padding: 16px 17px;
+  background: #e9f1e8;
+  border-left: 3px solid #417963;
+}
+.threshold p {
+  color: var(--ink);
+  margin-top: 6px;
+}
+#actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+}
+#actions:empty {
+  display: none;
+}
+#actions button {
+  font-size: 13px;
+  padding: 7px 11px;
+}
+.evidence {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  margin: 20px 0;
+}
+#manual {
+  margin: 9px 0 16px;
+  font-size: 15px;
+}
+#grid {
+  max-width: 100%;
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  text-align: left;
+}
+table th,
+table td {
+  font-size: 14px;
+  padding: 8px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+thead th {
+  font-size: 13px;
+  color: var(--dim);
+  font-weight: 600;
+}
+tbody th,
+thead th:first-child {
+  padding-left: 0;
+  width: 20%;
+}
+table td:last-child,
+thead th:last-child {
+  width: 21%;
+  text-align: right;
+  padding-right: 0;
+}
+td button {
+  font: 500 14px var(--mono);
+  width: 100%;
+  background: var(--paper);
+  border-color: transparent;
+  line-height: 1.35;
+  padding: 9px 4px;
+}
+td button.proven {
+  background: var(--cool);
+  border-color: #97bcaa;
+  color: #074f42;
+  font-weight: 650;
+}
+td button[aria-pressed="false"] {
+  background: transparent;
+  color: #57716d;
+  border: 1px dashed #9cafab;
+  font-family: inherit;
+}
+td button[data-request="true"] {
+  color: var(--steel);
+  border-color: var(--steel);
+  font-weight: 650;
+}
+td button:disabled {
+  opacity: 1;
+  border: none;
+  color: var(--dim);
+}
+.foot {
+  margin-top: 12px;
+}
+#method {
+  max-width: 835px;
+  margin: 42px 0;
+}
+#method h2 {
+  margin-bottom: 16px;
+}
+details {
+  border-top: 1px solid var(--rule);
+  padding: 14px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 670;
+}
+details p {
+  margin: 10px 0;
+  max-width: 83ch;
+  line-height: 1.65;
+}
+pre,
+code {
+  font-family: var(--mono);
+  font-size: 0.91em;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #e8eee5;
+  padding: 13px;
+}
+footer {
+  font-size: 14px;
+  color: var(--dim);
+  padding: 24px 0 32px;
+  border-top: 1px solid var(--rule);
+}
+:focus-visible {
+  outline: 3px solid #1f72ae;
+  outline-offset: 4px;
+}
+.skip {
+  position: absolute;
+  top: -90px;
+  left: 1rem;
+  background: white;
+  padding: 12px;
+}
+.skip:focus {
+  top: 6px;
+  z-index: 4;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 1000px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  .setup {
+    gap: 15px;
+    padding: 15px;
+  }
+  .study,
+  .evidence {
+    padding: 22px;
+  }
+  aside {
+    padding: 18px;
+  }
+  .lead > div:first-child {
+    flex-basis: 520px;
+  }
+  .number span {
+    text-align: left;
+  }
+  .readout {
+    gap: 12px;
+  }
+}
+@media (max-width: 865px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  aside {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  aside .sectionbar,
+  .threshold {
+    grid-column: 1/-1;
+  }
+  .control,
+  .threshold {
+    margin: 0;
+  }
+  .setup {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .runhead {
+    width: 100%;
+    max-width: 400px;
+  }
+  #reset {
+    margin: 0;
+  }
+  .number span {
+    text-align: right;
+  }
+}
+@media (max-width: 640px) {
+  .wrap {
+    width: 94%;
+  }
+  .brand {
+    font-size: 16px;
+    gap: 7px;
+  }
+  .bar {
+    height: 54px;
+    gap: 8px;
+  }
+  .bar > span,
+  nav a:last-child {
+    display: none;
+  }
+  nav {
+    gap: 0;
+    font-size: 13px;
+  }
+  .lead {
+    padding: 22px 4px 17px;
+    gap: 11px;
+  }
+  .lead p:not(.kicker) {
+    font-size: 14px;
+  }
+  .lead h1 {
+    margin-top: 7px;
+  }
+  .files button {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .setup {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 10px;
+    padding: 14px;
+  }
+  .picker {
+    grid-column: 1/-1;
+  }
+  .runhead {
+    grid-column: 1/-1;
+  }
+  .mini {
+    display: none;
+  }
+  .tabs {
+    margin-top: 0;
+  }
+  .tabs button {
+    flex: 1;
+    padding: 9px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .step button {
+    height: 35px;
+  }
+  .runhead label {
+    margin-bottom: 1px;
+  }
+  #reset {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .study,
+  aside,
+  .evidence {
+    padding: 17px 14px;
+  }
+  .readout {
+    gap: 12px;
+    align-items: start;
+  }
+  .call {
+    flex-basis: 100%;
+  }
+  .number {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: none;
+    gap: 12px;
+  }
+  .number span {
+    text-align: left;
+  }
+  #qualifier {
+    margin: 0;
+    font-size: 12px;
+  }
+  #bound {
+    font-size: 28px;
+  }
+  .plotblock {
+    padding-top: 14px;
+  }
+  .plothead h3 {
+    font-size: 16px;
+  }
+  aside {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .control {
+    padding-top: 12px;
+  }
+  .control p {
+    font-size: 13px;
+  }
+  table th,
+  table td {
+    padding: 8px 4px;
+  }
+  #method {
+    margin: 29px 5px;
+  }
+  #grid table {
+    min-width: 536px;
+  }
+  #grid {
+    padding-bottom: 6px;
+  }
+  .legend {
+    font-size: 12px;
+    gap: 7px 11px;
+  }
+  .foot,
+  .sectionbar {
+    gap: 7px;
+  }
+}
+@media (max-width: 356px) {
+  nav {
+    display: none;
+  }
+  .tabs button {
+    padding: 6px 4px;
+    font-size: 12px;
+  }
+  .setup {
+    padding: 10px;
+  }
+  .files {
+    gap: 6px;
+  }
+}
+@media print {
+  .wrap {
+    width: 100%;
+  }
+  button,
+  .files,
+  nav,
+  .skip,
+  #method,
+  .step,
+  .tabs,
+  .sectionbar button {
+    display: none;
+  }
+  .workspace {
+    display: block;
+  }
+  .setup {
+    display: block;
+  }
+  .workspace aside {
+    display: none;
+  }
+  .study,
+  .evidence {
+    break-inside: avoid;
+  }
+  #grid button {
+    display: inline;
+  }
+  #grid {
+    overflow: visible;
+  }
+  body {
+    background: white;
+  }
+  .bar {
+    color: #000;
+  }
+  .lead {
+    padding: 10px 0;
+  }
+  h1 {
+    font-size: 25px;
+  }
+  .evidence {
+    margin: 0;
+    padding: 10px;
+  }
+  .study {
+    padding: 12px;
+  }
+  .plotblock {
+    max-width: 630px;
+  }
+  .inline {
+    display: none;
+  }
+  * {
+    print-color-adjust: exact;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the decision</a>
+<header><div class="wrap bar">
+<a href="https://nazeeh111.github.io/Silicon-Verdict/" class="brand"><svg width="33" height="27" viewBox="0 0 33 27" aria-hidden="true"><path d="M1 24H12V12H21V3H32M1 16H6V4H15M19 24H26V15H32" fill="none" stroke="currentColor" stroke-width="2.7"/><circle cx="14" cy="4" r="2.7" fill="currentColor"/><circle cx="21" cy="12" r="2.7" fill="currentColor"/></svg>Silicon Verdict</a>
+<span>Placement margins</span>
+<nav><a href="#method">How to read this</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/filter/stress/">Evidence</a></nav>
+</div></header>
+<main class="wrap">
+<div class="lead">
+  <div><p class="kicker">FPGA timing model · iCE40 UP5K</p>
+  <h1>Will the fastest design stay ahead?</h1>
+  <p>Vary wire delays across placements, remove a report or inspect the evidence behind a decision.</p></div>
+  <div class="files"><button id="load">Open my run</button><input type="file" id="local" accept=".json,application/json" hidden>
+  <button class="solid" id="export">Save decision ↓</button></div>
+</div>
+<div id="notice" role="status" hidden></div>
+<section class="setup" aria-label="Choose the evidence">
+  <label for="case" class="picker">Circuit study<select id="case"></select></label>
+  <div><span class="mini" id="stagehead">Available reports</span><div class="tabs" role="group" aria-labelledby="stagehead">
+   <button id="first" aria-pressed="true">First stop</button><button id="all" aria-pressed="false">Full audit</button></div></div>
+  <div class="runhead"><label for="count">Reports in use <output id="countlabel" for="count"></output></label>
+  <div class="step"><button aria-label="Use one fewer report in sequence" id="prev">−</button><input type="range" id="count" min="0" max="12" step="1"><button aria-label="Use one more report in sequence" id="more">+</button></div></div>
+  <button class="plain" id="reset">Reset</button>
+</section>
+<div class="workspace">
+<section id="verdict" class="study" tabindex="-1">
+  <div class="readout" aria-live="polite" aria-atomic="true">
+    <div class="call"><span id="tag" class="kicker"></span><h2 id="title"></h2><p id="detail"></p></div>
+    <div class="number"><span id="bound"></span><span id="qualifier"></span></div>
+  </div>
+  <div class="plotblock" id="figure">
+    <div class="plothead"><h3 id="pair"></h3><label class="inline" for="inspect">Inspect<select id="inspect"></select></label></div>
+    <p id="pairinfo" class="muted"></p>
+    <div id="chart" role="img"></div>
+    <div class="legend"><span><b class="key central"></b>Common change only</span><span><b class="key range"></b>With local variation</span><span><b class="key worst"></b>Worst ratio</span></div>
+    <p id="explain"></p>
+  </div>
+  <div id="pending" hidden><h3>More reports needed</h3><p></p></div>
+</section>
+<aside aria-label="Timing assumptions">
+<div class="sectionbar"><h3>Delay assumptions</h3><button class="plain" id="nominal">Nominal only</button></div>
+<div class="control">
+<label for="common">Shared change <output for="common" id="commonOut"></output></label>
+<input type="range" id="common" min="0" max="500000" step="10000">
+<p>Move every wire delay together. Logic delays stay fixed.</p>
+</div>
+<div class="control">
+<label for="radius">Local variation <output for="radius" id="radiusOut"></output></label>
+<input type="range" id="radius" min="0" max="50000" step="100">
+<p>Each wire may also vary independently by this much.</p>
+</div>
+<div class="control">
+<label for="allow">Allowed excess <output for="allow" id="allowOut"></output></label>
+<input type="range" id="allow" min="0" max="50000" step="100">
+<p>Extra period you can tolerate over the best option in each scenario.</p>
+</div>
+<div class="threshold"><h4 id="changehead">What would settle this?</h4><p id="change"></p><div id="actions"></div></div>
+</aside>
+</div>
+<section class="evidence" id="reports">
+ <div class="sectionbar"><h2>Placement evidence</h2><button id="hide" class="plain">Keep minimum proof</button></div>
+ <p id="manual">Toggle a report to see if the conclusion still holds. Missing values are unknown.</p>
+ <div id="grid"></div>
+ <div class="foot"><span id="gridhelp"></span><button class="plain" id="resume">Restore sequence</button></div>
+</section>
+<section id="method">
+  <h2>Reading the decision</h2>
+  <details open><summary>What is guaranteed?</summary>
+  <p>Lower clock periods are better. Each design is scored by its longest register-to-register setup path over all required placements. A fixed design qualifies only if it stays within your allowance for every shared multiplier and every allowed local error. An exact tie qualifies. The stress limits are assumptions. They do not give a probability of working on a board or chip.</p>
+  <p>A missing placement can be arbitrarily slow. A design with one missing cannot be certified. A slow observed placement can already rule it out against a complete rival. When each option has such a counterexample, no further placements can settle the question in favor of one fixed design.</p></details>
+  <details><summary>How are paths compared?</summary><p id="provenance"></p>
+  <p>Each path has a fixed part and a wire part in picoseconds. Multiply the wire part by the shared scale and the local factor, then add the fixed part. The chart compares the two largest observed periods at each scale. The decision tests every rival, including changes of critical path, using exact fractions at all relevant breakpoints. Labels are rounded. One nanosecond equals 1,000 picoseconds.</p><div id="math"></div>
+  <p><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/filter/stress/outcomes.md">See the 10 live decisions and controls</a> · <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/filter/stress/README.md">Read the method and earlier cases</a></p></details>
+  <details id="instructions"><summary>Open a local run or check an export</summary>
+  <p>Use the <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/filter/stress/usage.md">local command line</a> to compare trusted Verilog files. Export its verified stop with the first command below. Add <code>--audit</code> if the additional placements are complete. Open the resulting file with <strong>Open my run</strong>. Files stay on this device.</p>
+  <pre>python3 -IB bench/filter/stress/view/examples.py --from-run build/first --out my-run.json</pre>
+  <p>Save a decision to preserve your settings and the selected placement numbers. Check the saved file with the second command. For a local run append <code>--input my-run.json</code>. The checker needs Python 3.12 or newer and the <a href="https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-placement.zip">replication kit</a>.</p>
+  <pre>python3 -IB bench/filter/stress/view/check_view.py decision.json</pre>
+  <p>Use the command line for larger problems. This viewer supports 2–10 designs, 1–8 seeds and up to 16 active path segments per placement. A local input provides its own declared evidence. Check provenance and logic equivalence independently.</p></details>
+</section>
+<footer><span>Modeled timing only · No board or silicon measurements</span><a href="#case">Back to comparison ↑</a></footer>
+<noscript>JavaScript is needed for the local timing comparisons. The linked evidence and Python tools work separately.</noscript>
+</main>
+<script>"use strict";
+// Integer picoseconds and reduced rational comparisons. All display conversion
+// occurs in the controller after the proof and critical witness are known.
+const Margins = (() => {
+  function demand(ok, msg) {
+    if (!ok) throw new Error(msg);
+  }
+  const checkInt = (x, lo, hi) => Number.isSafeInteger(x) && x >= lo && x <= hi;
+  function q(n, d = 1) {
+    n = BigInt(n);
+    d = BigInt(d);
+    demand(d !== 0n, "Zero denominator");
+    if (d < 0) {
+      n = -n;
+      d = -d;
+    }
+    let a = n < 0n ? -n : n,
+      b = d;
+    while (b !== 0n) [a, b] = [b, a % b];
+    return [n / a, d / a];
+  }
+  const compare = (a, b) => {
+    const z = a[0] * b[1] - a[1] * b[0];
+    return z < 0n ? -1 : z > 0n ? 1 : 0;
+  };
+  const mul = (a, b) => q(a[0] * b[0], a[1] * b[1]);
+  const over = (a, b) => q(a[0] * b[1], a[1] * b[0]);
+  const sub = (a, b) => q(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+  const add = (a, b) => q(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+  const show = (a) => (a[1] === 1n ? String(a[0]) : a.join("/"));
+  const parse = (s) => q(...String(s).split("/"));
+  const num = (a) => Number(a[0]) / Number(a[1]);
+  const one = q(1),
+    zero = q(0);
+  const higher = (a, b) => (compare(a, b) < 0 ? b : a);
+  const lower = (a, b) => (compare(a, b) > 0 ? b : a);
+  function validate(doc) {
+    demand(
+      Array.isArray(doc) && doc.length === 6 && doc[0] === "wire-1",
+      "Use a wire-1 report from the placement tool",
+    );
+    const [, labels, seeds, points, history, options] = doc;
+    demand(
+      Array.isArray(labels) &&
+        checkInt(labels.length, 2, 10) &&
+        new Set(labels.map((n) => String(n).toLowerCase())).size ===
+          labels.length &&
+        labels.every(
+          (s) =>
+            typeof s === "string" && /^[a-zA-Z][a-zA-Z0-9_-]{0,38}$/.test(s),
+        ),
+      "Expected 2–10 distinct design names",
+    );
+    demand(
+      Array.isArray(seeds) &&
+        checkInt(seeds.length, 1, 8) &&
+        new Set(seeds).size === seeds.length &&
+        seeds.every((s) => checkInt(s, 1, 2147483647)),
+      "Expected 1–8 distinct positive seeds",
+    );
+    demand(
+      Array.isArray(points) && points.length === seeds.length * labels.length,
+      "Keep a slot for every required placement",
+    );
+    const known = [];
+    points.forEach((cell, i) => {
+      demand(
+        Array.isArray(cell) &&
+          cell.length <= 16 &&
+          cell.every(
+            (item) =>
+              Array.isArray(item) &&
+              item.length === 2 &&
+              checkInt(item[0], 1, 100000000) &&
+              checkInt(item[1], 0, 100000000),
+          ),
+        "Expected up to 16 paths per placement with integer picosecond delays",
+      );
+      if (cell.length) known.push(i);
+    });
+    demand(
+      Array.isArray(history) &&
+        history.length === 2 &&
+        Array.isArray(history[0]) &&
+        history[0].length === known.length &&
+        new Set(history[0]).size === known.length &&
+        history[0].every((i) => known.includes(i)) &&
+        checkInt(history[1], 0, known.length),
+      "Invalid placement history",
+    );
+    demand(
+      Array.isArray(options) &&
+        options.length === 3 &&
+        checkInt(options[0], 0, 500000) &&
+        checkInt(options[1], 0, 500000) &&
+        checkInt(options[2], 0, 1000000),
+      "Settings exceed the viewer range",
+    );
+    return doc;
+  }
+  function options([spread, local, allow]) {
+    const c = q(spread, 1000000),
+      r = q(local, 1000000),
+      e = q(allow, 1000000);
+    return {
+      lo: sub(one, c),
+      hi: add(one, c),
+      up: add(one, r),
+      down: sub(one, r),
+      limit: add(one, e),
+    };
+  }
+  function columns(doc, keep) {
+    const [, labels, seeds, points] = doc;
+    const use = new Set(keep);
+    return labels.map((label, i) => {
+      const all = seeds.map((s, j) => i * seeds.length + j);
+      const ids = all.filter((id) => use.has(id));
+      const lines = ids.flatMap((id) =>
+        points[id].map(([a, b]) => ({ a: BigInt(a), b: BigInt(b), id })),
+      );
+      return { label, i, ids, all, lines, complete: ids.length === all.length };
+    });
+  }
+  function top(lines, x) {
+    let score = -1n,
+      path = null;
+    for (const line of lines) {
+      const ps = line.a * x[1] + line.b * x[0];
+      if (ps > score) {
+        score = ps;
+        path = line;
+      }
+    }
+    demand(path, "No observed path");
+    return { ps: q(score, x[1]), path };
+  }
+  const cross = (a, b) => (a.b === b.b ? null : q(b.a - a.a, a.b - b.b));
+  const between = (x, lo, hi) => compare(lo, x) < 0 && compare(x, hi) < 0;
+  function hull(lines) {
+    const ordered = lines
+      .slice()
+      .sort((a, b) => (a.b === b.b ? Number(b.a - a.a) : Number(a.b - b.b)));
+    const seen = [];
+    for (const line of ordered) {
+      if (seen.length && line.b === seen.at(-1).path.b) continue;
+      let t = zero;
+      while (seen.length) {
+        t = cross(seen.at(-1).path, line);
+        if (compare(t, seen.at(-1).start) > 0) break;
+        seen.pop();
+      }
+      seen.push({ path: line, start: seen.length ? t : zero });
+    }
+    return seen;
+  }
+  function peak(a, b, p) {
+    const tests = [p.lo, p.hi];
+    for (const piece of hull(b)) {
+      const x = over(piece.start, p.down);
+      if (between(x, p.lo, p.hi)) tests.push(x);
+    }
+    let best = null;
+    for (const x of tests.sort(compare)) {
+      const high = top(a, mul(x, p.up)),
+        low = top(b, mul(x, p.down));
+      const factor = over(high.ps, low.ps);
+      if (!best || compare(factor, best.factor) > 0)
+        best = { factor, x, high, low };
+    }
+    return best;
+  }
+  function boundary(lines, other, p) {
+    // Every candidate line must be covered by some competitor line. In
+    // reciprocal scale each permissible local radius is an affine bound.
+    const rivals = hull(other).map((v) => v.path);
+    const lo = over(one, p.hi),
+      hi = over(one, p.lo);
+    let value = one;
+    for (const { path } of hull(lines)) {
+      const bank = [];
+      let always = false;
+      for (const v of rivals) {
+        const den = add(q(path.b), mul(p.limit, q(v.b)));
+        const a = sub(mul(p.limit, q(v.b)), q(path.b)),
+          b = sub(mul(p.limit, q(v.a)), q(path.a));
+        if (compare(den, zero) === 0) {
+          if (compare(b, zero) >= 0) always = true;
+        } else bank.push([over(a, den), over(b, den)]);
+      }
+      if (always) continue;
+      if (!bank.length) return null;
+      const samples = [lo, hi];
+      for (const [i, [a, b]] of bank.entries())
+        for (const [c, d] of bank.slice(i + 1)) {
+          if (compare(b, d) === 0) continue;
+          const t = over(sub(c, a), sub(b, d));
+          if (between(t, lo, hi)) samples.push(t);
+        }
+      for (const t of samples) {
+        const cap = bank.map(([a, b]) => add(a, mul(b, t))).reduce(higher);
+        value = lower(value, cap);
+        if (compare(value, zero) < 0) return null;
+      }
+    }
+    return value;
+  }
+  function emptyBound(a, b, all) {
+    return !a.complete || !all || a === b;
+  }
+  function size(mask) {
+    let z = 0;
+    while (mask) {
+      mask &= mask - 1;
+      z++;
+    }
+    return z;
+  }
+  function minSet(pool, ok) {
+    let best = null;
+    for (let bits = 1; bits < 2 ** pool.length; bits++) {
+      if (best && size(bits) >= best.length) continue;
+      const keep = pool.filter((v, j) => (bits >> j) & 1);
+      if (ok(keep)) best = keep;
+    }
+    demand(best, "No sufficient witness");
+    return best;
+  }
+  function minimum(rows, target, p) {
+    if (target) {
+      const keep = target.ids.slice();
+      for (const row of rows) {
+        if (row === target) continue;
+        const used = minSet(
+          row.ids,
+          (ids) =>
+            compare(
+              peak(
+                target.lines,
+                row.lines.filter((v) => ids.includes(v.id)),
+                p,
+              ).factor,
+              p.limit,
+            ) <= 0,
+        );
+        keep.push(...used);
+      }
+      return keep.sort((a, b) => a - b);
+    }
+    const complete = rows.filter((row) => row.complete);
+    const keep = minSet(complete, (pool) =>
+      rows.every((row) => row.blockers.some((c) => pool.includes(c.rival))),
+    );
+    const ids = rows.flatMap((row) =>
+      keep.includes(row)
+        ? row.ids
+        : [row.blockers.find((c) => keep.includes(c.rival)).high.path.id],
+    );
+    return ids.sort((a, b) => a - b);
+  }
+  function certificate(doc, settings, keep) {
+    validate(doc);
+    validate([...doc.slice(0, 5), settings]);
+    const known = doc[4][0];
+    demand(
+      new Set(keep).size === keep.length &&
+        keep.every((id) => known.includes(id)),
+      "Only observed jobs may be used",
+    );
+    const p = options(settings),
+      rows = columns(doc, keep);
+    const all = rows.every((row) => row.lines.length);
+    let pick = null;
+    for (const row of rows) {
+      row.blockers = [];
+      row.compare = [];
+      row.limit = null;
+      if (!row.lines.length) continue;
+      for (const rival of rows) {
+        if (row === rival || !rival.lines.length) continue;
+        const e = { ...peak(row.lines, rival.lines, p), rival };
+        row.compare.push(e);
+        if (rival.complete && compare(e.factor, p.limit) > 0)
+          row.blockers.push(e);
+        if (
+          !emptyBound(row, rival, all) &&
+          (!row.limit || compare(e.factor, row.limit.factor) > 0)
+        )
+          row.limit = e;
+      }
+      if (row.limit) {
+        row.loss = higher(zero, sub(row.limit.factor, one));
+        if (!pick || compare(row.loss, pick.loss) < 0) pick = row;
+      }
+    }
+    const possible = rows.filter((v) => !v.blockers.length),
+      bound = pick?.loss ?? null;
+    const best = pick && compare(pick.limit.factor, p.limit) <= 0 ? pick : null;
+    const status = best
+      ? "certified"
+      : possible.length
+        ? "continue"
+        : "impossible";
+    let next = null;
+    if (status === "continue") {
+      let row = rows.find((r) => !r.ids.length);
+      if (!row) {
+        const done = possible.filter((v) => v.complete);
+        if (done.length)
+          row = done.reduce((a, b) =>
+            compare(a.limit.factor, b.limit.factor) <= 0 ? a : b,
+          ).limit.rival;
+        else
+          row = possible.reduce((a, b) =>
+            compare(top(a.lines, one).ps, top(b.lines, one).ps) <= 0 ? a : b,
+          );
+      }
+      const ask = row.all.find((i) => !row.ids.includes(i));
+      demand(ask !== undefined, "Invalid next job");
+      next = [row.label, String(doc[2][ask % doc[2].length])];
+    }
+    const proof = status === "continue" ? [] : minimum(rows, best, p);
+    const outcomes = rows.map((row) => {
+      if (!row.limit) return null;
+      const v = row.limit;
+      let radius = one;
+      for (const other of rows)
+        if (other !== row) {
+          const cap = boundary(row.lines, other.lines, p);
+          if (!cap) {
+            radius = null;
+            break;
+          }
+          radius = lower(radius, cap);
+        }
+      const at = (term) => [
+        term.path.id,
+        Number(term.path.a),
+        Number(term.path.b),
+        show(term.ps),
+      ];
+      return {
+        loss: show(row.loss),
+        factor: show(v.factor),
+        rival: v.rival.label,
+        scale: show(v.x),
+        high: at(v.high),
+        low: at(v.low),
+        radius: radius ? show(radius) : null,
+      };
+    });
+    return {
+      status,
+      choice: best?.label ?? null,
+      next,
+      proof,
+      best: pick?.label ?? null,
+      excess: bound ? show(bound) : null,
+      eligible: possible.map((v) => v.label),
+      outcomes,
+    };
+  }
+  function margin(left, right, p) {
+    // The graph is a display projection. Include every affine break in
+    // either path, both original and stressed, before drawing each line.
+    const samples = new Map([
+      [show(p.lo), p.lo],
+      [show(p.hi), p.hi],
+    ]);
+    for (const [a, b] of [
+      [left, one],
+      [right, one],
+      [left, p.up],
+      [right, p.down],
+      [left, p.down],
+      [right, p.up],
+    ]) {
+      for (const seg of hull(a)) {
+        const x = over(seg.start, b);
+        if (between(x, p.lo, p.hi)) samples.set(show(x), x);
+      }
+    }
+    const at = (x) => {
+      const diff = (u, v) =>
+        num(sub(top(left, mul(x, u)).ps, top(right, mul(x, v)).ps));
+      return [num(x), diff(one, one), diff(p.up, p.down), diff(p.down, p.up)];
+    };
+    return [...samples.values()].sort(compare).map(at);
+  }
+  return {
+    q,
+    num,
+    parse,
+    show,
+    validate,
+    certificate,
+    options,
+    columns,
+    margin,
+    compare,
+    top,
+    mul,
+  };
+})();
+if (typeof module !== "undefined") module.exports = Margins;
+</script>
+<script id="samples" type="application/json">{"reserve-09-27":["Reserve","9 / 27",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11309,13545],[11177,16032]],[[11309,14088],[11177,15279],[10503,17040]],[[11309,13545],[11177,14736],[10767,15384],[10225,15954]],[[13587,17173],[13574,17835]],[[13587,17173],[13574,17835]],[[13587,17173],[13574,17835]],[[13243,15412],[13044,16074],[11959,16152]],[[13243,15412],[13044,16074]],[[13243,15412],[13044,16074],[11959,16152]],[[12938,16603],[12925,17265],[12872,17913],[12634,18575]],[[12938,16060],[12925,16722],[12701,17821],[12502,17913],[12396,17927]],[[12938,15412],[12912,16736],[12701,17173]]],[[0,3,6,9,1,2,4,5,7,8,10,11],6],[200000,10000,0]]],"reserve-11-15":["Reserve","11 / 15",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11918,15968],[11005,17702]],[[11918,17159],[11614,17807]],[[11918,16616],[11336,17264]],[[13309,17821]],[[13309,17821],[13005,19012]],[[13309,19012]],[[12634,15412],[12581,16074],[10952,16152]],[[12634,15412],[12581,16074],[12422,16722]],[[12634,15412],[12581,16074],[12475,16722]],[[13666,19026]],[[13666,18483]],[[13666,18483]]],[[0,3,6,9,7,1,8,2,4,5,10,11],8],[200000,10000,0]]],"reserve-13-25":["Reserve","13 / 25",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[10396,14193],[9880,15927]],[[10396,14193],[9880,14736]],[[10396,13545],[10277,14166],[9933,15927]],[[14117,17173],[14104,17835]],[[14117,17173],[14104,17835],[13495,18483]],[[14117,17173],[14104,17835]],[[12038,13651],[11985,14313],[10516,16152]],[[12038,13651],[11985,14313],[11826,14961],[11085,15504]],[[12038,14842],[11985,15504]],[[13574,18497],[13296,19145]],[[13574,19145]],[[13574,19793]]],[[0,3,6,9,1,2,4,5,7,8,10,11],6],[200000,10000,0]]],"reserve-17-29":["Reserve","17 / 29",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11177,14193],[10012,15822]],[[11177,13545],[10489,14841],[10039,15384]],[[11177,13545],[9681,17118]],[[12528,15412],[12224,16060]],[[12528,16708]],[[12528,16708]],[[11958,14856]],[[11958,14313],[11416,14961]],[[11958,14313],[11681,15504]],[[14766,21357]],[[14766,21357]],[[14766,22005]]],[[0,3,6,9,1,2,7,8,4,5,10,11],8],[200000,10000,0]]],"phase-03-11":["Switchable","3 / 11",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12978,20033]],[[12978,20681],[12965,21224]],[[12978,21977]],[[13123,15412],[13084,17173],[12753,17821]],[[13123,15955],[13084,17173],[12753,17821]],[[13123,16603],[13084,17173],[12753,18364]],[[12687,16074],[12634,16736],[12356,17279]],[[12687,16074],[12634,16736]],[[12687,16074],[12634,16736]],[[13322,16722],[13309,17384],[13031,18032]],[[13322,16074],[13309,16736],[13084,17279],[12687,17384]],[[13322,16074],[13309,16736],[11681,17160]]],[[0,3,6,9,7,8,1,2,4,5,10,11],6],[200000,10000,0]]],"phase-07-21":["Switchable","7 / 21",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[13507,20111],[13349,20681],[12753,21329]],[[13507,20111],[13349,21224],[12965,21872]],[[13507,19568],[13296,21421],[12753,21434]],[[14275,17173],[13839,18364],[13216,18469]],[[14275,17821],[13839,18364],[12369,18907]],[[14275,17173],[13839,18364],[12952,19012]],[[12965,17278],[12912,17940]],[[12965,17278],[12912,17940]],[[12965,17173],[12912,17835]],[[15044,20814]],[[15044,22110],[14647,23392]],[[15044,21462]]],[[0,3,6,9,7,8,1,2,4,5,10,11],6],[200000,10000,0]]],"phase-07-31":["Switchable","7 / 31",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12991,18906],[12965,19554],[12131,20097],[11152,20654]],[[12991,19554],[12343,20759],[11787,21302]],[[12991,20745],[12595,20759]],[[13892,17729],[12859,17807]],[[13892,18920]],[[13892,17729],[12859,17807]],[[11959,15517],[11906,16179]],[[11959,14869],[11906,15531],[11562,16060]],[[11959,15517],[11906,16179]],[[13521,17821],[13508,18483],[13217,19131],[12886,19779],[11721,20427]],[[13521,17278],[13508,17940],[13217,19131],[12052,19779]],[[13521,17821],[13508,18483],[13455,19131],[13217,20322]]],[[0,3,6,9,7,8,1,2,4,5,10,11],6],[200000,10000,0]]],"phase-17-19":["Switchable","17 / 19",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12527,17702],[11561,18455]],[[12527,17702],[11839,17794],[11508,17807]],[[12527,17159],[11535,19646]],[[12342,14737],[11085,16603],[9351,16681]],[[12342,14194],[12012,14842],[11495,15398],[10781,16046]],[[12342,14194],[12012,14842],[11085,16603],[9986,17329]],[[11959,13651],[11628,14313],[11072,14961]],[[11959,13651],[11628,14313],[10899,14842]],[[11959,13651],[11628,14313]],[[12369,14975],[12329,15517],[12091,16722],[12025,16827],[10860,17462]],[[12369,14975],[12038,16179],[11721,16616],[10887,16708]],[[12369,15623],[12091,16722],[12025,16827]]],[[0,3,6,9,7,8,1,2,4,5,10,11],6],[200000,10000,0]]],"phase-21-27":["Switchable","21 / 27",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12965,20202],[12593,20824]],[[12965,18258],[12621,20216],[12409,20759]],[[12965,18906],[12952,19555],[11720,19992]],[[13865,18364],[12899,19555]],[[13865,17821],[13230,18364]],[[13865,17821],[13534,19012],[11747,19090]],[[13892,17821],[13839,18483]],[[13892,17821],[13839,18483],[13429,19674]],[[13892,17821],[13839,18483],[13429,19674]],[[13111,17292]],[[13111,17940]],[[13111,17940]]],[[0,3,6,9,10,11,1,2,4,5,7,8],6],[200000,10000,0]]],"phase-29-31":["Switchable","29 / 31",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12845,17899],[12739,19554],[12660,20097]],[[12845,17794],[12739,19554],[10556,19633]],[[12845,17251],[12739,18906],[12686,19554]],[[14355,19477],[14329,20125],[13574,20878]],[[14355,18934],[14329,19582]],[[14355,18934],[14329,20125]],[[13177,17173],[12489,18364]],[[13177,17173],[12833,17265]],[[13177,17173],[12489,18364]],[[12475,15968],[11866,17264],[11535,17475]],[[12475,16616],[12144,16722]],[[12475,16616],[12356,17264],[12131,17807],[11734,17913]]],[[0,3,6,9,10,11,1,2,4,5,7,8],6],[200000,10000,0]]],"smoothing-03-27":["Smoothing","3 / 27",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12289,15306],[11905,16392],[10992,17040]],[[12289,15306],[11879,15954],[11495,16497]],[[12289,15306],[11958,15954],[10992,16497]],[[12832,15412]],[[12832,16060]],[[12832,15412],[12488,15955]],[[11574,14299]],[[11574,14299],[11230,14404]],[[11574,13756]],[[12131,17279]],[[12131,16736],[11853,17279]],[[12131,16736]]],[[0,3,6,9,7,8,1,2,4,5,10,11],6],[200000,10000,0]]],"smoothing-05-15":["Smoothing","5 / 15",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12845,16497],[12488,17145],[12183,17688],[11799,17793]],[[12845,15954],[12567,17040],[11826,18231]],[[12845,15306],[12819,15954],[12435,16497]],[[11931,13651],[11826,14842],[11548,15385],[11270,15490]],[[11931,14194],[11680,14842]],[[11931,13651],[11826,15385],[11548,16033]],[[11614,14313],[11561,15504]],[[11614,14313],[11561,16152]],[[11614,14856],[11561,16047]],[[11177,13770]],[[11177,15399]],[[11177,14856]]],[[0,3,6,9,10,11,1,2,4,5,7,8],6],[200000,10000,0]]],"smoothing-05-23":["Smoothing","5 / 23",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[13772,18153],[13242,18258]],[[13772,18258]],[[13772,18258]],[[12209,15293],[11958,16484]],[[12209,14207],[12104,14855]],[[12209,16484]],[[11852,14207],[11839,15955]],[[11852,14207],[11839,16060],[11455,16589]],[[11852,14750],[11839,15517]],[[13176,17173],[13084,18364]],[[13176,17173],[13084,17821]],[[13176,17173],[12660,17927]]],[[0,3,6,9,7,8,1,2,4,5,10,11],6],[200000,10000,0]]],"smoothing-07-09":["Smoothing","7 / 9",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11746,12989],[11402,16484]],[[11746,12989],[11402,15293],[11124,15941]],[[11746,12989],[11693,14180],[11402,15293]],[[11931,14299]],[[11931,14194]],[[11931,13651],[11296,14299]],[[12170,14313],[11839,14856]],[[12170,14313],[11495,14856]],[[12170,14856],[11839,16047]],[[8463,10116]],[[8463,9030]],[[8463,9573]]],[[0,3,6,9,10,11,1,2,4,5,7,8],6],[200000,10000,0]]],"smoothing-11-25":["Smoothing","11 / 25",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12236,15306],[12183,15849],[11826,16497]],[[12236,16497],[11217,17145]],[[12236,16497],[11217,17145]],[[12104,14207],[11601,15398]],[[12104,14750],[11204,15398]],[[12104,14855],[11773,15398]],[[13679,18018],[12488,18561]],[[13679,17913]],[[13679,17913]],[[11455,14313]],[[11455,14313],[9734,14391]],[[11455,14313],[11151,14856]]],[[0,3,6,9,10,11,1,2,4,5,7,8],6],[200000,10000,0]]],"smoothing-23-25":["Smoothing","23 / 25",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11614,14193],[11469,15954],[11363,16497],[10847,17145]],[[11614,13545],[11469,15306],[10529,15954]],[[11614,14193],[11469,15954],[10503,16497]],[[13189,15412],[13136,16060],[12501,17251]],[[13189,15412],[13136,16060]],[[13189,15412],[13136,16060],[12077,16603]],[[14103,18483]],[[14103,17835],[14050,18483]],[[14103,17835]],[[9072,11771]],[[9072,10685]],[[9072,10685]]],[[0,3,6,9,10,11,1,2,4,5,7,8],6],[200000,10000,0]]],"rtl-clamp":["Other logic","Signed clamp",["wire-1",["Extended","Signs","Biased"],[17,53,97],[[[9337,10023],[8547,12497]],[[9337,10023],[8216,13478]],[[9337,10023],[8547,11849],[6601,12497]],[[6980,6501]],[[6980,6501],[6927,7692],[6014,8340]],[[6980,6501],[6927,7692],[5180,8235]],[[7562,6501],[7152,7149]],[[7562,6501],[6371,7149]],[[7562,6501],[7536,7692]]],[[0,3,6,4,7,8,5,1,2],7],[200000,10000,0]]],"rtl-complex":["Other logic","Complex multiply",["wire-1",["Four","Sums","Mix"],[17,53,97],[[[11733,15398],[11667,17054],[11270,17885],[10608,18428]],[[11733,16484],[11667,17702]],[[11733,15941],[11667,16511],[11045,17583]],[[14116,18828],[13772,21329],[13468,21872],[13032,22415]],[[14116,20019],[13415,22415],[12396,22493]],[[14116,20019],[14037,21105],[13680,23063],[13363,23168]],[[15401,24930],[15123,26121],[13667,26664]],[[15401,24387],[15123,25473],[14514,26453],[14448,26558],[13601,26664]],[[15401,24387],[14276,24930]]],[[0,3,6,1,2,4,5,7,8],5],[200000,10000,0]]],"rtl-mask":["Other logic","Flags",["wire-1",["Loop","Tree","Packed"],[17,53,97],[[[8939,11228]],[[8939,11228]],[[8939,11228]],[[9244,11228]],[[9244,11228]],[[9244,11228]],[[13388,13770]],[[13388,13770],[12210,14313]],[[13388,13770],[10052,14405]]],[[0,3,6,1,2,4,5,7,8],5],[200000,10000,0]]],"panel-03-05":["Earlier filters","3 / 5",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[10925,15398]],[[10925,14207],[9906,14855]],[[10925,14207],[10872,15398]],[[11747,15955],[11138,17146]],[[11747,16603]],[[11747,16060]],[[11151,13651],[11085,14313]],[[11151,13651],[11085,14313]],[[11151,14299],[10992,14961]],[[10025,11890],[9999,12538],[9721,13200]],[[10025,11890],[9787,13095]],[[10025,11890],[9787,12552]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-05-07":["Earlier filters","5 / 7",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11203,16046]],[[11203,15398],[11045,16046],[10184,16589]],[[11203,15398],[11045,16046],[10462,16589]],[[12461,15412],[11694,17251]],[[12461,15412],[12157,16060],[11747,16498]],[[12461,15412],[11694,16708]],[[12766,15412],[12713,16074],[12276,16617]],[[12766,15412],[12713,16074],[12554,16617]],[[12766,15412],[12713,16074],[12276,16617]],[[11204,14207],[10489,14299]],[[11204,14207]],[[11204,14750],[11018,14856]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-05-13":["Earlier filters","5 / 13",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12197,17159],[11535,17807]],[[12197,15968],[11919,16511],[11296,16589]],[[12197,17807],[12024,17912]],[[12871,16060],[12488,16603]],[[12871,15412],[12435,15955]],[[12871,16603]],[[13044,15412],[12991,16074],[12276,16617]],[[13044,15412],[12991,16074],[12435,16617]],[[13044,15412],[12991,16074]],[[13388,18483]],[[13388,17835]],[[13388,18378]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-05-21":["Earlier filters","5 / 21",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12885,17067]],[[12885,17067],[12223,17715]],[[12885,17067],[12580,18258]],[[14566,18934],[14302,19596]],[[14566,18934],[14302,19596]],[[14566,18934],[14302,19596]],[[13044,15412],[12991,16074]],[[13044,15412],[12991,16074],[12832,17265]],[[13044,15412],[12991,16074]],[[13110,18483]],[[13110,17835]],[[13110,18378]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-07-11":["Earlier filters","7 / 11",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12554,17159],[12475,17807]],[[12554,15968],[12475,16616]],[[12554,16511],[12475,17159],[11257,17702]],[[12871,15412],[12435,16603]],[[12871,15955],[12435,17251]],[[12871,15412],[12078,17251]],[[12634,15412],[12581,16074]],[[12634,15412],[12581,16074]],[[12634,15412],[12581,16074],[12475,16722]],[[13666,18483]],[[13666,18483]],[[13666,18364]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-07-25":["Earlier filters","7 / 25",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12263,15306],[12011,16497]],[[12263,16497]],[[12263,15306],[10966,16497]],[[14897,19582],[14884,20244]],[[14897,19582],[14633,20244],[14289,20892]],[[14897,19582],[14633,20244]],[[12369,14869],[12316,15531]],[[12369,14869],[12316,15531]],[[12369,14869],[12316,15531],[11323,16179]],[[13640,18378]],[[13640,17835]],[[13640,17835]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-09-15":["Earlier filters","9 / 15",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[12527,16616],[12129,17807]],[[12527,16616],[12170,17264],[11746,17807]],[[12527,17807]],[[13388,17821]],[[13388,17173],[13057,18364]],[[13388,18364]],[[13096,15412],[12991,16074],[12091,17265]],[[13096,15412],[12991,16074],[12832,16722]],[[13096,16060],[12991,16722]],[[12965,17940],[12912,18483]],[[12965,17292]],[[12965,17292]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-09-21":["Earlier filters","9 / 21",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[10383,12870],[8834,13518],[8503,13623]],[[10383,13413],[9920,14166],[7894,14709]],[[10383,12870],[10330,14166]],[[14249,17173],[13905,17835]],[[14249,17716],[13574,18483]],[[14249,17716],[13905,17835]],[[13044,15412],[12991,16074],[12832,16617]],[[13044,15412],[12991,16074]],[[13044,15412],[12991,16074],[12832,16617]],[[15507,22667]],[[15507,22667]],[[15507,22019]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-09-31":["Earlier filters","9 / 31",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11548,16497]],[[11548,16497]],[[11548,17040]],[[13587,17173],[13574,17835]],[[13587,17173],[13574,17835]],[[13587,17173],[13574,17835]],[[12673,15412],[12581,16074],[12409,16617]],[[12673,16060],[12581,16722]],[[12673,15412],[12581,16074],[12052,16617]],[[13601,18934],[13191,19582]],[[13601,19582],[13191,20111]],[[13601,18934],[13018,19688]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-11-17":["Earlier filters","11 / 17",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[10899,13545],[10873,14736]],[[10899,13545],[9787,14193],[8225,14271]],[[10899,13545],[9430,14193]],[[15175,18934],[14937,20139]],[[15175,18934],[14964,19596]],[[15175,18934],[14964,19596],[14474,20139]],[[13057,16074],[12779,16617],[12356,17265]],[[13057,16074],[12356,17265]],[[13057,16074],[12422,17808]],[[12965,17940]],[[12965,18483]],[[12965,17292],[12912,17835]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-11-19":["Earlier filters","11 / 19",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11336,13545],[11283,14088],[10952,14736]],[[11336,14736],[11283,15279]],[[11336,13545],[11005,14193]],[[15427,21238],[15216,21900]],[[15427,21238],[15335,21900]],[[15427,20695],[15335,21357]],[[12713,15412],[12660,16074],[12369,16722]],[[12713,15412],[12660,16074],[12475,16617]],[[12713,15412],[12660,16074]],[[13388,17835],[13309,18378]],[[13388,17835],[13362,18483],[13309,19026]],[[13388,17835],[13362,19131]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-11-21":["Earlier filters","11 / 21",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[10701,13545],[10648,14736],[10370,15384]],[[10701,13545],[10648,14193],[10304,14736],[9774,15279]],[[10701,13545],[10343,14736]],[[15440,20695],[15229,21357]],[[15440,21343],[15229,22005]],[[15440,21238],[15229,21900]],[[13666,17173],[13653,17835]],[[13666,17173],[13653,17835],[12965,18483]],[[13666,17173],[13653,17835],[13375,18378]],[[13640,17835],[12899,18483]],[[13640,17835]],[[13640,17835]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-11-23":["Earlier filters","11 / 23",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11310,14193],[10463,15279]],[[11310,13545],[10794,14736],[9377,15927]],[[11310,13545],[10794,16032]],[[14831,18934],[14739,19596]],[[14831,18934],[14739,19596]],[[14831,19477],[14620,20139]],[[11759,13651],[11654,14313],[10661,14856]],[[11759,13651],[11654,14313],[11416,14961]],[[11759,14194],[11654,14856],[11164,16152]],[[13958,17835],[13905,18497],[13270,19145]],[[13958,17835],[13905,18497]],[[13958,17835],[13905,18497],[13270,19145]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-13-27":["Earlier filters","13 / 27",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11600,15306],[10939,17040]],[[11600,15306],[11164,15849],[10939,15954]],[[11600,15306]],[[14395,17173],[14382,17835]],[[14395,17173],[14382,17835]],[[14395,17821],[14382,18483]],[[12686,15412],[12475,16074]],[[12686,15412],[12475,16722]],[[12686,15412],[12475,16074],[11191,16152]],[[11959,16827]],[[11959,15531],[10847,16046],[10198,16257]],[[11959,16722],[11562,17913]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-13-31":["Earlier filters","13 / 31",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11852,15849],[11547,17688]],[[11852,15306],[11296,15849]],[[11852,15306],[11243,15954]],[[14395,17173],[14382,17835]],[[14395,17173],[14382,17835],[13826,18921]],[[14395,18364],[14382,19026]],[[12382,16060],[12369,16722]],[[12382,15412],[12369,16074],[11747,16152]],[[12382,15412],[12369,16074],[11747,16152]],[[14064,18934],[13945,19582]],[[14064,18934]],[[14064,18934]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-19-31":["Earlier filters","19 / 31",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11680,15849],[11390,16497],[10621,17661],[10251,17688]],[[11680,15306],[11390,16497],[11059,17040],[10621,17661]],[[11680,16497],[11045,17145],[10251,17688]],[[12886,16708],[12608,17251]],[[12886,16060],[12277,17251]],[[12886,16060],[12502,17251]],[[12011,14299],[11906,14961],[11562,15609]],[[12011,14299],[11985,14947],[11932,15609],[11310,16257]],[[12011,13651],[11985,14299],[11932,14961],[11310,15609]],[[14633,20258],[14223,20906]],[[14633,20258],[14223,21449]],[[14633,20906],[12939,20984]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-21-25":["Earlier filters","21 / 25",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11309,13545],[11283,14088],[10290,15279],[10039,15384]],[[11309,14088],[11283,14631],[9430,15927]],[[11309,13545],[10952,14736],[10568,15384],[9708,15489]],[[12634,15412],[12581,15955],[11416,16498],[10264,16576]],[[12634,15412],[11668,16060]],[[12634,15412],[11641,16060]],[[13495,17821],[13442,18483]],[[13495,17173],[13442,17835],[11615,17913]],[[13495,17173],[13416,18364],[13204,19026]],[[13852,20139]],[[13852,19596]],[[13852,19596]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]],"panel-25-31":["Earlier filters","25 / 31",["wire-1",["Direct","Fold","Delta","Butterfly"],[17,53,97],[[[11694,17688],[10661,18879]],[[11694,16497],[11416,17040],[11072,17583],[10661,18231]],[[11694,15954],[10661,18231]],[[12859,16060],[12581,16603],[12078,17251]],[[12859,16060],[12555,17251],[10993,17794]],[[12859,15412],[12555,16060],[11416,16603]],[[12581,15412],[12448,16074],[11509,16617]],[[12581,15412],[12448,16074],[11509,16722]],[[12581,15412],[12448,16074],[11456,17265]],[[11959,15531]],[[11959,16074],[11125,16589]],[[11959,16074]]],[[0,1,2,3,4,5,6,7,8,9,10,11],12],[200000,10000,0]]]}</script>
+<script>"use strict";
+(() => {
+  const M = Margins;
+  const get = (id) => document.getElementById(id),
+    set = (id, v) => (get(id).textContent = v);
+  const examples = JSON.parse(get("samples").textContent),
+    main = "reserve-11-15",
+    firstSelect = get("case");
+  const inputs = ["common", "radius", "allow"];
+  const frac = (s) => M.num(M.parse(s));
+  const fmt = (x, d = 3) =>
+    Number(x).toLocaleString("en-US", { maximumFractionDigits: d });
+  const percent = (x, n = 3) =>
+    x !== 0 && Math.abs(x) < 10 ** -n / 100
+      ? "<" + (10 ** -n).toFixed(n) + "%"
+      : fmt(x * 100, n) + "%";
+  const exactPct = (x) => percent(frac(x), 4);
+  const ps = (x) => fmt(x / 1000, 4) + " ns";
+  const sorted = (a) => [...a].sort((x, y) => x - y);
+  const same = (a, b) =>
+    a.length === b.length && sorted(a).every((x, i) => x === sorted(b)[i]);
+  const obj = (tag, text, props = {}) =>
+    Object.assign(document.createElement(tag), { textContent: text }, props);
+  const clear = (elem) => elem.replaceChildren();
+  function signal(text) {
+    get("notice").hidden = !text;
+    set("notice", text);
+  }
+  let key, source, prefix, stop, keep, pins, report, showRow, plot, lastPreset;
+  let openId = 0;
+  function fromHash() {
+    const hash = location.hash.slice(1);
+    return Object.hasOwn(examples, hash) && hash !== "private" ? hash : main;
+  }
+  function init() {
+    const groups = new Map();
+    for (const [id, [cohort, label]] of Object.entries(examples)) {
+      if (!groups.has(cohort)) {
+        const section = document.createElement("optgroup");
+        section.label = cohort;
+        groups.set(cohort, section);
+        firstSelect.append(section);
+      }
+      groups.get(cohort).append(new Option(cohort + " · " + label, id));
+    }
+    select(fromHash());
+  }
+  function select(name) {
+    openId++;
+    const entry = examples[name];
+    const data = M.validate(entry[2]);
+    key = name;
+    source = data;
+    firstSelect.value = name;
+    [prefix, stop] = data[4];
+    pins = data[5].slice();
+    lastPreset = stop;
+    keep = sorted(prefix.slice(0, stop));
+    showRow = null;
+    signal("");
+    const kind = key.split("-")[0];
+    const origins = {
+      reserve:
+        "These four filters had archived maps and no prior placements. The first reports come from the registered variation-aware queue.",
+      phase:
+        "Each switchable filter exchanges its coefficients under a phase input. The first reports come from the registered variation-aware queue.",
+      smoothing:
+        "The historical stop used a 2.01% allowance on modeled scalar periods. Here the same reports are reassessed under your settings.",
+      rtl: "The first stop considered exact scalar timing only. The effect of wire variation was evaluated later.",
+      panel:
+        "These earlier filter reports were already available for analysis. The displayed order is illustrative. No early decision was registered.",
+      private:
+        "This comparison uses the paths and sequence in your file. Verify them against your own source, mapping and placement receipts.",
+    };
+    set("provenance", origins[kind]);
+    if (key === "private")
+      signal(
+        "Local comparison opened. The evidence stays in this tab. Save a decision before closing it.",
+      );
+    get("first").disabled = kind === "panel";
+    get("all").disabled = prefix.length !== source[3].length;
+    set("all", get("all").disabled ? "No audit" : "Full audit");
+    get("count").max = String(prefix.length);
+    draw();
+  }
+  function restore(n) {
+    keep = sorted(prefix.slice(0, n));
+    lastPreset = n;
+    showRow = null;
+    draw();
+  }
+  function controls() {
+    const matches = same(prefix.slice(0, keep.length), keep);
+    get("first").setAttribute(
+      "aria-pressed",
+      String(!get("first").disabled && matches && keep.length === stop),
+    );
+    get("all").setAttribute(
+      "aria-pressed",
+      String(
+        !get("all").disabled &&
+          matches &&
+          keep.length === source[3].length &&
+          (get("first").disabled || stop !== source[3].length),
+      ),
+    );
+    set("countlabel", keep.length + " / " + source[3].length);
+    get("count").value = String(keep.length);
+    get("prev").disabled = keep.length === 0;
+    get("more").disabled = keep.length === prefix.length;
+    get("count").setAttribute(
+      "aria-valuetext",
+      keep.length + " of " + source[3].length + " required reports",
+    );
+    get("resume").hidden = matches;
+    inputs.forEach((id, i) => {
+      const x = pins[i],
+        bar = get(id);
+      const quantum = i === 0 ? 10000 : 100;
+      bar.step = x % quantum === 0 ? String(quantum) : "1";
+      bar.max = String(
+        Math.max(i === 0 ? 500000 : 50000, Math.ceil(x / quantum) * quantum),
+      );
+      bar.value = String(x);
+      const text = (i < 2 && x !== 0 ? "±" : "") + percent(x / 1e6, 4);
+      set(id + "Out", text);
+      bar.setAttribute("aria-valuetext", text);
+    });
+  }
+  function rowIndex(name) {
+    return source[1].indexOf(name);
+  }
+  function seed(id) {
+    return source[2][id % source[2].length];
+  }
+  function action(label, func) {
+    const e = obj("button", label);
+    e.onclick = () => {
+      func();
+      get("verdict").focus({ preventScroll: true });
+    };
+    get("actions").append(e);
+  }
+  function upM(s) {
+    const [n, d] = M.parse(s);
+    return Number((n * 1000000n + d - 1n) / d);
+  }
+  function remaining(r) {
+    const know = new Set(keep);
+    const p = r.next;
+    const m = p
+      ? source[2].length * rowIndex(p[0]) + source[2].indexOf(Number(p[1]))
+      : -1;
+    return { m, know };
+  }
+  function summary(r) {
+    const area = get("verdict"),
+      full = keep.length === source[3].length;
+    const settings = M.options(pins);
+    const ceiling = percent(pins[2] / 1e6, 4);
+    area.dataset.type = r.status;
+    const amount = r.excess === null ? "" : exactPct(r.excess);
+    clear(get("actions"));
+    const certified = r.status === "certified";
+    const dead = r.status === "impossible";
+    const proof = r.proof.length;
+    set(
+      "tag",
+      certified
+        ? "Certified · " + proof + " reports needed"
+        : dead
+          ? "No fixed winner · " + proof + " reports needed"
+          : "Decision open",
+    );
+    set(
+      "title",
+      certified
+        ? "Choose " + r.choice
+        : dead
+          ? "No design meets the limit"
+          : "Run " + r.next[0] + " at seed " + r.next[1],
+    );
+    let detail;
+    if (certified) {
+      detail =
+        r.excess === "0"
+          ? "This design is optimal throughout the tested range."
+          : "This design stays within " +
+            ceiling +
+            " of the best option in every allowed scenario.";
+      if (!full)
+        detail += " The missing placements cannot overturn that guarantee.";
+    } else if (dead) {
+      detail = "Every design can lose by more than the allowance. ";
+      detail += !full
+        ? "Even perfect remaining placements cannot rescue a fixed choice."
+        : r.best + " has the smallest worst loss.";
+    } else {
+      detail =
+        "Some designs can still qualify. This is the next placement under the current rule.";
+      if (!prefix.includes(remaining(r).m))
+        detail += " The report is absent from this file.";
+    }
+    set("detail", detail);
+    set("bound", r.status === "continue" ? String(r.eligible.length) : amount);
+    set(
+      "qualifier",
+      r.status === "continue"
+        ? r.eligible.length === 1
+          ? "option still possible"
+          : "options still possible"
+        : certified
+          ? "worst excess"
+          : full
+            ? "smallest worst excess"
+            : "best proven upper bound",
+    );
+    set(
+      "changehead",
+      dead
+        ? "What would change the result?"
+        : certified
+          ? "How much variation is safe?"
+          : "What would settle this?",
+    );
+    if (certified || dead) {
+      const w = r.outcomes[rowIndex(r.best)];
+      const safe = w.radius;
+      let answer;
+      if (safe !== null) {
+        const [n, d] = M.parse(safe);
+        const limit = Number((1000000n * n) / d);
+        answer =
+          r.best +
+          " qualifies at local variation up to " +
+          exactPct(safe) +
+          " with the shared range and allowance fixed.";
+        if (safe !== "0" && frac(safe) < 0.000001)
+          answer = "The safe radius is below one part per million.";
+        if (limit < 500000 && limit !== pins[1])
+          action("Try " + percent(limit / 1e6, 4) + " local", () => {
+            pins[1] = limit;
+            draw();
+          });
+        if (certified && limit < 500000)
+          action("Test just above", () => {
+            pins[1] = limit + 1;
+            draw();
+          });
+      } else
+        answer =
+          r.best +
+          " fails even with no local error. Narrow the shared range or change your tolerance.";
+      if (dead && r.excess !== null) {
+        const th = upM(r.excess);
+        if (th <= 1000000)
+          action("Allow " + percent(th / 1e6, 4), () => {
+            pins[2] = th;
+            draw();
+          });
+      }
+      set("change", answer);
+    } else {
+      const { m } = remaining(r);
+      set(
+        "change",
+        r.eligible.length === 1
+          ? "One candidate remains. Its guarantee still needs more evidence."
+          : "Reveal the next placement, or restore all reports to check the complete comparison.",
+      );
+      if (prefix.includes(m))
+        action("Reveal " + r.next.join(" · "), () => {
+          keep = sorted([...keep, m]);
+          draw();
+        });
+      else
+        action("How to run it", () => {
+          get("instructions").open = true;
+          get("instructions").scrollIntoView({ block: "start" });
+        });
+    }
+    const bounded = source[1].filter((_, i) => r.outcomes[i]);
+    if (!bounded.includes(showRow)) showRow = r.best;
+    const inspect = get("inspect");
+    clear(inspect);
+    for (const m of bounded) inspect.append(new Option(m, m));
+    inspect.disabled = bounded.length < 2;
+    get("figure").hidden = !showRow;
+    get("pending").hidden = Boolean(showRow);
+    if (showRow) {
+      inspect.value = showRow;
+      graph(r, settings);
+    } else {
+      plot = null;
+      get("pending").querySelector("p").textContent =
+        "The chart needs every seed for one design and one seed from every rival. Open more reports above or toggle them below.";
+      clear(get("math"));
+    }
+  }
+  function graph(r, settings) {
+    const rows = M.columns(source, keep);
+    const i = rowIndex(showRow),
+      v = r.outcomes[i];
+    const chosen = rows[i],
+      other = rows[rowIndex(v.rival)];
+    const a = showRow,
+      b = v.rival;
+    const t = frac(v.scale),
+      y = frac(v.high[3]) - frac(v.low[3]);
+    const diff = frac(v.factor) - 1;
+    const lines = M.margin(chosen.lines, other.lines, settings);
+    plot = { left: a, right: b, lines, t, y };
+    set("pair", a + " versus " + b);
+    set("pairinfo", "Period difference in ns · Below zero favors " + a);
+    const comparison = diff > 0 ? "longer" : diff < 0 ? "shorter" : "equal";
+    const leads =
+      "At " +
+      fmt(t, 5) +
+      "× wire delay, " +
+      a +
+      " at seed " +
+      seed(v.high[0]) +
+      " needs " +
+      ps(frac(v.high[3])) +
+      " and " +
+      b +
+      " at seed " +
+      seed(v.low[0]) +
+      " needs " +
+      ps(frac(v.low[3])) +
+      ". ";
+    set(
+      "explain",
+      leads +
+        (diff === 0
+          ? "These two paths tie."
+          : a +
+            " is " +
+            percent(Math.abs(diff), 4) +
+            " " +
+            comparison +
+            " at this limiting comparison.") +
+        (!other.complete
+          ? " Unseen " + b + " placements could increase its period."
+          : ""),
+    );
+    const math = get("math");
+    clear(math);
+    const line = (name, values, x) =>
+      name +
+      " · seed " +
+      seed(values[0]) +
+      " · " +
+      values[1] +
+      " + " +
+      values[2] +
+      " × " +
+      v.scale +
+      " × " +
+      M.show(x) +
+      " = " +
+      values[3] +
+      " ps";
+    math.append(
+      obj(
+        "pre",
+        [
+          line(a, v.high, settings.up),
+          line(b, v.low, settings.down),
+          "Exact ratio " + v.factor,
+          "Local radius " + (v.radius === null ? "fails at zero" : v.radius),
+        ].join("\n"),
+      ),
+    );
+    chart();
+  }
+  function chart() {
+    if (!plot) return;
+    const { t, y, lines, left, right } = plot;
+    const box = get("chart"),
+      w = Math.max(230, Math.round(box.clientWidth) || 600),
+      h = w < 470 ? 230 : 252;
+    const small = w < 420;
+    const two = lines.length > 1;
+    let raw = lines.map(([x, a, b, c]) => [x, a / 1000, b / 1000, c / 1000]);
+    let max = Math.max(0.001, ...raw.flatMap((v) => v.slice(1).map(Math.abs)));
+    const decimals = Math.min(8, Math.max(0, 1 - Math.floor(Math.log10(max))));
+    const step = Math.pow(10, Math.floor(Math.log10(max / 2)));
+    const tick =
+      [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+        .map((n) => n * step)
+        .find((v) => 2 * v >= max) ?? max / 2;
+    const limit = 2 * tick;
+    let x0 = raw[0][0],
+      x1 = raw.at(-1)[0];
+    const pad = small ? 42 : 55,
+      W = w - pad - 21,
+      Y = (h - 46) / 2;
+    const X = (n) => (two ? pad + (W * (n - x0)) / (x1 - x0) : pad + W / 2);
+    const xy = (z) => 13 + Y * (1 - z / limit);
+    const root = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const el = (k, att, text) => {
+      const item = document.createElementNS(root.namespaceURI, k);
+      for (const [a, b] of Object.entries(att)) item.setAttribute(a, b);
+      if (text != null) item.textContent = text;
+      root.append(item);
+    };
+    root.setAttribute("viewBox", "0 0 " + w + " " + h);
+    root.setAttribute("aria-hidden", "true");
+    const label = (x, y, text, color = "#4b655e", anchor = "middle") =>
+      el(
+        "text",
+        {
+          x,
+          y,
+          fill: color,
+          "font-size": small ? 11 : 12,
+          "text-anchor": anchor,
+          "font-family": "Arial,sans-serif",
+        },
+        text,
+      );
+    const line = (a, b, c, d, stroke, dash = "") =>
+      el("line", {
+        x1: a,
+        y1: b,
+        x2: c,
+        y2: d,
+        stroke,
+        "stroke-dasharray": dash,
+      });
+    for (let i = -2; i <= 2; i++) {
+      const at = xy(i * tick);
+      line(
+        pad,
+        at,
+        pad + W,
+        at,
+        i === 0 ? "#5b716b" : "#dde3dd",
+        i ? "" : "5 3",
+      );
+      label(
+        pad - 8,
+        at + 4,
+        fmt(i * tick, decimals),
+        i === 0 ? "#0a3f37" : undefined,
+        "end",
+      );
+    }
+    const steps = small ? 2 : 4;
+    for (let i = 0; i <= (two ? steps : 0); i++) {
+      const v = x0 + ((x1 - x0) * i) / steps,
+        x = X(v);
+      label(x, h - 10, fmt(v, Math.abs(x1 - x0) < 0.004 ? 7 : 3) + "×");
+      line(x, xy(-limit) + 1, x, xy(-limit) + 5, "#82938d");
+    }
+    const coords = (arr, j) =>
+      arr.map((v) => X(v[0]) + "," + xy(v[j])).join(" ");
+    if (two) {
+      el("polygon", {
+        points: coords(raw, 2) + " " + coords(raw.slice().reverse(), 3),
+        fill: "#75b69e",
+        "fill-opacity": 0.28,
+      });
+      for (let i of [2, 3, 1])
+        el("polyline", {
+          points: coords(raw, i),
+          fill: "none",
+          stroke: i === 1 ? "#00634f" : "#5b9e85",
+          "stroke-width": i === 1 ? 2.8 : 1.25,
+        });
+    } else {
+      const v = raw[0];
+      el("rect", {
+        x: X(t) - 23,
+        y: xy(v[2]),
+        width: 46,
+        height: xy(v[3]) - xy(v[2]),
+        fill: "#c3e1d5",
+        stroke: "#80b5a0",
+      });
+      el("rect", {
+        x: X(t) - 23,
+        y: xy(v[1]) - 1.5,
+        width: 46,
+        height: 3,
+        fill: "#00634f",
+      });
+    }
+    const intended = xy(y / 1000);
+    line(X(t), intended, X(t), xy(-limit), "#ad542b", "3 3");
+    el("circle", {
+      cx: X(t),
+      cy: intended,
+      r: 5.1,
+      fill: "#a13c12",
+      stroke: "white",
+      "stroke-width": 1.4,
+    });
+    box.setAttribute(
+      "aria-label",
+      left +
+        " period minus " +
+        right +
+        " in nanoseconds over shared wire scales " +
+        fmt(x0, 6) +
+        " to " +
+        fmt(x1, 6) +
+        ". At the largest ratio the difference is " +
+        fmt(y / 1000, 6) +
+        " ns.",
+    );
+    box.replaceChildren(root);
+  }
+  function grid(r) {
+    const current = get("grid"),
+      seeds = source[2],
+      selected = new Set(keep);
+    const scroll = current.scrollLeft;
+    const active = document.activeElement?.dataset?.job;
+    const table = document.createElement("table");
+    table.setAttribute(
+      "aria-label",
+      "Modeled periods at nominal wire delay, in nanoseconds",
+    );
+    table.style.minWidth = 248 + seeds.length * 99 + "px";
+    const head = table.createTHead().insertRow();
+    for (const label of [
+      "Design",
+      ...seeds.map((s) => "Seed " + s),
+      "Worst excess",
+    ])
+      head.append(obj("th", label, { scope: "col" }));
+    const body = table.createTBody();
+    const asked = remaining(r).m;
+    source[1].forEach((name, i) => {
+      const tr = body.insertRow();
+      tr.append(obj("th", name, { scope: "row" }));
+      seeds.forEach((s, j) => {
+        const id = i * seeds.length + j,
+          known = prefix.includes(id),
+          used = selected.has(id),
+          support = r.proof.includes(id);
+        const v = used
+          ? Math.max(...source[3][id].map(([a, b]) => a + b)) / 1000
+          : null;
+        const button = obj(
+          "button",
+          used
+            ? v.toFixed(3)
+            : known
+              ? asked === id
+                ? "Reveal"
+                : "Hidden"
+              : "Missing",
+          { disabled: !known },
+        );
+        button.dataset.job = String(id);
+        button.dataset.request = String(asked === id);
+        button.setAttribute("aria-pressed", String(used));
+        const description =
+          name +
+          " seed " +
+          s +
+          " · " +
+          (used
+            ? v.toFixed(3) + " ns" + (support ? " · proof" : "")
+            : "unknown") +
+          (known ? (used ? " · hide" : " · reveal") : " · not provided");
+        button.setAttribute("aria-label", description);
+        button.title = description;
+        button.classList.toggle("proven", support);
+        button.onclick = () => {
+          keep = sorted(used ? keep.filter((n) => n !== id) : [...keep, id]);
+          draw();
+        };
+        tr.insertCell().append(button);
+      });
+      const row = r.outcomes[i];
+      tr.insertCell().textContent = row ? exactPct(row.loss) : "Unbounded";
+    });
+    current.replaceChildren(table);
+    current.scrollLeft = scroll;
+    if (active != null)
+      current
+        .querySelector('[data-job="' + active + '"]')
+        ?.focus({ preventScroll: true });
+    set(
+      "manual",
+      "Cells show clock periods in ns at nominal wire delay. Toggle a report to change the evidence. A missing value remains unknown.",
+    );
+    get("hide").disabled = r.proof.length === 0 || same(keep, r.proof);
+    set(
+      "gridhelp",
+      r.proof.length
+        ? "Green cells form a minimum proof of this conclusion. The right column uses your full uncertainty range."
+        : "The right column uses your full uncertainty range. Incomplete rows have no finite upper bound.",
+    );
+  }
+  function draw() {
+    report = null;
+    get("export").disabled = true;
+    try {
+      const r = M.certificate(source, pins, keep);
+      controls();
+      summary(r);
+      grid(r);
+      report = {
+        version: "margin-check-1",
+        case: key,
+        settings: pins.slice(),
+        keep: keep.slice(),
+        result: r,
+      };
+      get("export").disabled = false;
+    } catch (err) {
+      signal("Cannot certify this comparison. " + err.message);
+      get("figure").hidden = true;
+      get("pending").hidden = true;
+      set("title", "Check the input");
+      set("detail", "No decision available.");
+      for (const k of ["tag", "bound", "qualifier", "change", "gridhelp"])
+        set(k, "");
+      clear(get("actions"));
+      clear(get("grid"));
+      throw err;
+    }
+  }
+  firstSelect.onchange = () => select(firstSelect.value);
+  get("first").onclick = () => restore(stop);
+  get("all").onclick = () => restore(prefix.length);
+  get("count").oninput = (e) => restore(Number(e.target.value));
+  get("prev").onclick = () => restore(keep.length - 1);
+  get("more").onclick = () => restore(keep.length + 1);
+  get("resume").onclick = () => restore(lastPreset);
+  get("reset").onclick = () => select(key);
+  get("nominal").onclick = () => {
+    pins = [0, 0, 0];
+    draw();
+  };
+  inputs.forEach(
+    (id, i) =>
+      (get(id).oninput = (e) => {
+        pins[i] = Number(e.target.value);
+        draw();
+      }),
+  );
+  get("inspect").onchange = (e) => {
+    showRow = e.target.value;
+    graph(report.result, M.options(pins));
+  };
+  get("hide").onclick = () => {
+    keep = report.result.proof.slice();
+    draw();
+  };
+  get("load").onclick = () => get("local").click();
+  get("local").onchange = async (e) => {
+    const file = e.target.files[0],
+      id = ++openId;
+    e.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 1000000) throw new Error("Use a comparison under 1 MB");
+      const raw = await file.text();
+      if (id !== openId) return;
+      const data = M.validate(JSON.parse(raw));
+      if (!examples.private)
+        firstSelect.append(new Option("My local run", "private"));
+      examples.private = ["Private", "Local comparison", data];
+      select("private");
+    } catch (err) {
+      if (id === openId)
+        signal(
+          "File rejected. The current case is unchanged. Choose a wire-1 comparison from examples.py.",
+        );
+    }
+  };
+  get("export").onclick = () => {
+    if (!report) return;
+    const href = URL.createObjectURL(
+      new Blob([JSON.stringify(report, null, 2) + "\n"], {
+        type: "application/json",
+      }),
+    );
+    const a = obj("a", "", { download: "decision.json", href });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(href), 20000);
+  };
+  window.addEventListener("hashchange", () => {
+    const x = location.hash.slice(1);
+    if (x !== "private" && Object.hasOwn(examples, x)) select(x);
+  });
+  window.addEventListener("resize", chart);
+  init();
+})();
+</script>
+</body></html>
