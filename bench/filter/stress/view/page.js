@@ -14,7 +14,17 @@
     x !== 0 && Math.abs(x) < 10 ** -n / 100
       ? "<" + (10 ** -n).toFixed(n) + "%"
       : fmt(x * 100, n) + "%";
-  const exactPct = (x) => percent(frac(x), 4);
+  // Round guarantees outwards, even for large local files.
+  function ppmText(ticks) {
+    const tail = (ticks % 10000n)
+      .toString()
+      .padStart(4, "0")
+      .replace(/0+$/, "");
+    return (
+      (ticks / 10000n).toLocaleString("en-US") + (tail ? "." + tail : "") + "%"
+    );
+  }
+  const lossPct = (x) => ppmText(upM(x));
   const ps = (x) => fmt(x / 1000, 4) + " ns";
   const sorted = (a) => [...a].sort((x, y) => x - y);
   const same = (a, b) =>
@@ -143,7 +153,7 @@
   }
   function upM(s) {
     const [n, d] = M.parse(s);
-    return Number((n * 1000000n + d - 1n) / d);
+    return (n * 1000000n + d - 1n) / d;
   }
   function remaining(r) {
     const know = new Set(keep);
@@ -159,7 +169,7 @@
     const settings = M.options(pins);
     const ceiling = percent(pins[2] / 1e6, 4);
     area.dataset.type = r.status;
-    const amount = r.excess === null ? "" : exactPct(r.excess);
+    const amount = r.excess === null ? "" : lossPct(r.excess);
     clear(get("actions"));
     const certified = r.status === "certified";
     const dead = r.status === "impossible";
@@ -233,9 +243,9 @@
         answer =
           r.best +
           " qualifies at local variation up to " +
-          exactPct(safe) +
+          ppmText(BigInt(limit)) +
           " with the shared range and allowance fixed.";
-        if (safe !== "0" && frac(safe) < 0.000001)
+        if (n > 0n && limit === 0)
           answer = "The safe radius is below one part per million.";
         if (limit < 500000 && limit !== pins[1])
           action("Try " + percent(limit / 1e6, 4) + " local", () => {
@@ -252,7 +262,7 @@
           r.best +
           " fails even with no local error. Narrow the shared range or change your tolerance.";
       if (dead && r.excess !== null) {
-        const th = upM(r.excess);
+        const th = Number(upM(r.excess));
         if (th <= 1000000)
           action("Allow " + percent(th / 1e6, 4), () => {
             pins[2] = th;
@@ -307,7 +317,8 @@
       b = v.rival;
     const t = frac(v.scale),
       y = frac(v.high[3]) - frac(v.low[3]);
-    const diff = frac(v.factor) - 1;
+    const [num, den] = M.parse(v.factor);
+    const diff = Number(num - den) / Number(den);
     const lines = M.margin(chosen.lines, other.lines, settings);
     plot = { left: a, right: b, lines, t, y };
     set("pair", a + " versus " + b);
@@ -577,7 +588,7 @@
         tr.insertCell().append(button);
       });
       const row = r.outcomes[i];
-      tr.insertCell().textContent = row ? exactPct(row.loss) : "Unbounded";
+      tr.insertCell().textContent = row ? lossPct(row.loss) : "Unbounded";
     });
     current.replaceChildren(table);
     current.scrollLeft = scroll;

@@ -143,6 +143,17 @@ async function review() {
     await click("#reset");
     await click("#actions button:last-child");
     await title("Choose Delta");
+    await select("reserve-09-27");
+    await title("Choose Direct");
+    assert.match(await read("change"), /up to 3\.4773%/);
+    await click("#actions button:first-child");
+    assert.equal(await read("radiusOut"), "±3.4773%");
+    await title("Choose Direct");
+    await verify();
+    await click("#actions button:last-child");
+    assert.equal(await read("radiusOut"), "±3.4774%");
+    assert.notEqual(await read("title"), "Choose Direct");
+    await verify();
     await select("smoothing-05-15");
     assert.equal(await read("countlabel"), "6 / 12");
     await title("Run Fold at seed 53");
