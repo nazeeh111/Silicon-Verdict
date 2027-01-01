@@ -11,7 +11,7 @@ A review package contains programs, predicted and modeled quantities, reports an
 The archive has 121 entries, including the inventory. The viewer runs without an internet connection. The Python readers check all 120 jobs in the live experiment and the alternative strategies. The full check also reconstructs the earlier timing graphs and replays logic verification. Run with Python 3.12 or newer in a fresh directory.
 
 ```sh
-python3 -IB -c 'import hashlib,pathlib,sys; d=hashlib.sha256(pathlib.Path("silicon-verdict-placement.zip").read_bytes()).hexdigest(); print(d); sys.exit(d!="fc31fbe3d9c8ba9ff07f0b3ca5aee899bbab7ce4f115d7c6fe6393bb8b0765ec")'
+python3 -IB -c 'import hashlib,pathlib,sys; d=hashlib.sha256(pathlib.Path("silicon-verdict-placement.zip").read_bytes()).hexdigest(); print(d); sys.exit(d!="df84d0b0ceea91e1205754a75c3291c3b8bb152b12bf594e64f062dfb3d000ad")'
 python3 -IB -m zipfile -e silicon-verdict-placement.zip placement
 cd placement
 python3 -IB kit.py verify

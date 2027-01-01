@@ -125,7 +125,7 @@ async function review() {
     await title("No design meets the limit");
     assert.equal(await page.locator("#case option").count(), 37);
     assert.equal(await read("countlabel"), "8 / 12");
-    assert.match(await read("bound"), /1\.047%/);
+    assert.equal(await read("bound"), "1.0469%");
     assert.equal((await verify()).result.proof.length, 8);
     await snap("blocked");
     for (const width of widths) await fit(width);
