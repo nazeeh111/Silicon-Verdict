@@ -2489,6 +2489,13 @@ jobs:
             python3 -B bench/filter/test_schedule.py -v
             python3 -B bench/filter/guard/test_scale.py -v
             python3 -IB paper/decision/build.py --check
+            python3 -IB bench/filter/stress/release.py
+            python3 -IB bench/filter/stress/read_queue.py --audit
+            python3 -IB bench/filter/stress/check_scores.py
+            python3 -IB bench/filter/stress/view/examples.py
+            python3 -IB bench/filter/stress/view/compare.py
+            node bench/filter/stress/view/browser.cjs
+            if [[ '${{ inputs.stage }}' =~ ^interface(-directory)?-live$ ]]; then node bench/filter/stress/view/browser.cjs --live; fi
             python3 -IB bench/filter/desk/bundle.py
             python3 -IB bench/filter/desk/compare.py
             python3 -IB bench/filter/desk/roundtrip.py

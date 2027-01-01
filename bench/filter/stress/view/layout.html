@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Find out when a different circuit wins, which placement to run next and whether any fixed choice can meet the budget.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Placement margins · Silicon Verdict</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the decision</a>
+<header><div class="wrap bar">
+<a href="https://nazeeh111.github.io/Silicon-Verdict/" class="brand"><svg width="33" height="27" viewBox="0 0 33 27" aria-hidden="true"><path d="M1 24H12V12H21V3H32M1 16H6V4H15M19 24H26V15H32" fill="none" stroke="currentColor" stroke-width="2.7"/><circle cx="14" cy="4" r="2.7" fill="currentColor"/><circle cx="21" cy="12" r="2.7" fill="currentColor"/></svg>Silicon Verdict</a>
+<span>Placement margins</span>
+<nav><a href="#method">How to read this</a><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/filter/stress/">Evidence</a></nav>
+</div></header>
+<main class="wrap">
+<div class="lead">
+  <div><p class="kicker">FPGA timing model · iCE40 UP5K</p>
+  <h1>Will the fastest design stay ahead?</h1>
+  <p>Vary wire delays across placements, remove a report or inspect the evidence behind a decision.</p></div>
+  <div class="files"><button id="load">Open my run</button><input type="file" id="local" accept=".json,application/json" hidden>
+  <button class="solid" id="export">Save decision ↓</button></div>
+</div>
+<div id="notice" role="status" hidden></div>
+<section class="setup" aria-label="Choose the evidence">
+  <label for="case" class="picker">Circuit study<select id="case"></select></label>
+  <div><span class="mini" id="stagehead">Available reports</span><div class="tabs" role="group" aria-labelledby="stagehead">
+   <button id="first" aria-pressed="true">First stop</button><button id="all" aria-pressed="false">Full audit</button></div></div>
+  <div class="runhead"><label for="count">Reports in use <output id="countlabel" for="count"></output></label>
+  <div class="step"><button aria-label="Use one fewer report in sequence" id="prev">−</button><input type="range" id="count" min="0" max="12" step="1"><button aria-label="Use one more report in sequence" id="more">+</button></div></div>
+  <button class="plain" id="reset">Reset</button>
+</section>
+<div class="workspace">
+<section id="verdict" class="study" tabindex="-1">
+  <div class="readout" aria-live="polite" aria-atomic="true">
+    <div class="call"><span id="tag" class="kicker"></span><h2 id="title"></h2><p id="detail"></p></div>
+    <div class="number"><span id="bound"></span><span id="qualifier"></span></div>
+  </div>
+  <div class="plotblock" id="figure">
+    <div class="plothead"><h3 id="pair"></h3><label class="inline" for="inspect">Inspect<select id="inspect"></select></label></div>
+    <p id="pairinfo" class="muted"></p>
+    <div id="chart" role="img"></div>
+    <div class="legend"><span><b class="key central"></b>Common change only</span><span><b class="key range"></b>With local variation</span><span><b class="key worst"></b>Worst ratio</span></div>
+    <p id="explain"></p>
+  </div>
+  <div id="pending" hidden><h3>More reports needed</h3><p></p></div>
+</section>
+<aside aria-label="Timing assumptions">
+<div class="sectionbar"><h3>Delay assumptions</h3><button class="plain" id="nominal">Nominal only</button></div>
+<div class="control">
+<label for="common">Shared change <output for="common" id="commonOut"></output></label>
+<input type="range" id="common" min="0" max="500000" step="10000">
+<p>Move every wire delay together. Logic delays stay fixed.</p>
+</div>
+<div class="control">
+<label for="radius">Local variation <output for="radius" id="radiusOut"></output></label>
+<input type="range" id="radius" min="0" max="50000" step="100">
+<p>Each wire may also vary independently by this much.</p>
+</div>
+<div class="control">
+<label for="allow">Allowed excess <output for="allow" id="allowOut"></output></label>
+<input type="range" id="allow" min="0" max="50000" step="100">
+<p>Extra period you can tolerate over the best option in each scenario.</p>
+</div>
+<div class="threshold"><h4 id="changehead">What would settle this?</h4><p id="change"></p><div id="actions"></div></div>
+</aside>
+</div>
+<section class="evidence" id="reports">
+ <div class="sectionbar"><h2>Placement evidence</h2><button id="hide" class="plain">Keep minimum proof</button></div>
+ <p id="manual">Toggle a report to see if the conclusion still holds. Missing values are unknown.</p>
+ <div id="grid"></div>
+ <div class="foot"><span id="gridhelp"></span><button class="plain" id="resume">Restore sequence</button></div>
+</section>
+<section id="method">
+  <h2>Reading the decision</h2>
+  <details open><summary>What is guaranteed?</summary>
+  <p>Lower clock periods are better. Each design is scored by its longest register-to-register setup path over all required placements. A fixed design qualifies only if it stays within your allowance for every shared multiplier and every allowed local error. An exact tie qualifies. The stress limits are assumptions. They do not give a probability of working on a board or chip.</p>
+  <p>A missing placement can be arbitrarily slow. A design with one missing cannot be certified. A slow observed placement can already rule it out against a complete rival. When each option has such a counterexample, no further placements can settle the question in favor of one fixed design.</p></details>
+  <details><summary>How are paths compared?</summary><p id="provenance"></p>
+  <p>Each path has a fixed part and a wire part in picoseconds. Multiply the wire part by the shared scale and the local factor, then add the fixed part. The chart compares the two largest observed periods at each scale. The decision tests every rival, including changes of critical path, using exact fractions at all relevant breakpoints. Labels are rounded. One nanosecond equals 1,000 picoseconds.</p><div id="math"></div>
+  <p><a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/filter/stress/outcomes.md">See the 10 live decisions and controls</a> · <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/filter/stress/README.md">Read the method and earlier cases</a></p></details>
+  <details id="instructions"><summary>Open a local run or check an export</summary>
+  <p>Use the <a href="https://github.com/nazeeh111/Silicon-Verdict/blob/main/bench/filter/stress/usage.md">local command line</a> to compare trusted Verilog files. Export its verified stop with the first command below. Add <code>--audit</code> if the additional placements are complete. Open the resulting file with <strong>Open my run</strong>. Files stay on this device.</p>
+  <pre>python3 -IB bench/filter/stress/view/examples.py --from-run build/first --out my-run.json</pre>
+  <p>Save a decision to preserve your settings and the selected placement numbers. Check the saved file with the second command. For a local run append <code>--input my-run.json</code>. The checker needs Python 3.12 or newer and the <a href="https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-placement.zip">replication kit</a>.</p>
+  <pre>python3 -IB bench/filter/stress/view/check_view.py decision.json</pre>
+  <p>Use the command line for larger problems. This viewer supports 2–10 designs, 1–8 seeds and up to 16 active path segments per placement. A local input provides its own declared evidence. Check provenance and logic equivalence independently.</p></details>
+</section>
+<footer><span>Modeled timing only · No board or silicon measurements</span><a href="#case">Back to comparison ↑</a></footer>
+<noscript>JavaScript is needed for the local timing comparisons. The linked evidence and Python tools work separately.</noscript>
+</main>
+<script>@@MATH@@</script>
+<script id="samples" type="application/json">@@DATA@@</script>
+<script>@@UI@@</script>
+</body></html>

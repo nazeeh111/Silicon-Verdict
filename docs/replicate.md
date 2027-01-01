@@ -2,6 +2,12 @@
 
 A second operator can contribute now without purchasing anything. Report through a public [replication issue](https://github.com/nazeeh111/Silicon-Verdict/issues/new?template=replication.yml). Report the exact revision, tool versions, platform, command, hash of results and any divergence. Do not add private lab or student information. A successful maintainer rerun never counts as independent adoption.
 
+## Replicate a placement decision
+
+[Check the two impossible cases](https://nazeeh111.github.io/Silicon-Verdict/margins/) or [download the standalone kit](downloads.md#check-placement-margins-and-compare-your-own-rtl). In Reserve 11 / 15, remove the last report. The next request should be Direct at seed 97. Restore it and save the decision. From the extracted folder run `python3 -IB kit.py inspect decision.json` and `python3 -IB kit.py verify`. No FPGA tools are needed for those checks.
+
+For a separate synthesis run use `python3 -IB kit.py demo work/flags` with the [listed programs](../bench/filter/stress/usage.md). Save the printed digest, inspect the local report and audit the remaining placements. Report the platform and program versions, whether the design and decision match, and the first conflicting public job. Do not post a private source, path or equipment identifier. Label modeling outcomes separately from observations on a powered board.
+
 ## Check an interrupted timing study
 
 Start with [the timing planner](https://nazeeh111.github.io/Silicon-Verdict/race/). The [offline guide](../bench/filter/desk/) includes a one-ppm boundary and a clock error that changes the decision. Open a private CSV or use the archived cases. Save a proof and run `python3 -IB check.py` inside its extracted folder. Keep the original job list and assumptions for comparison. [Rerun the six selective queues](../bench/filter/assessment.md#reproduce-the-simulation) and retain the first-stage receipt before auditing. Report any change to the chosen design, timing strings, price or evidence subset.

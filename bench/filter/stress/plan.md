@@ -1,0 +1,22 @@
+# Does the choice survive delay error?
+
+Write this protocol after the [filter queues](../assessment.md) and the [three other RTL decisions](../rtl/results.md), before extracting their timing graphs for this test. Those scalar winners, per-seed timings, reported critical paths and map statistics are already known. An exploratory run on a development clamp at **seed 11** established the availability and dialect of nextpnr SDF. No unseen hardware, validation cohort, distribution of errors or claim of statistical coverage is implied.
+
+## Scope
+
+Use every recorded placement from the [three RTL tasks](../rtl/plan.md) and [six symmetric smoothers](../live-plan.md). This gives 27 and 72 jobs respectively. Include **all** development and comparison filter placements with released timing reports in a separate retrospective panel. Use the designs and seeds as recorded, including ties. Do not select only cases where the reported path changes.
+
+Replay the placements from the existing maps with nextpnr-ice40 on UP5K SG48, fixed pins, one thread, 12 MHz, seeds 17, 53 and 97. Request SDF in addition to the ordinary report. Compare the repeated reports to the original timing records, including clock frequency and path details. Preserve mismatches. Do not silently replace a route or rerun a different seed. Withhold a decision if a required graph is unsupported, if nominal reconstruction disagrees with the timing report by more than 1 ps, or if the route cannot be matched to the original. Document failures, including parser corrections.
+
+Score the longest structural rising-edge register-to-register setup path, including the serial harness, in the one clock domain. Use integer picoseconds from the SDF clock-to-output, logic and setup arcs as the fixed component and interconnect arcs as the adjustable component. Validate the single clock, units, edge assumptions and directed acyclic data graph. Reject unsupported constructs. Exclude external I/O delays and clock distribution. Hold placement, routing and cell behavior fixed. Use a second reader to verify the path and decision calculations.
+
+## Questions fixed before extraction
+
+1. With all wire delays multiplied by a **common** scale from 4/5 through 6/5, can the nominal winner be certified best throughout the continuous range? Retain every path that can influence the answer. Compare against keeping only the reported critical path per job and against checking only the two ends of the range. Report disagreements, changes of path and changes in the winning design. Separately stress the wider interval 1/2 through 3/2.
+2. On top of that common scale, allow each data interconnect to incur its own fractional deviation up to a nonnegative radius in either direction. Treat the deviations as independently adversarial, including between designs and placements. Report the largest safe radius for the original choice under the primary common range, or a counterexample at radius zero. Evaluate exact optimality and, separately, the previous 2.01% excess allowance. Include a **one percent** local stress test. No measured error rate is assumed.
+3. For the two cohorts with an actual stopping point, compare the first reports alone to the complete panel. Unknown jobs remain arbitrary positive values. When a choice is certifiable, find the smallest number of reports that supports it over the whole interval. If the first evidence fails, distinguish a missing report from an actual reversal in the complete panel. The sizes are hindsight quantities. Every placement used for this analysis is paid work.
+4. When no design meets a requested tolerance, give the smallest worst relative excess for any fixed design, a rival and a setting that forces the loss. Do not call a fallback design certified at the original tolerance. Exercise the reader on planted interior crossings, path changes, equalities, altered timing data, and independently generated examples.
+
+## Interpretation
+
+Lower periods win. An implementation's cost is the maximum over its three seeds. Compare choices under the **same** common scale. Dividing a maximum at one scale by a minimum at another would answer a different question. Use exact arithmetic on the SDF model and distinguish equality from a strict reversal. Keep the three cohorts separate. The variation model is a deterministic sensitivity experiment. It does not predict physical yield, probability of reversal, clock distribution, hold closure, process corners, device behavior or fabricated performance.

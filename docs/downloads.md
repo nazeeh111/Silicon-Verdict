@@ -4,6 +4,21 @@
 
 A review package contains programs, predicted and modeled quantities, reports and **zero Silicon Verdict device measurements**. A filename, passing test or release tag cannot authorize a board run, purchase or fabrication. The original hardening outputs are distinct from the diagnostic geometry.
 
+## Check placement margins and compare your own RTL
+
+[Download the 6.21 MiB placement kit](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-placement.zip) · [Interactive viewer](https://nazeeh111.github.io/Silicon-Verdict/margins/) · [Tour](../bench/filter/stress/view/) · [Method](../bench/filter/stress/README.md)
+
+The archive has 121 entries, including the inventory. The viewer runs without an internet connection. The Python readers check all 120 jobs in the live experiment and the alternative strategies. The full check also reconstructs the earlier timing graphs and replays logic verification. Run with Python 3.12 or newer in a fresh directory.
+
+```sh
+python3 -IB -c 'import hashlib,pathlib,sys; d=hashlib.sha256(pathlib.Path("silicon-verdict-placement.zip").read_bytes()).hexdigest(); print(d); sys.exit(d!="fc31fbe3d9c8ba9ff07f0b3ca5aee899bbab7ce4f115d7c6fe6393bb8b0765ec")'
+python3 -IB -m zipfile -e silicon-verdict-placement.zip placement
+cd placement
+python3 -IB kit.py verify
+```
+
+To repeat a placement with the specified FPGA tools installed, run `python3 -IB kit.py demo work/flags` and open `work/flags/selection.html`. For the complete offline check run `python3 -IB kit.py full`. These results concern simulated timing under the stated wire assumptions. No board, fabrication or power measurement is involved.
+
 ## Prepare a competition entry without cloning
 
 [Download SV Open 01 (83 KiB)](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/sv-open-01.zip) · [Read the starter guide](../benchmark/preview/start.md) · [Check current rules](../benchmark/README.md)

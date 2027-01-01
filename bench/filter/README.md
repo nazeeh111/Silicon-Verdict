@@ -6,6 +6,10 @@ A routing job returns a period, even when the scheduler needs only a bound. For 
 
 ## Start with a decision
 
+[Compare your own RTL](stress/usage.md) · [Explore path changes](https://nazeeh111.github.io/Silicon-Verdict/margins/) · [When no design wins](stress/outcomes.md)
+
+An update to the placement study uses all relevant setup paths under a common change in wire delay and independent local variation. [The first 64 reports](stress/first.json) settled ten additional tasks, including two proofs that no one implementation could qualify. The subsequent [56 reports](stress/rest.json) confirmed every decision.
+
 [Open your table or replay the six decisions](https://nazeeh111.github.io/Silicon-Verdict/race/) · [Use the offline page](desk/) · [Check calibration assumptions](guard/) · [Read the paper](../../output/pdf/comparison-proof.pdf) · [LaTeX](../../paper/decision/comparison-proof-source.tar.gz)
 
 * [Check the six choices and their audit](assessment.md). A queue actually stopped at 36 of 72 placements. All 36 outstanding jobs were then executed to score the decisions.
