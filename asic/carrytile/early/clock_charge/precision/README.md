@@ -2,7 +2,7 @@
 
 At a tolerance of 0.01 fF, **every eight-wire choice permits zero** in the Direct 112 model. One nine-wire choice rules it out. Keep the [eight marked wires](../clock-map.svg) and add `clknet_3_0_0_clk`. The best common error limit rises from about 0.00058048 to 0.03117102 fF. The ratio is **53.70**. On the other five comparisons it ranges from 1.35 to 4.03.
 
-[Download the offline kit](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-wires.pyz) · [Check the derivation](method.md) · [Inspect the 167 evaluated sets](thresholds.csv) · [See where the wires run](../routes.csv)
+[Paper and LaTeX source](../../../../../paper/observations/) · [Download the offline kit](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/silicon-verdict-wires.pyz) · [Check the derivation](method.md) · [Inspect the 167 evaluated sets](thresholds.csv) · [See where the wires run](../routes.csv)
 
 These are retrospective results in four isolated, routed capacitor models. A reading is the **difference in modeled charge per unit clock step** between two extractions of the same wire. One femtofarad (fF) is 10⁻¹⁵ coulomb per volt. The limit bounds each reading's absolute departure from its own quiet reference. It is a bound on a difference, even if obtaining that difference would require two measurements.
 

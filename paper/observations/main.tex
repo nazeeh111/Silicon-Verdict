@@ -1,0 +1,332 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{16,44,52}
+\definecolor{teal}{RGB}{0,101,78}
+\definecolor{rust}{RGB}{145,60,32}
+\definecolor{graytext}{RGB}{71,94,92}
+\definecolor{faint}{RGB}{191,211,206}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=ink,citecolor=teal,
+pdftitle={Clock Wire Access Under Bounded Error and a Known Outage},
+pdfauthor={Silicon Verdict contributors},
+pdfsubject={Certifying linear observations of extracted circuit models}}
+\newcommand{\repo}{https://github.com/nazeeh111/Silicon-Verdict}
+\newcommand{\pin}{3d26eb2b819110257843c057e984e9499b5f2c5a}
+\newcommand{\lead}[1]{\par\medskip\noindent\textbf{#1}\quad}
+\newcommand{\tagline}[1]{\par\smallskip\noindent{\color{graytext}\small #1}\par}
+\newcommand{\hi}[1]{\textcolor{teal}{#1}}
+\newcommand{\bad}[1]{\textcolor{rust}{#1}}
+\newcommand{\code}[1]{\mbox{\texttt{#1}}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\threshold}{\rho}
+\newcommand{\R}{\mathbb R}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\setlength{\emergencystretch}{1.35em}
+\setlength{\tabcolsep}{7pt}
+\setlength{\intextsep}{11pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{6pt}
+\setlength{\belowcaptionskip}{3pt}
+\renewcommand{\arraystretch}{1.13}
+\raggedbottom
+\input{values}
+
+\title{\vspace{-2.4em}\LARGE\bfseries Clock Wire Access Under Bounded Error\\[2pt]and a Known Outage}
+\author{Silicon Verdict contributors}
+\date{January 1, 2027}
+
+\begin{document}
+\maketitle
+\vspace{-1.3em}
+\begin{abstract}
+A circuit designer must decide which internal differences to observe before knowing which wire will be inaccessible. We study the sign of a clock-tree charge change in a matched linear model of two extractions. For a set of readings, we certify the first common error allowance that permits zero. For an access pool, we choose surviving readings after the identity of one unavailable wire is known. On one of four routed adder layouts the unique best nine-wire set tolerates 53.70 times the error of the unique working eight-wire set. Losing any one of the nine defeats the plan at a tolerance of 0.01 femtofarad. On a different layout, preparing five wires suffices to choose three after any single loss, while four cannot suffice even with exact readings. We also realize the classical quadratic access bound with strictly positive integer response matrices whose target equals the sum of all rows. The evidence consists of extracted models and exact certificates. No physical observations are used.
+\end{abstract}
+
+\section{Precision and access are separate decisions}
+A test engineer can route a few signals to an observation interface, then select a smaller group for one experiment. A useful extra signal can have two different roles. It can sharpen an inference while all signals are available, or replace one that cannot be read. A budget quoted only in simultaneous readings hides the distinction.
+
+Consider a fill change applied to a routed layout. At a particular reference transition, both the clock input and the sum over clock conductors show a smaller modeled charge. Hold the input difference fixed. Can the total change still have the opposite sign? In all four layouts studied here it can. The uncertain terminal steps enter several conductors at once. One must preserve those dependencies to decide which observations suffice.
+
+\lead{Contributions.}
+We package the answer as two checkable objects, an inequality valid throughout a continuous box and a terminal assignment reaching zero. A subset bound lets us certify a global optimum among hundreds of millions of alternatives. For a new response matrix, a second algorithm uses zero-score points to rule out entire access plans. Finally, we give a family in which the sum structure of the target and strict positivity of every coefficient still permit the worst combinatorial access requirement.
+
+\lead{Scope.}
+The examples are retrospective. Their purpose is to audit a proposed observable before committing to a measurement design. They establish no benefit of an AI method, ranking on silicon, or manufacturable probe location.
+
+\clearpage
+\section{From a routed layout to a joint response}
+\label{sec:problem}
+The four isolated layouts contain a pair of 32-bit adder implementations in two lane orders. D and N identify the first lane, Direct or Neural. The number is a bypass tap, 108 or 112. Each tree contains 142 register clock inputs on 32 distinct sink wires. The layout fixes the pool of possible observations. Selecting a wire counts once, however many registers it feeds. We use the \href{\repo/tree/\pin/asic/carrytile/early/clock_charge}{archived extracted models} and keep the original lane names as identifiers only.
+
+\lead{Comparisons.}
+We subtract each bare extraction from a fill-purpose proposal. For N108 the initial proposal left one Metal2 density marker, so the main comparison uses a separately checked revision. Two diagnostics reuse this layout. N108-I compares initial fill with bare. N108-R compares revised with initial fill. They share underlying data with N108 and do not increase the number of independent layouts. The open SG13CMOS5L kit is classified as preview by IHP~\cite{ihp}.
+
+\lead{From a capacitor to a row.}
+All clock conductors take a normalized $+1$ step. The specified inverting buffer nodes and dummy load inverter outputs take $-1$. Supply and external nonclock inputs are fixed. A joint unknown vector $x$ contains the other free terminal steps, with $|x_j|\leq 1$. For a coupling $c$ to terminal $j$ the response is $c(1-x_j)$. Subtract the two responses with the \emph{same} steps. This yields
+\[
+ q_i(x)=d_i-a_i^\top x,\qquad
+ Q(x)=\sum_i q_i(x)=C-t^\top x,\quad
+ C=\sum_i d_i,\quad t=\sum_i a_i .
+\]
+The reference is $x=0$. An ideal observation at its reference constrains the \emph{difference} $q_i$ to equal $d_i$. It need not fix either individual charge. All quantities use charge per unit voltage step, expressed in femtofarads (fF).
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Case & Wires & Pin & Tree & Lower & Upper & Ambiguous \\
+\midrule
+\PinRows
+\bottomrule
+\end{tabular*}
+\caption{Reference pin and tree differences, then outward bounds on the tree difference after fixing only the pin. The last column counts sink wires, out of 32, whose individual differences can still take both signs. All four main comparisons permit either sign of the sum.}
+\end{table}
+
+\noindent Each endpoint uses one terminal assignment shared by all wires. The two endpoints may require different assignments. Adding individual wire extrema would generally change the problem.
+
+\clearpage
+\section{Where a strict sign fails}
+Let $S$ be a selected set. An error allowance $e$ means that every selected difference may depart from its reference by at most $e$. Positive relative allowances $w_i$ can be included by replacing the observed row $a_i^\top$ by $a_i^\top/w_i$. Let $A$ collect these normalized rows. The target keeps its original scale. For a nonzero $C$ define
+\begin{equation}
+ \label{eq:radius}
+ \rho(S)=\min_{\norm{x}_\infty\leq 1,\ t^\top x=C} \norm{Ax}_\infty .
+\end{equation}
+The maximum over no readings is zero. An empty feasible set gives infinity. We allow a general target $t$ here, since a design may expose only some candidate wires.
+
+\begin{proposition}
+For finite nonnegative $e$, every allowed assignment has the strict reference sign exactly when $e<\rho(S)$. For a finite positive radius, equality can be certified by a nonzero vector $\lambda$ and one box point $x_*$ satisfying
+\begin{align}
+ \norm{t-A^\top\lambda}_1+\rho(S)\norm{\lambda}_1&=|C|,\label{eq:bound}\\
+ t^\top x_* = C,\qquad \norm{Ax_*}_\infty&\leq \rho(S).\label{eq:point}
+\end{align}
+\end{proposition}
+\begin{proof}
+Any point with the opposite sign can be scaled toward the origin until the score is zero. This can only decrease the absolute readings. The minimum is attained whenever the feasible set is nonempty. The triangle inequality bounds $|t^\top x|$ by the left side of~\eqref{eq:bound} with the actual allowance substituted for the radius. A smaller allowance therefore excludes zero. Equation~\eqref{eq:point} makes zero attainable at the boundary.
+
+For existence, maximize $t^\top x$ over the box with $\norm{Ax}_\infty\leq e$. This bounded, feasible linear program has dual value~\cite{dual}
+\begin{equation}
+ R(e)=\min_{\lambda}\ \norm{t-A^\top\lambda}_1+e\norm{\lambda}_1 .
+ \label{eq:dual}
+\end{equation}
+Each pair of nonnegative dual variables for a two-sided bound can be replaced by its signed difference. Its smallest sum is the absolute difference. At the first allowance permitting zero, symmetry and scaling give $R(e)=|C|$. To ensure a nonzero multiplier even on a plateau, choose minimizers just below that allowance. The dual in split variables has a fixed feasible polyhedron with finitely many vertices and no lines. Some optimal vertex recurs along a sequence approaching the allowance. Its multiplier is nonzero since $R(e)<|C|$ below the boundary and $\norm{t}_1\geq|C|$. Continuity gives~\eqref{eq:bound}.
+\end{proof}
+
+\noindent A zero radius needs only a point. If $C=0$, the reference itself defeats strictness. If $|C|>\norm{t}_1$, no readings are required.
+
+\clearpage
+\section{Ruling out untested combinations}
+Write $F=\norm{t}_1$. To protect a strict sign at a cutoff $h$, a choice must reduce the objective in~\eqref{eq:dual} below $|C|$. Append one private column per candidate wire with its coefficient $h$ in that row and zero target. These columns add exactly $h\norm{\lambda}_1$ to the absolute residual. They enter only the bound.
+
+\lead{An upper bound on improvement.}
+Consider a pool of rows. In column $j$ write $z_i=\lambda_i a_{ij}$, using normalized coefficients. If the column belongs to a single row, credit that row with the exact improvement $|t_j|-|t_j-z_i|$. For a shared column credit each participating row with
+\[
+  \min\{|t_j|,\ \max(0,\operatorname{sign}(t_j)z_i)\}.
+\]
+The true reduction is at most $|t_j|$ and at most the sum of favorable signed contributions. If a contribution reaches the cap, that row alone has sufficient credit. Otherwise clipping changes none of the favorable contributions. Zero targets cannot improve. Thus the sum of credits is an upper bound, even when some exact private credits are negative.
+
+Maximize the sum for each row separately over its scalar multiplier. Each of the two rays is piecewise linear, with slope changes at favorable ratios $|t_j/a_{ij}|$. Denote these maxima by $u_i$. For an entire family of subsets, add the chosen prices and the largest available prices for the remaining slots. If this sum is at most $F-|C|$, no completion can work. Reclassifying columns in a surviving subset yields a second, tighter test.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+Reads & Possible sets & First screen & Second screen & Winners \\
+\midrule
+\SearchRows
+\bottomrule
+\end{tabular*}
+\caption{D112. The seven- and eight-read screens use zero error and count all strict successes. The nine-read screens use $h=0.031171024$ fF and count global maximizers. Counts in the middle are survivors.}
+\end{table}
+
+\lead{Closing the gap.}
+For minimum count, the checker reconstructs counterexamples at zero or verifies multipliers. For the next budget it starts again with every subset. It evaluates every surviving radius and checks that $h$ is the largest multiple of $10^{-9}$ fF strictly below the best. Each omitted set has radius at most $h$. A tie cannot escape the search.
+
+In the stored certificates, a square submatrix $A_B$ identifies the free coordinates. Solve $A_B^\top\lambda=t_B$. Fix the other coordinates by stored signs, then solve for the free coordinates at the limiting readings. The checker verifies the full equations and box independently. A search failure never counts as an exclusion.
+
+\clearpage
+\begingroup
+\renewcommand{\arraystretch}{1.04}
+\setlength{\intextsep}{6pt}
+\section{Precision across the six comparisons}
+Let $k$ be the fewest readings with a positive limit. Each selected pin counts. Our greedy baseline adds the row that most reduces the absolute residual with weight one and stops at a strict guarantee.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Case & $k$ & Sets & Required & Pin & Greedy & Possible at $k+1$ & Kept\\
+\midrule
+\CostRows
+\bottomrule
+\end{tabular*}
+\caption{Minimum sets, their common wires and sets containing the pin. Greedy counts reads. Kept counts larger sets surviving both bounds.}
+\end{table}
+
+\noindent The greedy rule misses the minimum only on D112. In total, 101 minimum sets and 66 larger candidates receive exact error certificates.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Case & $k$ & $k+1$ & Limit at $k$ & Limit at $k+1$ & Ratio\\
+\midrule
+\LimitRows
+\bottomrule
+\end{tabular*}
+\caption{Sharp error limits in fF, rounded down. Both ratio bounds round to the same value.}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\ratios
+\caption{Each horizontal step doubles the ratio. D112 stands out because its eight-wire limit is unusually low.}
+\end{figure}
+
+\noindent The additional D112 wire is \code{clknet\_3\_0\_0\_clk}. Its routed centerlines total 82.44~$\mu$m. It feeds four child clock nets and no registers directly. Counting only register attachments would miss its role.
+\endgroup
+
+\clearpage
+\section{When one wire is unavailable}
+Choose an access pool $P$ first. After learning that wire $i\in P$ is unavailable, select a surviving read set $S$ of size at most $k$. For an access capacity $p$ and a nonempty pool, the best worst-case limit is
+\begin{equation}
+ \label{eq:access}
+ W(k,p)=\max_{1\leq |P|\leq p}\ \min_{i\in P}\
+ \max_{\substack{S\subseteq P\setminus\{i\}\\|S|\leq k}}\rho(S).
+\end{equation}
+The missing channel is identified before selecting $S$. It changes availability only. The network, target and terminal box stay fixed. A silent wrong reading or a physically broken clock wire requires a different model.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Case & $k$ & Safe & Tested & Required & Pool & Limit (fF)\\
+\midrule
+\OutageRows
+\bottomrule
+\end{tabular*}
+\caption{Safe losses at zero error from the best fixed $(k+1)$-set, among all its tested single losses. Required counts common wires at $k$. Pool gives the least access capacity for any single loss and a positive limit. The last column reports its best limit, rounded down.}
+\end{table}
+
+\noindent At $0.01$ fF even the sole safe D112 loss in the table becomes unsafe. On N108, a five-wire pool covers any loss at that error. The archived wire names below shorten to A through E, in order, \code{clk}, \code{clknet\_0\_clk}, and the leaf nets numbered 21, 24 and 8.
+
+\begin{figure}[ht]
+\centering
+\begin{picture}(422,121)
+\put(1,105){\makebox(0,0)[l]{\small\textbf{Four accessible wires}}}
+\put(224,105){\makebox(0,0)[l]{\small\textbf{Five accessible wires}}}
+\put(1,78){\makebox(0,0)[l]{\small Lose D}}
+\put(224,78){\makebox(0,0)[l]{\small Lose D}}
+\newcommand{\site}[3]{\put(#1,68){\color{#3}\framebox(21,21){\small #2}}}
+\site{57}{A}{graytext}\site{85}{B}{graytext}\site{113}{C}{graytext}\site{141}{D}{rust}
+\site{278}{A}{graytext}\site{306}{B}{teal}\site{334}{C}{teal}\site{362}{D}{rust}\site{390}{E}{teal}
+\put(151,61){\makebox(0,0){\bad{\small$\times$}}}
+\put(372,61){\makebox(0,0){\bad{\small$\times$}}}
+\put(1,47){\makebox(0,0)[l]{\small A, B, C remain}}
+\put(224,47){\makebox(0,0)[l]{\small Read B, C, E}}
+\put(1,25){\makebox(0,0)[l]{\bad{\small Zero with exact readings}}}
+\put(224,25){\makebox(0,0)[l]{\hi{\small Strict sign at 0.01 fF}}}
+\put(205,14){\color{faint}\rule{.5pt}{100pt}}
+\end{picture}
+\caption{N108. Losing leaf 24 defeats the best four-wire precision plan. Adding access to leaf 8 enables a different triple. The faded A remains available but unused on the right.}
+\end{figure}
+
+\noindent To cover every outage, the working read sets in a pool must have empty intersection. A common wire defeats them all when lost. Conversely, if the family is nonempty and has empty intersection, at least one set omits each possible loss. For these six cases no pool of size $k+1$ passes this test.
+
+\clearpage
+\section{A tight access bound with a sum target}
+The following upper bound is a special case of the Erd\H{o}s--Gallai number for transversal number two~\cite{eg,leray}. Its short proof clarifies how to compress an access plan. The issue for a response model is whether the extremal families can actually arise under the sum constraint.
+\begin{proposition}
+If any pool tolerates one known loss with at most $k\geq 1$ readings and error $e$, then some such pool has at most $N(k)=\lfloor(k+2)^2/4\rfloor$ wires.
+\end{proposition}
+\begin{proof}
+If no readings are needed, a single accessible wire suffices. Otherwise take an inclusion-minimal family of $r$ working sets with empty intersection. For each $i$ choose a marker in every other set but absent from set $i$. Such a marker exists by minimality. The markers are distinct. Each set contains $r-1$ markers, leaving at most $k+1-r$ other wires. The union has size at most $r+r(k+1-r)=r(k+2-r)\leq N(k)$.
+\end{proof}
+\begin{theorem}
+For every positive $k$ there are $N(k)$ strictly positive integer observation rows whose sum is the target, with $C=1$ and unit error factors, for which
+\[
+ W(k,N(k))=1/N(k),\qquad W(k,N(k)-1)=0 .
+\]
+\end{theorem}
+\noindent\textit{Proof of the theorem.} For $k=1$ use two identical rows $[1]$ with target $[2]$. For $k\geq 2$, put $r=\lfloor(k+2)/2\rfloor$, $s=k+1-r$ and $N=r(s+1)=N(k)$. Both $r\geq2$ and $s\geq1$. Start with a signed construction in dimension $d=rs+1$. The coordinates are $x_1,\ldots,x_r$, a shared $b$ and $s-1$ private coordinates $z_{ih}$ per block. The readings are
+\begin{align*}
+ \mathrm{marker}\ i &: \quad (r-1)x_i,\\
+ \mathrm{block}\ i &: \quad z_{i1},\ldots,z_{i,s-1},\quad x_i+b-\sum_h z_{ih}.
+\end{align*}
+The sum over the $N$ rows is $r(\sum_i x_i+b)$. For each $i$, take set $S_i$ consisting of all markers except $i$ and all of block $i$. Each has $k$ rows. Weight the chosen markers by $r/(r-1)$ and the block readings by $r$. Their weighted sum recovers the target identically with total weight $N$, proving a strict sign below $1/N$.
+
+For equality take $b=0$, $x_i=s/N$ and $x_j=1/[N(r-1)]$ for $j\ne i$. Set each private coordinate in block $i$ to $1/N$ and the rest to zero. Each chosen reading equals $1/N$ and the target equals one. Thus $\rho(S_i)=1/N$. It remains to exclude every other read set and to remove sparsity and negative signs.
+
+\clearpage
+\section{Positive integer responses}
+\noindent\textit{Completion of the construction.}
+Consider a selection of at most $k$ wires. Write $M$ for the absent marker indices and $H$ for the fully observed block indices. For an incomplete block with its last wire read, put $x_i+b$ into one unread private coordinate. Leave all other private coordinates at zero. All selected readings in an incomplete block now vanish.
+
+If $i\in M\setminus H$, set $x_i=1/r$ and all other $x_j$ and $b$ to zero. Apply the private-coordinate rule. Every selected reading vanishes and the target equals one. Otherwise $M\subseteq H$. Write $m=|M|$. A full block outside $M$ would require at least $r-m+s(m+1)>k$ readings. Hence $H=M$. When $m=1$ the selection already uses $k$ readings and is a listed $S_i$. For $m\ne1$ take
+\[
+ b=\frac{1}{r(1-m)},\qquad x_i=-b\ (i\in M),\qquad x_i=0\ (i\notin M).
+\]
+Again all selected readings vanish and the target equals one. These assignments obey the box since $|b|\leq1/r$ and every nonzero private step has magnitude at most $1/r$. Every $S_i$ is indispensable because all other working sets contain marker $i$. Their union uses all $N$ wires.
+
+\lead{Making every coefficient positive.}
+Write $A$ for the sparse matrix. Let $w$ have $d$ entries equal to one except the shared coordinate, which equals $s$. Replace $A$ by $AT$, with $T=(s+1)(I+w\mathbf{1}^\top)$. Each row is shifted by its dot product with $w$ before scaling. The shifts are $r-1$, one and two for markers, private readings and final block readings respectively. Every entry becomes a positive integer. Recovery identities survive right multiplication. For any old witness $v$ take
+\[
+ u=\frac{1}{s+1}\left(v-w\frac{\mathbf{1}^\top v}{1+\mathbf{1}^\top w}\right).
+\]
+Then $Tu=v$ and $\norm{u}_\infty\leq(1+sd/(1+\mathbf{1}^\top w))/(s+1)\leq1$. Thus all witnesses remain available, including those at equality. The target is still the row sum. This completes the proof.\hfill\qedsymbol
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
+\toprule
+$k$ & $r$ & $s$ & Wires & Dimension & Sets checked & Working\\
+\midrule
+\DemoRows
+\bottomrule
+\end{tabular*}
+\caption{Exhaustive checks per representation, including the empty set. The first row uses the separate two-wire construction. The proof covers all positive $k$.}
+\end{table}
+
+\clearpage
+\section{Reproducing the study}
+\lead{For a new model.}
+The portable solver implements two decisions. The first fixes a budget for readings. The second fixes a budget for access as well, then optimizes~\eqref{eq:access}. An oracle solves~\eqref{eq:radius} with signed, possibly dependent rows by a bounded-variable simplex with integer row updates. Each response yields a zero-score point and, for a positive limit, matching dual weights. The checker evaluates both using fractions.
+
+Suppose the best limit so far is $E$. For any stored zero-score point, mark the wires with normalized absolute departure greater than $E$. An improving set must hit every such marked set. Otherwise the point already defeats it at $E$. This is an implicit hitting-set search~\cite{implicit}. For a pool to improve, a hitting response must remain after each possible loss. Recompute the marked sets whenever $E$ increases. Each proposal either improves the best value or rules out at least one previously untested response. The search is finite but can be exponential.
+
+\lead{Independent verification.}
+The checker first validates multipliers for the response to each outage. For the upper bound, each saved point defines a quiet set of wires whose normalized readings do not exceed the claimed limit. A losing pool has a loss for which every allowed response lies inside some quiet set. The verifier branches on inclusion of a wire and retains only points quiet on all included wires. It checks coverage separately from the search. Smaller pools cannot improve on all larger pools, since adding an accessible wire never invalidates a plan. If the new wire is lost, use any old response.
+
+For the N108 example we keep all 56 rows in the target and five in the observation pool. Combining proportional columns of the joint matrix leaves 189 free steps. Each group is replaced by one direction scaled by the sum of absolute multiples. The image of the original signed intervals fills that segment exactly. The resulting five-wire problem independently recovers the outage limit in the table.
+
+\lead{Related work.}
+Floating metal affects extracted interconnect capacitance~\cite{coupling}. Timing-aware fill methods address how to place it~\cite{fill}. Here we condition on supplied extractions and ask which observations resolve an aggregate sign. Sensor selection has been studied through convex relaxation~\cite{convex}, worst-case estimation with bounded noise~\cite{worst}, robust submodular objectives~\cite{robust} and failure-tolerant structural observability~\cite{failures}. We assume neither submodularity nor generic coefficients. The specific question is how far a joint box can move before a fixed scalar score reaches zero, allowing a new read set after a known loss.
+
+\clearpage
+\section{Limits and release record}
+The charge model uses explicit extracted capacitors. The extraction archive and the \href{\repo/tree/\pin/asic/carrytile/early/clock_charge}{model reader} distinguish fill-purpose from drawing-purpose streams. The latter are excluded. Magic exports extracted networks in SPICE format~\cite{magic}. An isolated floating node with incident capacitances $c_j$ and total $d>0$ has a step equal to its neighbors' weighted mean. Eliminating it adds $c_i c_j/d$ between each distinct pair. The reader checks the powered schematic and matches every clock sink to the route data.
+
+The box includes steps that logic may not realize. A counterexample in the box may disappear under a feasible transition constraint. Conversely, a guarantee can fail if the two extractions permit different steps. Neither a shifted reference nor an unknown observation bias has been calibrated. The model omits waveform timing, resistance, nonlinear charge, probe loading and the carrier. Integrated design checks, post-fill timing, measured energy and hardware comparisons remain open.
+
+\lead{Artifacts.}
+The \href{\repo}{Silicon Verdict repository} includes a standalone Python kit, the \href{\repo/tree/af887627525082a12b0b7d04344c073aa720073c/asic/carrytile/early/clock_charge/precision}{certificate checker} and the two-file source archive for this article. The input digest prefix is \code{\studyhash}. The command below verifies the limits. Add \code{--example-access} to export the N108 pool. The numerical examples are retrospective and the positive matrices are mathematical constructions.
+\begin{center}\small\code{python3 -IB silicon-verdict-wires.pyz}\end{center}
+\begingroup\small
+\setlength{\itemsep}{1pt}
+\begin{thebibliography}{12}
+\setlength{\itemsep}{2pt}
+\bibitem{ihp} IHP. \href{https://github.com/IHP-GmbH/IHP-Open-PDK}{IHP Open PDK}. SG13CMOS5L status and process notes.
+\bibitem{dual} S. Boyd and L. Vandenberghe. \href{https://web.stanford.edu/~boyd/cvxbook/}{Convex Optimization}. Cambridge University Press, 2004. Chapter 5.
+\bibitem{eg} P. Erd\H{o}s and T. Gallai. \href{https://real-j.mtak.hu/512/}{On the minimal number of vertices representing the edges of a graph}. Publ. Math. Inst. Hungar. Acad. Sci. 6, 1961.
+\bibitem{leray} M. Kim and A. Lew. \href{https://link.springer.com/article/10.1007/s00493-023-00044-5}{Leray numbers of tolerance complexes}. Combinatorica 43, 985--1006, 2023.
+\bibitem{implicit} K. Chandrasekaran, R. Karp, E. Moreno-Centeno and S. Vempala. \href{https://arxiv.org/abs/1102.1472}{Algorithms for implicit hitting set problems}. arXiv:1102.1472, 2011.
+\bibitem{coupling} W. Yu, M. Zhang and Z. Wang. \href{https://doi.org/10.1109/TCAD.2005.853690}{Efficient 3-D extraction of interconnect capacitance considering floating metal fills with boundary element method}. IEEE TCAD 25(1), 2006.
+\bibitem{fill} B. Jiang et al. \href{https://doi.org/10.1145/3316781.3317826}{FIT: Fill insertion considering timing}. DAC, 2019.
+\bibitem{convex} S. Joshi and S. Boyd. \href{https://web.stanford.edu/~boyd/papers/sensor_selection.html}{Sensor selection via convex optimization}. IEEE Trans. Signal Processing 57(2), 451--462, 2009.
+\bibitem{worst} Y. Wang, M. Sznaier and F. Dabbene. \href{https://doi.org/10.1109/CDC.2013.6760894}{A convex optimization approach to worst-case optimal sensor selection}. IEEE CDC, 6353--6358, 2013.
+\bibitem{robust} A. Krause, H. B. McMahan, C. Guestrin and A. Gupta. \href{https://www.jmlr.org/papers/v9/krause08b.html}{Robust submodular observation selection}. JMLR 9, 2761--2801, 2008.
+\bibitem{failures} X. Liu, S. Pequito, S. Kar, B. Sinopoli and A. P. Aguiar. \href{https://arxiv.org/abs/1507.07205}{Minimum sensor placement for robust observability of structured complex networks}. arXiv:1507.07205, 2015.
+\bibitem{magic} Magic VLSI. \href{https://opencircuitdesign.com/magic/commandref/ext2spice.html}{Command reference for ext2spice}. Version 8.3.
+\end{thebibliography}
+\endgroup
+\end{document}

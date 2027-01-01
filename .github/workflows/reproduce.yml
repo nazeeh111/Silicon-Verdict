@@ -382,6 +382,10 @@ jobs:
             python3 -Bu -m paper.capture.build --check
             python3 -Bu -m paper.capture.build --from-package --texlive
             sha256sum output/pdf/clock-pairs.pdf paper/capture/clock-pairs-source.tar.gz
+            python3 -Bu -m unittest -v paper.observations.test_package
+            python3 -Bu -m paper.observations.build --check
+            python3 -Bu -m paper.observations.build --from-package --texlive
+            sha256sum output/pdf/wire-access.pdf paper/observations/wire-access-source.tar.gz
             git diff --exit-code
             test -z "$(git status --porcelain)"
           } 2>&1 | tee build/ui/clock-paper.txt
