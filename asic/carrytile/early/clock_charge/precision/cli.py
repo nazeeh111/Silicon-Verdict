@@ -173,22 +173,54 @@ def main(argv=None):
     ap.add_argument(
         "--check", metavar="PROOF", help="verify a panel certificate without optimizing"
     )
+    ap.add_argument(
+        "--access",
+        metavar="P",
+        type=int,
+        help="prepare at most P wires before one known outage, then take up to K readings",
+    )
+    ap.add_argument(
+        "--stress-panel",
+        metavar="K",
+        type=int,
+        help="print a tight positive-coefficient access example as JSON",
+    )
+    ap.add_argument(
+        "--example-access",
+        action="store_true",
+        help="print a compressed Neural 108 whole-tree panel for five wires",
+    )
     args = ap.parse_args(argv)
     if args.panel == "" or args.check == "":
         ap.error("expected nonempty file paths")
-    if args.example_panel:
-        if any(
+    modes = [
+        k
+        for k in ("example_panel", "example_access", "stress_panel")
+        if vars(args)[k] is not False and vars(args)[k] is not None
+    ]
+    if modes:
+        if len(modes) != 1 or any(
             v is not None and v is not False and v != []
             for k, v in vars(args).items()
-            if k != "example_panel"
+            if k != modes[0]
         ):
-            ap.error("--example-panel takes no other options")
-        from .sample import example
+            ap.error("choose one example with no other options")
+        if args.stress_panel is not None:
+            from .extremal import example as stress_case
 
-        print(example().decode(), end="")
+            if args.stress_panel < 1:
+                ap.error("stress panel K must be positive")
+            raw = stress_case(args.stress_panel)
+        else:
+            from .sample import example, reserve_example
+
+            raw = reserve_example() if args.example_access else example()
+        print(raw.decode(), end="")
         return
-    if (args.budget is not None or args.check is not None) and not args.panel:
-        ap.error("--budget and --check require --panel")
+    if (
+        args.budget is not None or args.check is not None or args.access is not None
+    ) and not args.panel:
+        ap.error("--budget, --access and --check require --panel")
     if args.panel and (
         args.model or args.without or (args.budget is None and not args.check)
     ):

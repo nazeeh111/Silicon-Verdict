@@ -69,6 +69,24 @@ Here is a second, small example with signed coefficients and unequal allowances.
 
 The reported tolerance assumes deviations centered at the quiet differences. A shifted observation, a common unknown bias, logic restrictions on the steps or a loaded measurement network can change the question. Apply the [model assumptions](../#model-and-limits) before interpreting any number.
 
+## Prepare access before a single outage
+
+The [access study](access.md) separates the wires you can reach from the readings you can take. In the revised Neural 108 comparison, access to four wires cannot guarantee the sign after an arbitrary single outage with three reads. Five suffice below the sharp error limit of approximately 0.017256698465 fF.
+
+Run the integrated test on that five-wire pool in a fresh directory. The example keeps the target of the full 56-wire tree. It combines proportional columns into 189 shared step variables. This preserves the joint range of the target and all five readings exactly.
+
+~~~sh
+python3 -IB silicon-verdict-wires.pyz --example-access > access.json
+python3 -IB silicon-verdict-wires.pyz --panel access.json --budget 3 --access 4
+python3 -IB silicon-verdict-wires.pyz --panel access.json --budget 3 --access 5 --error-ff 0.01
+python3 -IB silicon-verdict-wires.pyz --panel access.json --budget 3 --access 5 --error-ff 0.01 --json > plan.json
+python3 -IB silicon-verdict-wires.pyz --panel access.json --budget 3 --access 5 --check plan.json --error-ff 0.02
+~~~
+
+The first plan with five accessible sites lists the wires to read after each possible single loss. At 0.02 fF, every permitted plan has a defeating outage. A zero bound means that even exact readings can leave the sign unresolved. With `--check`, an omitted budget or capacity is read from the saved proof. Specify both when checking a required operating point. The program verifies the old decision before answering a new query.
+
+To try a dense matrix where the worst case really occurs, generate a panel with `--stress-panel 4`. It has nine strictly positive observation rows and their sum as the target. Eight accessible wires fail, even with exact readings. Nine allow four readings after any single loss, with a strict limit of 1/9 fF. This is a mathematical example. No layout or hardware implements it.
+
 ## Reproduce from source
 
 From the repository root, use
@@ -78,7 +96,7 @@ mod=asic.carrytile.early.clock_charge.precision
 python3 -B -m "$mod.cli" --model direct112 --error-ff 0.01
 python3 -B -m "$mod.generate"
 python3 -B -m "$mod.kit"
-python3 -B -m unittest -v "$mod.test_precision" "$mod.test_panel" "$mod.test_cli"
+python3 -B -m unittest -v "$mod.test_precision" "$mod.test_panel" "$mod.test_cli" "$mod.test_access" "$mod.test_availability"
 ~~~
 
 Generation compares exact fractions and sets against the archive. A different valid basis for the same limit is allowed. The kit check compares every byte of the distribution. For the powered netlist, extraction and DEF checks, follow the [layout replay](../#reproduce-the-checks). The kit starts at the compressed coefficient tables and cannot validate those physical abstractions.

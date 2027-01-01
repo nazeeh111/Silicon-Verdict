@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from ..audit import distinct, must
-from . import panel
+from . import access_check, panel
 from .replay import fixed
 
 
@@ -15,6 +15,7 @@ def ask(limit, error):
 def run(args, error):
     data = panel.load(Path(args.panel).read_bytes())
     budget = args.budget
+    capacity = args.access
     if args.check is not None:
         record = json.loads(Path(args.check).read_bytes(), object_pairs_hook=distinct)
         must(
@@ -24,7 +25,13 @@ def run(args, error):
         old = record.pop("query")
         if budget is None:
             budget = record.get("budget")
-        limit = panel.verify(data, budget, record)
+        if capacity is None and record.get("schema") == "sv-wire-access-proof-v1":
+            capacity = record.get("capacity")
+        limit = (
+            panel.verify(data, budget, record)
+            if capacity is None
+            else access_check.verify(data, budget, capacity, record)
+        )
         seen = panel.exact(old.get("error_ff"))
         must(
             seen >= 0
@@ -34,6 +41,11 @@ def run(args, error):
         )
         if args.error_ff is None:
             error = seen
+    elif capacity is not None:
+        from .access import optimize as plan_access
+
+        record = plan_access(data, budget, capacity)
+        limit = access_check.verify(data, budget, capacity, record)
     else:
         from .choose import optimize
 
@@ -50,25 +62,44 @@ def run(args, error):
     )
     print("No physical measurements. HOLD.")
     print("Wire budget", budget, "of", len(data.names))
+    if capacity is not None:
+        print("Known outage of one wire. Access budget", capacity)
     if limit is None:
         print("The sign already holds on the entire box without readings.")
     else:
         print("Best uniform limit in fF", f"[{fixed(limit)}, {fixed(limit, True)}]")
-        print("Selected wires", ", ".join(record["selection"]) or "(none)")
+        if capacity is None:
+            print("Selected wires", ", ".join(record["selection"]) or "(none)")
+        elif limit:
+            print("Prepare", ", ".join(record["pool"]))
+            for lost, reply in sorted(record["responses"].items()):
+                print("  Without", lost, "read", ", ".join(reply["selection"]))
+        else:
+            print("Every allowed pool has a defeating outage.")
         print("Zero-score points covering all choices", len(record["zero_points"]))
         if limit:
             print(
                 "The strict guarantee ends at equality. Decisions use the exact fraction."
             )
         else:
-            print("Even exact reference readings permit zero.")
+            print("Even exact reference readings can permit zero.")
+    if capacity is None:
+        result = (
+            "the sign is determined."
+            if query["strict_sign"]
+            else "zero remains possible for every selection."
+        )
+    else:
+        result = (
+            "a plan tolerates any one loss."
+            if query["strict_sign"]
+            else "every access plan admits zero after some single loss."
+        )
     print(
         "At",
         fixed(error).rstrip("0").rstrip(".")
         if 10**12 % error.denominator == 0
         else str(error),
         "fF",
-        "the sign is determined."
-        if query["strict_sign"]
-        else "zero remains possible for every selection.",
+        result,
     )

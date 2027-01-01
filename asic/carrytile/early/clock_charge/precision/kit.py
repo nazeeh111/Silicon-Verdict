@@ -37,6 +37,9 @@ def bundle():
         "panel_cli.py",
         "adversary.py",
         "choose.py",
+        "access.py",
+        "access_check.py",
+        "extremal.py",
         "thresholds.json.z",
         "thresholds.csv",
     ):
