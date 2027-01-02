@@ -24,6 +24,8 @@ python3 -IB "$program" --example pooled/180
 
 Use `--request` to see the complete input and `--json` for exact bounds and two complete witness tables when the action is unresolved. Save a result and pass `--verify result.json` with the original arguments to reproduce it. Use `--list` for all cases. The [input guide](proof.md#bring-another-circuit) covers your own alternatives and uncertainty intervals.
 
+**[The next forecast](transfer/protocol.md)** adds a standard majority cell and moves to a partial-product carry with four input labels. [The sealed predictions](https://github.com/nazeeh111/Silicon-Verdict/commit/4cb1fa267a4e6836a1cb953a3bf27c71ca19a872) cover three launch gaps. From a checkout, run `bash characterization/pairing/transfer/reproduce.sh` to check the forecast and all 240 reference deck identities. Append `--preview` or `--reference` to run the respective simulations.
+
 ## An input summary with a blind spot
 
 Both netlists compute the high bit of A + B + K. SOP forms the carry as a sum of products. POS factors it as a product of sums. They have the same Boolean function and use the same two AND and two OR cells. In each independent trial A rises while B falls. They then return together. K stays fixed.
@@ -79,6 +81,8 @@ The simulation saves small per-deck summaries under `build/ui/activity/replay`. 
 A first 3 ps run at the simultaneous late slot of the 360 ps challenge failed the integration guard for SOP with K high (1.711971 against 1.715404 fJ). We retained the completed 720 ps checks and repeated **all** gaps at 1.5 ps maximum step with trapezoidal integration and 0.75 ps with Gear. We also checked 180 ps at 0.375 ps with all device bins. The simulator's integral and piecewise-linear re-integration must agree within the larger of 0.0004 fJ or 0.2%. The 46 nominal and 30 diagnostic records include repeated numerical checks, never additional samples. The 00 slot is reused across gaps because its absolute waveform never changes.
 
 The example reader treats each numerical and load configuration as a matched scenario shared by all trials and choices. The decision tables in `records` additionally allow each tag's signed difference to range independently over the tested numerical settings. The decisions agree here. Neither check is an error bound for unmodeled physics.
+
+The [first Ubuntu replay](https://github.com/nazeeh111/Silicon-Verdict/actions/runs/53228064167) used distribution ngspice 42. It stopped on the first 3 ps carry deck. For SOP with K low, its two integrations were 1.717186 and 1.721756 fJ, a discrepancy above the guard. The inverter control had passed. The hosted script now builds [release 47](https://sourceforge.net/projects/ngspice/files/ng-spice-rework/47/ngspice-47.tar.gz/download) after verifying the archive checksum. This change leaves every acceptance threshold intact. The failed replay supplies no circuit verdict.
 
 ## Context
 
