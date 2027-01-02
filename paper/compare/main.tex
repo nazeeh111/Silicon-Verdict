@@ -1,0 +1,393 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,top=0.94in,bottom=0.97in,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,xcolor,booktabs}
+\definecolor{sea}{RGB}{13,88,83}
+\definecolor{graygreen}{RGB}{59,78,86}
+\usepackage[colorlinks,linkcolor=sea,urlcolor=sea,citecolor=sea]{hyperref}
+\hypersetup{pdftitle={What should you measure?},pdfauthor={}}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\parindent}{1em}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.19}
+\linespread{1.05}
+\raggedbottom
+\newcommand{\head}[2]{\par\noindent{\Large\bfseries #1\quad #2\par}\medskip}
+\newcommand{\lead}[1]{\par\medskip\noindent\textbf{#1}\quad}
+\newcommand{\note}[1]{\par\smallskip\noindent{\small\color{graygreen}#1\par}}
+\newcommand{\pin}[2]{\href{https://github.com/nazeeh111/Silicon-Verdict/commit/#1}{#2}}
+\input{values}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries What should you measure?\par}
+\medskip
+{\large Choosing circuits with comparisons or retained readings\par}
+\end{center}
+
+\begin{abstract}
+When two implementations trade places under timing uncertainty,
+the instrument's output can matter as much as its precision. We study
+deterministic selection of one circuit after a limited number of tests.
+For binary comparisons we give verifiable upper and lower bounds on
+worst relative loss under shared or independent delay scales. For
+independent cost intervals we derive a closed expression for the value
+of retaining calibrated readings, including known channel losses.
+In one routed example the best two fixed binary tests permit 18.12\%
+excess. Adapting the second comparison reduces the bound to 0.2001\%.
+Two fixed tests reporting the values achieve 0.1\%. On 37 tasks the
+binary advantage of adaptation disappears under a common wire
+scale. A retrospective test on external oscillator measurements finds
+two violations of forecast-based limits. Both follow apparently valid
+answers. We give a way to preserve an additional comparison that
+protects against arbitrary cost forecast error.
+\end{abstract}
+
+\head{1}{A choice that depends on the instrument}
+Suppose four equivalent designs are available. Each has one positive
+cost, the required period for a fixed workload and placement policy.
+Lower is better. We can afford tests on two pairs. For each pair, a
+binary comparator reports one design whose cost is at most $f$ times
+its partner's. Either response is valid when both satisfy this rule.
+A richer instrument retains a value $y_i$ for each tested design,
+where $C_i\le y_i\le fC_i$ for true cost $C_i$. The smaller reading
+always gives an admissible binary answer. The values can also resolve
+comparisons between designs tested in different pairs.
+
+We distinguish two choices made at different times. An operator can
+select a fixed list of tests or let later tests depend on earlier answers.
+In both cases the final recommendation can use all the observations.
+Given a policy $\pi$, a world $C$ and a permitted history $h$, its loss is
+\[
+     \frac{C_{\pi(h)}}{\min_j C_j}-1 .
+\]
+We minimize the largest realized loss. A claim about expected loss
+under private randomization would need a different lower bound.
+We count access to pairs, with no claim that retaining and calibrating
+the values has the same price as reading a bit.
+
+\lead{How to use the result.}
+Sections 2 and 3 give the binary policy and the evidence needed to
+rule out a better one. Section 4 prices the retained readings without
+sampling possible instrument outputs. Section 5 treats uncertain units
+and shows why a third test must be planned before the first result.
+
+\newpage
+\head{2}{The timing model}
+We represent a routed circuit by its finite family of setup paths.
+Index $i$ denotes a design, $s$ a required placer seed and $p$ a path.
+With fixed delay $a_p>0$ and nonnegative wire delay $b_p$, write
+\begin{equation}
+ P_i(x)=\max_s\max_{p\in(i,s)}(a_p+b_p x),\qquad x\in[A,B].
+\end{equation}
+The objective includes the slowest declared placement. A comparison
+of one representative seed would answer a different question.
+For local radius $0\le r\le1$, each wire can also have its own factor
+in $[1-r,1+r]$. At a fixed positive scale $x$ the allowed costs are
+\begin{equation}
+ L_i(x)=P_i(x(1-r))\le C_i\le P_i(x(1+r))=U_i(x).
+\end{equation}
+Every endpoint is attainable by moving all local factors together.
+Continuity gives the intermediate values. We require independent
+local freedom between designs. Shared wires within a placement have
+a single delay. These are deterministic sets, without a probability
+distribution or an assertion about process yield.
+
+\lead{Dependence.}
+We compare a common $x$, an unknown single design allowed a
+different scale, and a distinct scale for every design. For an
+independent row use the constant interval $[L_i(A),U_i(B)]$.
+Monotonicity and continuity make this substitution exact. A single
+exception is a union of models, one for each possible exceptional
+row. Its identity and all costs stay fixed throughout an experiment.
+
+\lead{Binary tests.}
+A recorded answer supplies an inequality $C_i\le d_{ij}C_j$.
+A comparison with ratio threshold $a/b$ and uncertainty factor
+$f\ge1$ returns one of
+\[
+ b C_i\le fa C_j,\qquad a C_j\le fb C_i .
+\]
+The response can be chosen adversarially in the overlap, subject to
+the same cost vector throughout. Logarithms give a version of the
+imprecise comparisons of Ajtai et al.~\cite{aj}, here with a closed
+overlap at equality. The main experiment uses $a=b=1$. A single
+reusable score per design would impose extra consistency conditions
+on these answers. A directed chain from one retained value to the next
+can lose at most a factor $f$ between its extremities when all arrows
+follow that single ordering. With fresh binary answers a chain of two
+edges can lose $f^2$. This distinction will affect the optimum.
+
+\lead{Connections.}
+Relative regret under interval uncertainty has been studied for
+combinatorial objectives \cite{av}. Robust preference elicitation
+treats both fixed and adaptive questions \cite{va}. We specialize
+to multiplicative comparisons on path envelopes and ask how much
+the disclosure rule changes a particular decision. The small number
+of alternatives permits exact enumeration of policies through their
+states. The analysis does not solve the general large-scale search.
+
+\newpage
+\head{3}{What an answer proves}
+For a partial history let $D_{ij}$ be the minimum product of edge
+factors along any directed path from $i$ to $j$. Include the empty
+path and assign infinity to missing paths. A cycle with product below
+one is inconsistent. Otherwise fix a scale and write
+\begin{equation}
+  G_j=\max_k L_k/D_{kj},\qquad H_i=\min_k D_{ik}U_k .
+\end{equation}
+The history is feasible exactly when $L_i\le D_{ij}U_j$ for all
+pairs. Necessity follows by propagation. For sufficiency take $G$.
+The diagonal ensures the lower bounds, the conditions ensure the
+upper bounds, and $D_{kj}\le D_{ki}D_{ij}$ gives $G_i\le D_{ij}G_j$.
+
+\lead{Tightness.}
+For a feasible history the largest possible ratio to rival $j$ is
+\begin{equation}
+ R_{ij}=\min(D_{ij},H_i/G_j).
+\end{equation}
+The three bounds in (3)--(4) imply the upper estimate. For attainment
+put $c=\min(H_i,D_{ij}G_j)$ and set $C_k=\max(G_k,c/D_{ik})$.
+The second term satisfies each edge by the product inequalities
+and is at most $U_k$ by construction. Taking the coordinatewise
+maximum preserves every edge. Here $C_j=G_j$ and $C_i=c$ because
+$c\ge G_i$. The same construction supplies an explicit witness.
+
+Within each interval of fixed active paths, feasibility cuts the scale
+range by affine inequalities. Further split at changes in the active
+bounds in (3). On each piece $H_i/G_j$ is a ratio of affine functions
+with positive denominator and hence monotone or constant. Capping
+by $D_{ij}$ preserves monotonicity. Endpoints suffice, including
+isolated feasible points. All comparisons use rational arithmetic.
+
+\lead{Optimization and verification.}
+At any state we may stop with the best worst ratio or pay for a
+remaining test and take the worse value among reachable answers.
+Minimizing these alternatives recursively gives the optimum by
+induction on remaining tests. A history is stored as a set of indexed
+answers. Fixed schedules enumerate affordable subsets.
+
+The upper certificate is a decision tree. A separate reader looks
+for a strict violation by adding $C_j<C_i/t$ at a leaf claiming
+factor $t$. It propagates strictness along products and intersects the
+resulting open and closed intervals. To prove the lower bound the
+adversary returns one answer to each possible next test. At a terminal
+history one cost vector per recommendation attains at least the target.
+These vectors also support stopping early on that branch. For fixed
+schedules it suffices to defeat every maximal affordable subset.
+
+\newpage
+\head{4}{The value of a reading}
+Assume a product of independent intervals $[L_i,U_i]$ and a fixed
+set $M$ of observed designs. All designs are eligible. A reading
+$y_i$ gives the posterior interval
+$[\max(L_i,y_i/f),\min(U_i,y_i)]$. Repeated access reuses the value.
+For $V_i=\min_{k\ne i}U_k$, define $T_{ij}$ as the minimum of
+\begin{equation}
+ \frac{V_i}{L_i},\qquad \frac{U_i}{L_j},\qquad
+ \sqrt{\frac{fV_i}{L_j}}\ (i\in M),\qquad
+ \sqrt{\frac{fU_i}{L_i}}\ (j\in M),\qquad
+ f\ (i,j\in M).
+\end{equation}
+Omit terms whose membership conditions fail.
+
+\lead{Proposition.}
+The smallest worst ratio achievable after observing all retained
+readings is $\max(1,\max_{i\ne j}T_{ij})$.
+
+\lead{Proof.}
+Write $\ell_k,h_k$ for the posterior endpoints. For measured $k$,
+one can choose any $\ell_k\in[L_k,U_k]$ with largest possible
+$h_k=\min(U_k,f\ell_k)$, by taking $y_k=f\ell_k$. Unmeasured rows
+keep their original endpoints. For fixed readings the worst ratio
+of choosing $k$ is $\max(1,h_k/\min_{q\ne k}\ell_q)$ by independence.
+
+Suppose every choice can lose by a factor at least $t>1$. Take
+$i,j$ with the two smallest lower endpoints in order. Then
+$h_i\ge t\ell_j$ and $h_k\ge t\ell_i$ for every $k\ne i$. Thus
+$t L_j\le U_i$ and $t L_i\le V_i$. If $i$ is measured then
+$f\ell_i\ge t\ell_j$, giving $t^2L_j\le fV_i$. Measuring $j$
+similarly implies $t^2L_i\le fU_i$. Multiplication gives $t\le f$
+when both are measured. These are the five limits in (5).
+
+Conversely fix $1<t\le T_{ij}$. Start the two endpoints at
+$L_i,L_j$. Raise $\ell_i$ to $\max(L_i,t L_j/f)$ if measured and
+$\ell_j$ to $\max(L_j,t L_i/f)$ if measured. Then
+$t\ell_i\le V_i$ and $t\ell_j\le U_i$ by (5). Both new endpoints
+lie in their own intervals. If both are measured, $t\le f$ gives
+$f\ell_i\ge t\ell_j$ and $f\ell_j\ge t\ell_i$, even after the two adjustments. For each other measured row $k$
+choose $\ell_k=\max(L_k,t\ell_i/f)$. Take the largest possible upper
+endpoints. Every choice can now be defeated, using $j$ against $i$
+and $i$ against all others. This construction needs no ordering of
+the new endpoints. \hfill\rule{4pt}{4pt}
+
+\lead{Loss.}
+Maximize the squared expression over permitted missing channels
+before minimizing over affordable panels. Squares are rational.
+A separate reader instead asks whether one common observation
+can defeat every choice. Squared reading variables satisfy product
+inequalities. A cycle below one, or a unit cycle with a strict edge,
+is inconsistent. This also checks whether a cheaper panel suffices.
+
+\newpage
+\head{5}{What happens when forecasts fail}
+If instrument units are uncertain, treating normalized data as
+absolute readings can produce a false guarantee. Suppose $g>0$
+converts all reported values to model units. The admissible range is
+\begin{equation}
+  \max_{i\in M}L_i/y_i\le g\le\min_{i\in M} f U_i/y_i .
+\end{equation}
+Recompute the posterior intervals with $gy_i$ in place of $y_i$.
+Each pair ratio is piecewise fractional linear in $g$. Check the
+endpoints and every change of active term. This gives a conditional
+decision. Formula (5) assumes calibrated units throughout planning.
+
+\lead{A numerical warning.}
+In the independent 17--29 example let Delta and Fold have upper
+readings 23960.168 and 25760.736 in nominal picosecond units,
+with Direct missing. Unit gain permits choosing Delta with a worst
+ratio below 1.032. An unknown gain admits a ratio above 1.31 for
+that same choice. The measurement software therefore needs either an
+explicit absolute calibration declaration or a separate calculation
+with the conversion left free.
+
+\lead{Protection without a forecast.}
+For four options and all six unit comparisons with the same factor
+$f>1$, consider having one more test in reserve. Require a final
+guarantee for arbitrary positive costs, including when an early
+answer contradicts the forecast. Compare two disjoint pairs and
+then their reported winners. Multiplying at most two inequalities
+gives a final ratio at most $f^2$. If the forecast is justified, there
+is also a conditional decision after the first two tests. Enumerating
+the three matchings minimizes its worst ratio subject to this reserve.
+
+\lead{Why the matching matters.}
+Fewer than three edges cannot connect all four options. Scaling a
+disconnected component defeats any finite bound. With exactly three
+comparisons the graph must be a tree and the recommendation must
+reach every vertex along arrows pointing from reported winners to
+losers. Otherwise all unreachable costs can be scaled down together.
+On such a tree a vertex at depth $d$ can have cost $f^{-d}$ relative
+to the root by using that assignment at every depth.
+
+At a merge of two components the compared vertices must be their
+current roots. If one endpoint has already lost, the adversary can
+make it lose again, leaving two vertices without incoming edges.
+There are too few remaining tests to repair that deficit. If the
+second test now overlaps the first, the new singleton can win,
+forming a chain of depth two. The last singleton can then win and
+force depth three. Thus a worst guarantee of $f^2$ requires a
+disjoint second pair. After an answer to the first comparison the
+second pair is forced. This explains the cost of preserving a rescue
+option, even for an adaptive operator.
+
+\newpage
+\head{6}{Tests on routed implementations}
+We used all 37 design groups in two previously generated route
+archives. The groups include 34 four-way filter comparisons and
+three smaller logic tasks. Each cost is the largest modeled setup
+period over three iCE40 UP5K placements. The records contain
+every active delay line from the extracted timing graphs.
+We used $[A,B]=[0.8,1.2]$, $r=0.01$ and $f=1.001$. The scales
+are sensitivity choices. Neither the mapping to a physical measurement
+nor an error distribution was learned from the routes.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{Mean worst excess (\%)} & \multicolumn{2}{c}{Strict wins}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+Scale & None & Fixed & Greedy & Adaptive & vs fixed & vs greedy\\
+\midrule
+\RouteRows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 1. Up to two unit comparisons. Each row uses the same 37 cases.
+Strict wins count cases in which the adaptive optimum is smaller.}
+
+Greedy selects the test minimizing the worst immediate stopping ratio
+and repeats if possible. With separate scales adaptive improves on
+the fixed schedule in 31 cases. Only two survive with one exception
+and none under full sharing. In the separate model, retaining calibrated
+values on a fixed panel improves on adaptive binary testing in 31
+cases and ties in six. Allowing one channel loss worsens the optimum
+in 35. All denominators include cases where stopping immediately
+is optimal.
+
+\lead{How the 17--29 gap arises.}
+Butterfly is dominated. The other three independent intervals each
+contain $[25760.736,30428.016]$ ps. With two fixed comparisons between
+the three, the adversary can make the common vertex lose twice.
+Either leaf can have the lower endpoint while the other takes the
+upper endpoint. Spending an edge on Butterfly also leaves two
+possible minima. A fixed proof attains the resulting lower bound
+$633917/536682$. Adaptive testing compares Delta with Direct and
+then the reported winner with Fold. Its tight bound is $1.001^2$,
+also attained by greedy. The corresponding reading plan has factor
+1.001. With a missing channel its squared factor is
+$634550917/484134500$.
+
+\lead{Scope.}
+RTL optimization benchmarks study functional quality and design
+cost \cite{rtl}. Probabilistic placement can account for competing
+paths before routing \cite{tim}. We instead condition decisions on
+existing path models. The work establishes neither an advantage of
+an AI generator nor a measured speedup. Case counts and equal-weight
+means describe this related collection. They are not sampling estimates.
+
+\newpage
+\head{7}{Historical outcomes and reproducibility}
+We replayed previously published measurements on external ring
+oscillators \cite{data}. A five-device comparison at 354 settings
+using each of two forecasts was uninformative about realized gain.
+Every policy chose a fastest device. We therefore made a post hoc
+challenge using four settings of one device per menu. The target
+was absolute supply current divided by squared frequency, a proxy at
+fixed supply. The source data and earlier outcomes were public.
+
+Starting with previous ridge predictions centered in parts per
+billion, we added one billion to their rounded values. We held one
+unit fixed and varied the rest independently by 5\% each way. We
+tested whether any common rescaling placed all four actual costs
+inside these intervals. This diagnostic uses the full outcomes.
+It cannot authorize a decision in advance. Replay supplied the actual
+lower cost for each requested comparison, with no added noise.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Group & In range & None & Fixed & Greedy & Adaptive & Overruns\\
+\midrule
+\FieldRows
+\bottomrule
+\end{tabular}
+\end{center}
+\note{Table 2. Each row has 340 menus. The four policy columns count strict
+misses of the minimum. Overruns count violations of the adaptive bound.}
+
+The disagreement group was enriched for differences among training
+devices. Adaptive beat fixed on 36 menus there and lost on none.
+On the reference group both adaptive overruns followed admissible
+histories. Both complete measurements were outside the model.
+The third comparison always recovered a minimum under the exact
+ordering used in replay, as expected. These data provide no estimate
+of real comparator precision. The same five devices recur throughout.
+
+The \href{https://github.com/nazeeh111/Silicon-Verdict/tree/5dd9c3ea457ee69021ce478939e6089c6b5a4022/bench/filter/duel}{reproduction directory}
+includes the \pin{c1a61eb146d469428c4695094413daab4e263d64}{initial decisions},
+\pin{d4899b41d43c895bb5b165ca6f2fa15829695e01}{challenge decisions}
+and independent checks. Run the two audit commands there. No new
+chip or board observations enter the analysis.
+
+{\small
+\begin{thebibliography}{9}
+\raggedright\setlength{\itemsep}{0pt}
+\bibitem{aj} M. Ajtai, V. Feldman, A. Hassidim and J. Nelson.
+\href{https://arxiv.org/abs/1501.02911}{Sorting and Selection with Imprecise Comparisons}. arXiv:1501.02911 (2015).
+\bibitem{av} I. Averbakh. \href{https://doi.org/10.1016/j.disopt.2005.07.001}{Computing and minimizing the relative regret in combinatorial optimization with interval data}. Discrete Optimization 2, 273--287 (2005).
+\bibitem{va} P. Vayanos, Y. Ye, D. McElfresh, J. Dickerson and E. Rice.
+\href{https://arxiv.org/abs/2003.01899}{Robust Active Preference Elicitation}. arXiv:2003.01899v2 (2021).
+\bibitem{rtl} Y. Lu et al. \href{https://arxiv.org/abs/2601.01765}{A New Benchmark for the Appropriate Evaluation of RTL Code Optimization}. arXiv:2601.01765 (2026).
+\bibitem{tim} O. Sharif et al. \href{https://doi.org/10.1109/asap71856.2026.00032}{When timing is uncertain, infer: probabilistic early FPGA timing analysis for robust critical path optimization}. ASAP, 149--152 (2026).
+\bibitem{data} T. Strobel. \href{https://doi.org/10.18419/DARUS-5866}{Ring Oscillator Characterization under Supply Voltage and Body Bias Variation in 22nm FDSOI Technology}. DaRUS V1 (2026), CC BY 4.0.
+\end{thebibliography}}
+\end{document}

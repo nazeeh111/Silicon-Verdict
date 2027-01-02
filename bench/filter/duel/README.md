@@ -1,6 +1,6 @@
 # What should you measure?
 
-[Try both outcomes](https://nazeeh111.github.io/Silicon-Verdict/compare/) · [Download the offline Python kit](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/compare.pyz) · [Standalone page](../../../docs/compare/index.html) · [Study protocol](plan.md)
+[Try both outcomes](https://nazeeh111.github.io/Silicon-Verdict/compare/) · [Download the offline Python kit](https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/compare.pyz) · [Standalone page](../../../docs/compare/index.html) · [Study protocol](plan.md) · [Paper and LaTeX](../../../paper/compare/)
 
 A design team has two tests left. It can buy two comparisons in advance, choose the second after the first, or keep the values behind each decision. Which choice would protect it from picking the slower implementation?
 
