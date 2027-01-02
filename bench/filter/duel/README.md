@@ -51,9 +51,21 @@ python3 -IB compare.pyz relative model.json values.json --ppm 1000
 
 These commands make different assumptions. The second permits any single positive gain converting the supplied readings to model units. It reports the feasible gain interval and a new conditional guarantee for every choice. No optimal acquisition claim carries over. Unknown gain with a missing competitor can change the decision even when every observed value is individually inside the expected range. If readings have different unknown gains, abstain. Retained-reading optimization requires independent ranges and every row eligible to win.
 
+## Find a conflict even if the gain is unknown
+
+A rejected model should tell a lab which observations to recheck. Use a JSON object of readings in a **common scale**, keyed by design name. A single unknown positive conversion is permitted, even for the shared and one-exception models. This is a consistency check. It neither identifies the defective item nor grants a new performance bound.
+
+~~~sh
+python3 -IB compare.pyz diagnose model.json values.json --ppm 0
+~~~
+
+For given readings y, a common conversion exists at factor f precisely when the true costs can satisfy Cᵢ/yᵢ ≤ f Cⱼ/yⱼ for every observed pair. The planner minimizes f continuously over path envelopes. The independent check seeks a strictly better solution by propagating pair inequalities. It enumerates subsets in increasing size and returns **every smallest contradiction** at the supplied error. Exit 2 means hold. A compatible set returns 0. The first compatible integer margin is a diagnostic distance. Changing the threshold after observation cannot validate a forecast.
+
+[Both unexpected losses](conflicts.json) include the exact relative measurements, model, answers and recommendations. The **8 / 8** reference case (menu / device) stopped with no comparisons, predicting zero excess for A. D was faster by the decision criterion, with 1.695352% realized excess for A. In **33 / 7**, A was reported ahead of D, then B ahead of A. Choosing B cost 4.579362% against a 4.514544% bound. The A, B and D readings fit jointly even when required to be exact. Every minimal contradiction includes C. Revealing C and any one other option exposes the mismatch. These are archival diagnostics on external devices. A compatible partial record cannot certify a missing measurement.
+
 ## If the timing forecast itself could fail
 
-The most dangerous failure can look like a valid answer. In our harder historical replay, the two adaptive overruns both followed possible paths. A check for impossible branches would have missed them. For four choices with equal-cost, equal-quality comparisons, **plan for the third test before running the first**.
+The most dangerous failure can look like a valid answer. In our harder historical replay, one adaptive overrun required no answers and the other followed a feasible pair of answers. A check for impossible branches would have missed them. For four choices with equal-cost, equal-quality comparisons, **plan for the third test before running the first**.
 
 ~~~sh
 python3 -IB compare.pyz plan model.json reserve backup.json
@@ -102,4 +114,5 @@ python3 -B -m bench.filter.duel.challenge build/other --workers 3
 python3 -B -m bench.filter.duel.challenge build/other --score
 python3 -B -m bench.filter.duel.audit
 python3 -B -m bench.filter.duel.audit --guard
+python3 -B -m bench.filter.duel.overruns
 ~~~

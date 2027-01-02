@@ -122,6 +122,12 @@ def parse(argv):
     a.add_argument("model")
     a.add_argument("values")
     a.add_argument("--ppm", type=int, required=True)
+    a = add(
+        "diagnose", "find minimum conflicting readings, allowing unknown common gain"
+    )
+    a.add_argument("model")
+    a.add_argument("values")
+    a.add_argument("--ppm", type=int, required=True)
     sub.choices["read"].add_argument(
         "--calibrated",
         action="store_true",
@@ -187,6 +193,13 @@ def main(argv=None):
         print(message)
     elif opt.mode == "verify":
         print(display(p, data.load(opt.proof), opt.answers, opt.ppm, opt.lost))
+    elif opt.mode == "diagnose":
+        from .diagnose import analyze
+
+        response = analyze(p, data.load(opt.values), opt.ppm)
+        print(json.dumps(response, indent=2))
+        if response["result"] == "HOLD":
+            raise SystemExit(2)
     elif opt.mode == "relative":
         from .relative import interpret
 

@@ -159,6 +159,40 @@ class Tests(unittest.TestCase):
             self.assertLessEqual(Q(a["ratio"]), Q(b["ratio"]))
             self.assertEqual(Q(b["ratio"]), s.baseline())
 
+    def test_conflicts(self):
+        from .diagnose import analyze
+
+        p = model()
+        readings = {"Delta": "1000", "Direct": "1000", "Fold": "1000"}
+        self.assertEqual(analyze(p, readings, 0)["result"], "COMPATIBLE ONLY")
+        readings["Fold"] = "2200"
+        z = analyze(p, readings, 0)
+        self.assertEqual(
+            z["smallest_conflicts"], [["Delta", "Fold"], ["Direct", "Fold"]]
+        )
+        self.assertEqual(
+            z["minimum_factor"],
+            analyze(p, {k: str(Q(v) / 57) for k, v in readings.items()}, 0)[
+                "minimum_factor"
+            ],
+        )
+        special = sample(random.Random(2), 3)
+        special.update(
+            lines=[[[1, 1]], [[1, 1]], [[1, 1]]],
+            local_ppm=0,
+            shared_ppm=900000,
+            coupling="one-free",
+        )
+        # Every two values fit by choosing a different exceptional row.
+        # No single exceptional row makes three distinct values consistent.
+        case = {"A": 15, "B": 18, "C": 22}
+        ans = analyze(special, case, 0)
+        self.assertEqual(ans["smallest_conflicts"], [["A", "B", "C"]])
+        self.assertEqual(ans["minimum_factor"], "6/5")
+        self.assertEqual(ans["first_compatible_ppm"], 200000)
+        self.assertEqual(analyze(special, case, 199999)["result"], "HOLD")
+        self.assertEqual(analyze(special, case, 200000)["result"], "COMPATIBLE ONLY")
+
     def test_fallback(self):
         from . import guard
 

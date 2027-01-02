@@ -29,6 +29,7 @@ def create():
         "read_meter",
         "relative",
         "guard",
+        "diagnose",
     ):
         files["duel/" + name + ".py"] = (HERE / (name + ".py")).read_bytes()
     files["LICENSE"] = (ROOT / "LICENSE").read_bytes()
