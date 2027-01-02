@@ -52,7 +52,7 @@ const assert=require('node:assert/strict');
     await size(width,880);
     assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false,"directory "+width);
    }
-   for(const [term,target] of [['shared scale','race/index.html'],['lost calibration','reserve/index.html'],['wire access','wires/index.html'],['placement margins','margins/index.html']]) {
+   for(const [term,target] of [['shared scale','race/index.html'],['lost calibration','reserve/index.html'],['wire access','wires/index.html'],['placement margins','margins/index.html'],['retained readings','compare/index.html']]) {
     await page.locator('#catalog-query').fill(term);
     assert.equal(await page.locator('#catalog-list a:visible').count(),1);
     assert.equal(await page.locator('#catalog-list a:visible').getAttribute('href'),target);
