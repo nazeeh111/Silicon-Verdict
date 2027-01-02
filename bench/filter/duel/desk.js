@@ -399,4 +399,103 @@
   }
   $("reset").onclick = reset;
   reset();
+  const failures = JSON.parse($("archive").textContent);
+  let incident, enabled;
+  function inspect() {
+    const d = incident;
+    const names = d.model.names;
+    const seen = names.filter((k) => enabled.has(k));
+    const conflict = d.full.smallest_conflicts.filter((pair) =>
+      pair.every((k) => enabled.has(k)),
+    );
+    put(
+      "reportTitle",
+      "The plan chose " +
+        d.forecast_choice +
+        " · " +
+        d.realized_excess_pct +
+        "% excess",
+    );
+    put(
+      "timeline",
+      (d.trajectory.length
+        ? "A beat D, then B beat A. "
+        : "No tests were requested. ") +
+        "The forecast allowed " +
+        d.conditional_excess_pct +
+        "%. Setting " +
+        d.recorded_best +
+        " was fastest in the complete record.",
+    );
+    for (const k of names) {
+      const el = $("point" + k),
+        value = d.relative_cost[k].split("/").map(Number),
+        ratio = value[0] / (value[1] || 1);
+      el.setAttribute("aria-pressed", String(enabled.has(k)));
+      el.replaceChildren(
+        create("b", k),
+        create(
+          "small",
+          enabled.has(k) ? ((ratio - 1) * 100).toFixed(3) + "%" : "Hidden",
+        ),
+      );
+    }
+    $("verdict").parentElement.dataset.bad = String(conflict.length > 0);
+    put(
+      "verdict",
+      conflict.length
+        ? "The forecast fails"
+        : seen.length
+          ? "These readings still fit"
+          : "No readings to check",
+    );
+    put(
+      "conflict",
+      conflict.length
+        ? "No change of units can reconcile the visible values with all the forecast intervals."
+        : seen.length
+          ? "Some common conversion fits all visible values. This test cannot clear the unseen settings."
+          : "The model selected a winner without requesting a comparison.",
+    );
+    if (conflict.length)
+      $("conflict").append(
+        create(
+          "span",
+          "Smallest conflicts · " +
+            conflict.map((s) => s.join(" + ")).join(", "),
+        ),
+      );
+    put(
+      "remedy",
+      conflict.length
+        ? "Hold the forecast-based decision. Inspect these measurements and their uncertainty. The conflict alone cannot identify a faulty channel."
+        : !seen.length
+          ? "Reveal the readings to see the error behind the apparent certainty."
+          : d.trajectory.length
+            ? "The original comparison order skipped C. Toggle C and one other reading."
+            : "Toggle A and any other reading to check the original choice.",
+    );
+  }
+  function restore() {
+    incident = failures[$("incident").value];
+    enabled = new Set(incident.trajectory.flatMap((row) => row.slice(0, 2)));
+    $("reveal").replaceChildren();
+    for (const name of incident.model.names) {
+      const b = button(name, () => {
+        if (enabled.has(name)) enabled.delete(name);
+        else enabled.add(name);
+        inspect();
+      });
+      b.id = "point" + name;
+      $("reveal").append(b);
+    }
+    inspect();
+  }
+  $("tested").onclick = restore;
+  $("revealAll").onclick = () => {
+    enabled = new Set(incident.model.names);
+    inspect();
+  };
+  $("incident").onchange = restore;
+  restore();
 })();

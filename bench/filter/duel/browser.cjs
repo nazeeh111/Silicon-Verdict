@@ -155,6 +155,37 @@ async function test() {
         assert.deepEqual(errors, []);
       }
     }
+    await fit(1200);
+    assert.match(await read("verdict"), /still fit/);
+    await click("pointC");
+    assert.match(await read("verdict"), /forecast fails/);
+    assert.match(await read("conflict"), /A \+ C, B \+ C, C \+ D/);
+    if (live) {
+      const pixels = await p
+        .locator("#failures")
+        .screenshot({ type: "jpeg", quality: 74 });
+      const bytes = pixels.toString("base64");
+      console.log("::group::Historical replay preview");
+      for (let i = 0; i < bytes.length; i += 5000)
+        console.log(
+          "PUBLIC_DUEL_PREVIEW",
+          "failures",
+          i,
+          bytes.slice(i, i + 5000),
+        );
+      console.log("::endgroup::");
+    }
+    await p.selectOption("#incident", "reference.8.8");
+    await fit(320);
+    assert.match(await read("verdict"), /No readings/);
+    await click("pointB");
+    assert.match(await read("verdict"), /still fit/);
+    await click("pointA");
+    assert.match(await read("conflict"), /A \+ B/);
+    await click("tested");
+    await click("revealAll");
+    assert.match(await read("conflict"), /A \+ D/);
+    await fit(1220);
     await click("reset");
     await p.locator("#reply0").press("Enter");
     assert.equal(await read("reply0"), "Delta");

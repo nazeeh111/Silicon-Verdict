@@ -7,13 +7,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "what-to-measure"
-PIN = "5dd9c3ea457ee69021ce478939e6089c6b5a4022"
+PIN = "c2358001a4f733ed41cadcf56032074168dc0705"
 BASE = "bench/filter/duel/"
 INPUTS = (
     [
         BASE + k
         for k in (
             "audit.json",
+            "conflicts.json",
+            "overruns.py",
+            "diagnose.py",
             "third.json",
             "plan.md",
             "routes.json",
@@ -149,4 +152,18 @@ def generate():
         == ["reference.8.8", "reference.33.7"]
     )
     check(scores["challenger"]["disagreement"]["adaptive_vs_fixed"] == [36, 0])
+    misses = load("conflicts")
+    first = misses["reference.8.8"]
+    other = misses["reference.33.7"]
+    check(
+        first["trajectory"] == []
+        and first["conditional_excess_pct"] == "0.000000"
+        and first["realized_excess_pct"] == "1.695352"
+    )
+    check(
+        other["conditional_excess_pct"] == "4.514544"
+        and other["realized_excess_pct"] == "4.579362"
+        and other["tested_options_only"]["result"] == "COMPATIBLE ONLY"
+        and other["full"]["smallest_conflicts"] == [["A", "C"], ["B", "C"], ["C", "D"]]
+    )
     return (raw + command("FieldRows", rows)).encode("ascii")

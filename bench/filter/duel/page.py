@@ -56,11 +56,18 @@ def encode(obj):
             entry["guard"] = audits[key]
     body = data.raw(obj).decode()
     require("<" not in body and "&" not in body, "unexpected markup")
+    records = data.load(HERE / "conflicts.json")
+    from .overruns import review
+
+    require(records == review(), "conflict examples changed")
+    history = data.raw(records).decode()
+    require("<" not in history and "&" not in history, "unexpected markup")
     template = (HERE / "desk.html").read_text()
     for tag, text in (
         ("APP", (HERE / "desk.js").read_text()),
         ("STYLE", (HERE / "desk.css").read_text()),
         ("DATA", body),
+        ("ARCHIVE", history),
     ):
         require(template.count("@" + tag + "@") == 1, "template slot")
         template = template.replace("@" + tag + "@", text)
