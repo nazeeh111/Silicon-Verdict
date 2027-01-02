@@ -2,6 +2,10 @@
 
 **Which equivalent circuit would you fabricate, and what would you lose if you picked the wrong one?**
 
+**[What the input counts miss](https://nazeeh111.github.io/Silicon-Verdict/activity/)** · [Reproduce the study](characterization/pairing/) · [Offline decision tool](output/replication/silicon-verdict-activity.pyz)
+
+Two workloads agree on every pair of input waveforms but reverse the simulated energy ranking of two carry circuits. At 720 ps the missing information matters. At 90 ps the same summary already settles a choice within 0.05 fJ. In a [separate partial-product test](characterization/pairing/transfer/), adding a conventional majority cell settled all six nominal comparisons without another workload count.
+
 Silicon Verdict is an open arithmetic and DSP benchmark, an iCEBreaker prototype and a paired IHP test macro. It freezes predictions before evaluating a later stage. It keeps model estimates, simulated interfaces, programmed boards and manufactured chips in separate evidence records.
 
 **Pre-silicon pilot.** No chip has been submitted or fabricated. No board has been tested. The public challenge accepts entries for reproducible evaluation. Physical selection depends on signoff, funding, equipment and explicit approval.

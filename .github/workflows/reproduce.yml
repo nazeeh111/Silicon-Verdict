@@ -2569,6 +2569,9 @@ jobs:
           if [[ '${{ inputs.stage }}' =~ ^interface-directory(-live)?$ ]]; then
             python3 -Bu -m asic.carrytile.early.clock_charge.precision.explorer
             node asic/carrytile/early/clock_charge/precision/check.cjs
+            python3 -Bu -m characterization.pairing.view
+            node characterization/pairing/check.cjs
+            node characterization/pairing/check.cjs --lines | python3 -Bu -m characterization.pairing.view --lines
             node asic/carrytile/early/clock_charge/precision/check.cjs --lines | python3 -Bu -m asic.carrytile.early.clock_charge.precision.check_view --lines
             node test/explorer.cjs --directory
             if [[ '${{ inputs.stage }}' == 'interface-directory-live' ]]; then node test/explorer.cjs --directory --live; fi
