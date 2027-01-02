@@ -28,7 +28,7 @@ def executable():
     return ["stackplus-native", "ngspice"]
 
 
-def solve(deck):
+def solve(deck, *, timeout=540):
     """Only built-in BSIM devices, with no user initialization or plugins."""
     with TemporaryDirectory(prefix="svp-") as tmp:
         here = Path(tmp)
@@ -44,7 +44,7 @@ def solve(deck):
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
-            timeout=540,
+            timeout=timeout,
         )
         log = run.stdout
         errors = re.findall(
@@ -149,12 +149,12 @@ def run_card(method, signals, meters, *, stop="6000", bounds=(500, 5900), temp=2
     )
 
 
-def verify_meter(log, tag, energy_fj, vdd, tolerance=0.000003):
+def verify_meter(log, tag, energy_fj, vdd, tolerance=0.000003, *, minimum=0.0004):
     values = re.findall(rf"^q_{tag}\s*=\s*([-+.0-9eE]+)", log, re.MULTILINE)
     check(len(values) == 1, "Missing meter " + tag)
     measured = -float(values[0]) * vdd * 1e15
     check(
-        abs(energy_fj - measured) < max(0.0004, tolerance * abs(energy_fj)),
+        abs(energy_fj - measured) < max(minimum, tolerance * abs(energy_fj)),
         ("Integration discrepancy", tag, measured, energy_fj),
     )
     return measured
