@@ -43,11 +43,14 @@ async function test() {
       );
     let count = 0;
     async function grab(id, name) {
+      assert.deepEqual(errors, []);
+      assert(await p.locator("#" + id).isEnabled(), id + " unavailable");
       const [d] = await Promise.all([p.waitForEvent("download"), click(id)]);
       await d.saveAs(resolve(root, name + ".json"));
     }
     async function proof(...args) {
-      await grab("model", "model");
+      // The same specification must verify every protocol.
+      if (count === 0) await grab("model", "model");
       await grab("proof", "proof");
       count++;
       return py("verify", "model.json", "proof.json", ...args);
