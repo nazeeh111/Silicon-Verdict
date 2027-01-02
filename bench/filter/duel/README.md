@@ -6,6 +6,8 @@ A design team has two tests left. It can buy two comparisons in advance, choose 
 
 For filter 17–29 with independent wire scales and one part in a thousand of comparison uncertainty, the best fixed pair of binary tests permits **18.1179%** worst excess. Adapting the second pair cuts the limit to **0.2001%**. The greedy order ties it on this example. If each purchase instead unlocks calibrated readings for both endpoints, a fixed schedule guarantees **0.1%**. Permit one missing channel and even the best fixed reading plan allows up to **14.4855%**. These outward limits are for the stated model. The hardware has not been measured. The information returned per test changes, so a laboratory must cost the two disclosure modes separately.
 
+[Try an unfamiliar filter](pixel/). Four implementations pass all 65,536 input pairs each. The route model separates the direct expression from every rewrite without asking for another comparison.
+
 ## Try the archived experiment
 
 Use Python 3.12 or later. The kit runs locally with the standard library. It neither connects to a device nor requests data. Save the downloaded file as `compare.pyz`. Output files are write-once.

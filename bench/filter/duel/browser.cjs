@@ -156,6 +156,39 @@ async function test() {
       }
     }
     await fit(1200);
+    // Labels on the paper background cannot inherit the dark-panel palette.
+    const contrast = await p.evaluate(() => {
+      const lum = (css) => {
+        const [r, g, b] = css
+          .match(/[0-9.]+/g)
+          .slice(0, 3)
+          .map((x) => {
+            const c = Number(x) / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return ["missTitle", "incident"].map((id) => {
+        const label = document.getElementById(id);
+        let parent = label;
+        while (
+          parent &&
+          getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)"
+        )
+          parent = parent.parentElement;
+        const a = lum(getComputedStyle(label).color);
+        const b = lum(getComputedStyle(parent).backgroundColor);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      });
+    });
+    assert(
+      contrast.every((value) => value >= 4.5),
+      "historical labels " + contrast.join(","),
+    );
+    console.log(
+      "Historical contrast",
+      contrast.map((x) => x.toFixed(2)).join(" "),
+    );
     assert.match(await read("verdict"), /still fit/);
     await click("pointC");
     assert.match(await read("verdict"), /forecast fails/);
