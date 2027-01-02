@@ -5,14 +5,14 @@ import json
 import sys
 from fractions import Fraction as Q
 
-from . import check, data, meter, panel, read_meter, solver
+from . import check, data, guard, meter, panel, read_meter, solver
 
 
 def verify(p, d, ppm, lost):
     if d["format"] == "readings-1":
         return read_meter.verify(p, d, ppm, lost)
     data.require(ppm is None and lost == 0, "reading limits require a readings proof")
-    return check.verify(p, d)
+    return guard.verify(p, d) if d["format"] == "reserve-1" else check.verify(p, d)
 
 
 def walk(p, d, answers):
@@ -32,6 +32,15 @@ def walk(p, d, answers):
 
 def display(p, d, answers="", ppm=None, lost=0):
     cost = verify(p, d, ppm, lost)
+    if d["format"] == "reserve-1":
+        return (
+            "Two tests with credible forecasts · worst excess ≤ "
+            + str(meter.ceiling(Q(d["ratio"]) ** 2))
+            + " ppm\nThree tests without cost forecasts · worst excess ≤ "
+            + str(meter.ceiling(Q(d["fallback"]) ** 2))
+            + " ppm\n  "
+            + guard.follow(p, d, answers)
+        )
     if d["format"] == "readings-1":
         data.require(not answers, "use read with a JSON object of readings")
         detail = (
@@ -76,7 +85,7 @@ def parse(argv):
         )
     a = add("plan", "optimize and write a new proof")
     a.add_argument("model")
-    a.add_argument("protocol", choices=["adaptive", "fixed", "readings"])
+    a.add_argument("protocol", choices=["adaptive", "fixed", "readings", "reserve"])
     a.add_argument("out")
     a.add_argument("--ppm", type=int, help="factor error on each retained reading, ppm")
     a.add_argument("--lost", type=int, default=0)
@@ -166,7 +175,13 @@ def main(argv=None):
                 "binary comparisons use individual test margins and no lost answers",
             )
             s = solver.Solver(p)
-            d = panel.panel(s) if opt.protocol == "fixed" else s.proof()
+            d = (
+                guard.plan(p)
+                if opt.protocol == "reserve"
+                else panel.panel(s)
+                if opt.protocol == "fixed"
+                else s.proof()
+            )
         message = display(p, d, ppm=opt.ppm, lost=opt.lost)
         data.save(opt.out, d)
         print(message)

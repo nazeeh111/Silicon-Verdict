@@ -159,6 +159,28 @@ class Tests(unittest.TestCase):
             self.assertLessEqual(Q(a["ratio"]), Q(b["ratio"]))
             self.assertEqual(Q(b["ratio"]), s.baseline())
 
+    def test_fallback(self):
+        from . import guard
+
+        p = model()
+        d = guard.plan(p)
+        self.assertEqual(guard.verify(p, d), 2)
+        self.assertEqual(d["fallback"], "1002001/1000000")
+        with self.assertRaises(ValueError):
+            guard.verify(p, d | {"tests": [0, 1]})
+        with self.assertRaises(ValueError):
+            guard.verify(p, d | {"fallback": "1"})
+        with self.assertRaises(ValueError):
+            guard.follow(p, d, "X")
+        for raw in itertools.product("LR", repeat=3):
+            answer = guard.follow(p, d, "".join(raw))
+            self.assertTrue(answer.startswith("Forecast-independent"))
+        bad = copy.deepcopy(d)
+        branch = next(i for i, v in enumerate(bad["choices"]) if v is not None)
+        bad["choices"][branch] = None
+        with self.assertRaises(ValueError):
+            guard.verify(p, bad)
+
     def test_controller(self):
         # A comparator cycle with exact ties is feasible. A strict
         # step around that same cycle makes it impossible.

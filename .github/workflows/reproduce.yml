@@ -2493,6 +2493,14 @@ jobs:
             python3 -B bench/filter/test_schedule.py -v
             python3 -B bench/filter/guard/test_scale.py -v
             python3 -IB paper/decision/build.py --check
+            python3 -IB paper/placement/build.py --check
+            python3 -B -m unittest -v bench.filter.duel.test_duel
+            python3 -B -m bench.filter.duel.bundle
+            python3 -B -m bench.filter.duel.page
+            python3 -B -m bench.filter.duel.audit
+            python3 -B -m bench.filter.duel.audit --guard
+            node bench/filter/duel/browser.cjs
+            if [[ '${{ inputs.stage }}' =~ ^interface(-directory)?-live$ ]]; then node bench/filter/duel/browser.cjs --live; fi
             python3 -IB bench/filter/stress/release.py
             python3 -IB bench/filter/stress/read_queue.py --audit
             python3 -IB bench/filter/stress/check_scores.py

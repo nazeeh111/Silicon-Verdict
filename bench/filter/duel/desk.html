@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two tests · Silicon Verdict</title><style>@STYLE@</style></head>
+<body><header><div><a href="https://nazeeh111.github.io/Silicon-Verdict/">Silicon Verdict</a><span> / </span>Experiment design</div><nav><a href="#assumptions">Method</a> <a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/filter/duel">Study &amp; code</a></nav></header>
+<main>
+<section class="headline"><div><h1>What should you measure?</h1>
+<p>Two tests. One circuit to keep. See how much a decision can cost when timing predictions are wrong.</p></div>
+<div class="label"><svg width="56" height="34" viewBox="0 0 56 34" fill="none" aria-hidden="true"><path d="M1 4h12v13h14v13h11M1 30h12V17m14 0V4h11M36 17h16" stroke="currentColor" stroke-width="2"/><path d="M38 1h6v6h-6zm0 26h6v6h-6zm12-13h6v6h-6z" fill="currentColor"/></svg>Routed FPGA models<br>Hypothetical tests</div></section>
+<div class="settings">
+<label>Routed circuit<select id="example"></select></label>
+<label>Wire scales<select id="mode"><option value="separate">Independent ranges</option><option value="one-free">One design can differ</option><option value="shared">One shared scale</option></select></label>
+<div class="quick"><button id="reset">Restore 17–29</button></div>
+</div>
+<div class="workspace">
+<section id="protocols">
+<h2>Worst possible excess</h2><p class="caption">How much longer the chosen period could be than the best available. Lower is better.</p>
+<div id="bars"></div><p id="foot" class="caption"></p>
+</section>
+<section id="bench" aria-label="Play through the plan">
+<div class="line"><span id="protocol"></span><button id="back">Undo</button></div>
+<div id="history"></div>
+<div id="status" role="status" tabindex="-1"><h2 id="question"></h2><p id="detail"></p></div>
+<div id="answers"></div><div id="steps"></div>
+<div class="controls"><button id="retry">Start again</button><button id="proof">Save proof ↓</button></div>
+</section></div>
+<div class="note" id="trade"></div>
+<section class="below" id="assumptions">
+<div><h2>What changes the answer?</h2><p>Each circuit’s score is its longest modeled period across three routed seeds. Wire delay can move by ±20%, with a further ±1% locally. The shared scale links all designs. The middle setting lets any one design depart from that scale.</p><p>With a binary answer, the reported winner may take up to 1.001 times the other period. Either answer is allowed near a tie. A reading instead gives an upper value between the period and 1.001 times the period. Each test supplies two endpoints. Reusing a channel gives no extra precision.</p>
+<p>These are deterministic worst cases. The assumptions have no field calibration. Two forecasts in a harder archival replay gave overly optimistic adaptive bounds. If the forecast is unreliable, use the third-test option from the outset or abstain.</p></div>
+<div><h2>Check this decision</h2><p>Save the model and the selected proof. Download the Python kit and run the command below in the same directory. It checks all possible replies, including the paths you skipped.</p>
+<div class="links"><button id="model">Save model ↓</button> <a href="https://github.com/nazeeh111/Silicon-Verdict/raw/main/output/replication/compare.pyz">Python kit ↓</a></div>
+<pre id="command"></pre><p id="evidence"></p>
+<p><a href="https://github.com/nazeeh111/Silicon-Verdict/tree/main/bench/filter/duel">Use a new circuit or inspect every result ↗</a></p></div></section>
+</main>
+<script id="cases" type="application/json">@DATA@</script><script>@APP@</script></body></html>
